@@ -5,14 +5,17 @@ import { BrowserRouter } from 'react-router';
 import '@fontsource-variable/archivo/wdth.css';
 import './index.css';
 import App from './app/App.tsx';
+import { AuthProvider } from './auth/AuthProvider.tsx';
 import { GameDataProvider } from './data/GameDataProvider.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <GameDataProvider>
-      <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <App />
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <App />
+        </BrowserRouter>
+      </AuthProvider>
     </GameDataProvider>
   </StrictMode>,
 );

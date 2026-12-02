@@ -25,6 +25,11 @@ The map can be zoomed and dragged, and tiny countries get markers. Every mode ca
 played with the keyboard: on the map, the arrow keys move from country to country
 and Enter answers; in the other modes, press 1 to 4.
 
+Playing never needs an account. With the backend running, players can register and log
+in (a username and a password, no email) from the header; saved scores and leaderboards
+will build on that. Without the backend, the account links are hidden and the game works
+as before ([ADR 0011](docs/decisions/0011-accounts-and-authentication.md)).
+
 ## Roadmap
 
 | Phase | Scope                                                                 | Status  |
@@ -32,7 +37,7 @@ and Enter answers; in the other modes, press 1 to 4.
 | 1     | Country dataset and world map geometry (`data/`)                      | Done    |
 | 2     | First playable map quiz, main menu, modular game structure            | Done    |
 | 3     | Capital and flag modes; map polish (zoom, markers for tiny countries) | Done    |
-| 4     | Spring Boot backend: accounts, saved scores, leaderboards             | Started |
+| 4     | Spring Boot backend: accounts (done), saved scores, leaderboards      | Started |
 
 ## Repository layout
 
@@ -68,6 +73,6 @@ npm run test:run      # Vitest, single run
 npm run build         # Production build to frontend/dist
 ```
 
-The backend needs Java 25. Run `./mvnw spring-boot:run` in `backend/` (PowerShell:
-`.\mvnw.cmd spring-boot:run`); the dev server forwards `/api` to it. See
-[backend/README.md](backend/README.md).
+The backend needs Java 25 and Docker (for its database). Run `./mvnw spring-boot:run` in
+`backend/` (PowerShell: `.\mvnw.cmd spring-boot:run`); the dev server forwards `/api` to
+it, which turns on the account links. See [backend/README.md](backend/README.md).

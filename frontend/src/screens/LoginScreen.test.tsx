@@ -1,0 +1,114 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ApiError } from '../data/api';
+import { renderApp } from '../test/renderApp';
+
+const apiError = (status: number, detail: string, fieldErrors?: Record<string, string>) =>
+  new ApiError(detail, { status, reachedApi: true, fieldErrors });
+
+const account = () => screen.getByRole('navigation', { name: 'Account' });
+
+async function fillIn(username: string, password: string) {
+  const user = userEvent.setup();
+  if (username) await user.type(screen.getByLabelText('Username'), username);
+  if (password) await user.type(screen.getByLabelText('Password'), password);
+  await user.click(screen.getByRole('button', { name: 'Log in' }));
+  return user;
+}
+
+describe('LoginScreen', () => {
+  it('has labelled inputs that password managers recognise', () => {
+    renderApp('/login');
+    expect(screen.getByRole('heading', { level: 1, name: 'Log in' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Username')).toHaveAttribute('autocomplete', 'username');
+    expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'current-password');
+  });
+
+  it('logs in and goes back to the page the player came from', async () => {
+    const login = vi.fn(() => Promise.resolve({ username: 'Ann' }));
+    const user = userEvent.setup();
+    renderApp('/?region=asia', { auth: { login } });
+
+    await user.click(await within(await screen.findByRole('navigation')).findByText('Log in'));
+    await fillIn(' ann ', 'secret 12');
+
+    expect(login).toHaveBeenCalledWith({ username: 'ann', password: 'secret 12' });
+    expect(await screen.findByRole('radio', { name: 'Asia' })).toBeChecked();
+    expect(account()).toHaveTextContent('Logged in as Ann');
+  });
+
+  it('goes to the menu after logging in when opened directly', async () => {
+    renderApp('/login');
+    await fillIn('ann', 'secret12');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+  });
+
+  it('checks for empty fields before sending, and focuses the first', async () => {
+    const login = vi.fn();
+    renderApp('/login');
+    await fillIn('', 'secret12');
+
+    const username = screen.getByLabelText('Username');
+    expect(username).toHaveFocus();
+    expect(username).toHaveAttribute('aria-invalid', 'true');
+    expect(username).toHaveAccessibleDescription('Username is required.');
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it('shows a wrong password above the form and moves focus there', async () => {
+    renderApp('/login', {
+      auth: { login: () => Promise.reject(apiError(401, 'Wrong username or password.')) },
+    });
+    await fillIn('ann', 'wrong-pass');
+
+    const error = await screen.findByText('Wrong username or password.');
+    expect(error).toHaveFocus();
+    expect(screen.getByLabelText('Password')).toHaveValue('wrong-pass');
+    expect(within(account()).getByRole('link', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'the database is down (503)',
+      apiError(503, 'The server is not available right now. Try again later.'),
+      'The server is not available right now. Try again later.',
+    ],
+    [
+      'the server has a bug (500)',
+      apiError(500, 'Something went wrong on the server.'),
+      'Something went wrong on the server.',
+    ],
+    [
+      'the API is unreachable',
+      new ApiError("Can't reach the server right now. Try again later.", {
+        status: 0,
+        reachedApi: false,
+      }),
+      "Can't reach the server right now. Try again later.",
+    ],
+  ])('never reports a wrong password when %s', async (_, error, message) => {
+    renderApp('/login', { auth: { login: () => Promise.reject(error) } });
+    await fillIn('ann', 'secret12');
+    expect(await screen.findByText(message)).toHaveFocus();
+    expect(screen.queryByText(/wrong username or password/i)).not.toBeInTheDocument();
+  });
+
+  it('shows a note instead of the form when already logged in', async () => {
+    renderApp('/login', { auth: { getSession: () => Promise.resolve({ username: 'Ann' }) } });
+    expect(await screen.findByText(/you are logged in as/i)).toHaveTextContent('Ann');
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+  });
+
+  it('passes the page to go back to on to the register screen', async () => {
+    const user = userEvent.setup();
+    renderApp('/?region=asia');
+    await user.click(await within(await screen.findByRole('navigation')).findByText('Log in'));
+    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Register' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Register' })).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Username'), 'ann');
+    await user.type(screen.getByLabelText('Password'), 'secret12');
+    await user.click(screen.getByRole('button', { name: 'Register' }));
+    expect(await screen.findByRole('radio', { name: 'Asia' })).toBeChecked();
+  });
+});

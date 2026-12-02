@@ -1,0 +1,108 @@
+/* Account screens (login, register) and the header's account links. */
+
+.auth-screen {
+  max-width: 26rem;
+}
+
+.auth-intro,
+.auth-switch {
+  color: var(--color-ink-muted);
+}
+
+.auth-switch {
+  margin-top: var(--space-6);
+}
+
+.credentials-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field-hint,
+.field-error {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.field-hint {
+  color: var(--color-ink-muted);
+}
+
+.field-error {
+  color: var(--color-wrong);
+  font-weight: 600;
+}
+
+.field input {
+  min-height: 2.5rem;
+  padding: 0 var(--space-3);
+  border: 1.5px solid var(--color-rule);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.field input:hover {
+  border-color: var(--color-ink-muted);
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--color-wrong);
+}
+
+.form-error {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--color-wrong);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-weight: 600;
+}
+
+/* Header */
+
+.account-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-muted);
+}
+
+.account-name {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.account-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.account-link:hover {
+  color: var(--color-ink);
+}
+
+.account-error {
+  color: var(--color-wrong);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

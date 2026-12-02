@@ -1,0 +1,76 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router';
+import './auth.css';
+import { useAuth } from './authContext';
+import { authLinkState } from './returnTo';
+
+/**
+ * The header's account links (ADR 0011): "Log in · Register", or the username and "Log
+ * out". Nothing while the session loads (no flicker) or when the API can't be reached
+ * (the game works without it).
+ */
+export function AccountNav() {
+  const { state, logout } = useAuth();
+  const location = useLocation();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
+  // After logging out, the button is gone: focus goes to "Log in" instead of the page.
+  const [focusLogin, setFocusLogin] = useState(false);
+  const loginLink = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    if (focusLogin && loginLink.current) {
+      loginLink.current.focus();
+      setFocusLogin(false);
+    }
+  }, [focusLogin, state]);
+
+  if (state.status === 'loading' || state.status === 'unavailable') return null;
+
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setLogoutFailed(false);
+    try {
+      await logout();
+      setFocusLogin(true);
+    } catch {
+      setLogoutFailed(true);
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
+  const linkState = authLinkState(location);
+  return (
+    <nav className="account-nav" aria-label="Account">
+      {state.status === 'user' ? (
+        <>
+          <span className="account-name">
+            <span className="visually-hidden">Logged in as </span>
+            {state.user.username}
+          </span>
+          <span aria-hidden="true">·</span>
+          <button type="button" className="account-link" onClick={handleLogout}>
+            {loggingOut ? 'Logging out…' : 'Log out'}
+          </button>
+          {logoutFailed && (
+            <span role="alert" className="account-error">
+              Could not log out. Try again.
+            </span>
+          )}
+        </>
+      ) : (
+        <>
+          <Link ref={loginLink} to="/login" state={linkState} className="account-link">
+            Log in
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/register" state={linkState} className="account-link">
+            Register
+          </Link>
+        </>
+      )}
+    </nav>
+  );
+}
