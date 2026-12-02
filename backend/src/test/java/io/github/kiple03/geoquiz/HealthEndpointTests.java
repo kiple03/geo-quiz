@@ -30,6 +30,13 @@ class HealthEndpointTests {
         .isEqualTo("UP");
   }
 
+  /** Platform health probes have no login. */
+  @ParameterizedTest
+  @ValueSource(strings = {"/api/health/liveness", "/api/health/readiness"})
+  void healthGroupsArePublic(String path) {
+    assertThat(mvc.get().uri(path)).hasStatusOk();
+  }
+
   /**
    * "/api" alone would be Actuator's discovery page, which lists the endpoints. Logged in, so the
    * answer is about what exists, not about the login every unlisted path needs.

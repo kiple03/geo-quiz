@@ -1,7 +1,9 @@
 package io.github.kiple03.geoquiz.account;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.data.relational.core.conversion.DbActionExecutionException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsPasswordService;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -18,6 +20,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class AccountService implements UserDetailsService, UserDetailsPasswordService {
+
+  private static final Logger log = LoggerFactory.getLogger(AccountService.class);
 
   private final UserRepository users;
   private final PasswordEncoder passwordEncoder;
@@ -38,12 +42,9 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
     }
     try {
       return users.save(User.create(username, passwordEncoder.encode(password)));
-    } catch (DbActionExecutionException e) {
+    } catch (DuplicateKeyException e) {
       // Two registrations of the same name at once: the unique index catches the second.
-      if (e.getCause() instanceof DuplicateKeyException) {
-        throw new UsernameTakenException(username);
-      }
-      throw e;
+      throw new UsernameTakenException(username);
     }
   }
 
@@ -56,10 +57,23 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
         .orElseThrow(() -> new UsernameNotFoundException("No such user"));
   }
 
+  /**
+   * Called after a successful login whose hash uses an outdated algorithm. The upgrade is only an
+   * improvement: if it fails, the login still succeeds with the old hash, and the next login tries
+   * again.
+   */
   @Override
   public UserDetails updatePassword(UserDetails user, String newEncodedPassword) {
-    User stored = users.findByUsernameIgnoreCase(user.getUsername()).orElseThrow();
-    return toUserDetails(users.save(stored.withPasswordHash(newEncodedPassword)));
+    try {
+      return users
+          .findByUsernameIgnoreCase(user.getUsername())
+          .map(stored -> toUserDetails(users.save(stored.withPasswordHash(newEncodedPassword))))
+          .orElse(user);
+    } catch (DataAccessException e) {
+      log.warn(
+          "Could not upgrade the password hash of {}; keeping the old one", user.getUsername(), e);
+      return user;
+    }
   }
 
   private static UserDetails toUserDetails(User user) {

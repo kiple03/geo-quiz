@@ -1,6 +1,7 @@
 package io.github.kiple03.geoquiz.auth;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -24,10 +25,11 @@ final class AuthRequests {
 
   /**
    * Only checks that both are there: any other wrong input is a failed login (401), not a malformed
-   * request. The size caps keep huge inputs away from the password hashing.
+   * request. The size caps keep huge inputs away from the password hashing. The password may be all
+   * spaces ({@code @NotEmpty}, not {@code @NotBlank}), since registration accepts that.
    */
   record LoginRequest(
-      @NotBlank @Size(max = 100) String username, @NotBlank @Size(max = 1000) String password) {}
+      @NotBlank @Size(max = 100) String username, @NotEmpty @Size(max = 1000) String password) {}
 
   record UserResponse(String username) {}
 

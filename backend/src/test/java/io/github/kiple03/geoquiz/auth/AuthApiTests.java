@@ -119,6 +119,19 @@ class AuthApiTests {
     assertThat(response.json().at("/errors").propertyNames()).containsExactly(field);
   }
 
+  /** Spaces are allowed anywhere in a password; one of only spaces must work for login too. */
+  @Test
+  void aPasswordOfOnlySpacesCanLogInAfterRegistering() {
+    String name = uniqueName();
+    browser.register(name, "        ");
+    browser.post("/api/auth/logout", "");
+    browser.get("/api/session");
+
+    Response login = browser.post("/api/auth/login", new Credentials(name, "        "));
+
+    assertThat(login.status()).isEqualTo(200);
+  }
+
   @Test
   void passwordOfExactly72BytesIsAccepted() {
     browser.get("/api/session");

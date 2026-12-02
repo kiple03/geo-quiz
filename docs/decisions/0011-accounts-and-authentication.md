@@ -81,7 +81,9 @@ What shapes the choices:
 ### API
 
 All under `/api` (ADR 0010). Errors are `ProblemDetail` (RFC 9457) JSON, with field
-errors on 400.
+errors on 400. Any endpoint can also answer 503 when the database is unreachable (try
+again later) and 500 for a bug; a login that fails that way is never reported as wrong
+credentials.
 
 | Endpoint                  | Success                                         | Errors                             |
 | ------------------------- | ----------------------------------------------- | ---------------------------------- |
@@ -118,10 +120,14 @@ errors on 400.
   whole API, and the same setup works in production behind one origin. Anonymous play
   is unchanged, and keeps working when the backend is down.
 - **Negative:** Docker is now needed to run the backend and its tests. Sessions in
-  memory are lost on restart. No password reset: a forgotten password loses the account.
+  memory are lost on restart, and each one is kept for up to 7 days: with no rate limit,
+  a script that registers accounts in a loop fills the memory with sessions. Anonymous
+  visitors get no session (the CSRF token is a cookie), so only logins and
+  registrations create them. No password reset: a forgotten password loses the account.
   Every state-changing request needs the CSRF header, which `frontend/src/data/` adds.
 - **Follow-up:**
   - Hosting PR: HTTPS only, `Secure` cookies, forwarded headers from the proxy, and
     sessions that survive restarts.
-  - Rate limiting or lockout for failed logins.
+  - Rate limiting for registration and login (also against password guessing), before
+    the site goes online: it is what keeps the session memory bounded.
   - Email and password reset; deleting an account.

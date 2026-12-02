@@ -34,7 +34,10 @@ public class SecurityConfig {
                 // Error dispatches answer a request that was already let through or refused.
                 .dispatcherTypeMatchers(DispatcherType.ERROR)
                 .permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/health", "/api/session")
+                // Health and its groups (/api/health/liveness, /readiness) for platform probes,
+                // which have no login. Only the status is shown, never component details.
+                // "/**" also matches zero segments, so this includes /api/health itself.
+                .requestMatchers(HttpMethod.GET, "/api/health/**", "/api/session")
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login")
                 .permitAll()

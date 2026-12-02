@@ -49,6 +49,7 @@ Every endpoint is under `/api`: `web/ApiPathConfig` adds the prefix to each
 | Endpoint                  | Does                                                      |
 | ------------------------- | --------------------------------------------------------- |
 | `GET /api/health`         | `UP` when the app and its database are up                 |
+| `GET /api/health/{group}` | Probes for hosting: `liveness`, `readiness`               |
 | `GET /api/session`        | `{ "user": { "username" } }` or `{ "user": null }`        |
 | `POST /api/auth/register` | `{ username, password }`: creates the account, logs in    |
 | `POST /api/auth/login`    | `{ username, password }`: logs in (username ignores case) |
@@ -58,7 +59,8 @@ Login uses a session cookie. Every POST needs the CSRF token: read the `XSRF-TOK
 cookie (set by `GET /api/session`) and send it back in the `X-XSRF-TOKEN` header. Every
 endpoint needs a login unless `security/SecurityConfig` lists it as public. Errors are
 [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`),
-with invalid fields under `errors`. The rules and their reasons are in ADR 0011.
+with invalid fields under `errors`; 503 means the database is unreachable (try again
+later), 500 a bug. The rules and their reasons are in ADR 0011.
 
 ## With the frontend
 
