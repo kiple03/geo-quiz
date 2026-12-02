@@ -1,9 +1,10 @@
 import { Link, Outlet, useLocation } from 'react-router';
+import { AccountNav } from '../auth/AccountNav';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import './AppShell.css';
 import ErrorBoundary from './ErrorBoundary';
 
-/** Layout shared by every screen: header (later also the user menu) and the page. */
+/** Layout shared by every screen: header (with the account links) and the page. */
 function AppShell() {
   const location = useLocation();
   // Back to the menu with the same round settings (e.g. the region) chosen (ADR 0006).
@@ -17,6 +18,7 @@ function AppShell() {
           <Link to={{ pathname: '/', search: menuSearch }} className="app-brand">
             Geo Quiz
           </Link>
+          <AccountNav />
         </div>
       </header>
       <main className="app-main">

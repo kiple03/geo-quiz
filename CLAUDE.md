@@ -43,7 +43,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter).
-- `screens/`: non-game screens (main menu, not found; later login, leaderboard).
+- `screens/`: non-game screens (main menu, not found, `LoginScreen`, `RegisterScreen`;
+  later leaderboard).
 - `game/modes/`: one folder per game mode, listed in `registry.ts`. The menu and game
   screen read the registry, so a new mode never needs changes there.
   A mode marks its main answer input with `data-autofocus`; `RoundView` moves focus
@@ -69,6 +70,17 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   (ADR 0007). A mode lists what it needs besides the countries in `GameMode.datasets`
   and reads it with `requireDataset(data, id)`. Tests pass `fixtureLoaders` or
   `renderApp(path, { loaders })`.
+- API calls (ADR 0011) go through `data/api.ts` (`apiFetch`: same-origin JSON, the CSRF
+  header on every non-GET, problem details → `ApiError` with `status`, `fieldErrors`,
+  and `reachedApi: false` when something other than the API answered, e.g. the dev proxy
+  with the backend down). `data/auth.ts` has the account calls behind `AuthApi`; tests
+  pass `renderApp(path, { auth })` (default `fakeAuthApi()`: nobody logged in).
+- `auth/`: `AuthProvider` asks `GET /api/session` once at startup; `useAuth()` gives
+  `state` (`loading` / `unavailable` / `anonymous` / `user`) and `login`, `register`,
+  `logout`. `unavailable` (API unreachable) hides the account links (`AccountNav` in the
+  header); the game never needs the API. `CredentialsForm` is the shared login/register
+  form; `rules.ts` mirrors the server's account rules; links to `/login` and `/register`
+  carry `authLinkState(location)` so the form returns the player there.
 
 Known follow-ups for subdivision features and other map layers are in `docs/backlog.md`;
 check it before starting those features.

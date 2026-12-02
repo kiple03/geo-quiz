@@ -1,3 +1,4 @@
+import type { AuthApi } from '../data/auth';
 import { createGameData, type DatasetLoaders } from '../data/load';
 import type { Country } from '../data/types';
 import { parseWorld } from '../data/validate';
@@ -71,3 +72,16 @@ export const fixtureLoaders: DatasetLoaders = {
   countries: () => Promise.resolve(fixtureCountries),
   world: () => Promise.resolve(fixtureWorld),
 };
+
+/**
+ * Account calls for tests, for `<AuthProvider api>`: nobody is logged in, and logging
+ * in or registering works for any name. Override single calls to test errors.
+ */
+export function fakeAuthApi(): AuthApi {
+  return {
+    getSession: () => Promise.resolve(null),
+    register: ({ username }) => Promise.resolve({ username }),
+    login: ({ username }) => Promise.resolve({ username }),
+    logout: () => Promise.resolve(),
+  };
+}

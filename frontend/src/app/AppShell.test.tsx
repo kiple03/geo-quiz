@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { AuthProvider } from '../auth/AuthProvider';
+import { fakeAuthApi } from '../test/fixtures';
 import AppShell from './AppShell';
 
 let crash = false;
@@ -22,13 +24,15 @@ describe('AppShell error handling', () => {
     const user = userEvent.setup();
     crash = true;
     render(
-      <MemoryRouter initialEntries={['/']}>
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route index element={<FlakyHome />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
+      <AuthProvider api={fakeAuthApi()}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route index element={<FlakyHome />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
     );
     expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
 
