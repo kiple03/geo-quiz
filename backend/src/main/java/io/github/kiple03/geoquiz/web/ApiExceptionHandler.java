@@ -1,0 +1,98 @@
+package io.github.kiple03.geoquiz.web;
+
+import io.github.kiple03.geoquiz.account.UsernameTakenException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.TransientDataAccessException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/**
+ * Every API error is an RFC 9457 problem detail ({@code application/problem+json}): Spring MVC's
+ * own errors (e.g. malformed JSON) through the base class, and ours below. Invalid fields are
+ * listed under {@code errors}, by field name, so a form can show each next to its input.
+ */
+@RestControllerAdvice
+class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+
+  @Override
+  protected ResponseEntity<Object> handleMethodArgumentNotValid(
+      MethodArgumentNotValidException e,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    Map<String, String> errors = new LinkedHashMap<>();
+    for (FieldError error : e.getBindingResult().getFieldErrors()) {
+      errors.putIfAbsent(error.getField(), error.getDefaultMessage());
+    }
+    ProblemDetail problem = e.getBody();
+    problem.setDetail("Some fields are invalid.");
+    problem.setProperty("errors", errors);
+    return handleExceptionInternal(e, problem, headers, status, request);
+  }
+
+  @ExceptionHandler
+  ProblemDetail usernameTaken(UsernameTakenException e) {
+    ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "That username is taken.");
+    problem.setProperty("errors", Map.of("username", "is taken"));
+    return problem;
+  }
+
+  /**
+   * A failed login: wrong password or unknown username, with the same answer for both. Errors that
+   * are not about the credentials are handled below.
+   */
+  @ExceptionHandler
+  ProblemDetail loginFailed(AuthenticationException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Wrong username or password.");
+  }
+
+  /**
+   * Login could not check the credentials. Spring Security wraps whatever went wrong (e.g. the
+   * database is down) in an {@link AuthenticationServiceException}: a server error, not a wrong
+   * password, answered like the same error outside login.
+   */
+  @ExceptionHandler
+  ProblemDetail loginBroke(AuthenticationServiceException e) {
+    return serverError(e.getCause() != null ? e.getCause() : e);
+  }
+
+  /**
+   * Any other error, e.g. registering while the database is down. Still a problem detail, so
+   * clients only handle one error format.
+   */
+  @ExceptionHandler
+  ProblemDetail unexpected(Exception e) {
+    return serverError(e);
+  }
+
+  /**
+   * 503 when the database is unreachable or failed in a way worth retrying (try again later), 500
+   * for anything else (a bug); always logged.
+   */
+  private ProblemDetail serverError(Throwable e) {
+    if (e instanceof DataAccessResourceFailureException
+        || e instanceof TransientDataAccessException) {
+      logger.error("Database unavailable", e);
+      return ProblemDetail.forStatusAndDetail(
+          HttpStatus.SERVICE_UNAVAILABLE,
+          "The server is not available right now. Try again later.");
+    }
+    logger.error("Unexpected error", e);
+    return ProblemDetail.forStatusAndDetail(
+        HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on the server.");
+  }
+}

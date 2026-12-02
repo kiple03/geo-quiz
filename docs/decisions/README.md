@@ -1,7 +1,9 @@
 # Architecture Decision Records
 
 Short records of significant decisions and why they were made. Number them sequentially
-(`NNNN-short-title.md`) and never rewrite an accepted ADR — supersede it with a new one.
+(`NNNN-short-title.md`). An ADR can still be corrected in the PR that adds it (e.g. when
+review finds a bug in the decision). Once it is merged to `main`, never rewrite it:
+supersede it with a new one.
 
 | ADR                                                   | Title                                                     | Status                    |
 | ----------------------------------------------------- | --------------------------------------------------------- | ------------------------- |
@@ -15,3 +17,4 @@ Short records of significant decisions and why they were made. Number them seque
 | [0008](0008-flag-images-and-flag-modes.md)            | Flag images and flag modes                                | Accepted                  |
 | [0009](0009-reverse-capital-mode.md)                  | Reverse capital mode: name the country from its capital   | Accepted                  |
 | [0010](0010-backend-stack.md)                         | Backend stack: Spring Boot, Maven, PostgreSQL, `/api`     | Accepted                  |
+| [0011](0011-accounts-and-authentication.md)           | Accounts: session cookies, usernames, anonymous play      | Accepted                  |

@@ -12,7 +12,7 @@ personal learning project. Repo: `github.com/kiple03/geo-quiz`, default branch `
 | `frontend/`       | Vite 8 + React 19 + TypeScript 6.0, ESLint, Prettier, Vitest + RTL            |
 | `data/`           | `build.ts` generates `frontend/public/data/` (countries, world map, flags/)   |
 | `backend/`        | Spring Boot 4.1, Java 25, Maven wrapper (ADR 0010). Phase 4: accounts, scores |
-| `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite an accepted ADR; supersede it     |
+| `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it        |
 | `docs/backlog.md` | Deferred design items for planned features (zoom, regions, subdivisions)      |
 
 ## Architecture: static data first (ADR 0001)
@@ -34,6 +34,8 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
   frontend uses them, and `data/build.ts` imports them (so imports there need `.ts`
   extensions, since Node runs that code directly).
 - Significant decisions get a new ADR in `docs/decisions/` and a row in its `README.md`.
+  Fix an ADR freely in the PR that adds it (review findings included); once merged to
+  `main`, a changed decision needs a new ADR that supersedes it.
 
 ## Frontend structure (ADR 0003)
 
@@ -120,7 +122,17 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   without it (`@GetMapping("/scores")` → `/api/scores`). Actuator is moved there too,
   with only `health` exposed. Keep the browser on one origin (no CORS).
 - Country data is not served by the API; it stays static (ADR 0001).
-- PostgreSQL + Flyway + Testcontainers arrive with the first table; no H2.
+- PostgreSQL 18, schema by Flyway (`src/main/resources/db/migration/V<n>__*.sql`; never
+  edit an applied migration, add a new one), rows by Spring Data JDBC; no H2, no JPA.
+  `./mvnw spring-boot:run` starts the dev database from `compose.yaml`; every
+  `@SpringBootTest` imports `TestcontainersConfiguration`. Both need Docker running.
+- Accounts and auth (ADR 0011): session cookie plus CSRF token (`XSRF-TOKEN` cookie →
+  `X-XSRF-TOKEN` header on every POST/PUT/DELETE). `security/SecurityConfig` denies
+  every endpoint unless listed there as public; a new public endpoint goes in that list.
+  Playing never needs an account.
+- Errors are problem details (`application/problem+json`, `web/ApiExceptionHandler`),
+  with invalid fields under `errors`. Cookie and CSRF behaviour is tested over real HTTP
+  (`auth/BrowserClient`), not MockMvc.
 - The frontend reaches the API only through `frontend/src/data/`.
 
 ## CI
@@ -128,7 +140,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 `.github/workflows/ci.yml` has two jobs. `frontend (lint, typecheck, test)`:
 `npm ci` → lint → format check → typecheck → `vitest run` → build.
 `backend (build, test)`: `./mvnw -B verify`. `main` is protected by a ruleset that
-requires the frontend check (and the backend check once it is added). Renaming a job
+requires both checks. Renaming a job
 breaks its required check. Don't add path filters: a skipped required check stays
 pending.
 
@@ -147,8 +159,10 @@ pending.
   so without it root and `data/` files get Prettier's defaults.
 - Don't write files with PowerShell `Set-Content` or `-replace` round trips: they mangle
   UTF-8 (… ✓ ²) and add a BOM. Use the Edit/Write tools, or Python/Node with UTF-8.
-- Stopping a background `npx vite` task leaves the node process running. Kill it by
-  port, after checking that the process's command line is vite.
+- Stopping a background `npx vite` or `./mvnw spring-boot:run` task leaves the node or
+  java process running (and, for the backend, the dev database container). Kill it by
+  port (5173, 8080), after checking the process's command line; then
+  `docker compose stop` in `backend/` (keeps the data).
 - jsdom can't test gestures, real focus or accessibility behaviour. For those, drive
   headless Chrome (`C:/Program Files/Google/Chrome/Application/chrome.exe` with
   `--headless=new --remote-debugging-port=...`) over the DevTools protocol with Node

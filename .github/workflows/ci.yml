@@ -51,7 +51,7 @@ jobs:
         run: npm run build
 
   backend:
-    # Status check name; add it to the branch ruleset once it has run.
+    # This name is the status check to require in the branch ruleset.
     name: backend (build, test)
     runs-on: ubuntu-latest
     timeout-minutes: 10
