@@ -1,7 +1,9 @@
 # Architecture Decision Records
 
 Short records of significant decisions and why they were made. Number them sequentially
-(`NNNN-short-title.md`) and never rewrite an accepted ADR — supersede it with a new one.
+(`NNNN-short-title.md`). An ADR can still be corrected in the PR that adds it (e.g. when
+review finds a bug in the decision). Once it is merged to `main`, never rewrite it:
+supersede it with a new one.
 
 | ADR                                                   | Title                                                     | Status                    |
 | ----------------------------------------------------- | --------------------------------------------------------- | ------------------------- |

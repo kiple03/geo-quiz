@@ -12,7 +12,7 @@ personal learning project. Repo: `github.com/kiple03/geo-quiz`, default branch `
 | `frontend/`       | Vite 8 + React 19 + TypeScript 6.0, ESLint, Prettier, Vitest + RTL            |
 | `data/`           | `build.ts` generates `frontend/public/data/` (countries, world map, flags/)   |
 | `backend/`        | Spring Boot 4.1, Java 25, Maven wrapper (ADR 0010). Phase 4: accounts, scores |
-| `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite an accepted ADR; supersede it     |
+| `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it        |
 | `docs/backlog.md` | Deferred design items for planned features (zoom, regions, subdivisions)      |
 
 ## Architecture: static data first (ADR 0001)
@@ -34,6 +34,8 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
   frontend uses them, and `data/build.ts` imports them (so imports there need `.ts`
   extensions, since Node runs that code directly).
 - Significant decisions get a new ADR in `docs/decisions/` and a row in its `README.md`.
+  Fix an ADR freely in the PR that adds it (review findings included); once merged to
+  `main`, a changed decision needs a new ADR that supersedes it.
 
 ## Frontend structure (ADR 0003)
 
