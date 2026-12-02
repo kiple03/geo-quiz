@@ -1,6 +1,7 @@
 package io.github.kiple03.geoquiz.web;
 
 import io.github.kiple03.geoquiz.account.UsernameTakenException;
+import io.github.kiple03.geoquiz.round.InvalidRoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -48,6 +49,15 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "That username is taken.");
     problem.setProperty("errors", Map.of("username", "is taken"));
+    return problem;
+  }
+
+  /** A round the server won't save (ADR 0012); same shape as a Bean Validation failure. */
+  @ExceptionHandler
+  ProblemDetail invalidRound(InvalidRoundException e) {
+    ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Some fields are invalid.");
+    problem.setProperty("errors", e.errors());
     return problem;
   }
 
