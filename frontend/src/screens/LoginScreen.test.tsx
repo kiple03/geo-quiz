@@ -93,10 +93,35 @@ describe('LoginScreen', () => {
     expect(screen.queryByText(/wrong username or password/i)).not.toBeInTheDocument();
   });
 
+  it('says it is busy while the request runs, keeping focus on the button', async () => {
+    const login = vi.fn(() => new Promise<never>(() => {}));
+    renderApp('/login', { auth: { login } });
+    const user = await fillIn('ann', 'secret12');
+
+    const button = screen.getByRole('button', { name: 'Logging in…' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent('Logging in…');
+    await user.click(button);
+    expect(login).toHaveBeenCalledOnce();
+  });
+
   it('shows a note instead of the form when already logged in', async () => {
     renderApp('/login', { auth: { getSession: () => Promise.resolve({ username: 'Ann' }) } });
     expect(await screen.findByText(/you are logged in as/i)).toHaveTextContent('Ann');
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+  });
+
+  it('treats /Login/ as the login screen, not as a page to go back to', async () => {
+    const user = userEvent.setup();
+    renderApp('/Login/');
+    await user.click(
+      await within(screen.getByRole('main')).findByRole('link', { name: 'Register' }),
+    );
+    await user.type(screen.getByLabelText('Username'), 'ann');
+    await user.type(screen.getByLabelText('Password'), 'secret12');
+    await user.click(screen.getByRole('button', { name: 'Register' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
   });
 
   it('passes the page to go back to on to the register screen', async () => {

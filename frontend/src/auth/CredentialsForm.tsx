@@ -123,10 +123,19 @@ export function CredentialsForm({
         );
       })}
       <div>
-        <button type="submit" className="button button--primary">
+        {/* Stays focusable while pending (a disabled button would drop focus to the
+            page); aria-disabled and the status below say that it is busy. */}
+        <button
+          type="submit"
+          className="button button--primary"
+          aria-disabled={pending ? true : undefined}
+        >
           {pending ? pendingLabel : submitLabel}
         </button>
       </div>
+      <p role="status" className="visually-hidden">
+        {pending ? pendingLabel : ''}
+      </p>
     </form>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { authApi, type AuthApi, type SessionUser } from '../data/auth';
 import { AuthContext, type AuthContextValue, type AuthState } from './authContext';
 
@@ -9,9 +9,10 @@ interface AuthProviderProps {
 }
 
 /**
- * Asks the API who is logged in, once, when the app starts (ADR 0011), and keeps that
- * up to date as the player logs in and out. If the API can't be reached, the player is
- * `unavailable`: treated as logged out, with the account links hidden.
+ * Asks the API who is logged in when the app starts (ADR 0011), and keeps that up to
+ * date as the player logs in and out. If the API can't be reached, the player is
+ * `unavailable`: treated as logged out, with the account links hidden, and the provider
+ * asks again each time the player returns to the tab.
  */
 export function AuthProvider({ children, api = authApi }: AuthProviderProps) {
   const [initialApi] = useState(api);
@@ -19,17 +20,44 @@ export function AuthProvider({ children, api = authApi }: AuthProviderProps) {
   // A ref, so StrictMode's double effects don't ask twice.
   const started = useRef(false);
 
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    // Only while still loading: a login that finished first is newer.
+  // Asks who is logged in. The answer only counts while nothing newer is known: a login
+  // that finished first wins.
+  const checkSession = useCallback(() => {
     const settle = (next: AuthState) =>
-      setState((current) => (current.status === 'loading' ? next : current));
-    initialApi.getSession().then(
+      setState((current) =>
+        current.status === 'loading' || current.status === 'unavailable' ? next : current,
+      );
+    return initialApi.getSession().then(
       (user) => settle(user ? { status: 'user', user } : { status: 'anonymous' }),
       () => settle({ status: 'unavailable' }),
     );
   }, [initialApi]);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void checkSession();
+  }, [checkSession]);
+
+  // The API may only have been down for a moment (e.g. the backend still starting in dev):
+  // ask again when the player comes back to the tab, so the account links show up
+  // without a reload.
+  const unavailable = state.status === 'unavailable';
+  useEffect(() => {
+    if (!unavailable) return;
+    let checking = false;
+    const retry = () => {
+      if (checking || document.visibilityState === 'hidden') return;
+      checking = true;
+      void checkSession().finally(() => (checking = false));
+    };
+    window.addEventListener('focus', retry);
+    document.addEventListener('visibilitychange', retry);
+    return () => {
+      window.removeEventListener('focus', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
+  }, [unavailable, checkSession]);
 
   const value = useMemo<AuthContextValue>(() => {
     const loggedIn = (user: SessionUser) => {

@@ -44,6 +44,11 @@ export function AccountNav() {
   const linkState = authLinkState(location);
   return (
     <nav className="account-nav" aria-label="Account">
+      {/* A live region, always rendered so screen readers pick up the change. Not
+          role="status": the game screens use that for their answer feedback. */}
+      <span aria-live="polite" className="visually-hidden">
+        {loggingOut ? 'Logging out…' : ''}
+      </span>
       {state.status === 'user' ? (
         <>
           <span className="account-name">
@@ -51,7 +56,12 @@ export function AccountNav() {
             {state.user.username}
           </span>
           <span aria-hidden="true">·</span>
-          <button type="button" className="account-link" onClick={handleLogout}>
+          <button
+            type="button"
+            className="account-link"
+            onClick={handleLogout}
+            aria-disabled={loggingOut ? true : undefined}
+          >
             {loggingOut ? 'Logging out…' : 'Log out'}
           </button>
           {logoutFailed && (

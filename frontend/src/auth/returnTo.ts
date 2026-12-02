@@ -9,6 +9,9 @@ export interface ReturnTo {
 
 const AUTH_PATHS = new Set(['/login', '/register']);
 
+/** Like the router: paths match regardless of case and a trailing slash (`/Login/`). */
+const isAuthPath = (pathname: string) => AUTH_PATHS.has(pathname.toLowerCase().replace(/\/+$/, ''));
+
 const MENU: ReturnTo = { pathname: '/', search: '', hash: '' };
 
 /**
@@ -16,7 +19,7 @@ const MENU: ReturnTo = { pathname: '/', search: '', hash: '' };
  * (e.g. "Register" on the login screen), it passes on where the player came from.
  */
 export function authLinkState(location: Location): { from: ReturnTo } {
-  if (AUTH_PATHS.has(location.pathname)) return { from: returnTo(location) };
+  if (isAuthPath(location.pathname)) return { from: returnTo(location) };
   const { pathname, search, hash } = location;
   return { from: { pathname, search, hash } };
 }
@@ -30,7 +33,7 @@ export function returnTo(location: Location): ReturnTo {
     'pathname' in from &&
     typeof from.pathname === 'string' &&
     from.pathname.startsWith('/') &&
-    !AUTH_PATHS.has(from.pathname)
+    !isAuthPath(from.pathname)
   ) {
     const { search, hash } = from as Partial<ReturnTo>;
     return {
