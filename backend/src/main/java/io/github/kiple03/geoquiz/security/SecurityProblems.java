@@ -1,0 +1,54 @@
+package io.github.kiple03.geoquiz.security;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.net.URI;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The 401 and 403 answers of the security filters, as problem details like every other API error
+ * ({@code ApiExceptionHandler}). Never a redirect to a login page.
+ */
+@Component
+class SecurityProblems {
+
+  private final JsonMapper jsonMapper;
+
+  SecurityProblems(JsonMapper jsonMapper) {
+    this.jsonMapper = jsonMapper;
+  }
+
+  void notLoggedIn(
+      HttpServletRequest request, HttpServletResponse response, AuthenticationException e)
+      throws IOException {
+    write(request, response, HttpStatus.UNAUTHORIZED, "Log in first.");
+  }
+
+  void accessDenied(
+      HttpServletRequest request, HttpServletResponse response, AccessDeniedException e)
+      throws IOException {
+    String detail =
+        e instanceof CsrfException
+            ? "Missing or outdated security token. Reload the page and try again."
+            : "Not allowed.";
+    write(request, response, HttpStatus.FORBIDDEN, detail);
+  }
+
+  private void write(
+      HttpServletRequest request, HttpServletResponse response, HttpStatus status, String detail)
+      throws IOException {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+    problem.setInstance(URI.create(request.getRequestURI()));
+    response.setStatus(status.value());
+    response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+    jsonMapper.writeValue(response.getOutputStream(), problem);
+  }
+}
