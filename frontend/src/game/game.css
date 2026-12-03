@@ -117,6 +117,34 @@
   font-weight: 800;
 }
 
+/* Saving the round: a quiet line under the score, no space while it is empty. */
+.results-save:not(:empty) {
+  margin: calc(-1 * var(--space-4)) 0 var(--space-6);
+  color: var(--color-ink-muted);
+}
+
+.results-save:focus {
+  outline: none;
+}
+
+.results-save a,
+.results-save-retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.results-save a:hover,
+.results-save-retry:hover {
+  color: var(--color-ink);
+}
+
 .results-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));

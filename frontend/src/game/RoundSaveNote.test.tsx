@@ -1,0 +1,149 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { StrictMode, type ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
+import { AuthProvider } from '../auth/AuthProvider';
+import { useAuth } from '../auth/authContext';
+import { ApiError } from '../data/api';
+import type { AuthApi, SessionUser } from '../data/auth';
+import type { RoundsApi } from '../data/rounds';
+import { RoundsApiContext } from '../data/roundsContext';
+import { fakeAuthApi, fakeRoundsApi } from '../test/fixtures';
+import type { RoundResult } from './engine/types';
+import RoundSaveNote from './RoundSaveNote';
+
+const result: RoundResult = {
+  config: { modeId: 'map-click', questionCount: 1, autoAdvanceMs: null, regions: [] },
+  answers: [{ question: { targetId: 'AAA' }, answer: 'AAA', correct: true, answeredAt: 2000 }],
+  score: 1,
+  total: 1,
+  startedAt: 1000,
+  finishedAt: 3000,
+};
+
+const ann = { username: 'Ann' };
+const loggedIn: Partial<AuthApi> = { getSession: () => Promise.resolve(ann) };
+
+const apiError = (status: number, reachedApi = true) =>
+  new ApiError('failed', { status, reachedApi });
+
+/** Mounts its children once the session is known, like a round that ends after it loaded. */
+function AfterSession({ children }: { children: ReactNode }) {
+  return useAuth().state.status === 'loading' ? null : children;
+}
+
+function renderNote({
+  auth,
+  rounds,
+  strict = false,
+}: { auth?: Partial<AuthApi>; rounds?: Partial<RoundsApi>; strict?: boolean } = {}) {
+  const save = vi.fn(rounds?.save ?? fakeRoundsApi().save);
+  const tree: ReactNode = (
+    <AuthProvider api={{ ...fakeAuthApi(), ...auth }}>
+      <RoundsApiContext value={{ ...fakeRoundsApi(), ...rounds, save }}>
+        <MemoryRouter>
+          {strict ? (
+            <AfterSession>
+              <RoundSaveNote roundId="round-1" result={result} />
+            </AfterSession>
+          ) : (
+            <RoundSaveNote roundId="round-1" result={result} />
+          )}
+        </MemoryRouter>
+      </RoundsApiContext>
+    </AuthProvider>
+  );
+  render(strict ? <StrictMode>{tree}</StrictMode> : tree);
+  return { save, note: () => document.querySelector('.results-save') as HTMLElement };
+}
+
+describe('RoundSaveNote', () => {
+  it('saves a logged-in player’s round by itself, in a polite live region', async () => {
+    const { save, note } = renderNote({ auth: loggedIn });
+
+    expect(note()).toHaveAttribute('aria-live', 'polite');
+    expect(note()).not.toHaveAttribute('role');
+    expect(await screen.findByText('Saving…')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'your scores' })).toHaveAttribute(
+      'href',
+      '/scores',
+    );
+    expect(note()).toHaveTextContent('Saved to your scores.');
+    expect(save).toHaveBeenCalledExactlyOnceWith('round-1', result);
+  });
+
+  it('saves only once in StrictMode, which runs its effects twice', async () => {
+    const { save } = renderNote({ auth: loggedIn, strict: true });
+    await screen.findByRole('link', { name: 'your scores' });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for the session, then saves', async () => {
+    let resolveSession: (user: SessionUser) => void = () => {};
+    const getSession = () => new Promise<SessionUser>((resolve) => (resolveSession = resolve));
+    const { save, note } = renderNote({ auth: { getSession } });
+
+    expect(note()).toBeEmptyDOMElement();
+    expect(save).not.toHaveBeenCalled();
+
+    resolveSession(ann);
+    expect(await screen.findByRole('link', { name: 'your scores' })).toBeInTheDocument();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers a logged-out player to log in or register, without saving', async () => {
+    const { save, note } = renderNote();
+    expect(await screen.findByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'register' })).toHaveAttribute('href', '/register');
+    expect(note()).toHaveTextContent('Log in or register to save your scores.');
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('shows nothing when the API can’t be reached at startup', async () => {
+    const getSession = vi.fn(() => Promise.reject(apiError(0, false)));
+    const { save, note } = renderNote({ auth: { getSession } });
+    await vi.waitFor(() => expect(getSession).toHaveBeenCalled());
+    // Let the rejection settle into the `unavailable` state.
+    await act(async () => {});
+    expect(note()).toBeEmptyDOMElement();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('can try again, with the same round id, when the server can’t be reached', async () => {
+    const user = userEvent.setup();
+    const fake = fakeRoundsApi();
+    let fail = true;
+    const { save, note } = renderNote({
+      auth: loggedIn,
+      rounds: {
+        save: (id, round) => (fail ? Promise.reject(apiError(500, false)) : fake.save(id, round)),
+      },
+    });
+
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(note()).toHaveTextContent("Couldn't save: can't reach the server. Try again");
+
+    fail = false;
+    await user.click(retry);
+    // The button is gone: focus stays on the note, not the page.
+    expect(note()).toHaveFocus();
+    expect(await screen.findByRole('link', { name: 'your scores' })).toBeInTheDocument();
+    expect(save.mock.calls).toEqual([
+      ['round-1', result],
+      ['round-1', result],
+    ]);
+  });
+
+  it.each([
+    [401, "Couldn't save: you're no longer logged in.", false],
+    [400, "Couldn't save: the server didn't accept this round.", false],
+    [500, "Couldn't save: something went wrong on the server.", true],
+  ])('words a %i from the API on its own', async (status, message, canRetry) => {
+    const { note } = renderNote({
+      auth: loggedIn,
+      rounds: { save: () => Promise.reject(apiError(status)) },
+    });
+    await vi.waitFor(() => expect(note()).toHaveTextContent(message));
+    expect(screen.queryByRole('button', { name: 'Try again' }) !== null).toBe(canRetry);
+  });
+});
