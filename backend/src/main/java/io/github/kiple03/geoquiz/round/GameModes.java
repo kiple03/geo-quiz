@@ -9,10 +9,10 @@ import java.util.Set;
  * <p>Every mode listed here must follow the rule {@link RoundRules} scores with: an answer is right
  * exactly when it is the id of the country asked about.
  */
-final class GameModes {
+public final class GameModes {
 
   private GameModes() {}
 
-  static final Set<String> IDS =
+  public static final Set<String> IDS =
       Set.of("map-click", "capital", "capital-country", "flag-name", "flag-pick");
 }

@@ -20,3 +20,4 @@ supersede it with a new one.
 | [0011](0011-accounts-and-authentication.md)           | Accounts: session cookies, usernames, anonymous play      | Accepted                  |
 | [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server        | Partly superseded by 0013 |
 | [0013](0013-paged-rounds-and-bests.md)                | A player's rounds: paged by round, best round per mode    | Accepted                  |
+| [0014](0014-leaderboards.md)                          | Leaderboards: a board per mode and region                 | Accepted                  |

@@ -1,7 +1,6 @@
 package io.github.kiple03.geoquiz.web;
 
 import io.github.kiple03.geoquiz.account.UsernameTakenException;
-import io.github.kiple03.geoquiz.round.InvalidRoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.beans.TypeMismatchException;
@@ -67,9 +66,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     return problem;
   }
 
-  /** A round the server won't save (ADR 0012); same shape as a Bean Validation failure. */
+  /**
+   * Fields the server checks itself, e.g. a round it won't save (ADR 0012) or an unknown
+   * leaderboard (ADR 0014); same shape as a Bean Validation failure.
+   */
   @ExceptionHandler
-  ProblemDetail invalidRound(InvalidRoundException e) {
+  ProblemDetail invalidFields(InvalidFieldsException e) {
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Some fields are invalid.");
     problem.setProperty("errors", e.errors());

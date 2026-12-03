@@ -39,6 +39,9 @@ public class SecurityConfig {
                 // "/**" also matches zero segments, so this includes /api/health itself.
                 .requestMatchers(HttpMethod.GET, "/api/health/**", "/api/session")
                 .permitAll()
+                // Leaderboards are public (ADR 0014); a logged-in player also sees their entry.
+                .requestMatchers(HttpMethod.GET, "/api/leaderboards/*")
+                .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login")
                 .permitAll()
                 .anyRequest()
