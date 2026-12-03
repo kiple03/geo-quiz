@@ -4,7 +4,10 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** A round that fails {@link RoundRules}. Answered with 400 and the invalid fields. */
+/**
+ * A round that fails {@link RoundRules}, or another request about rounds with an invalid field
+ * (e.g. an unknown page cursor). Answered with 400 and the invalid fields.
+ */
 public class InvalidRoundException extends RuntimeException {
 
   private final Map<String, String> errors;

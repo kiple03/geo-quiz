@@ -1,9 +1,11 @@
 package io.github.kiple03.geoquiz.round;
 
+import io.github.kiple03.geoquiz.round.RoundRequests.BestsResponse;
 import io.github.kiple03.geoquiz.round.RoundRequests.RoundSummary;
-import io.github.kiple03.geoquiz.round.RoundRequests.RoundsResponse;
+import io.github.kiple03.geoquiz.round.RoundRequests.RoundsPage;
 import io.github.kiple03.geoquiz.round.RoundRequests.SaveRoundRequest;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -11,6 +13,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** A logged-in player's saved rounds (ADR 0012). Both endpoints need a login (SecurityConfig). */
@@ -32,9 +35,20 @@ class RoundController {
         .body(saved.round());
   }
 
-  /** The player's most recent rounds, newest saved first. */
+  /**
+   * A page of the player's rounds, newest saved first: the first page, or the one after the round
+   * {@code before} (the previous page's {@code next}).
+   */
   @GetMapping("/rounds/mine")
-  RoundsResponse mine(@AuthenticationPrincipal UserDetails user) {
-    return new RoundsResponse(rounds.recentRounds(user.getUsername()));
+  RoundsPage mine(
+      @AuthenticationPrincipal UserDetails user, @RequestParam(required = false) UUID before) {
+    RoundService.Page page = rounds.rounds(user.getUsername(), before);
+    return new RoundsPage(page.rounds(), page.next());
+  }
+
+  /** The player's best round for each mode they played. */
+  @GetMapping("/rounds/mine/bests")
+  BestsResponse bests(@AuthenticationPrincipal UserDetails user) {
+    return new BestsResponse(rounds.bests(user.getUsername()));
   }
 }

@@ -60,5 +60,13 @@ final class RoundRequests {
     }
   }
 
-  record RoundsResponse(List<RoundSummary> rounds) {}
+  /**
+   * A page of rounds.
+   *
+   * @param next the id to ask for the next page with ({@code ?before=}); null on the last page
+   */
+  record RoundsPage(List<RoundSummary> rounds, UUID next) {}
+
+  /** The player's best round per mode. */
+  record BestsResponse(List<RoundService.ModeBest> bests) {}
 }
