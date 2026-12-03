@@ -5,9 +5,11 @@ import { authLinkState } from '../auth/returnTo';
 import { ApiError } from '../data/api';
 import type { ModeBest, SavedRound } from '../data/rounds';
 import { useRoundsApi } from '../data/roundsContext';
-import { findGameMode, gameModes } from '../game/modes/registry';
+import { gameModes } from '../game/modes/registry';
 import { regionsLabel } from '../game/regions';
+import { dateTimeFormat, formatDuration, gameTitle } from './format';
 import './ScoresScreen.css';
+import './scoresTable.css';
 
 /** The answer to one request for a player's rounds and bests. */
 type Loaded =
@@ -293,7 +295,7 @@ function RoundsTable({
               <td>
                 {/* The server's time: the one the list is ordered by. */}
                 <time dateTime={new Date(round.savedAt).toISOString()}>
-                  {dateFormat.format(round.savedAt)}
+                  {dateTimeFormat.format(round.savedAt)}
                 </time>
               </td>
               <td className="scores-number">
@@ -315,9 +317,6 @@ function Score({ round }: { round: SavedRound }) {
   );
 }
 
-/** A mode's title; a mode this version doesn't know shows its id. */
-const gameTitle = (modeId: string) => findGameMode(modeId)?.title ?? modeId;
-
 const modeOrder = (modeId: string) => {
   const index = gameModes.findIndex((mode) => mode.id === modeId);
   return index === -1 ? gameModes.length : index;
@@ -328,16 +327,5 @@ const regionsText = (round: SavedRound) => regionsLabel(round.regions) ?? 'Whole
 const isLoggedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
 
 const isUnreachable = (error: unknown) => error instanceof ApiError && !error.reachedApi;
-
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-
-/** How long a round took: "42 s", "3 min 05 s", "2 h 10 min". */
-function formatDuration(ms: number): string {
-  const seconds = Math.max(0, Math.round(ms / 1000));
-  if (seconds < 60) return `${seconds} s`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} min ${String(seconds % 60).padStart(2, '0')} s`;
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
-}
 
 export default ScoresScreen;

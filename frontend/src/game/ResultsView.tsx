@@ -1,10 +1,11 @@
 import { Link } from 'react-router';
+import { useAuth } from '../auth/authContext';
 import type { GameData } from '../data/load';
 import CountryFlag from '../flags/CountryFlag';
 import type { RoundResult } from './engine/types';
 import type { GameMode } from './modes/types';
 import RoundSaveNote from './RoundSaveNote';
-import { roundSearchFor } from './settings';
+import { leaderboardLink, roundSearchFor } from './settings';
 
 interface ResultsViewProps {
   /** The id the round is saved under. */
@@ -20,6 +21,11 @@ interface ResultsViewProps {
  * player answered.
  */
 function ResultsView({ roundId, result, mode, data, onPlayAgain }: ResultsViewProps) {
+  const { state } = useAuth();
+  // The round's board (ADR 0014), unless it's on none (several regions) or the API
+  // can't be reached.
+  const apiReachable = state.status === 'anonymous' || state.status === 'user';
+  const board = apiReachable ? leaderboardLink(mode.id, result.config.regions) : undefined;
   return (
     <section className="results" aria-labelledby="results-heading">
       <h2 id="results-heading">Round complete</h2>
@@ -52,6 +58,11 @@ function ResultsView({ roundId, result, mode, data, onPlayAgain }: ResultsViewPr
         <Link to={{ pathname: '/', search: roundSearchFor(result.config) }} className="button">
           Back to menu
         </Link>
+        {board && (
+          <Link to={board} className="button">
+            Leaderboard
+          </Link>
+        )}
       </div>
     </section>
   );

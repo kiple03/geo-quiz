@@ -42,9 +42,13 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
 Keep it modular; new features should be additive. In `frontend/src/`:
 
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`). The router is
-  provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter).
+  provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell` keys its
+  error boundary by `location.key`, so every navigation (also `setSearchParams`)
+  remounts the screen.
 - `screens/`: non-game screens (main menu, not found, `LoginScreen`, `RegisterScreen`,
-  `ScoresScreen` at `/scores`; later leaderboard).
+  `ScoresScreen` at `/scores`, `LeaderboardScreen` at `/leaderboard/:modeId`). Shared:
+  `ChipPicker` (radio chips, e.g. the region choice; options in `regionChoice.ts`),
+  `format.ts` (game titles, dates, `formatDuration`), `scoresTable.css`.
 - `game/modes/`: one folder per game mode, listed in `registry.ts`. The menu and game
   screen read the registry, so a new mode never needs changes there.
   A mode marks its main answer input with `data-autofocus`; `RoundView` moves focus
@@ -97,6 +101,13 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   own id. It is dropped once saved or rejected (400), on "Play again", and whenever a
   new round starts (so a reload gives a new round). `setupTests.ts` clears
   `sessionStorage`.
+- Leaderboards (ADR 0014): `data/leaderboards.ts` has `LeaderboardsApi`
+  (`board(modeId, region)`, region null for the world), got with `useLeaderboardsApi()`;
+  tests pass `renderApp(path, { leaderboards })` (default `fakeLeaderboardsApi()`: every
+  board empty). `LeaderboardScreen` takes the region from the URL like `/play`
+  (`game/settings.ts`, `leaderboardLink(modeId, regions)`: undefined for several
+  regions, which are on no board). The header's `LeaderboardNavLink` and the results'
+  "Leaderboard" link are hidden when the API can't be reached.
 
 Known follow-ups for subdivision features and other map layers are in `docs/backlog.md`;
 check it before starting those features.
@@ -170,6 +181,15 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   round itself (right = the answer is the asked country's id) and checks it against
   `countries.json`, which the Maven build copies from `frontend/public/data/`. A new
   game mode must also add its id to `round/GameModes`, or its rounds can't be saved.
+- Leaderboards (ADR 0014): `leaderboard/`, `GET /api/leaderboards/{modeId}?region=`
+  (public). A board is a mode on the whole world or one region; each player's best round
+  of `LeaderboardService.QUESTIONS` (10, tested against the frontend's
+  `DEFAULT_QUESTION_COUNT`) taking at least 0.5 s per question: score, then time, then
+  first saved; top 20 plus the logged-in player's own entry (`you`). Worked out when read,
+  not stored. Hide a player by hand:
+  `UPDATE users SET hidden_from_leaderboards = true WHERE ...`.
+- Invalid fields the server checks itself throw `web/InvalidFieldsException` (400 with
+  `errors`, like Bean Validation); `round/InvalidRoundException` extends it.
 
 ## CI
 
@@ -205,6 +225,9 @@ pending.
   24's built-in WebSocket: clicks, wheel, keys, screenshots,
   `Accessibility.getFullAXTree`. Keep such scripts in the scratchpad, not the repo.
 - When a test guards a fix, temporarily undo the fix and check that the test fails.
+- A test for a late answer that a screen must ignore needs a change on the same screen
+  (e.g. logging out): navigating remounts the screen (`AppShell`), so an old request's
+  answer goes to an unmounted component and the test passes even without the guard.
 - RTL's `findBy*`/`waitFor` can resolve before React has run effect cleanups (e.g. a
   removed event listener). Before asserting on what an effect set up or tore down,
   flush with `await act(async () => {})`, or the test is flaky under load.

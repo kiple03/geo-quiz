@@ -1,5 +1,6 @@
 import { ApiError } from '../data/api';
 import type { AuthApi } from '../data/auth';
+import type { LeaderboardsApi } from '../data/leaderboards';
 import { createGameData, type DatasetLoaders } from '../data/load';
 import type { ModeBest, RoundsApi, SavedRound } from '../data/rounds';
 import type { Country } from '../data/types';
@@ -155,4 +156,14 @@ function isBetter(a: SavedRound, b: SavedRound): boolean {
   if (share !== 0) return share > 0;
   if (a.total !== b.total) return a.total > b.total;
   return a.finishedAt - a.startedAt < b.finishedAt - b.startedAt;
+}
+
+/**
+ * Leaderboard calls for tests, for `renderApp(path, { leaderboards })`: every board is
+ * empty. Override `board` to show entries or errors.
+ */
+export function fakeLeaderboardsApi(): LeaderboardsApi {
+  return {
+    board: (modeId, region) => Promise.resolve({ modeId, region, entries: [], you: null }),
+  };
 }
