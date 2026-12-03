@@ -10,6 +10,7 @@ import type { RoundsApi } from '../data/rounds';
 import { RoundsApiContext } from '../data/roundsContext';
 import { fakeAuthApi, fakeRoundsApi } from '../test/fixtures';
 import type { RoundResult } from './engine/types';
+import { keepPendingRound, pendingRoundFor } from './pendingRound';
 import RoundSaveNote from './RoundSaveNote';
 
 const result: RoundResult = {
@@ -20,6 +21,9 @@ const result: RoundResult = {
   startedAt: 1000,
   finishedAt: 3000,
 };
+
+/** The round kept for saving after logging in, if any (its id). */
+const keptId = () => pendingRoundFor(result.config)?.roundId;
 
 const ann = { username: 'Ann' };
 const loggedIn: Partial<AuthApi> = { getSession: () => Promise.resolve(ann) };
@@ -109,8 +113,23 @@ describe('RoundSaveNote', () => {
     const { save, note } = renderNote();
     expect(await screen.findByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
     expect(screen.getByRole('link', { name: 'register' })).toHaveAttribute('href', '/register');
-    expect(note()).toHaveTextContent('Log in or register to save your scores.');
+    expect(note()).toHaveTextContent('Log in or register to save this round.');
     expect(save).not.toHaveBeenCalled();
+    // Kept, so it can be saved once they're back.
+    expect(keptId()).toBe('round-1');
+  });
+
+  it('forgets a kept round once it is saved', async () => {
+    keepPendingRound('round-1', result);
+    renderNote({ auth: loggedIn });
+    await screen.findByRole('link', { name: 'your scores' });
+    expect(keptId()).toBeUndefined();
+  });
+
+  it('keeps nothing for a logged-in player', async () => {
+    renderNote({ auth: loggedIn, rounds: { save: () => Promise.reject(apiError(500)) } });
+    await screen.findByRole('button', { name: 'Try again' });
+    expect(keptId()).toBeUndefined();
   });
 
   it('shows nothing when the API can’t be reached at startup', async () => {
@@ -121,6 +140,7 @@ describe('RoundSaveNote', () => {
     await act(async () => {});
     expect(note()).toBeEmptyDOMElement();
     expect(save).not.toHaveBeenCalled();
+    expect(keptId()).toBeUndefined();
   });
 
   it('can try again, with the same round id, when the server can’t be reached', async () => {
@@ -152,12 +172,16 @@ describe('RoundSaveNote', () => {
     [400, "Couldn't save: the server didn't accept this round.", false],
     [500, "Couldn't save: something went wrong on the server.", true],
   ])('words a %i from the API on its own', async (status, message, canRetry) => {
+    // Kept from before logging in.
+    keepPendingRound('round-1', result);
     const { note } = renderNote({
       auth: loggedIn,
       rounds: { save: () => Promise.reject(apiError(status)) },
     });
     await vi.waitFor(() => expect(note()).toHaveTextContent(message));
     expect(screen.queryByRole('button', { name: 'Try again' }) !== null).toBe(canRetry);
+    // A round the server rejected can never be saved; one that failed otherwise can.
+    expect(keptId()).toBe(canRetry ? 'round-1' : undefined);
   });
 
   it('shows the player as logged out when the session ended on the server (401)', async () => {
@@ -167,12 +191,14 @@ describe('RoundSaveNote', () => {
     });
     await vi.waitFor(() =>
       expect(note()).toHaveTextContent(
-        "Couldn't save: you're no longer logged in. Log in again to save your next rounds.",
+        "Couldn't save: you're no longer logged in. Log in again to save this round.",
       ),
     );
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'auth state' })).toHaveTextContent('anonymous');
+    // Kept for after logging in again.
+    expect(keptId()).toBe('round-1');
   });
 
   it('keeps following a save that started, if the player logs out meanwhile', async () => {

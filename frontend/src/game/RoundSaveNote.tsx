@@ -5,6 +5,7 @@ import { authLinkState } from '../auth/returnTo';
 import { ApiError } from '../data/api';
 import { useRoundsApi } from '../data/roundsContext';
 import type { RoundResult } from './engine/types';
+import { clearPendingRound, keepPendingRound } from './pendingRound';
 
 interface RoundSaveNoteProps {
   /** The id the round is saved under, made once per round (RoundView). */
@@ -20,9 +21,10 @@ type SaveState =
 
 /**
  * The results screen's line about saving the round (ADR 0012). A logged-in player's
- * round is saved once, by itself; a logged-out player is offered to log in. Nothing
- * while the session loads or when the API can't be reached: the game never needs it.
- * The note never takes focus from "Play again".
+ * round is saved once, by itself; a logged-out player is offered to log in, and the
+ * round is kept (`pendingRound`) so it can be saved once they're back. Nothing while
+ * the session loads or when the API can't be reached: the game never needs it. The note
+ * never takes focus from "Play again".
  */
 function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
   const { state: auth, sessionExpired } = useAuth();
@@ -35,12 +37,22 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
 
   const send = useCallback(() => {
     api.save(roundId, result).then(
-      () => setSave({ status: 'saved' }),
+      () => {
+        clearPendingRound(roundId);
+        setSave({ status: 'saved' });
+      },
       (error: unknown) => {
         const failed = failure(error);
         setSave({ status: 'failed', ...failed });
-        // The session ended on the server: show the player as logged out everywhere.
-        if (failed.loggedOut) sessionExpired();
+        if (failed.loggedOut) {
+          // Keep the round for after logging in again, and show the player as logged
+          // out everywhere: the session ended on the server.
+          keepPendingRound(roundId, result);
+          sessionExpired();
+        } else if (!failed.canRetry) {
+          // The server rejected it: this round can never be saved.
+          clearPendingRound(roundId);
+        }
       },
     );
   }, [api, roundId, result, sessionExpired]);
@@ -55,6 +67,12 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
     setSave({ status: 'saving' });
     send();
   }, [loggedIn, send]);
+
+  // A logged-out player is offered to log in: keep the round until they're back.
+  const offerLogin = save.status === 'idle' && auth.status === 'anonymous';
+  useEffect(() => {
+    if (offerLogin) keepPendingRound(roundId, result);
+  }, [offerLogin, roundId, result]);
 
   function retry() {
     // "Try again" is about to disappear: keep focus on the note instead of the page.
@@ -89,13 +107,13 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
               <Link to="/login" state={authLinkState(location)}>
                 Log in
               </Link>{' '}
-              again to save your next rounds.
+              again to save this round.
             </>
           )}
         </>
       )}
       {(save.status === 'saving' || (save.status === 'idle' && loggedIn)) && 'Saving…'}
-      {save.status === 'idle' && auth.status === 'anonymous' && (
+      {offerLogin && (
         <>
           <Link to="/login" state={authLinkState(location)}>
             Log in
@@ -104,7 +122,7 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
           <Link to="/register" state={authLinkState(location)}>
             register
           </Link>{' '}
-          to save your scores.
+          to save this round.
         </>
       )}
     </p>
