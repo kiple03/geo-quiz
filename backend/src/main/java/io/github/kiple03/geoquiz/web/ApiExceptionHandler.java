@@ -4,6 +4,7 @@ import io.github.kiple03.geoquiz.account.UsernameTakenException;
 import io.github.kiple03.geoquiz.round.InvalidRoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.http.HttpHeaders;
@@ -41,6 +42,20 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail problem = e.getBody();
     problem.setDetail("Some fields are invalid.");
     problem.setProperty("errors", errors);
+    return handleExceptionInternal(e, problem, headers, status, request);
+  }
+
+  /**
+   * A query parameter or path variable that isn't of its type (e.g. {@code ?before=} that isn't a
+   * UUID): listed under {@code errors} like an invalid body field.
+   */
+  @Override
+  protected ResponseEntity<Object> handleTypeMismatch(
+      TypeMismatchException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Some fields are invalid.");
+    if (e.getPropertyName() != null) {
+      problem.setProperty("errors", Map.of(e.getPropertyName(), "is invalid"));
+    }
     return handleExceptionInternal(e, problem, headers, status, request);
   }
 

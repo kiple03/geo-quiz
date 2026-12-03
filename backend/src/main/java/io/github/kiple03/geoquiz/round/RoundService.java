@@ -24,8 +24,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class RoundService {
 
-  /** How many rounds {@link #recentRounds} returns. */
-  static final int RECENT_LIMIT = 50;
+  /** How many rounds a page of {@link #rounds} holds. */
+  static final int PAGE_SIZE = 20;
 
   private final RoundRepository rounds;
   private final UserRepository users;
@@ -78,20 +78,86 @@ public class RoundService {
     }
   }
 
-  /** The player's last {@value #RECENT_LIMIT} rounds, newest saved first, without answers. */
-  List<RoundSummary> recentRounds(String username) {
+  /** A page of a player's rounds, and the id to ask for the next page with (null: none). */
+  record Page(List<RoundSummary> rounds, UUID next) {}
+
+  /**
+   * A page of the player's rounds, newest saved first, without answers: the first page, or the
+   * rounds saved before the round {@code before}. Paging by round rather than by row count, so a
+   * round saved meanwhile doesn't push a round onto the next page twice.
+   *
+   * @throws InvalidRoundException if {@code before} is not one of the player's rounds
+   */
+  Page rounds(String username, UUID before) {
+    long userId = userId(username);
+    // Every round is before this one when there is no cursor.
+    OffsetDateTime cursorSavedAt = OffsetDateTime.MAX;
+    long cursorId = Long.MAX_VALUE;
+    if (before != null) {
+      Cursor cursor =
+          jdbc.sql(
+                  """
+                  SELECT saved_at, id FROM rounds
+                  WHERE user_id = :userId AND client_round_id = :roundId
+                  """)
+              .param("userId", userId)
+              .param("roundId", before)
+              .query((rs, row) ->
+                  new Cursor(rs.getObject("saved_at", OffsetDateTime.class), rs.getLong("id")))
+              .optional()
+              .orElseThrow(
+                  () -> new InvalidRoundException(Map.of("before", "is not one of your rounds")));
+      cursorSavedAt = cursor.savedAt();
+      cursorId = cursor.id();
+    }
+    List<RoundSummary> found =
+        jdbc.sql(
+                """
+                SELECT client_round_id, mode_id, regions, score, total,
+                       started_at, finished_at, saved_at
+                FROM rounds
+                WHERE user_id = :userId AND (saved_at, id) < (:savedAt, :id)
+                ORDER BY saved_at DESC, id DESC
+                LIMIT :limit
+                """)
+            .param("userId", userId)
+            .param("savedAt", cursorSavedAt)
+            .param("id", cursorId)
+            // One more than a page: whether there is a next page.
+            .param("limit", PAGE_SIZE + 1)
+            .query((rs, row) -> summary(rs))
+            .list();
+    if (found.size() <= PAGE_SIZE) {
+      return new Page(found, null);
+    }
+    List<RoundSummary> page = found.subList(0, PAGE_SIZE);
+    return new Page(List.copyOf(page), page.getLast().id());
+  }
+
+  private record Cursor(OffsetDateTime savedAt, long id) {}
+
+  /** A mode's best round, and how many rounds the player saved for it. */
+  record ModeBest(String modeId, int played, RoundSummary best) {}
+
+  /**
+   * The player's best round for each mode they played, by mode id. Best: the highest share right,
+   * then the most questions, then the shortest time, then the first saved (a tie keeps the round
+   * that reached it first).
+   */
+  List<ModeBest> bests(String username) {
     return jdbc.sql(
             """
-            SELECT client_round_id, mode_id, regions, score, total,
-                   started_at, finished_at, saved_at
+            SELECT DISTINCT ON (mode_id)
+                   client_round_id, mode_id, regions, score, total,
+                   started_at, finished_at, saved_at,
+                   count(*) OVER (PARTITION BY mode_id) AS played
             FROM rounds
             WHERE user_id = :userId
-            ORDER BY saved_at DESC, id DESC
-            LIMIT :limit
+            ORDER BY mode_id, score::numeric / total DESC, total DESC,
+                     finished_at - started_at, saved_at, id
             """)
         .param("userId", userId(username))
-        .param("limit", RECENT_LIMIT)
-        .query((rs, row) -> summary(rs))
+        .query((rs, row) -> new ModeBest(rs.getString("mode_id"), rs.getInt("played"), summary(rs)))
         .list();
   }
 

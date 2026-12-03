@@ -7,6 +7,7 @@ import io.github.kiple03.geoquiz.TestcontainersConfiguration;
 import io.github.kiple03.geoquiz.auth.BrowserClient;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Response;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -33,6 +35,7 @@ class RoundApiTests {
 
   @LocalServerPort private int port;
   @Autowired private RoundRepository rounds;
+  @Autowired private JdbcClient jdbc;
 
   private BrowserClient browser;
 
@@ -163,6 +166,147 @@ class RoundApiTests {
     assertThat(list.get(1).get("regions").get(0).asString()).isEqualTo("Europe");
   }
 
+  /** Saves {@code count} one-question rounds; their ids, oldest first. */
+  private List<String> saveRounds(int count) {
+    List<String> ids = new ArrayList<>();
+    for (int i = 0; i < count; i++) {
+      String id = UUID.randomUUID().toString();
+      assertThat(browser.post("/api/rounds", round(id, List.of(), "FRA", "FRA")).status())
+          .isEqualTo(201);
+      ids.add(id);
+    }
+    return ids;
+  }
+
+  private static List<String> ids(JsonNode page) {
+    return page.get("rounds").values().stream().map(r -> r.get("id").asString()).toList();
+  }
+
+  @Test
+  void pagesThroughAllRoundsNewestFirst() {
+    List<String> saved = saveRounds(RoundService.PAGE_SIZE + 1);
+    List<String> newestFirst = saved.reversed();
+
+    JsonNode first = browser.get("/api/rounds/mine").json();
+    assertThat(ids(first)).isEqualTo(newestFirst.subList(0, RoundService.PAGE_SIZE));
+    assertThat(first.get("next").asString()).isEqualTo(newestFirst.get(RoundService.PAGE_SIZE - 1));
+
+    // A round saved meanwhile doesn't push one onto the next page again.
+    saveRounds(1);
+    Response second = browser.get("/api/rounds/mine?before=" + first.get("next").asString());
+
+    assertThat(second.status()).isEqualTo(200);
+    assertThat(ids(second.json())).containsExactly(saved.getFirst());
+    assertThat(second.json().get("next").isNull()).isTrue();
+  }
+
+  /** Rounds saved at the same moment keep a fixed order, so no page repeats or skips one. */
+  @Test
+  void roundsSavedAtTheSameTimeArePagedWithoutGapsOrRepeats() {
+    List<String> saved = saveRounds(RoundService.PAGE_SIZE + 2);
+    jdbc.sql("UPDATE rounds SET saved_at = :time WHERE client_round_id::text IN (:ids)")
+        .param("time", OffsetDateTime.parse("2026-12-02T12:00:00Z"))
+        .param("ids", saved)
+        .update();
+
+    JsonNode first = browser.get("/api/rounds/mine").json();
+    JsonNode second = browser.get("/api/rounds/mine?before=" + first.get("next").asString()).json();
+
+    List<String> all = new ArrayList<>(ids(first));
+    all.addAll(ids(second));
+    assertThat(all).isEqualTo(saved.reversed());
+    assertThat(second.get("next").isNull()).isTrue();
+  }
+
+  @Test
+  void theLastPageHasANullNext() {
+    saveRounds(1);
+    JsonNode page = browser.get("/api/rounds/mine").json();
+    assertThat(page.get("rounds").size()).isEqualTo(1);
+    assertThat(page.has("next")).isTrue();
+    assertThat(page.get("next").isNull()).isTrue();
+  }
+
+  @Test
+  void aCursorThatIsNotOneOfTheirRoundsIsA400() {
+    BrowserClient other = new BrowserClient(port);
+    other.register(uniqueName(), "correct horse");
+    String theirs = UUID.randomUUID().toString();
+    other.post("/api/rounds", europeRound(theirs));
+
+    for (String before : List.of(theirs, UUID.randomUUID().toString(), "not-a-uuid")) {
+      Response response = browser.get("/api/rounds/mine?before=" + before);
+
+      assertThat(response.status()).as(before).isEqualTo(400);
+      assertThat(response.raw().headers().firstValue("Content-Type"))
+          .hasValue("application/problem+json");
+      assertThat(response.json().get("errors").propertyNames())
+          .as(before)
+          .containsExactly("before");
+    }
+  }
+
+  /** A round of {@code modeId} with {@code right} of {@code total} answers right. */
+  private static Map<String, Object> scoredRound(
+      String id, String modeId, int right, int total, long seconds) {
+    List<String> countries = List.of("FRA", "DEU", "ITA", "ESP");
+    List<String> pairs = new ArrayList<>();
+    for (int i = 0; i < total; i++) {
+      pairs.add(countries.get(i));
+      pairs.add(i < right ? countries.get(i) : "KEN");
+    }
+    Map<String, Object> body = round(id, List.of(), pairs.toArray(String[]::new));
+    body.put("modeId", modeId);
+    body.put("finishedAt", START.plusSeconds(seconds).toString());
+    return body;
+  }
+
+  @Test
+  void bestsArePerModeByShareRightThenTotalThenTimeThenFirstSaved() {
+    String best = UUID.randomUUID().toString();
+    String capital = UUID.randomUUID().toString();
+    List<Map<String, Object>> bodies =
+        List.of(
+            scoredRound(UUID.randomUUID().toString(), "map-click", 3, 4, 100),
+            // All right, but fewer questions than the best.
+            scoredRound(UUID.randomUUID().toString(), "map-click", 1, 1, 60),
+            // All right with more questions, but slower.
+            scoredRound(UUID.randomUUID().toString(), "map-click", 2, 2, 600),
+            scoredRound(best, "map-click", 2, 2, 300),
+            // Just as good, but saved later.
+            scoredRound(UUID.randomUUID().toString(), "map-click", 2, 2, 300),
+            scoredRound(capital, "capital", 0, 1, 50));
+    for (Map<String, Object> body : bodies) {
+      assertThat(browser.post("/api/rounds", body).status()).isEqualTo(201);
+    }
+    BrowserClient other = new BrowserClient(port);
+    other.register(uniqueName(), "correct horse");
+    other.post("/api/rounds", scoredRound(UUID.randomUUID().toString(), "flag-name", 1, 1, 10));
+
+    Response response = browser.get("/api/rounds/mine/bests");
+
+    assertThat(response.status()).isEqualTo(200);
+    JsonNode bests = response.json().get("bests");
+    assertThat(bests.values())
+        .extracting(
+            b -> b.get("modeId").asString(),
+            b -> b.get("played").asInt(),
+            b -> b.get("best").get("id").asString())
+        .containsExactly(tuple("capital", 1, capital), tuple("map-click", 5, best));
+    JsonNode summary = bests.get(1).get("best");
+    assertThat(summary.get("score").asInt()).isEqualTo(2);
+    assertThat(summary.get("total").asInt()).isEqualTo(2);
+    assertThat(summary.has("savedAt")).isTrue();
+  }
+
+  @Test
+  void aPlayerWithoutRoundsHasNoBests() {
+    Response response = browser.get("/api/rounds/mine/bests");
+
+    assertThat(response.status()).isEqualTo(200);
+    assertThat(response.json().get("bests").size()).isZero();
+  }
+
   @Test
   void invalidRoundsListTheFields() {
     Map<String, Object> body =
@@ -207,6 +351,7 @@ class RoundApiTests {
     Response list = anonymous.get("/api/rounds/mine");
     assertThat(list.status()).isEqualTo(401);
     assertThat(list.json().get("detail").asString()).isEqualTo("Log in first.");
+    assertThat(anonymous.get("/api/rounds/mine/bests").status()).isEqualTo(401);
   }
 
   @Test

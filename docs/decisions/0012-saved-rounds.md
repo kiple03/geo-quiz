@@ -1,6 +1,7 @@
 # 0012. Saved rounds: every answer stored, score computed by the server
 
-- **Status:** Accepted
+- **Status:** Accepted. Listing a player's rounds (`GET /api/rounds/mine`, the last 50)
+  is superseded by [ADR 0013](0013-paged-rounds-and-bests.md): pages of 20, and bests.
 - **Date:** 2026-12-03
 
 ## Context

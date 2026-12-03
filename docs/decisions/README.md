@@ -18,4 +18,5 @@ supersede it with a new one.
 | [0009](0009-reverse-capital-mode.md)                  | Reverse capital mode: name the country from its capital   | Accepted                  |
 | [0010](0010-backend-stack.md)                         | Backend stack: Spring Boot, Maven, PostgreSQL, `/api`     | Accepted                  |
 | [0011](0011-accounts-and-authentication.md)           | Accounts: session cookies, usernames, anonymous play      | Accepted                  |
-| [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server        | Accepted                  |
+| [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server        | Partly superseded by 0013 |
+| [0013](0013-paged-rounds-and-bests.md)                | A player's rounds: paged by round, best round per mode    | Accepted                  |

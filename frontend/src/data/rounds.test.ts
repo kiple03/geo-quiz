@@ -103,20 +103,48 @@ describe('roundsApi', () => {
     expect(error).toMatchObject({ status: 401, reachedApi: true, message: 'Log in first.' });
   });
 
-  it('lists my rounds', async () => {
-    fetchMock.mockResolvedValue(json({ rounds: [summary] }));
-    await expect(roundsApi.listMine()).resolves.toEqual([parsedSummary]);
+  it('lists the first page of my rounds', async () => {
+    fetchMock.mockResolvedValue(json({ rounds: [summary], next: 'round-1' }));
+    await expect(roundsApi.listMine()).resolves.toEqual({
+      rounds: [parsedSummary],
+      next: 'round-1',
+    });
     expect(call()[0]).toBe('/api/rounds/mine');
     expect(call()[1].method).toBe('GET');
   });
 
+  it('asks for the page after a round', async () => {
+    fetchMock.mockResolvedValue(json({ rounds: [], next: null }));
+    await expect(roundsApi.listMine('a b')).resolves.toEqual({ rounds: [], next: null });
+    expect(call()[0]).toBe('/api/rounds/mine?before=a%20b');
+  });
+
   it.each([
-    ['no rounds list', { something: 'else' }],
-    ['a round without a score', { rounds: [{ ...summary, score: undefined }] }],
-    ['a round with a bad time', { rounds: [{ ...summary, savedAt: 'yesterday' }] }],
-    ['a round with bad regions', { rounds: [{ ...summary, regions: [1] }] }],
+    ['no rounds list', { something: 'else', next: null }],
+    ['no next', { rounds: [] }],
+    ['a next that is not a string', { rounds: [], next: 3 }],
+    ['a round without a score', { rounds: [{ ...summary, score: undefined }], next: null }],
+    ['a round with a bad time', { rounds: [{ ...summary, savedAt: 'yesterday' }], next: null }],
+    ['a round with bad regions', { rounds: [{ ...summary, regions: [1] }], next: null }],
   ])('rejects an answer with %s as unreachable', async (_, body) => {
     fetchMock.mockResolvedValue(json(body));
     await expect(roundsApi.listMine()).rejects.toMatchObject({ reachedApi: false });
+  });
+
+  it('lists my best round per mode', async () => {
+    fetchMock.mockResolvedValue(json({ bests: [{ modeId: 'capital', played: 4, best: summary }] }));
+    await expect(roundsApi.bests()).resolves.toEqual([
+      { modeId: 'capital', played: 4, best: parsedSummary },
+    ]);
+    expect(call()[0]).toBe('/api/rounds/mine/bests');
+  });
+
+  it.each([
+    ['no bests list', { rounds: [] }],
+    ['a best without played', { bests: [{ modeId: 'capital', best: summary }] }],
+    ['a bad best round', { bests: [{ modeId: 'capital', played: 1, best: { id: 1 } }] }],
+  ])('rejects bests with %s as unreachable', async (_, body) => {
+    fetchMock.mockResolvedValue(json(body));
+    await expect(roundsApi.bests()).rejects.toMatchObject({ reachedApi: false });
   });
 });

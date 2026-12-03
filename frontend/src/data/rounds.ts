@@ -19,9 +19,27 @@ export interface SavedRound {
   savedAt: number;
 }
 
+/** A page of a player's rounds, newest saved first. */
+export interface RoundsPage {
+  rounds: SavedRound[];
+  /** Pass to `listMine(next)` for the next page; null on the last page. */
+  next: string | null;
+}
+
+/** A player's best round in one mode, and how many rounds they saved in it. */
+export interface ModeBest {
+  modeId: string;
+  played: number;
+  /**
+   * Highest share right, then most questions, then shortest time, then first saved
+   * (the server decides).
+   */
+  best: SavedRound;
+}
+
 /**
  * The saved-rounds endpoints (ADR 0012). An interface so tests can pass their own (like
- * `AuthApi`); the app uses `roundsApi`. Both calls need a login, and reject with an
+ * `AuthApi`); the app uses `roundsApi`. Every call needs a login, and rejects with an
  * `ApiError` (401 when logged out).
  */
 export interface RoundsApi {
@@ -30,8 +48,13 @@ export interface RoundsApi {
    * id again is safe: the server keeps the first one and returns it.
    */
   save(roundId: string, result: RoundResult): Promise<SavedRound>;
-  /** The player's last 50 rounds, newest saved first. */
-  listMine(): Promise<SavedRound[]>;
+  /**
+   * A page of the player's rounds (20 at most), newest saved first: the first page, or
+   * the one after `before` (the previous page's `next`).
+   */
+  listMine(before?: string): Promise<RoundsPage>;
+  /** The player's best round for each mode they played, in no particular order. */
+  bests(): Promise<ModeBest[]>;
 }
 
 export const roundsApi: RoundsApi = {
@@ -42,10 +65,21 @@ export const roundsApi: RoundsApi = {
     });
     return parseSavedRound(body);
   },
-  async listMine() {
-    const body = await apiFetch('/rounds/mine');
-    if (typeof body === 'object' && body !== null && 'rounds' in body) {
-      if (Array.isArray(body.rounds)) return body.rounds.map(parseSavedRound);
+  async listMine(before) {
+    const query = before === undefined ? '' : `?before=${encodeURIComponent(before)}`;
+    const body = await apiFetch(`/rounds/mine${query}`);
+    if (typeof body === 'object' && body !== null && 'rounds' in body && 'next' in body) {
+      const { rounds, next } = body;
+      if (Array.isArray(rounds) && (next === null || typeof next === 'string')) {
+        return { rounds: rounds.map(parseSavedRound), next };
+      }
+    }
+    throw unreachable(200);
+  },
+  async bests() {
+    const body = await apiFetch('/rounds/mine/bests');
+    if (typeof body === 'object' && body !== null && 'bests' in body) {
+      if (Array.isArray(body.bests)) return body.bests.map(parseModeBest);
     }
     throw unreachable(200);
   },
@@ -102,6 +136,13 @@ function parseSavedRound(value: unknown): SavedRound {
     finishedAt: finished,
     savedAt: saved,
   };
+}
+
+function parseModeBest(value: unknown): ModeBest {
+  if (typeof value !== 'object' || value === null) throw unreachable(200);
+  const { modeId, played, best } = value as Record<string, unknown>;
+  if (typeof modeId !== 'string' || typeof played !== 'number') throw unreachable(200);
+  return { modeId, played, best: parseSavedRound(best) };
 }
 
 /** An ISO-8601 string as epoch milliseconds, or undefined if it isn't one. */
