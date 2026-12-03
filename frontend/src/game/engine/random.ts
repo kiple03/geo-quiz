@@ -30,3 +30,17 @@ export function shuffle<T>(items: readonly T[], rng: Rng = Math.random): T[] {
 export function pickRandom<T>(items: readonly T[], count: number, rng: Rng = Math.random): T[] {
   return shuffle(items, rng).slice(0, Math.max(0, count));
 }
+
+/**
+ * A random UUID (v4), e.g. the id a round is saved under (ADR 0012). Like
+ * `crypto.randomUUID()`, which browsers only offer on HTTPS and localhost; this also
+ * works when the dev server is opened over the local network (`http://192.168.…`).
+ */
+export function randomUuid(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant 10xx
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
