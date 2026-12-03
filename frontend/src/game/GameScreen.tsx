@@ -60,6 +60,8 @@ function GameScreen() {
           mode={mode}
           data={dataState.data}
           config={config}
+          // Only the first round: after "Play again" the player has moved on.
+          resume={roundNumber === 0}
           onPlayAgain={() => setRoundNumber((n) => n + 1)}
         />
       )}

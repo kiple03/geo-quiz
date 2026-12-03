@@ -12,6 +12,7 @@ import {
 import { randomUuid } from './engine/random';
 import type { Question, RoundConfig } from './engine/types';
 import type { GameMode } from './modes/types';
+import { clearPendingRound, pendingRoundFor } from './pendingRound';
 import ResultsView from './ResultsView';
 import { roundSearchFor } from './settings';
 import { createRoundQuestions } from './setup';
@@ -20,6 +21,11 @@ interface RoundViewProps {
   mode: GameMode;
   data: GameData;
   config: RoundConfig;
+  /**
+   * Show the results of a round kept for these settings, if there is one, instead of a
+   * new round: the player is back from logging in to save it (`pendingRound`).
+   */
+  resume?: boolean;
   onPlayAgain: () => void;
 }
 
@@ -28,7 +34,34 @@ interface RoundViewProps {
  * `Play` component renders the question itself. Mount it with a new `key` to start a
  * new round.
  */
-function RoundView(props: RoundViewProps) {
+function RoundView({ resume = false, onPlayAgain, ...props }: RoundViewProps) {
+  // Read once per mount, like the questions of a new round.
+  const [kept] = useState(() => (resume ? pendingRoundFor(props.config) : undefined));
+  // "Play again" moves on from this round, so it no longer waits to be saved.
+  const playAgain = (roundId: string) => () => {
+    clearPendingRound(roundId);
+    onPlayAgain();
+  };
+
+  if (kept) {
+    return (
+      <ResultsView
+        roundId={kept.roundId}
+        result={kept.result}
+        mode={props.mode}
+        data={props.data}
+        onPlayAgain={playAgain(kept.roundId)}
+      />
+    );
+  }
+  return <NewRound {...props} playAgain={playAgain} />;
+}
+
+interface NewRoundProps extends Omit<RoundViewProps, 'resume' | 'onPlayAgain'> {
+  playAgain: (roundId: string) => () => void;
+}
+
+function NewRound(props: NewRoundProps) {
   const { mode, data, config } = props;
   // Picked once per mount; a new round is a new mount (see GameScreen).
   const [questions] = useState(() => createRoundQuestions(mode, data, config));
@@ -53,9 +86,9 @@ function ActiveRound({
   mode,
   data,
   config,
-  onPlayAgain,
+  playAgain,
   questions,
-}: RoundViewProps & { questions: readonly Question[] }) {
+}: NewRoundProps & { questions: readonly Question[] }) {
   const [state, dispatch] = useReducer(roundReducer, undefined, () =>
     startRound(config, questions, Date.now()),
   );
@@ -100,7 +133,7 @@ function ActiveRound({
         result={result}
         mode={mode}
         data={data}
-        onPlayAgain={onPlayAgain}
+        onPlayAgain={playAgain(roundId)}
       />
     );
   }

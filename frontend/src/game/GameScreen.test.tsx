@@ -1,9 +1,9 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { GameDataProvider } from '../data/GameDataProvider';
 import { fixtureCountries, fixtureLoaders } from '../test/fixtures';
-import { unreachable } from '../data/api';
+import { ApiError, unreachable } from '../data/api';
 import { DEFAULT_AUTO_ADVANCE_MS, type RoundResult } from './engine/types';
 import GameScreen from './GameScreen';
 
@@ -346,19 +346,111 @@ describe('Saving rounds (ADR 0012)', () => {
     expect(save.mock.calls[2][0]).not.toBe(firstId);
   });
 
-  it('offers a logged-out player to log in, then brings them back to the game', async () => {
-    const user = await startGame('/play/map-click?region=europe&region=africa');
+  /** Fills in the login or register form the player is on and sends it. */
+  async function submitCredentials(user: ReturnType<typeof userEvent.setup>, button: string) {
+    await user.type(screen.getByLabelText('Username'), 'ann');
+    await user.type(screen.getByLabelText('Password'), 'secret12');
+    await user.click(screen.getByRole('button', { name: button }));
+  }
+
+  it.each([
+    ['Log in', 'Log in'],
+    ['register', 'Register'],
+  ])(
+    'saves a logged-out player’s round after they %s from its results screen',
+    async (link, button) => {
+      const save = vi.fn(fakeRoundsApi().save);
+      const user = await startGame('/play/map-click?region=europe&region=africa', {
+        rounds: { save },
+      });
+      await finishRound(user);
+      const results = screen.getByRole('region', { name: 'Round complete' });
+      const answers = within(results).getByRole('list').textContent;
+
+      expect(results).toHaveTextContent('Log in or register to save this round.');
+      await user.click(within(results).getByRole('link', { name: link }));
+      await submitCredentials(user, button);
+
+      // Back on the same results, which are saved now.
+      expect(await screen.findByText(/^Saved to/)).toHaveTextContent('Saved to your scores.');
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+        /Europe, Africa|Africa, Europe/,
+      );
+      expect(screen.getByText(/^You got/)).toHaveTextContent('You got 2 of 2 right.');
+      const shown = screen.getByRole('region', { name: 'Round complete' });
+      expect(within(shown).getByRole('list').textContent).toBe(answers);
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(save.mock.calls[0][1]).toMatchObject({
+        score: 2,
+        config: { modeId: 'map-click', regions: ['Africa', 'Europe'] },
+      });
+
+      // "Play again" starts a new round, which is saved under a new id.
+      await user.click(screen.getByRole('button', { name: 'Play again' }));
+      expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
+      await finishRound(user);
+      await screen.findByText(/^Saved to/);
+      expect(save).toHaveBeenCalledTimes(2);
+      expect(save.mock.calls[1][0]).not.toBe(save.mock.calls[0][0]);
+    },
+  );
+
+  it('saves the round after logging in again when the session ended (401)', async () => {
+    const fake = fakeRoundsApi();
+    const save = vi
+      .fn<typeof fake.save>()
+      .mockRejectedValueOnce(new ApiError('expired', { status: 401, reachedApi: true }))
+      .mockImplementation(fake.save);
+    const user = await startGame('/play/map-click', {
+      auth: { getSession: () => Promise.resolve({ username: 'Ann' }) },
+      rounds: { save },
+    });
     await finishRound(user);
 
     const results = screen.getByRole('region', { name: 'Round complete' });
+    await within(results).findByText(/no longer logged in/);
     await user.click(within(results).getByRole('link', { name: 'Log in' }));
-    await user.type(screen.getByLabelText('Username'), 'ann');
-    await user.type(screen.getByLabelText('Password'), 'secret12');
-    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    await submitCredentials(user, 'Log in');
 
+    expect(await screen.findByText(/^Saved to/)).toHaveTextContent('Saved to your scores.');
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[1][0]).toBe(save.mock.calls[0][0]);
+  });
+
+  it('forgets a kept round on "Play again"', async () => {
+    const user = await startGame('/play/map-click?region=europe&region=africa');
+    await finishRound(user);
+    await screen.findByText(/to save this round/);
+    await user.click(screen.getByRole('button', { name: 'Play again' }));
+    await screen.findByText('Question 1 of 2');
+    cleanup();
+
+    // Opening the game again (e.g. a reload) starts a new round, not the old results.
+    renderApp('/play/map-click?region=europe&region=africa');
     expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      /Europe, Africa|Africa, Europe/,
-    );
+  });
+
+  it('shows a kept round again only with the same settings, until the menu', async () => {
+    const user = await startGame('/play/map-click?region=europe&region=africa');
+    await finishRound(user);
+    cleanup();
+
+    // Opening the game again (e.g. a reload) shows the round, still waiting to be saved.
+    renderApp('/play/map-click?region=europe&region=africa');
+    expect(await screen.findByRole('heading', { name: 'Round complete' })).toBeInTheDocument();
+    expect(await screen.findByText(/to save this round/)).toBeInTheDocument();
+    cleanup();
+
+    // Other settings start a new round.
+    renderApp('/play/map-click');
+    expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
+    cleanup();
+
+    // Back at the menu, the player has moved on.
+    renderApp('/play/map-click?region=europe&region=africa');
+    const results = await screen.findByRole('region', { name: 'Round complete' });
+    await user.click(within(results).getByRole('link', { name: 'Back to menu' }));
+    await user.click(screen.getByRole('link', { name: /find the country/i }));
+    expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
   });
 });
