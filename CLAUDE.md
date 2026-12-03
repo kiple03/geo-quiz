@@ -90,6 +90,11 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   a retry or StrictMode never saves twice; `game/RoundSaveNote` on the results screen
   saves a logged-in player's round by itself in an `aria-live` note (not
   `role="status"`, which the modes use) and never takes focus from "Play again".
+  A logged-out player's round (or one whose save got a 401) is kept in `sessionStorage`
+  (`game/pendingRound.ts`, one slot); after logging in from its results screen,
+  `GameScreen` shows it again (same mode and regions, first round only) and the note
+  saves it under its own id. It is dropped once saved or rejected (400), on "Play
+  again", and when the main menu opens. `setupTests.ts` clears `sessionStorage`.
 
 Known follow-ups for subdivision features and other map layers are in `docs/backlog.md`;
 check it before starting those features.
