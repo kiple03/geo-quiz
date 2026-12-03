@@ -1,5 +1,6 @@
 import type { AuthApi } from '../data/auth';
 import { createGameData, type DatasetLoaders } from '../data/load';
+import type { RoundsApi, SavedRound } from '../data/rounds';
 import type { Country } from '../data/types';
 import { parseWorld } from '../data/validate';
 
@@ -83,5 +84,33 @@ export function fakeAuthApi(): AuthApi {
     register: ({ username }) => Promise.resolve({ username }),
     login: ({ username }) => Promise.resolve({ username }),
     logout: () => Promise.resolve(),
+  };
+}
+
+/**
+ * Saved-rounds calls for tests, for `renderApp(path, { rounds })`: saving works (once
+ * per round id, like the server) and `listMine` returns what was saved, newest first.
+ * Override single calls to test errors.
+ */
+export function fakeRoundsApi(): RoundsApi {
+  const saved: SavedRound[] = [];
+  return {
+    save: (roundId, result) => {
+      const known = saved.find((round) => round.id === roundId);
+      if (known) return Promise.resolve(known);
+      const round: SavedRound = {
+        id: roundId,
+        modeId: result.config.modeId,
+        regions: [...result.config.regions],
+        score: result.answers.filter((a) => a.answer === a.question.targetId).length,
+        total: result.answers.length,
+        startedAt: result.startedAt,
+        finishedAt: result.finishedAt,
+        savedAt: Date.now(),
+      };
+      saved.unshift(round);
+      return Promise.resolve(round);
+    },
+    listMine: () => Promise.resolve([...saved]),
   };
 }

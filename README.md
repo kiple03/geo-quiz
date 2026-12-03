@@ -26,9 +26,12 @@ played with the keyboard: on the map, the arrow keys move from country to countr
 and Enter answers; in the other modes, press 1 to 4.
 
 Playing never needs an account. With the backend running, players can register and log
-in (a username and a password, no email) from the header; saved scores and leaderboards
-will build on that. Without the backend, the account links are hidden and the game works
-as before ([ADR 0011](docs/decisions/0011-accounts-and-authentication.md)).
+in (a username and a password, no email) from the header
+([ADR 0011](docs/decisions/0011-accounts-and-authentication.md)). A logged-in player's
+rounds are saved when they finish, and **My scores** lists the last 50: game, regions,
+score, date and time taken. The server works out each score from the answers
+([ADR 0012](docs/decisions/0012-saved-rounds.md)). Without the backend, the account links
+are hidden and the game works as before.
 
 ## Roadmap
 
@@ -37,7 +40,7 @@ as before ([ADR 0011](docs/decisions/0011-accounts-and-authentication.md)).
 | 1     | Country dataset and world map geometry (`data/`)                      | Done    |
 | 2     | First playable map quiz, main menu, modular game structure            | Done    |
 | 3     | Capital and flag modes; map polish (zoom, markers for tiny countries) | Done    |
-| 4     | Spring Boot backend: accounts (done), saved scores, leaderboards      | Started |
+| 4     | Spring Boot backend: accounts and saved scores (done), leaderboards   | Started |
 
 ## Repository layout
 

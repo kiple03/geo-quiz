@@ -9,6 +9,7 @@ import {
   score,
   startRound,
 } from './engine/round';
+import { randomUuid } from './engine/random';
 import type { Question, RoundConfig } from './engine/types';
 import type { GameMode } from './modes/types';
 import ResultsView from './ResultsView';
@@ -58,6 +59,9 @@ function ActiveRound({
   const [state, dispatch] = useReducer(roundReducer, undefined, () =>
     startRound(config, questions, Date.now()),
   );
+  // The id the round is saved under (ADR 0012): made once, so saving it again (a retry,
+  // StrictMode) never stores it twice. "Play again" mounts a new round with a new id.
+  const [roundId] = useState(randomUuid);
 
   const feedback = lastAnswer(state);
 
@@ -90,7 +94,15 @@ function ActiveRound({
 
   const result = roundResult(state);
   if (result) {
-    return <ResultsView result={result} mode={mode} data={data} onPlayAgain={onPlayAgain} />;
+    return (
+      <ResultsView
+        roundId={roundId}
+        result={result}
+        mode={mode}
+        data={data}
+        onPlayAgain={onPlayAgain}
+      />
+    );
   }
 
   const question = currentQuestion(state);

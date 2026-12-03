@@ -1,11 +1,13 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { GameDataProvider } from '../data/GameDataProvider';
 import { fixtureCountries, fixtureLoaders } from '../test/fixtures';
-import { DEFAULT_AUTO_ADVANCE_MS } from './engine/types';
+import { unreachable } from '../data/api';
+import { DEFAULT_AUTO_ADVANCE_MS, type RoundResult } from './engine/types';
 import GameScreen from './GameScreen';
 
+import { fakeRoundsApi } from '../test/fixtures';
 import { renderApp } from '../test/renderApp';
 
 // The fixture has two countries (Alphaland = AAA, Betaland = BBB) and neutral land
@@ -39,9 +41,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function startGame(path = '/play/map-click') {
+async function startGame(path = '/play/map-click', options?: Parameters<typeof renderApp>[1]) {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  renderApp(path);
+  renderApp(path, options);
   const map = await screen.findByRole('application', { name: 'World map' });
   // The data resolves outside act(), so React can show the map before RoundView's
   // effect has moved focus to it. Wait for that too, or keys typed next go to <body>.
@@ -298,5 +300,65 @@ describe('Map-click game in a region', () => {
     await user.click(screen.getByRole('link', { name: /find the country/i }));
     expect(screen.getByText(/^Click on/)).toHaveTextContent('Click on Alphaland');
     expect(screen.getByText('Question 1 of 1')).toBeInTheDocument();
+  });
+});
+
+describe('Saving rounds (ADR 0012)', () => {
+  /** Answers every question right and waits for the results. */
+  async function finishRound(user: ReturnType<typeof userEvent.setup>) {
+    for (let i = 0; i < 2; i++) {
+      await user.click(shape(currentTargets().target));
+      await waitForAutoAdvance();
+    }
+    await screen.findByRole('heading', { name: 'Round complete' });
+  }
+
+  it('saves each round of a logged-in player once, under one id per round', async () => {
+    const fake = fakeRoundsApi();
+    let reachable = false;
+    const save = vi.fn((id: string, result: RoundResult) =>
+      reachable ? fake.save(id, result) : Promise.reject(unreachable(0)),
+    );
+    const user = await startGame('/play/map-click?region=europe&region=africa', {
+      auth: { getSession: () => Promise.resolve({ username: 'Ann' }) },
+      rounds: { save },
+    });
+
+    await finishRound(user);
+    // The note never takes focus from "Play again".
+    expect(screen.getByRole('button', { name: 'Play again' })).toHaveFocus();
+    reachable = true;
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/^Saved to/)).toHaveTextContent('Saved to your scores.');
+    // The retry used the round's id again, so the server can't store it twice.
+    const [[firstId, firstResult], [retryId]] = save.mock.calls;
+    expect(retryId).toBe(firstId);
+    expect(firstResult).toMatchObject({
+      score: 2,
+      total: 2,
+      config: { modeId: 'map-click', regions: ['Africa', 'Europe'] },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Play again' }));
+    await finishRound(user);
+    await screen.findByText(/^Saved to/);
+    expect(save).toHaveBeenCalledTimes(3);
+    expect(save.mock.calls[2][0]).not.toBe(firstId);
+  });
+
+  it('offers a logged-out player to log in, then brings them back to the game', async () => {
+    const user = await startGame('/play/map-click?region=europe&region=africa');
+    await finishRound(user);
+
+    const results = screen.getByRole('region', { name: 'Round complete' });
+    await user.click(within(results).getByRole('link', { name: 'Log in' }));
+    await user.type(screen.getByLabelText('Username'), 'ann');
+    await user.type(screen.getByLabelText('Password'), 'secret12');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+
+    expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      /Europe, Africa|Africa, Europe/,
+    );
   });
 });

@@ -1,4 +1,4 @@
-import { pickRandom, seededRng, shuffle } from './random';
+import { pickRandom, randomUuid, seededRng, shuffle } from './random';
 
 describe('seededRng', () => {
   it('gives the same sequence for the same seed, in [0, 1)', () => {
@@ -47,5 +47,25 @@ describe('pickRandom', () => {
     expect(pickRandom(items, 10, seededRng(3))).toHaveLength(5);
     expect(pickRandom(items, 0)).toEqual([]);
     expect(pickRandom(items, -1)).toEqual([]);
+  });
+});
+
+describe('randomUuid', () => {
+  const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('makes a different v4 UUID each time', () => {
+    const ids = new Set(Array.from({ length: 20 }, randomUuid));
+    expect(ids.size).toBe(20);
+    for (const id of ids) expect(id).toMatch(UUID_V4);
+  });
+
+  it('works without crypto.randomUUID, which plain-HTTP pages lack', () => {
+    const { getRandomValues } = crypto;
+    vi.stubGlobal('crypto', { getRandomValues: getRandomValues.bind(crypto) });
+    const ids = new Set(Array.from({ length: 20 }, randomUuid));
+    expect(ids.size).toBe(20);
+    for (const id of ids) expect(id).toMatch(UUID_V4);
   });
 });

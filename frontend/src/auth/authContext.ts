@@ -17,6 +17,11 @@ export interface AuthContextValue {
   register: (credentials: Credentials) => Promise<SessionUser>;
   login: (credentials: Credentials) => Promise<SessionUser>;
   logout: () => Promise<void>;
+  /**
+   * The API answered 401 to a call that needs a login: the session ended on the server
+   * (e.g. it timed out). The player is shown as logged out, so they can log in again.
+   */
+  sessionExpired: () => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

@@ -3,23 +3,30 @@ import type { GameData } from '../data/load';
 import CountryFlag from '../flags/CountryFlag';
 import type { RoundResult } from './engine/types';
 import type { GameMode } from './modes/types';
+import RoundSaveNote from './RoundSaveNote';
 import { roundSearchFor } from './settings';
 
 interface ResultsViewProps {
+  /** The id the round is saved under. */
+  roundId: string;
   result: RoundResult;
   mode: GameMode;
   data: GameData;
   onPlayAgain: () => void;
 }
 
-/** End of a round: the score and every question with what the player answered. */
-function ResultsView({ result, mode, data, onPlayAgain }: ResultsViewProps) {
+/**
+ * End of a round: the score, whether it was saved, and every question with what the
+ * player answered.
+ */
+function ResultsView({ roundId, result, mode, data, onPlayAgain }: ResultsViewProps) {
   return (
     <section className="results" aria-labelledby="results-heading">
       <h2 id="results-heading">Round complete</h2>
       <p className="results-score">
         You got <strong>{result.score}</strong> of {result.total} right.
       </p>
+      <RoundSaveNote roundId={roundId} result={result} />
       <ol className="results-list">
         {result.answers.map(({ question, answer, correct }, i) => (
           <li key={i} className={correct ? 'results-item--correct' : 'results-item--wrong'}>
