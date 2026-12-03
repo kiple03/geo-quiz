@@ -115,7 +115,9 @@ describe('RoundSaveNote', () => {
     expect(screen.getByRole('link', { name: 'register' })).toHaveAttribute('href', '/register');
     expect(note()).toHaveTextContent('Log in or register to save this round.');
     expect(save).not.toHaveBeenCalled();
-    // Kept, so it can be saved once they're back.
+    // Kept, so it can be saved once they're back. An effect keeps it after the link
+    // renders, and findBy can resolve before effects run: flush them first.
+    await act(async () => {});
     expect(keptId()).toBe('round-1');
   });
 

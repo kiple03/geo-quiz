@@ -239,6 +239,8 @@ describe('ScoresScreen', () => {
       'old-mode',
     ]);
     expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
+    // An effect moves focus after the rows render: flush it first.
+    await act(async () => {});
     const table = screen.getByRole('table', { name: 'All rounds' });
     expect(within(table).getAllByRole('row')[3]).toHaveFocus();
   });
