@@ -146,6 +146,10 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   with invalid fields under `errors`. Cookie and CSRF behaviour is tested over real HTTP
   (`auth/BrowserClient`), not MockMvc.
 - The frontend reaches the API only through `frontend/src/data/`.
+- Saved rounds (ADR 0012): `round/`, `POST /api/rounds` and `GET /api/rounds/mine`. The
+  server scores a round itself (right = the answer is the asked country's id) and checks
+  it against `countries.json`, which the Maven build copies from `frontend/public/data/`.
+  A new game mode must also add its id to `round/GameModes`, or its rounds can't be saved.
 
 ## CI
 

@@ -10,7 +10,10 @@ import type { AnswerRecord, Question, RoundConfig } from '../engine/types';
  * under `game/modes/` and one entry in `registry.ts`.
  */
 export interface GameModeInfo {
-  /** Stable id, used in the URL (`/play/:modeId`) and later in saved results. */
+  /**
+   * Stable id, used in the URL (`/play/:modeId`) and in saved rounds. A new mode also
+   * adds it to the backend's `round/GameModes`, or its rounds can't be saved (ADR 0012).
+   */
   id: string;
   title: string;
   description: string;

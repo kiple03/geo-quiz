@@ -102,6 +102,32 @@
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
 
+      <!-- The generated country data, read to check saved rounds (ADR 0012). Copied from
+           the frontend rather than committed twice; served as classpath:data/countries.json. -->
+      <plugin>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>copy-country-data</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.outputDirectory}/data</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.basedir}/../frontend/public/data</directory>
+                  <includes>
+                    <include>countries.json</include>
+                  </includes>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
       <!-- Formatting: `./mvnw spotless:apply` writes, `verify` fails on unformatted code. -->
       <plugin>
         <groupId>com.diffplug.spotless</groupId>

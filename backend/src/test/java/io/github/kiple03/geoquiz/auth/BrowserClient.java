@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Cookie behaviour (HttpOnly, SameSite, a new session id on login) is only visible this way, not
  * through MockMvc.
  */
-class BrowserClient {
+public class BrowserClient {
 
   static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -28,41 +28,41 @@ class BrowserClient {
   private final CookieManager cookies = new CookieManager();
   private final HttpClient http;
 
-  BrowserClient(int port) {
+  public BrowserClient(int port) {
     this.base = URI.create("http://localhost:" + port);
     this.http = HttpClient.newBuilder().cookieHandler(cookies).build();
   }
 
-  record Response(int status, String body, HttpResponse<String> raw) {
-    JsonNode json() {
+  public record Response(int status, String body, HttpResponse<String> raw) {
+    public JsonNode json() {
       return JSON.readTree(body);
     }
 
     /** The raw Set-Cookie header for that cookie, to check its attributes. */
-    Optional<String> setCookie(String name) {
+    public Optional<String> setCookie(String name) {
       return raw.headers().allValues("Set-Cookie").stream()
           .filter(header -> header.startsWith(name + "="))
           .findFirst();
     }
   }
 
-  Response get(String path) {
+  public Response get(String path) {
     return send(HttpRequest.newBuilder(base.resolve(path)).GET());
   }
 
   /** A POST with the CSRF header, like the frontend sends. */
-  Response post(String path, Object body) {
+  public Response post(String path, Object body) {
     HttpRequest.Builder request = jsonPost(path, body);
     cookie("XSRF-TOKEN").ifPresent(token -> request.header("X-XSRF-TOKEN", token));
     return send(request);
   }
 
   /** A POST without the CSRF header, like a forged request from another site. */
-  Response postWithoutCsrfToken(String path, Object body) {
+  public Response postWithoutCsrfToken(String path, Object body) {
     return send(jsonPost(path, body));
   }
 
-  Optional<String> cookie(String name) {
+  public Optional<String> cookie(String name) {
     List<HttpCookie> all = cookies.getCookieStore().getCookies();
     return all.stream()
         .filter(c -> c.getName().equals(name) && !c.getValue().isEmpty())
@@ -71,7 +71,7 @@ class BrowserClient {
   }
 
   /** Register (or log in) and check it worked. */
-  void register(String username, String password) {
+  public void register(String username, String password) {
     get("/api/session");
     Response response = post("/api/auth/register", new Credentials(username, password));
     if (response.status() != 201) {
@@ -79,7 +79,7 @@ class BrowserClient {
     }
   }
 
-  record Credentials(String username, String password) {}
+  public record Credentials(String username, String password) {}
 
   private HttpRequest.Builder jsonPost(String path, Object body) {
     return HttpRequest.newBuilder(base.resolve(path))

@@ -3,9 +3,11 @@
 Spring Boot API for the features that need a server: accounts, saved scores and
 leaderboards (Phase 4). The stack and its reasons are in
 [ADR 0010](../docs/decisions/0010-backend-stack.md), accounts and login in
-[ADR 0011](../docs/decisions/0011-accounts-and-authentication.md). Country data is not
-served here; the frontend loads it as static files
-([ADR 0001](../docs/decisions/0001-static-data-first.md)).
+[ADR 0011](../docs/decisions/0011-accounts-and-authentication.md), saved rounds in
+[ADR 0012](../docs/decisions/0012-saved-rounds.md). Country data is not served here; the
+frontend loads it as static files ([ADR 0001](../docs/decisions/0001-static-data-first.md)).
+The build copies `frontend/public/data/countries.json` onto the classpath, to check saved
+rounds against it.
 
 ## Requirements
 
@@ -54,6 +56,8 @@ Every endpoint is under `/api`: `web/ApiPathConfig` adds the prefix to each
 | `POST /api/auth/register` | `{ username, password }`: creates the account, logs in    |
 | `POST /api/auth/login`    | `{ username, password }`: logs in (username ignores case) |
 | `POST /api/auth/logout`   | Ends the session                                          |
+| `POST /api/rounds`        | Saves a finished round (login); the server scores it      |
+| `GET /api/rounds/mine`    | The player's last 50 rounds (login), newest first         |
 
 Login uses a session cookie. Every POST needs the CSRF token: read the `XSRF-TOKEN`
 cookie (set by `GET /api/session`) and send it back in the `X-XSRF-TOKEN` header. Every
@@ -71,12 +75,13 @@ any single site.
 
 ## Layout
 
-| Path                                        | Contents                                          |
-| ------------------------------------------- | ------------------------------------------------- |
-| `pom.xml`                                   | Dependencies, Java version, Spotless              |
-| `compose.yaml`                              | The dev database                                  |
-| `src/main/java/io/github/kiple03/geoquiz`   | `account/` users, `auth/` endpoints, `security/`, |
-|                                             | `web/` the `/api` prefix and error responses      |
-| `src/main/resources/application.properties` | Settings (`/api`, exposed endpoints, sessions)    |
-| `src/main/resources/db/migration`           | Flyway migrations (the schema)                    |
-| `src/test/java/...`                         | Tests (JUnit 5; MockMvc, or real HTTP for auth)   |
+| Path                                        | Contents                                        |
+| ------------------------------------------- | ----------------------------------------------- |
+| `pom.xml`                                   | Dependencies, Java version, Spotless            |
+| `compose.yaml`                              | The dev database                                |
+| `src/main/java/io/github/kiple03/geoquiz`   | `account/` users, `auth/` endpoints, `round/`   |
+|                                             | saved rounds, `security/`, `web/` the `/api`    |
+|                                             | prefix and error responses                      |
+| `src/main/resources/application.properties` | Settings (`/api`, exposed endpoints, sessions)  |
+| `src/main/resources/db/migration`           | Flyway migrations (the schema)                  |
+| `src/test/java/...`                         | Tests (JUnit 5; MockMvc, or real HTTP for auth) |
