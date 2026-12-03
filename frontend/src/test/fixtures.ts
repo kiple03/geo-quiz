@@ -1,6 +1,6 @@
 import type { AuthApi } from '../data/auth';
 import { createGameData, type DatasetLoaders } from '../data/load';
-import type { RoundsApi, SavedRound } from '../data/rounds';
+import type { ModeBest, RoundsApi, SavedRound } from '../data/rounds';
 import type { Country } from '../data/types';
 import { parseWorld } from '../data/validate';
 
@@ -89,7 +89,8 @@ export function fakeAuthApi(): AuthApi {
 
 /**
  * Saved-rounds calls for tests, for `renderApp(path, { rounds })`: saving works (once
- * per round id, like the server) and `listMine` returns what was saved, newest first.
+ * per round id, like the server), `listMine` pages what was saved, newest first, and
+ * `bests` picks each mode's best like the server.
  * Override single calls to test errors.
  */
 export function fakeRoundsApi(): RoundsApi {
@@ -111,6 +112,35 @@ export function fakeRoundsApi(): RoundsApi {
       saved.unshift(round);
       return Promise.resolve(round);
     },
-    listMine: () => Promise.resolve([...saved]),
+    listMine: (before) => {
+      const start = before === undefined ? 0 : saved.findIndex((r) => r.id === before) + 1;
+      const rounds = saved.slice(start, start + FAKE_PAGE_SIZE);
+      const more = saved.length > start + FAKE_PAGE_SIZE;
+      return Promise.resolve({ rounds, next: more ? rounds[rounds.length - 1].id : null });
+    },
+    bests: () => {
+      const bests = new Map<string, ModeBest>();
+      // Oldest first, so a tie keeps the first round saved.
+      for (const round of [...saved].reverse()) {
+        const known = bests.get(round.modeId);
+        bests.set(round.modeId, {
+          modeId: round.modeId,
+          played: (known?.played ?? 0) + 1,
+          best: known && !isBetter(round, known.best) ? known.best : round,
+        });
+      }
+      return Promise.resolve([...bests.values()]);
+    },
   };
+}
+
+/** The server's page size. */
+const FAKE_PAGE_SIZE = 20;
+
+/** The server's order for bests: share right, then total, then time. */
+function isBetter(a: SavedRound, b: SavedRound): boolean {
+  const share = a.score * b.total - b.score * a.total;
+  if (share !== 0) return share > 0;
+  if (a.total !== b.total) return a.total > b.total;
+  return a.finishedAt - a.startedAt < b.finishedAt - b.startedAt;
 }
