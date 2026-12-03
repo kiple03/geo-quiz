@@ -62,6 +62,9 @@ describe('AccountNav', () => {
 
     fireEvent(document, new Event('visibilitychange')); // up now
     expect(within(await account()).getByRole('link', { name: 'Log in' })).toBeInTheDocument();
+    // findBy* resolves once the links are in the DOM, which can be before React's effect
+    // cleanup has removed the focus listener; let the effects run first.
+    await act(async () => {});
 
     fireEvent.focus(window); // known now: no more asking
     expect(getSession).toHaveBeenCalledTimes(3);
