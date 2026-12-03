@@ -43,8 +43,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter).
-- `screens/`: non-game screens (main menu, not found, `LoginScreen`, `RegisterScreen`;
-  later leaderboard).
+- `screens/`: non-game screens (main menu, not found, `LoginScreen`, `RegisterScreen`,
+  `ScoresScreen` at `/scores`; later leaderboard).
 - `game/modes/`: one folder per game mode, listed in `registry.ts`. The menu and game
   screen read the registry, so a new mode never needs changes there.
   A mode marks its main answer input with `data-autofocus`; `RoundView` moves focus
@@ -81,6 +81,14 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   header); the game never needs the API. `CredentialsForm` is the shared login/register
   form; `rules.ts` mirrors the server's account rules; links to `/login` and `/register`
   carry `authLinkState(location)` so the form returns the player there.
+- Saved rounds (ADR 0012): `data/rounds.ts` has `RoundsApi` (`save(roundId, result)`,
+  `listMine()`); it converts a `RoundResult` to the API body (ISO times, no score) and
+  back. Screens get it with `useRoundsApi()` (`data/roundsContext.ts`, the real API by
+  default); tests pass `renderApp(path, { rounds })` (default `fakeRoundsApi()`: saving
+  works). `RoundView` makes the round id once (`randomUuid()`, also on plain HTTP), so
+  a retry or StrictMode never saves twice; `game/RoundSaveNote` on the results screen
+  saves a logged-in player's round by itself in an `aria-live` note (not
+  `role="status"`, which the modes use) and never takes focus from "Play again".
 
 Known follow-ups for subdivision features and other map layers are in `docs/backlog.md`;
 check it before starting those features.
@@ -185,6 +193,9 @@ pending.
   24's built-in WebSocket: clicks, wheel, keys, screenshots,
   `Accessibility.getFullAXTree`. Keep such scripts in the scratchpad, not the repo.
 - When a test guards a fix, temporarily undo the fix and check that the test fails.
+- RTL's `findBy*`/`waitFor` can resolve before React has run effect cleanups (e.g. a
+  removed event listener). Before asserting on what an effect set up or tore down,
+  flush with `await act(async () => {})`, or the test is flaky under load.
 - `backend/mvnw` must be committed as executable, or CI fails with "Permission denied".
   Git on Windows doesn't record it: `git add --chmod=+x backend/mvnw`.
 
