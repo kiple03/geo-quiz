@@ -16,7 +16,7 @@ type SaveState =
   | { status: 'idle' }
   | { status: 'saving' }
   | { status: 'saved' }
-  | { status: 'failed'; message: string; canRetry: boolean };
+  | { status: 'failed'; message: string; canRetry: boolean; loggedOut: boolean };
 
 /**
  * The results screen's line about saving the round (ADR 0012). A logged-in player's
@@ -25,7 +25,7 @@ type SaveState =
  * The note never takes focus from "Play again".
  */
 function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
-  const { state: auth } = useAuth();
+  const { state: auth, sessionExpired } = useAuth();
   const api = useRoundsApi();
   const location = useLocation();
   const [save, setSave] = useState<SaveState>({ status: 'idle' });
@@ -36,9 +36,14 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
   const send = useCallback(() => {
     api.save(roundId, result).then(
       () => setSave({ status: 'saved' }),
-      (error: unknown) => setSave({ status: 'failed', ...failure(error) }),
+      (error: unknown) => {
+        const failed = failure(error);
+        setSave({ status: 'failed', ...failed });
+        // The session ended on the server: show the player as logged out everywhere.
+        if (failed.loggedOut) sessionExpired();
+      },
     );
-  }, [api, roundId, result]);
+  }, [api, roundId, result, sessionExpired]);
 
   // Saves as soon as the player is known to be logged in, also if the session was
   // still loading when the round ended.
@@ -46,6 +51,8 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
   useEffect(() => {
     if (!loggedIn || started.current) return;
     started.current = true;
+    // From here on the note follows the save, not the session (e.g. a logout meanwhile).
+    setSave({ status: 'saving' });
     send();
   }, [loggedIn, send]);
 
@@ -76,6 +83,15 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
               </button>
             </>
           )}
+          {save.loggedOut && (
+            <>
+              {' '}
+              <Link to="/login" state={authLinkState(location)}>
+                Log in
+              </Link>{' '}
+              again to save your next rounds.
+            </>
+          )}
         </>
       )}
       {(save.status === 'saving' || (save.status === 'idle' && loggedIn)) && 'Saving…'}
@@ -95,20 +111,25 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
   );
 }
 
-/** What to tell the player when saving failed, and whether trying again can help. */
-function failure(error: unknown): { message: string; canRetry: boolean } {
+/**
+ * What to tell the player when saving failed, whether trying again can help, and whether
+ * the session has ended (401).
+ */
+function failure(error: unknown) {
+  const failed = (message: string, canRetry: boolean, loggedOut = false) => ({
+    message,
+    canRetry,
+    loggedOut,
+  });
   if (error instanceof ApiError) {
-    if (!error.reachedApi) {
-      return { message: "Couldn't save: can't reach the server.", canRetry: true };
-    }
-    if (error.status === 401) {
-      return { message: "Couldn't save: you're no longer logged in.", canRetry: false };
-    }
+    if (!error.reachedApi) return failed("Couldn't save: can't reach the server.", true);
+    if (error.status === 401)
+      return failed("Couldn't save: you're no longer logged in.", false, true);
     if (error.status === 400) {
-      return { message: "Couldn't save: the server didn't accept this round.", canRetry: false };
+      return failed("Couldn't save: the server didn't accept this round.", false);
     }
   }
-  return { message: "Couldn't save: something went wrong on the server.", canRetry: true };
+  return failed("Couldn't save: something went wrong on the server.", true);
 }
 
 export default RoundSaveNote;

@@ -86,6 +86,33 @@ describe('ScoresScreen', () => {
     expect(listMine).toHaveBeenCalledTimes(2);
   });
 
+  it('moves focus to the heading when "Try again" disappears', async () => {
+    const user = userEvent.setup();
+    const listMine = vi
+      .fn<() => Promise<SavedRound[]>>()
+      .mockRejectedValueOnce(new ApiError('down', { status: 0, reachedApi: false }))
+      .mockReturnValueOnce(new Promise(() => {}));
+    renderApp('/scores', { auth: loggedIn, rounds: { listMine } });
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(screen.getByText('Loading your scores…')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'My scores' })).toHaveFocus();
+  });
+
+  it('shows the player as logged out when the session ended on the server (401)', async () => {
+    renderApp('/scores', {
+      auth: loggedIn,
+      rounds: {
+        listMine: () =>
+          Promise.reject(new ApiError('Log in first.', { status: 401, reachedApi: true })),
+      },
+    });
+    expect(await screen.findByText(/to see your saved scores/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Account' });
+    expect(within(nav).getByRole('link', { name: 'Log in' })).toBeInTheDocument();
+  });
+
   it('words an error from the API itself differently', async () => {
     renderApp('/scores', {
       auth: loggedIn,

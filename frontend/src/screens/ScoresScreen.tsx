@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { authLinkState } from '../auth/returnTo';
@@ -19,13 +19,14 @@ type Loaded =
  * Logged out, it offers to log in and comes back here afterwards.
  */
 function ScoresScreen() {
-  const { state } = useAuth();
+  const { state, sessionExpired } = useAuth();
   const location = useLocation();
   const api = useRoundsApi();
   const username = state.status === 'user' ? state.user.username : null;
   // Bumped by "Try again": a new request, so the list loads again.
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Which request the screen shows. An answer for another one (an earlier attempt, or
   // a player who logged out since) is ignored, so nothing stale is ever shown.
@@ -35,18 +36,31 @@ function ScoresScreen() {
     let current = true;
     api.listMine().then(
       (rounds) => current && setLoaded({ request, status: 'ready', rounds }),
-      (error: unknown) =>
-        current &&
+      (error: unknown) => {
+        if (!current) return;
+        // The session ended on the server: show the player as logged out (and the
+        // login prompt here) instead of an error that trying again can't fix.
+        if (error instanceof ApiError && error.status === 401) {
+          sessionExpired();
+          return;
+        }
         setLoaded({
           request,
           status: 'error',
           unreachable: error instanceof ApiError && !error.reachedApi,
-        }),
+        });
+      },
     );
     return () => {
       current = false;
     };
-  }, [api, request]);
+  }, [api, request, sessionExpired]);
+
+  function retry() {
+    // "Try again" is about to disappear: keep focus on the screen instead of the page.
+    headingRef.current?.focus();
+    setAttempt((n) => n + 1);
+  }
 
   const result = loaded?.request === request ? loaded : null;
   let content;
@@ -77,7 +91,7 @@ function ScoresScreen() {
             ? 'Can’t reach the server right now, so your scores can’t be shown.'
             : 'Something went wrong loading your scores.'}
         </p>
-        <button type="button" className="button" onClick={() => setAttempt((n) => n + 1)}>
+        <button type="button" className="button" onClick={retry}>
           Try again
         </button>
       </div>
@@ -95,7 +109,9 @@ function ScoresScreen() {
 
   return (
     <section className="scores-screen">
-      <h1 id="scores-heading">My scores</h1>
+      <h1 id="scores-heading" ref={headingRef} tabIndex={-1}>
+        My scores
+      </h1>
       {content}
     </section>
   );

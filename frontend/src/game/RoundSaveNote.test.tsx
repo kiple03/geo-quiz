@@ -32,6 +32,19 @@ function AfterSession({ children }: { children: ReactNode }) {
   return useAuth().state.status === 'loading' ? null : children;
 }
 
+/** Shows the auth state and offers "Log out", like the header. */
+function AuthProbe() {
+  const { state, logout } = useAuth();
+  return (
+    <>
+      <output aria-label="auth state">{state.status}</output>
+      <button type="button" onClick={() => void logout()}>
+        Log out
+      </button>
+    </>
+  );
+}
+
 function renderNote({
   auth,
   rounds,
@@ -49,6 +62,7 @@ function renderNote({
           ) : (
             <RoundSaveNote roundId="round-1" result={result} />
           )}
+          <AuthProbe />
         </MemoryRouter>
       </RoundsApiContext>
     </AuthProvider>
@@ -135,7 +149,6 @@ describe('RoundSaveNote', () => {
   });
 
   it.each([
-    [401, "Couldn't save: you're no longer logged in.", false],
     [400, "Couldn't save: the server didn't accept this round.", false],
     [500, "Couldn't save: something went wrong on the server.", true],
   ])('words a %i from the API on its own', async (status, message, canRetry) => {
@@ -145,5 +158,41 @@ describe('RoundSaveNote', () => {
     });
     await vi.waitFor(() => expect(note()).toHaveTextContent(message));
     expect(screen.queryByRole('button', { name: 'Try again' }) !== null).toBe(canRetry);
+  });
+
+  it('shows the player as logged out when the session ended on the server (401)', async () => {
+    const { note } = renderNote({
+      auth: loggedIn,
+      rounds: { save: () => Promise.reject(apiError(401)) },
+    });
+    await vi.waitFor(() =>
+      expect(note()).toHaveTextContent(
+        "Couldn't save: you're no longer logged in. Log in again to save your next rounds.",
+      ),
+    );
+    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'auth state' })).toHaveTextContent('anonymous');
+  });
+
+  it('keeps following a save that started, if the player logs out meanwhile', async () => {
+    const user = userEvent.setup();
+    let finishSave: () => void = () => {};
+    const fake = fakeRoundsApi();
+    const { note } = renderNote({
+      auth: loggedIn,
+      rounds: {
+        save: (id, round) =>
+          new Promise((resolve) => (finishSave = () => resolve(fake.save(id, round)))),
+      },
+    });
+    await screen.findByText('Saving…');
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    expect(screen.getByRole('status', { name: 'auth state' })).toHaveTextContent('anonymous');
+    expect(note()).toHaveTextContent('Saving…');
+
+    finishSave();
+    expect(await screen.findByRole('link', { name: 'your scores' })).toBeInTheDocument();
   });
 });

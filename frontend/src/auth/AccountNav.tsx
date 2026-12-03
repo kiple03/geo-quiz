@@ -6,8 +6,8 @@ import { authLinkState } from './returnTo';
 
 /**
  * The header's account links (ADR 0011): "Log in · Register", or the username, "My
- * scores" and "Log out". Nothing while the session loads (no flicker) or when the API can't be reached
- * (the game works without it).
+ * scores" and "Log out". Nothing while the session loads (no flicker) or when the API
+ * can't be reached (the game works without it).
  */
 export function AccountNav() {
   const { state, logout } = useAuth();

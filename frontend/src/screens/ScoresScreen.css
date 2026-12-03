@@ -36,3 +36,8 @@
 .scores-table strong {
   font-weight: 800;
 }
+
+/* Focused by "Try again" only, to keep the player's place. */
+.scores-screen h1:focus {
+  outline: none;
+}

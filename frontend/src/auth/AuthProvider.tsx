@@ -72,6 +72,8 @@ export function AuthProvider({ children, api = authApi }: AuthProviderProps) {
         await initialApi.logout();
         setState({ status: 'anonymous' });
       },
+      sessionExpired: () =>
+        setState((current) => (current.status === 'user' ? { status: 'anonymous' } : current)),
     };
   }, [state, initialApi]);
   return <AuthContext value={value}>{children}</AuthContext>;

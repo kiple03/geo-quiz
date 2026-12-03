@@ -77,7 +77,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   pass `renderApp(path, { auth })` (default `fakeAuthApi()`: nobody logged in).
 - `auth/`: `AuthProvider` asks `GET /api/session` once at startup; `useAuth()` gives
   `state` (`loading` / `unavailable` / `anonymous` / `user`) and `login`, `register`,
-  `logout`. `unavailable` (API unreachable) hides the account links (`AccountNav` in the
+  `logout`, and `sessionExpired()` for a 401 from a call that needs a login (the session
+  ended on the server: show the player as logged out). `unavailable` (API unreachable) hides the account links (`AccountNav` in the
   header); the game never needs the API. `CredentialsForm` is the shared login/register
   form; `rules.ts` mirrors the server's account rules; links to `/login` and `/register`
   carry `authLinkState(location)` so the form returns the player there.
