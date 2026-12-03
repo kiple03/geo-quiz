@@ -5,8 +5,8 @@ import { useAuth } from './authContext';
 import { authLinkState } from './returnTo';
 
 /**
- * The header's account links (ADR 0011): "Log in · Register", or the username and "Log
- * out". Nothing while the session loads (no flicker) or when the API can't be reached
+ * The header's account links (ADR 0011): "Log in · Register", or the username, "My
+ * scores" and "Log out". Nothing while the session loads (no flicker) or when the API can't be reached
  * (the game works without it).
  */
 export function AccountNav() {
@@ -55,6 +55,10 @@ export function AccountNav() {
             <span className="visually-hidden">Logged in as </span>
             {state.user.username}
           </span>
+          <span aria-hidden="true">·</span>
+          <Link to="/scores" className="account-link">
+            My scores
+          </Link>
           <span aria-hidden="true">·</span>
           <button
             type="button"

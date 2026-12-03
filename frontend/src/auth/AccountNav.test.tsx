@@ -20,12 +20,14 @@ describe('AccountNav', () => {
       'href',
       '/register',
     );
+    expect(within(nav).queryByRole('link', { name: 'My scores' })).not.toBeInTheDocument();
   });
 
   it('shows the username and "Log out" to a logged-in player', async () => {
     renderApp('/', { auth: { getSession: loggedIn } });
     const nav = await account();
     expect(nav).toHaveTextContent('Logged in as Ann');
+    expect(within(nav).getByRole('link', { name: 'My scores' })).toHaveAttribute('href', '/scores');
     expect(within(nav).getByRole('button', { name: 'Log out' })).toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
   });

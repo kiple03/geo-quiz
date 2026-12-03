@@ -4,6 +4,7 @@ import LoginScreen from '../screens/LoginScreen';
 import MainMenu from '../screens/MainMenu';
 import NotFound from '../screens/NotFound';
 import RegisterScreen from '../screens/RegisterScreen';
+import ScoresScreen from '../screens/ScoresScreen';
 import AppShell from './AppShell';
 
 /**
@@ -18,6 +19,7 @@ function App() {
         <Route path="play/:modeId" element={<GameScreen />} />
         <Route path="login" element={<LoginScreen />} />
         <Route path="register" element={<RegisterScreen />} />
+        <Route path="scores" element={<ScoresScreen />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
