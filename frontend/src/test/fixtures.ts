@@ -1,3 +1,4 @@
+import { ApiError } from '../data/api';
 import type { AuthApi } from '../data/auth';
 import { createGameData, type DatasetLoaders } from '../data/load';
 import type { ModeBest, RoundsApi, SavedRound } from '../data/rounds';
@@ -113,7 +114,18 @@ export function fakeRoundsApi(): RoundsApi {
       return Promise.resolve(round);
     },
     listMine: (before) => {
-      const start = before === undefined ? 0 : saved.findIndex((r) => r.id === before) + 1;
+      const at = before === undefined ? -1 : saved.findIndex((r) => r.id === before);
+      if (before !== undefined && at === -1) {
+        // Like the server: a cursor that isn't one of the player's rounds is a 400.
+        return Promise.reject(
+          new ApiError('Some fields are invalid.', {
+            status: 400,
+            reachedApi: true,
+            fieldErrors: { before: 'is not one of your rounds' },
+          }),
+        );
+      }
+      const start = at + 1;
       const rounds = saved.slice(start, start + FAKE_PAGE_SIZE);
       const more = saved.length > start + FAKE_PAGE_SIZE;
       return Promise.resolve({ rounds, next: more ? rounds[rounds.length - 1].id : null });

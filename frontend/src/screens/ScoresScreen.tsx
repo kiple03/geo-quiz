@@ -16,7 +16,8 @@ type Loaded =
       status: 'ready';
       rounds: SavedRound[];
       next: string | null;
-      bests: ModeBest[];
+      /** Null when the bests couldn't be loaded: the rounds are shown anyway. */
+      bests: ModeBest[] | null;
     }
   | { request: string; status: 'error'; unreachable: boolean };
 
@@ -43,6 +44,10 @@ function ScoresScreen() {
   const roundRowsRef = useRef<HTMLTableSectionElement>(null);
   // The row to focus once "Show more" has added it: the first new one.
   const focusRow = useRef<number | null>(null);
+  // Goes up whenever a load of the list ends (logging out, "Try again", leaving the
+  // screen), so a "Show more" answer from before is ignored: a late 401 would otherwise
+  // log out a player who has logged in again since.
+  const loadEpoch = useRef(0);
 
   // Which request the screen shows. An answer for another one (an earlier attempt, or
   // a player who logged out since) is ignored, so nothing stale is ever shown.
@@ -50,21 +55,28 @@ function ScoresScreen() {
   useEffect(() => {
     if (request === null) return;
     let current = true;
-    Promise.all([api.listMine(), api.bests()]).then(
-      ([page, bests]) => current && setLoaded({ request, status: 'ready', ...page, bests }),
-      (error: unknown) => {
-        if (!current) return;
-        // The session ended on the server: show the player as logged out (and the
-        // login prompt here) instead of an error that trying again can't fix.
-        if (isLoggedOut(error)) {
-          sessionExpired();
-          return;
-        }
-        setLoaded({ request, status: 'error', unreachable: isUnreachable(error) });
-      },
-    );
+    void Promise.allSettled([api.listMine(), api.bests()]).then(([page, bests]) => {
+      if (!current) return;
+      // The session ended on the server: show the player as logged out (and the login
+      // prompt here) instead of an error that trying again can't fix.
+      if ([page, bests].some((r) => r.status === 'rejected' && isLoggedOut(r.reason))) {
+        sessionExpired();
+        return;
+      }
+      if (page.status === 'rejected') {
+        setLoaded({ request, status: 'error', unreachable: isUnreachable(page.reason) });
+        return;
+      }
+      setLoaded({
+        request,
+        status: 'ready',
+        ...page.value,
+        bests: bests.status === 'fulfilled' ? bests.value : null,
+      });
+    });
     return () => {
       current = false;
+      loadEpoch.current += 1;
     };
   }, [api, request, sessionExpired]);
 
@@ -83,9 +95,11 @@ function ScoresScreen() {
     if (moreState?.status === 'loading') return;
     const { request: forRequest, next: before } = result;
     const firstNew = result.rounds.length;
+    const epoch = loadEpoch.current;
     setMore({ request: forRequest, status: 'loading' });
     api.listMine(before).then(
       (page) => {
+        if (loadEpoch.current !== epoch) return;
         focusRow.current = firstNew;
         // Only onto the page it continues: never twice, never another player's list.
         setLoaded((prev) =>
@@ -96,6 +110,7 @@ function ScoresScreen() {
         setMore(null);
       },
       (error: unknown) => {
+        if (loadEpoch.current !== epoch) return;
         if (isLoggedOut(error)) {
           sessionExpired();
           return;
@@ -155,10 +170,14 @@ function ScoresScreen() {
     const loadingMore = moreState?.status === 'loading';
     content = (
       <>
-        {result.bests.length > 0 && (
+        {(result.bests === null || result.bests.length > 0) && (
           <section className="scores-section" aria-labelledby="scores-bests-heading">
             <h2 id="scores-bests-heading">Best rounds</h2>
-            <BestsTable bests={result.bests} />
+            {result.bests === null ? (
+              <p>Your best rounds can’t be shown right now.</p>
+            ) : (
+              <BestsTable bests={result.bests} />
+            )}
           </section>
         )}
         <section className="scores-section" aria-labelledby="scores-rounds-heading">

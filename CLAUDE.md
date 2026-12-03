@@ -83,10 +83,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   form; `rules.ts` mirrors the server's account rules; links to `/login` and `/register`
   carry `authLinkState(location)` so the form returns the player there.
 - Saved rounds (ADR 0012): `data/rounds.ts` has `RoundsApi` (`save(roundId, result)`,
-  `listMine(before?)` for a page of rounds plus `next`, `bests()`); it converts a `RoundResult` to the API body (ISO times, no score) and
-  back. Screens get it with `useRoundsApi()` (`data/roundsContext.ts`, the real API by
-  default); tests pass `renderApp(path, { rounds })` (default `fakeRoundsApi()`: saving
-  works). `RoundView` makes the round id once (`randomUuid()`, also on plain HTTP), so
+  `listMine(before?)` for a page of rounds plus `next`, `bests()`); it converts a
+  `RoundResult` to the API body (ISO times, no score) and back. Screens get it with
+  `useRoundsApi()` (`data/roundsContext.ts`, the real API by default); tests pass
+  `renderApp(path, { rounds })` (default `fakeRoundsApi()`: saving works). `RoundView` makes the round id once (`randomUuid()`, also on plain HTTP), so
   a retry or StrictMode never saves twice; `game/RoundSaveNote` on the results screen
   saves a logged-in player's round by itself in an `aria-live` note (not
   `role="status"`, which the modes use) and never takes focus from "Play again".
@@ -166,9 +166,10 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `GET /api/rounds/mine/bests`. `mine` pages by round, not by offset: 20 per page,
   `?before=<roundId>` (the previous page's `next`), ordered by `(saved_at, id)`, so a round
   saved meanwhile never repeats one. `bests` gives one round per mode: highest share
-  right, then most questions, then shortest time, then first saved. The server scores a round itself (right = the answer is the asked country's id) and checks
-  it against `countries.json`, which the Maven build copies from `frontend/public/data/`.
-  A new game mode must also add its id to `round/GameModes`, or its rounds can't be saved.
+  right, then most questions, then shortest time, then first saved. The server scores a
+  round itself (right = the answer is the asked country's id) and checks it against
+  `countries.json`, which the Maven build copies from `frontend/public/data/`. A new
+  game mode must also add its id to `round/GameModes`, or its rounds can't be saved.
 
 ## CI
 

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../data/api';
 import type { ModeBest, RoundsApi, RoundsPage, SavedRound } from '../data/rounds';
@@ -194,7 +194,7 @@ describe('ScoresScreen', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('shows the error when the bests cannot be loaded', async () => {
+  it('still shows the rounds when the bests cannot be loaded', async () => {
     renderApp('/scores', {
       auth: loggedIn,
       rounds: {
@@ -202,8 +202,24 @@ describe('ScoresScreen', () => {
         bests: () => Promise.reject(new ApiError('boom', { status: 500, reachedApi: true })),
       },
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(
+      await screen.findByText('Your best rounds can’t be shown right now.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Best rounds' })).toBeInTheDocument();
+    expect(rowTexts()).toHaveLength(3);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows the player as logged out when the bests get a 401', async () => {
+    renderApp('/scores', {
+      auth: loggedIn,
+      rounds: {
+        listMine: onePage(rounds),
+        bests: () =>
+          Promise.reject(new ApiError('Log in first.', { status: 401, reachedApi: true })),
+      },
+    });
+    expect(await screen.findByText(/to see your saved scores/)).toBeInTheDocument();
   });
 
   it('shows more rounds a page at a time, and moves focus to the first new one', async () => {
@@ -273,5 +289,58 @@ describe('ScoresScreen', () => {
 
     expect(await screen.findByText(/to see your saved scores/)).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  describe('a "Show more" answer from before logging out and in again', () => {
+    /** Logs out and back in as the same player, so the screen's request is the same. */
+    async function logOutAndIn(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(screen.getByRole('button', { name: 'Log out' }));
+      await user.click(
+        await within(screen.getByRole('main')).findByRole('link', { name: 'Log in' }),
+      );
+      await user.type(screen.getByLabelText('Username'), 'Ann');
+      await user.type(screen.getByLabelText('Password'), 'secret12');
+      await user.click(screen.getByRole('button', { name: 'Log in' }));
+    }
+
+    it('does not log out the player again with its 401', async () => {
+      const user = userEvent.setup();
+      let rejectPage: (error: unknown) => void = () => {};
+      const listMine = listMineMock()
+        .mockResolvedValueOnce({ rounds: rounds.slice(0, 1), next: 'r1' })
+        .mockReturnValueOnce(new Promise((_, reject) => (rejectPage = reject)))
+        .mockResolvedValue({ rounds, next: null });
+      renderApp('/scores', { auth: loggedIn, rounds: { listMine } });
+
+      await user.click(await screen.findByRole('button', { name: 'Show more' }));
+      await logOutAndIn(user);
+      await screen.findByText('old-mode');
+      await act(async () => {
+        rejectPage(new ApiError('Log in first.', { status: 401, reachedApi: true }));
+      });
+
+      expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+      expect(rowTexts()).toHaveLength(3);
+    });
+
+    it('is not added to the new list', async () => {
+      const user = userEvent.setup();
+      let resolvePage: (page: RoundsPage) => void = () => {};
+      let resolveNewList: (page: RoundsPage) => void = () => {};
+      const listMine = listMineMock()
+        .mockResolvedValueOnce({ rounds: rounds.slice(0, 1), next: 'r1' })
+        .mockReturnValueOnce(new Promise((resolve) => (resolvePage = resolve)))
+        .mockReturnValueOnce(new Promise((resolve) => (resolveNewList = resolve)));
+      renderApp('/scores', { auth: loggedIn, rounds: { listMine } });
+
+      await user.click(await screen.findByRole('button', { name: 'Show more' }));
+      await logOutAndIn(user);
+      await screen.findByText('Loading your scores…');
+      await act(async () => resolvePage({ rounds: [round({ id: 'late' })], next: null }));
+      await act(async () => resolveNewList({ rounds: rounds.slice(0, 2), next: 'r2' }));
+
+      expect(rowTexts().map(([game]) => game)).toEqual(['Find the country', 'Name the capital']);
+      expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument();
+    });
   });
 });
