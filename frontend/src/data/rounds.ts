@@ -39,7 +39,7 @@ export interface ModeBest {
 
 /**
  * The saved-rounds endpoints (ADR 0012). An interface so tests can pass their own (like
- * `AuthApi`); the app uses `roundsApi`. Both calls need a login, and reject with an
+ * `AuthApi`); the app uses `roundsApi`. Every call needs a login, and rejects with an
  * `ApiError` (401 when logged out).
  */
 export interface RoundsApi {

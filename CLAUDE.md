@@ -162,8 +162,8 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   with invalid fields under `errors`. Cookie and CSRF behaviour is tested over real HTTP
   (`auth/BrowserClient`), not MockMvc.
 - The frontend reaches the API only through `frontend/src/data/`.
-- Saved rounds (ADR 0012): `round/`, `POST /api/rounds`, `GET /api/rounds/mine` and
-  `GET /api/rounds/mine/bests`. `mine` pages by round, not by offset: 20 per page,
+- Saved rounds (ADRs 0012, 0013): `round/`, `POST /api/rounds`, `GET /api/rounds/mine`
+  and `GET /api/rounds/mine/bests`. `mine` pages by round, not by offset: 20 per page,
   `?before=<roundId>` (the previous page's `next`), ordered by `(saved_at, id)`, so a round
   saved meanwhile never repeats one. `bests` gives one round per mode: highest share
   right, then most questions, then shortest time, then first saved. The server scores a
