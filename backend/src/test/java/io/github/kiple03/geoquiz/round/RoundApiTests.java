@@ -217,4 +217,20 @@ class RoundApiTests {
     assertThat(response.status()).isEqualTo(403);
     assertThat(browser.get("/api/rounds/mine").json().get("rounds").size()).isZero();
   }
+
+  /** The 201 shows the times as stored (Postgres keeps microseconds), like every later read. */
+  @Test
+  void theSavedTimesMatchWhatLaterReadsReturn() {
+    String id = UUID.randomUUID().toString();
+    Map<String, Object> body = round(id, List.of(), "FRA", "FRA");
+    body.put("startedAt", "2026-12-01T09:59:59.123456789Z");
+
+    JsonNode created = browser.post("/api/rounds", body).json();
+    JsonNode listed = browser.get("/api/rounds/mine").json().get("rounds").get(0);
+
+    assertThat(created.get("startedAt").asString()).isEqualTo("2026-12-01T09:59:59.123456Z");
+    for (String field : List.of("startedAt", "finishedAt", "savedAt")) {
+      assertThat(listed.get(field).asString()).as(field).isEqualTo(created.get(field).asString());
+    }
+  }
 }

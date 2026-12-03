@@ -10,7 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -31,11 +30,6 @@ class RoundRules {
 
   private final CountryData countries;
   private final Clock clock;
-
-  @Autowired
-  RoundRules(CountryData countries) {
-    this(countries, Clock.systemUTC());
-  }
 
   RoundRules(CountryData countries, Clock clock) {
     this.countries = countries;

@@ -1,6 +1,7 @@
 /**
- * Types shared by every game mode (ADR 0003). All of them are plain, serializable data,
- * so a round result can be sent to the Phase 4 backend as-is.
+ * Types shared by every game mode (ADR 0003). All of them are plain, serializable data.
+ * A round result is saved through `POST /api/rounds`, in the shape ADR 0012 gives (ISO
+ * times, no score), not as-is.
  */
 
 export const DEFAULT_QUESTION_COUNT = 10;
@@ -46,7 +47,7 @@ export interface AnswerRecord {
   answeredAt: number;
 }
 
-/** A finished round. This is what a backend will receive when scores are saved. */
+/** A finished round. Saving it converts it to the API's shape first (ADR 0012). */
 export interface RoundResult {
   config: RoundConfig;
   answers: AnswerRecord[];

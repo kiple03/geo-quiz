@@ -27,6 +27,8 @@ public class CountryData {
   /** Country id to its region, e.g. {@code FRA → Europe}. */
   private final Map<String, String> regionById;
 
+  private final Set<String> regions;
+
   @Autowired
   public CountryData() {
     this(readRegions());
@@ -35,6 +37,7 @@ public class CountryData {
   /** For tests: a hand-picked set of countries. */
   CountryData(Map<String, String> regionById) {
     this.regionById = Collections.unmodifiableMap(new LinkedHashMap<>(regionById));
+    this.regions = Set.copyOf(regionById.values());
   }
 
   public boolean exists(String id) {
@@ -47,7 +50,7 @@ public class CountryData {
 
   /** Every {@code Country.region} value, e.g. "Europe". */
   public Set<String> regions() {
-    return Set.copyOf(regionById.values());
+    return regions;
   }
 
   public int size() {

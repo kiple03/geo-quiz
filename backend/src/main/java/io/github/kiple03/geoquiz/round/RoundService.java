@@ -7,8 +7,10 @@ import io.github.kiple03.geoquiz.round.RoundRequests.SaveRoundRequest;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -29,12 +31,19 @@ public class RoundService {
   private final UserRepository users;
   private final RoundRules rules;
   private final JdbcClient jdbc;
+  private final Clock clock;
 
-  RoundService(RoundRepository rounds, UserRepository users, RoundRules rules, JdbcClient jdbc) {
+  RoundService(
+      RoundRepository rounds,
+      UserRepository users,
+      RoundRules rules,
+      JdbcClient jdbc,
+      Clock clock) {
     this.rounds = rounds;
     this.users = users;
     this.rules = rules;
     this.jdbc = jdbc;
+    this.clock = clock;
   }
 
   /** The saved round, and whether this call saved it (false: it was saved before). */
@@ -93,11 +102,16 @@ public class RoundService {
         .orElseThrow(() -> new IllegalStateException("Logged in as an unknown user: " + username));
   }
 
-  private static Round toRound(long userId, SaveRoundRequest request) {
+  /**
+   * Times are cut to microseconds, what Postgres stores, so the 201 answer shows the same times as
+   * every later read of the round.
+   */
+  private Round toRound(long userId, SaveRoundRequest request) {
     List<Round.Answer> answers =
         request.answers().stream()
             .map(a ->
-                new Round.Answer(a.targetId(), a.answer(), RoundRules.isCorrect(a), a.answeredAt()))
+                new Round.Answer(
+                    a.targetId(), a.answer(), RoundRules.isCorrect(a), stored(a.answeredAt())))
             .toList();
     int score = (int) request.answers().stream().filter(RoundRules::isCorrect).count();
     return new Round(
@@ -108,10 +122,14 @@ public class RoundService {
         request.regions().stream().sorted().toList(),
         score,
         answers.size(),
-        request.startedAt(),
-        request.finishedAt(),
-        Instant.now(),
+        stored(request.startedAt()),
+        stored(request.finishedAt()),
+        stored(clock.instant()),
         answers);
+  }
+
+  private static Instant stored(Instant time) {
+    return time.truncatedTo(ChronoUnit.MICROS);
   }
 
   private static RoundSummary summary(ResultSet rs) throws SQLException {
