@@ -33,6 +33,8 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
   const [save, setSave] = useState<SaveState>({ status: 'idle' });
   // A ref, so StrictMode's double effects don't send the round twice.
   const started = useRef(false);
+  // Who the round is being saved for: after a 401 it is kept for them only.
+  const savingFor = useRef<string | undefined>(undefined);
   const noteRef = useRef<HTMLParagraphElement>(null);
 
   const send = useCallback(() => {
@@ -47,7 +49,7 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
         if (failed.loggedOut) {
           // Keep the round for after logging in again, and show the player as logged
           // out everywhere: the session ended on the server.
-          keepPendingRound(roundId, result);
+          keepPendingRound(roundId, result, savingFor.current);
           sessionExpired();
         } else if (!failed.canRetry) {
           // The server rejected it: this round can never be saved.
@@ -59,14 +61,16 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
 
   // Saves as soon as the player is known to be logged in, also if the session was
   // still loading when the round ended.
-  const loggedIn = auth.status === 'user';
+  const username = auth.status === 'user' ? auth.user.username : undefined;
+  const loggedIn = username !== undefined;
   useEffect(() => {
-    if (!loggedIn || started.current) return;
+    if (username === undefined || started.current) return;
     started.current = true;
+    savingFor.current = username;
     // From here on the note follows the save, not the session (e.g. a logout meanwhile).
     setSave({ status: 'saving' });
     send();
-  }, [loggedIn, send]);
+  }, [username, send]);
 
   // A logged-out player is offered to log in: keep the round until they're back.
   const offerLogin = save.status === 'idle' && auth.status === 'anonymous';

@@ -1,8 +1,6 @@
-import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { FlagImage } from '../flags/CountryFlag';
 import { gameModes } from '../game/modes/registry';
-import { clearPendingRound } from '../game/pendingRound';
 import { findRegionByName, REGIONS } from '../game/regions';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import './MainMenu.css';
@@ -16,9 +14,6 @@ const WORLD = '';
  */
 function MainMenu() {
   const [searchParams, setSearchParams] = useSearchParams();
-  // Back at the menu, the player has moved on: a round kept for saving after logging
-  // in (ADR 0012) is dropped, so picking the same game starts a new round.
-  useEffect(() => clearPendingRound(), []);
   // The same parsing as the game screen. The menu offers one region at a time; a link
   // with several (e.g. back from such a round) checks none but keeps them all.
   const { regions } = roundConfigFromSearch('', searchParams);

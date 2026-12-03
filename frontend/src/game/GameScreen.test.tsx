@@ -4,10 +4,12 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { GameDataProvider } from '../data/GameDataProvider';
 import { fixtureCountries, fixtureLoaders } from '../test/fixtures';
 import { ApiError, unreachable } from '../data/api';
+import type { RoundsApi } from '../data/rounds';
 import { DEFAULT_AUTO_ADVANCE_MS, type RoundResult } from './engine/types';
 import GameScreen from './GameScreen';
 
-import { fakeRoundsApi } from '../test/fixtures';
+import { AuthProvider } from '../auth/AuthProvider';
+import { fakeAuthApi, fakeRoundsApi } from '../test/fixtures';
 import { renderApp } from '../test/renderApp';
 
 // The fixture has two countries (Alphaland = AAA, Betaland = BBB) and neutral land
@@ -273,12 +275,14 @@ describe('Map-click game in a region', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(
       <GameDataProvider loaders={fixtureLoaders}>
-        <MemoryRouter initialEntries={['/play/map-click?region=africa']}>
-          <Routes>
-            <Route path="/play/:modeId" element={<GameScreen />} />
-          </Routes>
-          <ToEurope />
-        </MemoryRouter>
+        <AuthProvider api={fakeAuthApi()}>
+          <MemoryRouter initialEntries={['/play/map-click?region=africa']}>
+            <Routes>
+              <Route path="/play/:modeId" element={<GameScreen />} />
+            </Routes>
+            <ToEurope />
+          </MemoryRouter>
+        </AuthProvider>
       </GameDataProvider>,
     );
     await screen.findByRole('application', { name: 'World map' });
@@ -417,40 +421,96 @@ describe('Saving rounds (ADR 0012)', () => {
     expect(save.mock.calls[1][0]).toBe(save.mock.calls[0][0]);
   });
 
-  it('forgets a kept round on "Play again"', async () => {
-    const user = await startGame('/play/map-click?region=europe&region=africa');
+  it('saves the round after logging in from the header on its results screen', async () => {
+    const save = vi.fn(fakeRoundsApi().save);
+    const user = await startGame('/play/map-click?region=europe&region=africa', {
+      rounds: { save },
+    });
     await finishRound(user);
     await screen.findByText(/to save this round/);
-    await user.click(screen.getByRole('button', { name: 'Play again' }));
-    await screen.findByText('Question 1 of 2');
-    cleanup();
 
-    // Opening the game again (e.g. a reload) starts a new round, not the old results.
-    renderApp('/play/map-click?region=europe&region=africa');
+    const header = screen.getByRole('navigation', { name: 'Account' });
+    await user.click(within(header).getByRole('link', { name: 'Log in' }));
+    await submitCredentials(user, 'Log in');
+
+    expect(await screen.findByText(/^Saved to/)).toHaveTextContent('Saved to your scores.');
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a new round on "Play again" after logging in, also if saving failed', async () => {
+    const save = vi.fn<RoundsApi['save']>().mockRejectedValue(unreachable(0));
+    const user = await startGame('/play/map-click', { rounds: { save } });
+    await finishRound(user);
+    const results = screen.getByRole('region', { name: 'Round complete' });
+    await user.click(within(results).getByRole('link', { name: 'Log in' }));
+    await submitCredentials(user, 'Log in');
+    await screen.findByRole('button', { name: 'Try again' });
+
+    await user.click(screen.getByRole('button', { name: 'Play again' }));
     expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
   });
 
-  it('shows a kept round again only with the same settings, until the menu', async () => {
-    const user = await startGame('/play/map-click?region=europe&region=africa');
+  it('never saves a round kept after a 401 for another player', async () => {
+    const save = vi
+      .fn<RoundsApi['save']>()
+      .mockRejectedValue(new ApiError('expired', { status: 401, reachedApi: true }));
+    const user = await startGame('/play/map-click', {
+      auth: { getSession: () => Promise.resolve({ username: 'Ann' }) },
+      rounds: { save },
+    });
     await finishRound(user);
-    cleanup();
 
-    // Opening the game again (e.g. a reload) shows the round, still waiting to be saved.
-    renderApp('/play/map-click?region=europe&region=africa');
-    expect(await screen.findByRole('heading', { name: 'Round complete' })).toBeInTheDocument();
-    expect(await screen.findByText(/to save this round/)).toBeInTheDocument();
-    cleanup();
+    const results = screen.getByRole('region', { name: 'Round complete' });
+    await within(results).findByText(/no longer logged in/);
+    await user.click(within(results).getByRole('link', { name: 'Log in' }));
+    await user.type(screen.getByLabelText('Username'), 'bob');
+    await user.type(screen.getByLabelText('Password'), 'secret12');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
 
-    // Other settings start a new round.
-    renderApp('/play/map-click');
+    // Bob gets a new round; Ann's is never sent as his.
     expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
-    cleanup();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
 
-    // Back at the menu, the player has moved on.
-    renderApp('/play/map-click?region=europe&region=africa');
-    const results = await screen.findByRole('region', { name: 'Round complete' });
+  it('starts a new round when the player logs in elsewhere, then picks the game', async () => {
+    const save = vi.fn(fakeRoundsApi().save);
+    const user = await startGame('/play/map-click?region=europe&region=africa', {
+      rounds: { save },
+    });
+    await finishRound(user);
+    const results = screen.getByRole('region', { name: 'Round complete' });
     await user.click(within(results).getByRole('link', { name: 'Back to menu' }));
-    await user.click(screen.getByRole('link', { name: /find the country/i }));
+    const header = screen.getByRole('navigation', { name: 'Account' });
+    await user.click(within(header).getByRole('link', { name: 'Log in' }));
+    await submitCredentials(user, 'Log in');
+
+    await user.click(await screen.findByRole('link', { name: /find the country/i }));
     expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['opening the game again (e.g. a reload)', false],
+    ['"Play again"', true],
+  ])('starts a new round on %s, which drops the kept round', async (_, playAgain) => {
+    const save = vi.fn(fakeRoundsApi().save);
+    const path = '/play/map-click?region=europe&region=africa';
+    let user = await startGame(path, { rounds: { save } });
+    await finishRound(user);
+    await screen.findByText(/to save this round/);
+    if (playAgain) {
+      await user.click(screen.getByRole('button', { name: 'Play again' }));
+    } else {
+      cleanup();
+      user = await startGame(path, { rounds: { save } });
+    }
+    expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
+
+    // Logging in now doesn't bring the old round back.
+    const header = screen.getByRole('navigation', { name: 'Account' });
+    await user.click(within(header).getByRole('link', { name: 'Log in' }));
+    await submitCredentials(user, 'Log in');
+    expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
   });
 });

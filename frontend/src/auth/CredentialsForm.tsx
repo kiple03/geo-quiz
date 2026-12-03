@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import type { Credentials } from '../data/auth';
 import './auth.css';
 import { fieldMessage, formErrorsFrom, NO_ERRORS, type FormErrors } from './formErrors';
-import { returnTo } from './returnTo';
+import { BACK_FROM_AUTH, returnTo } from './returnTo';
 import type { Field, FieldErrors } from './rules';
 
 interface CredentialsFormProps {
@@ -74,7 +74,7 @@ export function CredentialsForm({
       setPending(false);
       return fail(formErrorsFrom(error));
     }
-    navigate(returnTo(location), { replace: true });
+    navigate(returnTo(location), { replace: true, state: BACK_FROM_AUTH });
   }
 
   return (

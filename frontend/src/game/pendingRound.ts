@@ -6,35 +6,44 @@ import { roundSearchFor } from './settings';
  * tab's `sessionStorage` while they log in or register from its results screen, so the
  * game can show the same results again and save the round under its own id.
  *
- * One slot: a newer round replaces an older one. Storage that is missing, full or
+ * One slot: a newer round replaces an older one, and starting a new round drops it. Storage that is missing, full or
  * holds something else never breaks the game; the round is then simply not kept.
  */
 export interface PendingRound {
   roundId: string;
   result: RoundResult;
+  /**
+   * Who played it, if known: a round whose save got a 401 (the session ended) is only
+   * given back to that player, never to whoever logs in next in this tab.
+   */
+  owner?: string;
 }
 
 const KEY = 'geo-quiz.pendingRound';
 const VERSION = 1;
 
 /** Keeps a finished round, replacing the one kept before. */
-export function keepPendingRound(roundId: string, result: RoundResult): void {
+export function keepPendingRound(roundId: string, result: RoundResult, owner?: string): void {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ version: VERSION, roundId, result }));
+    sessionStorage.setItem(KEY, JSON.stringify({ version: VERSION, roundId, result, owner }));
   } catch {
     // No storage (disabled, full): the round can't be kept, the game goes on.
   }
 }
 
 /**
- * The kept round, if it was played with these settings (same mode and regions):
- * picking other settings means the player moved on.
+ * The kept round for `username` to save, if it was played with these settings (same
+ * mode and regions: other settings mean the player moved on), and by them if its
+ * player is known. Usernames match regardless of case, like logging in.
  */
-export function pendingRoundFor(config: RoundConfig): PendingRound | undefined {
+export function pendingRoundFor(config: RoundConfig, username: string): PendingRound | undefined {
   const pending = readPendingRound();
   if (!pending) return undefined;
   const kept = pending.result.config;
   if (kept.modeId !== config.modeId || roundSearchFor(kept) !== roundSearchFor(config)) {
+    return undefined;
+  }
+  if (pending.owner !== undefined && pending.owner.toLowerCase() !== username.toLowerCase()) {
     return undefined;
   }
   return pending;
@@ -80,11 +89,19 @@ function parsePendingRound(stored: string): PendingRound | undefined {
   } catch {
     return undefined;
   }
-  if (!isObject(value) || value.version !== VERSION || typeof value.roundId !== 'string') {
+  if (
+    !isObject(value) ||
+    value.version !== VERSION ||
+    typeof value.roundId !== 'string' ||
+    (value.owner !== undefined && typeof value.owner !== 'string')
+  ) {
     return undefined;
   }
   const result = parseRoundResult(value.result);
-  return result && { roundId: value.roundId, result };
+  if (!result) return undefined;
+  const pending: PendingRound = { roundId: value.roundId, result };
+  if (typeof value.owner === 'string') pending.owner = value.owner;
+  return pending;
 }
 
 function parseRoundResult(value: unknown): RoundResult | undefined {

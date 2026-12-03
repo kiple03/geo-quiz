@@ -22,10 +22,10 @@ interface RoundViewProps {
   data: GameData;
   config: RoundConfig;
   /**
-   * Show the results of a round kept for these settings, if there is one, instead of a
-   * new round: the player is back from logging in to save it (`pendingRound`).
+   * The player who just logged in to save a round kept for these settings
+   * (`pendingRound`): its results are shown, and saved, instead of a new round.
    */
-  resume?: boolean;
+  resumeFor?: string;
   onPlayAgain: () => void;
 }
 
@@ -34,9 +34,11 @@ interface RoundViewProps {
  * `Play` component renders the question itself. Mount it with a new `key` to start a
  * new round.
  */
-function RoundView({ resume = false, onPlayAgain, ...props }: RoundViewProps) {
+function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
   // Read once per mount, like the questions of a new round.
-  const [kept] = useState(() => (resume ? pendingRoundFor(props.config) : undefined));
+  const [kept] = useState(() =>
+    resumeFor === undefined ? undefined : pendingRoundFor(props.config, resumeFor),
+  );
   // "Play again" moves on from this round, so it no longer waits to be saved.
   const playAgain = (roundId: string) => () => {
     clearPendingRound(roundId);
@@ -57,12 +59,15 @@ function RoundView({ resume = false, onPlayAgain, ...props }: RoundViewProps) {
   return <NewRound {...props} playAgain={playAgain} />;
 }
 
-interface NewRoundProps extends Omit<RoundViewProps, 'resume' | 'onPlayAgain'> {
+interface NewRoundProps extends Omit<RoundViewProps, 'resumeFor' | 'onPlayAgain'> {
   playAgain: (roundId: string) => () => void;
 }
 
 function NewRound(props: NewRoundProps) {
   const { mode, data, config } = props;
+  // A new round means the player moved on: a round still kept for saving is dropped,
+  // so it can't come back later (e.g. after a reload or the next login).
+  useEffect(() => clearPendingRound(), []);
   // Picked once per mount; a new round is a new mount (see GameScreen).
   const [questions] = useState(() => createRoundQuestions(mode, data, config));
   useEffect(() => {

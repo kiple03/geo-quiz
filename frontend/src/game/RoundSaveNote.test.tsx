@@ -23,7 +23,7 @@ const result: RoundResult = {
 };
 
 /** The round kept for saving after logging in, if any (its id). */
-const keptId = () => pendingRoundFor(result.config)?.roundId;
+const keptId = (username = 'Ann') => pendingRoundFor(result.config, username)?.roundId;
 
 const ann = { username: 'Ann' };
 const loggedIn: Partial<AuthApi> = { getSession: () => Promise.resolve(ann) };
@@ -197,8 +197,9 @@ describe('RoundSaveNote', () => {
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'auth state' })).toHaveTextContent('anonymous');
-    // Kept for after logging in again.
+    // Kept for after logging in again, as the same player only.
     expect(keptId()).toBe('round-1');
+    expect(keptId('Bob')).toBeUndefined();
   });
 
   it('keeps following a save that started, if the player logs out meanwhile', async () => {
