@@ -44,3 +44,14 @@ export function returnTo(location: Location): ReturnTo {
   }
   return MENU;
 }
+
+/**
+ * Router state for the navigation back after logging in or registering, so the page
+ * knows the player just did (e.g. the game shows a kept round again to save it).
+ */
+export const BACK_FROM_AUTH = { backFromAuth: true } as const;
+
+/** Whether the player just came back here from logging in or registering. */
+export function isBackFromAuth(location: Location): boolean {
+  return (location.state as { backFromAuth?: unknown } | null)?.backFromAuth === true;
+}

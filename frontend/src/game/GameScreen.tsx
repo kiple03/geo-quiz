@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
+import { useAuth } from '../auth/authContext';
+import { isBackFromAuth } from '../auth/returnTo';
 import { useGameData } from '../data/gameDataContext';
 import { findGameMode } from './modes/registry';
 import { regionsLabel } from './regions';
@@ -18,6 +20,12 @@ function GameScreen() {
   const dataState = useGameData(mode?.datasets);
   const [roundNumber, setRoundNumber] = useState(0);
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const { state: auth } = useAuth();
+  // Back from logging in (or registering) and logged in: a round kept for saving is
+  // shown again (ADR 0012). Anything else, like a reload, starts a new round.
+  const resumeFor =
+    auth.status === 'user' && isBackFromAuth(location) ? auth.user.username : undefined;
   const search = searchParams.toString();
   // Keyed on the string, so the config only changes when the settings do.
   const config = useMemo(
@@ -60,6 +68,7 @@ function GameScreen() {
           mode={mode}
           data={dataState.data}
           config={config}
+          resumeFor={resumeFor}
           onPlayAgain={() => setRoundNumber((n) => n + 1)}
         />
       )}
