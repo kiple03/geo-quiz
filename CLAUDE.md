@@ -190,6 +190,16 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   logged-in player's own entry (`you`). Only regions with at least 10 countries. Worked out when read,
   not stored. Hide a player by hand:
   `UPDATE users SET hidden_from_leaderboards = true WHERE ...`.
+- Rate limits (ADR 0015): `ratelimit/`. `RateLimits` holds one `RateLimit` (token
+  buckets in memory, Bucket4j in Caffeine) per limit: login by address and by username,
+  registration, leaderboards, saving rounds. Controllers call `take(key)` before the work
+  and `giveBack(key)` when the request doesn't count (e.g. a successful login). The key is
+  `ClientAddress.of(request)` (the connection's address, IPv6 by /64; never read
+  `X-Forwarded-For` yourself) or the lower-cased username. `TooManyRequestsException` →
+  429 problem detail with `Retry-After`. Numbers in `geoquiz.rate-limits.*`;
+  `src/test/resources/config/application.properties` raises them for all tests (every
+  test request comes from 127.0.0.1), and `RateLimitApiTests` sets small ones and calls
+  `RateLimits.reset()` before each test. A new public or costly endpoint needs a limit.
 - Invalid fields the server checks itself throw `web/InvalidFieldsException` (400 with
   `errors`, like Bean Validation); `round/InvalidRoundException` extends it.
 
