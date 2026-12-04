@@ -89,7 +89,7 @@ class ApiExceptionHandlerTests {
         .hasHeader("Retry-After", "150")
         .bodyJson()
         .extractingPath("$.detail")
-        .isEqualTo("Too many requests. Try again in 3 minutes.");
+        .isEqualTo("Too many requests. Wait 3 minutes, then try again.");
   }
 
   @ParameterizedTest

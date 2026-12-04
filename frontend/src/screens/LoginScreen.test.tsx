@@ -77,8 +77,8 @@ describe('LoginScreen', () => {
     ],
     [
       'too many attempts were made (429)',
-      apiError(429, 'Too many requests. Try again in 3 minutes.'),
-      'Too many requests. Try again in 3 minutes.',
+      apiError(429, 'Too many requests. Wait 3 minutes, then try again.'),
+      'Too many requests. Wait 3 minutes, then try again.',
     ],
     [
       'the server has a bug (500)',

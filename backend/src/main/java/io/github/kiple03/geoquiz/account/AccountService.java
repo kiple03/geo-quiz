@@ -31,6 +31,11 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
     this.passwordEncoder = passwordEncoder;
   }
 
+  /** Whether an account has this name, ignoring case. */
+  public boolean isTaken(String username) {
+    return users.findByUsernameIgnoreCase(username).isPresent();
+  }
+
   /**
    * Creates an account. Expects an already validated username and password.
    *

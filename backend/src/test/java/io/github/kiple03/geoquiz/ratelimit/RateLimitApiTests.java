@@ -25,7 +25,7 @@ import org.springframework.context.annotation.Import;
 @SpringBootTest(
     webEnvironment = WebEnvironment.RANDOM_PORT,
     properties = {
-      "geoquiz.rate-limits.login-address.capacity=6",
+      "geoquiz.rate-limits.auth-address.capacity=6",
       "geoquiz.rate-limits.login-account.capacity=3",
       "geoquiz.rate-limits.registration.capacity=2",
       "geoquiz.rate-limits.leaderboards.capacity=2",
@@ -73,7 +73,7 @@ class RateLimitApiTests {
     long retryAfter =
         Long.parseLong(response.raw().headers().firstValue("Retry-After").orElseThrow());
     assertThat(retryAfter).isPositive();
-    assertThat(response.json().get("detail").asString()).startsWith("Too many requests. Try again");
+    assertThat(response.json().get("detail").asString()).startsWith("Too many requests. Wait ");
   }
 
   @Test
@@ -84,6 +84,24 @@ class RateLimitApiTests {
     assertRefused(logIn(name, PASSWORD));
     // The username ignores case, and so does its limit.
     assertRefused(logIn(name.toUpperCase(), PASSWORD));
+  }
+
+  @Test
+  void spellingsOutsideTheAccountRulesAreRefusedWithoutABucket() {
+    // PostgreSQL's lower() (in the test image's en_US.utf8 locale) folds "İ" (U+0130) to "i",
+    // while Java lower-cases it to "i" + U+0307: without the check, a fresh bucket that still
+    // reached the account.
+    String name = "li" + uniqueName();
+    browser().register(name, PASSWORD);
+    limits.reset();
+    for (int i = 0; i < 3; i++) assertThat(logIn(name, "wrong password").status()).isEqualTo(401);
+
+    Response folded = logIn(name.replace('i', 'İ'), PASSWORD);
+
+    // Not a fresh bucket for the same account: no account can have that name.
+    assertThat(folded.status()).isEqualTo(401);
+    assertThat(folded.json().get("detail").asString()).isEqualTo("Wrong username or password.");
+    assertRefused(logIn(name, PASSWORD));
   }
 
   @Test
@@ -125,6 +143,30 @@ class RateLimitApiTests {
   }
 
   @Test
+  void registrationAttemptsCountWithLoginsPerAddress() {
+    String taken = registered();
+    for (int i = 0; i < 3; i++) {
+      Response response = browser().post("/api/auth/register", new Credentials(taken, PASSWORD));
+      assertThat(response.status()).isEqualTo(409);
+    }
+    for (int i = 0; i < 3; i++) assertThat(logIn(uniqueName(), PASSWORD).status()).isEqualTo(401);
+
+    // Checking which names are taken is limited like guessing passwords.
+    assertRefused(browser().post("/api/auth/register", new Credentials(taken, PASSWORD)));
+  }
+
+  @Test
+  void aTakenNameIsA409EvenWithNoTokensLeft() {
+    String first = uniqueName();
+    browser().register(first, PASSWORD);
+    browser().register(uniqueName(), PASSWORD);
+
+    Response taken = browser().post("/api/auth/register", new Credentials(first, PASSWORD));
+
+    assertThat(taken.status()).isEqualTo(409);
+  }
+
+  @Test
   void leaderboardRequestsArePerAddress() {
     BrowserClient browser = new BrowserClient(port);
     assertThat(browser.get("/api/leaderboards/map-click").status()).isEqualTo(200);
@@ -134,10 +176,14 @@ class RateLimitApiTests {
   }
 
   private static Map<String, Object> round(String id) {
+    return round(id, "map-click");
+  }
+
+  private static Map<String, Object> round(String id, String modeId) {
     Instant start = Instant.parse("2026-12-01T10:00:00Z");
     return Map.of(
         "id", id,
-        "modeId", "map-click",
+        "modeId", modeId,
         "regions", List.of("Europe"),
         "startedAt", start.toString(),
         "finishedAt", start.plusSeconds(60).toString(),
@@ -165,5 +211,34 @@ class RateLimitApiTests {
     other.register(uniqueName(), PASSWORD);
     assertThat(other.post("/api/rounds", round(UUID.randomUUID().toString())).status())
         .isEqualTo(201);
+  }
+
+  @Test
+  void aRepeatIsAnsweredEvenWithNoTokensLeft() {
+    BrowserClient player = browser();
+    player.register(uniqueName(), PASSWORD);
+    String first = UUID.randomUUID().toString();
+    assertThat(player.post("/api/rounds", round(first)).status()).isEqualTo(201);
+    assertThat(player.post("/api/rounds", round(UUID.randomUUID().toString())).status())
+        .isEqualTo(201);
+
+    // A retry after a lost answer still gets the saved round.
+    assertThat(player.post("/api/rounds", round(first)).status()).isEqualTo(200);
+  }
+
+  @Test
+  void roundsTheServerRejectsDoNotCount() {
+    BrowserClient player = browser();
+    player.register(uniqueName(), PASSWORD);
+    for (int i = 0; i < 3; i++) {
+      Response rejected =
+          player.post("/api/rounds", round(UUID.randomUUID().toString(), "no-such-mode"));
+      assertThat(rejected.status()).isEqualTo(400);
+    }
+
+    for (int i = 0; i < 2; i++) {
+      assertThat(player.post("/api/rounds", round(UUID.randomUUID().toString())).status())
+          .isEqualTo(201);
+    }
   }
 }

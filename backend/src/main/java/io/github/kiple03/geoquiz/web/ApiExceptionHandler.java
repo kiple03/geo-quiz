@@ -81,7 +81,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
   /**
    * A request refused by a rate limit (ADR 0015): 429 with {@code Retry-After} in seconds, and the
-   * wait in words for the player. The same answer for every limit, so it never says which.
+   * wait in words for the player. The words are the same for every limit; only the wait differs.
    */
   @ExceptionHandler
   ResponseEntity<ProblemDetail> tooManyRequests(TooManyRequestsException e) {
@@ -89,7 +89,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(
             HttpStatus.TOO_MANY_REQUESTS,
-            "Too many requests. Try again in " + waitInWords(seconds) + ".");
+            "Too many requests. Wait " + waitInWords(seconds) + ", then try again.");
     return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
         .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
         .body(problem);

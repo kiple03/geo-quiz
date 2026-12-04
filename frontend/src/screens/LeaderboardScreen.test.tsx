@@ -286,7 +286,7 @@ describe('LeaderboardScreen', () => {
         new ApiError('Something went wrong on the server.', { status: 500, reachedApi: true }),
       )
       .mockRejectedValueOnce(
-        new ApiError('Too many requests. Try again in 30 seconds.', {
+        new ApiError('Too many requests. Wait 30 seconds, then try again.', {
           status: 429,
           reachedApi: true,
         }),
@@ -301,7 +301,7 @@ describe('LeaderboardScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     // A rate limit (ADR 0015): the server's answer says how long to wait.
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Too many requests. Try again in 30 seconds.',
+      'Too many requests. Wait 30 seconds, then try again.',
     );
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 

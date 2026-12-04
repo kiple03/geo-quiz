@@ -172,7 +172,6 @@ describe('RoundSaveNote', () => {
 
   it.each([
     [400, "Couldn't save: the server didn't accept this round.", false],
-    [429, "Couldn't save: too many rounds saved in a short time.", true],
     [500, "Couldn't save: something went wrong on the server.", true],
   ])('words a %i from the API on its own', async (status, message, canRetry) => {
     // Kept from before logging in.
@@ -185,6 +184,26 @@ describe('RoundSaveNote', () => {
     expect(screen.queryByRole('button', { name: 'Try again' }) !== null).toBe(canRetry);
     // A round the server rejected can never be saved; one that failed otherwise can.
     expect(keptId()).toBe(canRetry ? 'round-1' : undefined);
+  });
+
+  it('says how long to wait after saving too many rounds (429), and keeps the round', async () => {
+    keepPendingRound('round-1', result);
+    const limited = new ApiError('Too many requests. Wait 3 minutes, then try again.', {
+      status: 429,
+      reachedApi: true,
+    });
+    const { note } = renderNote({
+      auth: loggedIn,
+      rounds: { save: () => Promise.reject(limited) },
+    });
+
+    await vi.waitFor(() =>
+      expect(note()).toHaveTextContent(
+        "Couldn't save right now. Too many requests. Wait 3 minutes, then try again. Try again",
+      ),
+    );
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(keptId()).toBe('round-1');
   });
 
   it('shows the player as logged out when the session ended on the server (401)', async () => {

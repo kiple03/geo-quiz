@@ -79,14 +79,16 @@ describe('RegisterScreen', () => {
   });
 
   it('says how long to wait after too many registrations (429)', async () => {
-    const limited = new ApiError('Too many requests. Try again in 12 minutes.', {
+    const limited = new ApiError('Too many requests. Wait 12 minutes, then try again.', {
       status: 429,
       reachedApi: true,
     });
     renderApp('/register', { auth: { register: () => Promise.reject(limited) } });
     await fillIn('ann', 'secret12');
 
-    expect(await screen.findByText('Too many requests. Try again in 12 minutes.')).toHaveFocus();
+    expect(
+      await screen.findByText('Too many requests. Wait 12 minutes, then try again.'),
+    ).toHaveFocus();
     expect(screen.getByLabelText('Username')).toHaveValue('ann');
   });
 

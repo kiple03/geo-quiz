@@ -7,6 +7,7 @@ import io.github.kiple03.geoquiz.round.RoundRequests.RoundsPage;
 import io.github.kiple03.geoquiz.round.RoundRequests.SaveRoundRequest;
 import jakarta.validation.Valid;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +38,10 @@ class RoundController {
   @PostMapping("/rounds")
   ResponseEntity<RoundSummary> save(
       @AuthenticationPrincipal UserDetails user, @Valid @RequestBody SaveRoundRequest body) {
+    // A repeat (e.g. a retry after a lost answer) is answered before the limit, so it gets its
+    // 200 even when the player has no tokens left.
+    Optional<RoundSummary> existing = rounds.saved(user.getUsername(), body.id());
+    if (existing.isPresent()) return ResponseEntity.ok(existing.get());
     String account = user.getUsername().toLowerCase(Locale.ROOT);
     limits.savingRounds().take(account);
     RoundService.Saved saved;
@@ -46,6 +51,7 @@ class RoundController {
       limits.savingRounds().giveBack(account);
       throw e;
     }
+    // Saved meanwhile by the same round sent twice at once.
     if (!saved.created()) limits.savingRounds().giveBack(account);
     return ResponseEntity.status(saved.created() ? HttpStatus.CREATED : HttpStatus.OK)
         .body(saved.round());

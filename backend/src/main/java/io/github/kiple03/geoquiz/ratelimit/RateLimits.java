@@ -1,6 +1,5 @@
 package io.github.kiple03.geoquiz.ratelimit;
 
-import java.util.List;
 import java.util.function.LongSupplier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -9,10 +8,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class RateLimits {
 
-  private final RateLimit loginAddress;
+  private final AddressLimit authAddress;
   private final RateLimit loginAccount;
-  private final RateLimit registration;
-  private final RateLimit leaderboards;
+  private final AddressLimit registration;
+  private final AddressLimit leaderboards;
   private final RateLimit savingRounds;
 
   @Autowired
@@ -21,16 +20,16 @@ public class RateLimits {
   }
 
   RateLimits(RateLimitProperties properties, LongSupplier nanoTime) {
-    loginAddress = new RateLimit(properties.loginAddress(), nanoTime);
+    authAddress = new AddressLimit(properties.authAddress(), nanoTime);
     loginAccount = new RateLimit(properties.loginAccount(), nanoTime);
-    registration = new RateLimit(properties.registration(), nanoTime);
-    leaderboards = new RateLimit(properties.leaderboards(), nanoTime);
+    registration = new AddressLimit(properties.registration(), nanoTime);
+    leaderboards = new AddressLimit(properties.leaderboards(), nanoTime);
     savingRounds = new RateLimit(properties.savingRounds(), nanoTime);
   }
 
-  /** Every login attempt, by client address. */
-  public RateLimit loginAddress() {
-    return loginAddress;
+  /** Every login and registration attempt, by client address. */
+  public AddressLimit authAddress() {
+    return authAddress;
   }
 
   /** Failed login attempts, by lower-cased username (known or not). */
@@ -39,12 +38,12 @@ public class RateLimits {
   }
 
   /** Accounts created, by client address. */
-  public RateLimit registration() {
+  public AddressLimit registration() {
     return registration;
   }
 
   /** Leaderboard requests, by client address. */
-  public RateLimit leaderboards() {
+  public AddressLimit leaderboards() {
     return leaderboards;
   }
 
@@ -58,7 +57,10 @@ public class RateLimits {
    * address, so a test of the limits starts from full buckets.
    */
   public void reset() {
-    List.of(loginAddress, loginAccount, registration, leaderboards, savingRounds)
-        .forEach(RateLimit::clear);
+    authAddress.clear();
+    loginAccount.clear();
+    registration.clear();
+    leaderboards.clear();
+    savingRounds.clear();
   }
 }

@@ -6,29 +6,41 @@ import java.net.InetAddress;
 import java.util.HexFormat;
 
 /**
- * The client address a rate limit is keyed on (ADR 0015): the connection's address, never a header
- * the client could write itself. Behind a trusted proxy, Tomcat puts the player's address there
- * (hosting step). IPv6 addresses are grouped by their /64 block, which one home or phone usually
- * gets whole.
+ * The client address an address limit is keyed on (ADR 0015): the connection's address, never a
+ * header the client could write itself. Behind a trusted proxy, Tomcat puts the player's address
+ * there (hosting step).
+ *
+ * @param host one client: an IPv4 address, or an IPv6 /64 block, which one home or phone usually
+ *     gets whole
+ * @param network for IPv6, the /48 block around it: one person can hold a whole /48 (some providers
+ *     and free tunnel brokers hand them out) and switch between its /64s, so it gets a looser limit
+ *     of its own. Null for IPv4.
  */
-public final class ClientAddress {
+public record ClientAddress(String host, String network) {
 
-  private ClientAddress() {}
+  /** Requests whose connector reports no address share one key. */
+  static final String UNKNOWN = "unknown";
 
-  public static String of(HttpServletRequest request) {
-    return key(request.getRemoteAddr());
+  public static ClientAddress of(HttpServletRequest request) {
+    return of(request.getRemoteAddr());
   }
 
-  static String key(String address) {
+  static ClientAddress of(String address) {
+    if (address == null || address.isEmpty()) return new ClientAddress(UNKNOWN, null);
     InetAddress parsed;
     try {
       parsed = InetAddress.ofLiteral(address);
     } catch (IllegalArgumentException e) {
-      return address; // Not an IP literal (e.g. a Unix socket): its own key.
+      return new ClientAddress(address, null); // Not an IP literal: its own key.
     }
     if (parsed instanceof Inet6Address) {
-      return HexFormat.of().formatHex(parsed.getAddress(), 0, 8) + "/64";
+      byte[] bytes = parsed.getAddress();
+      return new ClientAddress(prefix(bytes, 64), prefix(bytes, 48));
     }
-    return parsed.getHostAddress();
+    return new ClientAddress(parsed.getHostAddress(), null);
+  }
+
+  private static String prefix(byte[] address, int bits) {
+    return HexFormat.of().formatHex(address, 0, bits / 8) + "/" + bits;
   }
 }
