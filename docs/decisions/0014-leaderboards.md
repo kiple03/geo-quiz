@@ -31,6 +31,8 @@ What shapes the choices:
 
 A board is a mode with either the whole world or one region: 5 modes × 6 = 30 boards.
 Rounds with several regions are still saved and shown on "My scores", but are on no board.
+A region needs at least 10 countries for a board: Antarctic (4 entries, not offered in the
+menu) has none.
 
 ### Which rounds count
 
@@ -51,7 +53,7 @@ Each player appears once per board, with their best round on it:
 
 1. the highest score (every round has the same total);
 2. then the shortest time (`finished_at - started_at`, client clock: the time "My scores"
-   shows);
+   shows), in tenths of a second, as the board shows it;
 3. then the first saved (`saved_at`, server clock), so a tie keeps the round that reached it
    first.
 
@@ -60,7 +62,9 @@ player presses "Next"), and as long as the player looks at the map after a wrong
 player gets the same pauses. With them a perfect round takes over 10 seconds; a player who
 presses "Next" at once each time can go faster, but not below the floor (next section).
 
-Players with the same score and time (to the millisecond) share a rank (`1, 2, 2, 4`).
+Players with the same score and the same time in tenths of a second share a rank
+(`1, 2, 2, 4`). A finer time would give different ranks to times that look the same, and a
+client clock is not precise to the millisecond anyway.
 Unlike ADR 0013, time decides more than ties here: with 10 questions many players will reach
 10/10.
 
@@ -116,7 +120,8 @@ world):
 - `you`: the logged-in player's own entry when they are on the board but not in the top 20;
   else `null` (also when logged out). The frontend highlights the player's row when they are
   in the top 20.
-- 400 with `errors.modeId` or `errors.region` for an unknown mode or region.
+- 400 with `errors.modeId` or `errors.region` for an unknown mode, or a region without a
+  board.
 - Listed as public in `security/SecurityConfig` (GET only).
 
 Migration V4 adds the `users` column and an index on `rounds (mode_id, regions)` for reading

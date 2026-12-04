@@ -27,8 +27,8 @@ function AppShell() {
       </header>
       <main className="app-main">
         {/* location.key changes on every navigation (also to the same path, e.g. "Back
-            to menu" from a crashed menu), which remounts the boundary and clears the error. */}
-        <ErrorBoundary key={location.key}>
+            to menu" from a crashed menu), which clears the error. */}
+        <ErrorBoundary resetKey={location.key}>
           <Outlet />
         </ErrorBoundary>
       </main>

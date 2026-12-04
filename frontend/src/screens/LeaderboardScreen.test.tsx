@@ -56,7 +56,7 @@ describe('LeaderboardScreen', () => {
       // Tenths of a second: time decides the rank.
       ['1', 'Bo', '10 / 10', '23.4 s'],
       ['1', 'ann', '10 / 10', '23.4 s'],
-      ['3', 'Cy', '9 / 10', '1 min 15 s'],
+      ['3', 'Cy', '9 / 10', '1 min 15.0 s'],
     ]);
     expect(within(table).getAllByRole('row')[1].querySelector('time')).toHaveAttribute(
       'datetime',
@@ -94,8 +94,60 @@ describe('LeaderboardScreen', () => {
     ]);
   });
 
-  // Picking another board navigates, which remounts the screen (AppShell's error
-  // boundary is keyed by location), so only a change of player can race on one screen.
+  it('keeps focus on the chosen game or region, so the arrow keys go on', async () => {
+    const user = userEvent.setup();
+    renderApp('/leaderboard/map-click');
+    await screen.findByText(/No ranked rounds yet/);
+
+    await user.click(screen.getByRole('radio', { name: 'Africa' }));
+    await user.keyboard('{ArrowRight}');
+    await screen.findByRole('heading', { name: 'Find the country: Americas' });
+    expect(screen.getByRole('radio', { name: 'Americas' })).toHaveFocus();
+
+    await user.click(screen.getByRole('radio', { name: 'Name the capital' }));
+    await user.keyboard('{ArrowRight}');
+    await screen.findByRole('heading', { name: 'Whose capital?: Americas' });
+    expect(screen.getByRole('radio', { name: 'Whose capital?' })).toHaveFocus();
+  });
+
+  it('never shows an earlier board that answers late', async () => {
+    const answers: Record<string, (board: Leaderboard) => void> = {};
+    const board = vi.fn<LeaderboardsApi['board']>(
+      (modeId, region) =>
+        new Promise((resolve) => {
+          answers[`${modeId}/${region}`] = resolve;
+        }),
+    );
+    const user = userEvent.setup();
+    renderApp('/leaderboard/map-click', { leaderboards: { board } });
+    await vi.waitFor(() => expect(board).toHaveBeenCalledOnce());
+
+    await user.click(screen.getByRole('radio', { name: 'Europe' }));
+    await vi.waitFor(() => expect(board).toHaveBeenCalledTimes(2));
+    const only = (username: string) => [entry({ username })];
+    await act(async () => {
+      answers['map-click/Europe']({
+        modeId: 'map-click',
+        region: 'Europe',
+        entries: only('Eve'),
+        you: null,
+      });
+    });
+    await act(async () => {
+      answers['map-click/null']({
+        modeId: 'map-click',
+        region: null,
+        entries: only('Wally'),
+        you: null,
+      });
+    });
+
+    expect(screen.getByRole('table', { name: 'Find the country: Europe' })).toHaveTextContent(
+      'Eve',
+    );
+    expect(screen.queryByText('Wally')).not.toBeInTheDocument();
+  });
+
   it('never shows the board of a player who logged out since', async () => {
     const answers: ((board: Leaderboard) => void)[] = [];
     const board = vi.fn<LeaderboardsApi['board']>(
@@ -165,9 +217,12 @@ describe('LeaderboardScreen', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Log out' }));
 
+    // Once the new request is made the old board is gone ("Loading…"), so the table
+    // found next is the new board's.
     await vi.waitFor(() => expect(board).toHaveBeenCalledTimes(2));
-    await vi.waitFor(() => expect(screen.queryByText(/\(you\)/)).not.toBeInTheDocument());
-    expect(screen.getByRole('table')).toHaveTextContent('Bo');
+    const table = await screen.findByRole('table');
+    expect(table).toHaveTextContent('Bo');
+    expect(screen.queryByText(/\(you\)/)).not.toBeInTheDocument();
   });
 
   it('loads the board again for a player who logs in, for their own entry', async () => {

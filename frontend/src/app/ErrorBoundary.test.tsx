@@ -16,7 +16,7 @@ describe('ErrorBoundary', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     render(
       <MemoryRouter>
-        <ErrorBoundary>
+        <ErrorBoundary resetKey="1">
           <Broken />
         </ErrorBoundary>
       </MemoryRouter>,
@@ -30,7 +30,7 @@ describe('ErrorBoundary', () => {
   it('renders its children when nothing fails', () => {
     render(
       <MemoryRouter>
-        <ErrorBoundary>
+        <ErrorBoundary resetKey="1">
           <p>All good</p>
         </ErrorBoundary>
       </MemoryRouter>,

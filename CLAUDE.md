@@ -42,9 +42,10 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
 Keep it modular; new features should be additive. In `frontend/src/`:
 
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`). The router is
-  provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell` keys its
-  error boundary by `location.key`, so every navigation (also `setSearchParams`)
-  remounts the screen.
+  provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error
+  boundary clears a shown error on every navigation (`resetKey={location.key}`) but
+  doesn't remount the screen: a remount on `setSearchParams` would drop the focus from a
+  chip the player just picked.
 - `screens/`: non-game screens (main menu, not found, `LoginScreen`, `RegisterScreen`,
   `ScoresScreen` at `/scores`, `LeaderboardScreen` at `/leaderboard/:modeId`). Shared:
   `ChipPicker` (radio chips, e.g. the region choice; options in `regionChoice.ts`),
@@ -184,8 +185,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 - Leaderboards (ADR 0014): `leaderboard/`, `GET /api/leaderboards/{modeId}?region=`
   (public). A board is a mode on the whole world or one region; each player's best round
   of `LeaderboardService.QUESTIONS` (10, tested against the frontend's
-  `DEFAULT_QUESTION_COUNT`) taking at least 0.5 s per question: score, then time, then
-  first saved; top 20 plus the logged-in player's own entry (`you`). Worked out when read,
+  `DEFAULT_QUESTION_COUNT`) taking at least 0.5 s per question: score, then time in
+  tenths of a second (as shown; ties share a rank), then first saved; top 20 plus the
+  logged-in player's own entry (`you`). Only regions with at least 10 countries. Worked out when read,
   not stored. Hide a player by hand:
   `UPDATE users SET hidden_from_leaderboards = true WHERE ...`.
 - Invalid fields the server checks itself throw `web/InvalidFieldsException` (400 with
@@ -225,9 +227,6 @@ pending.
   24's built-in WebSocket: clicks, wheel, keys, screenshots,
   `Accessibility.getFullAXTree`. Keep such scripts in the scratchpad, not the repo.
 - When a test guards a fix, temporarily undo the fix and check that the test fails.
-- A test for a late answer that a screen must ignore needs a change on the same screen
-  (e.g. logging out): navigating remounts the screen (`AppShell`), so an old request's
-  answer goes to an unmounted component and the test passes even without the guard.
 - RTL's `findBy*`/`waitFor` can resolve before React has run effect cleanups (e.g. a
   removed event listener). Before asserting on what an effect set up or tore down,
   flush with `await act(async () => {})`, or the test is flaky under load.

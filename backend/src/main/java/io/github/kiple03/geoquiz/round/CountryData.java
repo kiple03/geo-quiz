@@ -53,6 +53,11 @@ public class CountryData {
     return regions;
   }
 
+  /** How many countries are in a region; 0 for an unknown one. */
+  public int countIn(String region) {
+    return (int) regionById.values().stream().filter(region::equals).count();
+  }
+
   public int size() {
     return regionById.size();
   }

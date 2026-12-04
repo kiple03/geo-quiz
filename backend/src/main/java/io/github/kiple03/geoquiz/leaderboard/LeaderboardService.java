@@ -44,7 +44,7 @@ class LeaderboardService {
   /**
    * A player's place on a board.
    *
-   * @param rank shared by players with the same score and time
+   * @param rank shared by players with the same score and time in tenths of a second (as shown)
    * @param durationMs {@code finishedAt - startedAt}, client clock
    */
   record Entry(int rank, String username, int score, int total, long durationMs, Instant savedAt) {}
@@ -62,15 +62,16 @@ class LeaderboardService {
    * The board for a mode and region (null: the whole world).
    *
    * @param username the logged-in player, or null
-   * @throws InvalidFieldsException for an unknown mode or region
+   * @throws InvalidFieldsException for an unknown mode, or a region without a board
    */
   Board board(String modeId, String region, String username) {
     Map<String, String> problems = new LinkedHashMap<>();
     if (!GameModes.IDS.contains(modeId)) {
       problems.put("modeId", "is not a known game mode");
     }
-    if (region != null && !countries.regions().contains(region)) {
-      problems.put("region", "is not a known region");
+    // A region with fewer countries (Antarctic) can't have a round that counts.
+    if (region != null && countries.countIn(region) < QUESTIONS) {
+      problems.put("region", "is not a region with a leaderboard");
     }
     if (!problems.isEmpty()) {
       throw new InvalidFieldsException(problems);
@@ -90,18 +91,20 @@ class LeaderboardService {
                 WITH best AS (
                   SELECT DISTINCT ON (r.user_id)
                          r.user_id, u.username, r.score, r.total, r.started_at, r.finished_at,
-                         r.finished_at - r.started_at AS duration, r.saved_at, r.id
+                         -- The time as the board shows it: ties are by what players see.
+                         round(extract(epoch FROM r.finished_at - r.started_at) * 10) AS tenths,
+                         r.saved_at, r.id
                   FROM rounds r JOIN users u ON u.id = r.user_id
                   WHERE r.mode_id = :modeId AND r.regions = CAST(:regions AS text[])
                     AND r.total = :questions
                     AND r.finished_at - r.started_at >= :minDuration * interval '1 millisecond'
                     AND NOT u.hidden_from_leaderboards
-                  ORDER BY r.user_id, r.score DESC, duration, r.saved_at, r.id
+                  ORDER BY r.user_id, r.score DESC, tenths, r.saved_at, r.id
                 ),
                 ranked AS (
                   SELECT best.*,
-                         rank() OVER (ORDER BY score DESC, duration) AS rank,
-                         row_number() OVER (ORDER BY score DESC, duration, saved_at, id) AS place
+                         rank() OVER (ORDER BY score DESC, tenths) AS rank,
+                         row_number() OVER (ORDER BY score DESC, tenths, saved_at, id) AS place
                   FROM best
                 )
                 SELECT * FROM ranked

@@ -27,7 +27,8 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Leaderboards over HTTP (ADR 0014). Boards are shared by every player, so each test starts with no
- * rounds at all; other test classes use fresh players and don't depend on rounds left behind.
+ * rounds at all; other test classes use fresh players and don't depend on rounds left behind. That
+ * needs test classes to run one at a time (the default), as they share one database.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
@@ -257,6 +258,35 @@ class LeaderboardApiTests {
     assertThat(response.json().get("errors").get("modeId").asString())
         .isEqualTo("is not a known game mode");
     assertThat(response.json().get("errors").get("region").asString())
-        .isEqualTo("is not a known region");
+        .isEqualTo("is not a region with a leaderboard");
+  }
+
+  /** Antarctic has 4 countries: no round there has the questions a board needs. */
+  @Test
+  void aRegionWithTooFewCountriesHasNoBoard() {
+    Response response = new BrowserClient(port).get("/api/leaderboards/map-click?region=Antarctic");
+
+    assertThat(response.status()).isEqualTo(400);
+    assertThat(response.json().get("errors").get("region").asString())
+        .isEqualTo("is not a region with a leaderboard");
+  }
+
+  /** The board shows tenths of a second: times that look the same share a rank. */
+  @Test
+  void timesInTheSameTenthOfASecondShareARankAndKeepTheFirstSaved() {
+    String savedFirst = uniqueName();
+    perfectRound(player(savedFirst), Duration.ofMillis(20_040));
+    // 30 ms faster, but shown as the same 20.0 s.
+    String fasterSavedLater = uniqueName();
+    perfectRound(player(fasterSavedLater), Duration.ofMillis(20_010));
+    String slower = uniqueName();
+    perfectRound(player(slower), Duration.ofMillis(20_060));
+
+    JsonNode board = board(new BrowserClient(port), "/api/leaderboards/map-click");
+
+    assertThat(board.get("entries").values())
+        .extracting(e -> e.get("rank").asInt(), e -> e.get("username").asString())
+        .containsExactly(tuple(1, savedFirst), tuple(1, fasterSavedLater), tuple(3, slower));
+    assertThat(board.get("entries").get(1).get("durationMs").asLong()).isEqualTo(20_010L);
   }
 }

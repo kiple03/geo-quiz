@@ -27,6 +27,19 @@ describe('App routing', () => {
     expect(link()).toHaveAttribute('href', '/play/map-click');
   });
 
+  it('keeps focus on the chosen region, so the arrow keys go on to the next', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+
+    await user.click(screen.getByRole('radio', { name: 'Africa' }));
+    expect(screen.getByRole('radio', { name: 'Africa' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Americas' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Americas' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Asia' })).toBeChecked();
+  });
+
   it('reads the chosen region from its URL, e.g. after "Back to menu"', () => {
     renderApp('/?region=asia');
     expect(screen.getByRole('radio', { name: 'Asia' })).toBeChecked();
