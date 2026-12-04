@@ -1,6 +1,7 @@
 package io.github.kiple03.geoquiz.auth;
 
 import io.github.kiple03.geoquiz.account.AccountService;
+import io.github.kiple03.geoquiz.account.AccountUser;
 import io.github.kiple03.geoquiz.account.User;
 import io.github.kiple03.geoquiz.account.UsernameTakenException;
 import io.github.kiple03.geoquiz.auth.AuthRequests.LoginRequest;
@@ -95,9 +96,9 @@ class AuthController {
       if (!answered) limits.authAddress().giveBack(address);
       throw e;
     }
-    UserDetails details = accounts.loadUserByUsername(user.username());
+    AccountUser player = AccountUser.of(user);
     sessionLogin.logIn(
-        UsernamePasswordAuthenticationToken.authenticated(details, null, details.getAuthorities()),
+        UsernamePasswordAuthenticationToken.authenticated(player, null, player.getAuthorities()),
         request,
         response);
     return new UserResponse(user.username());

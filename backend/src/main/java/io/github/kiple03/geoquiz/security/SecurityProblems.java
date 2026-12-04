@@ -42,6 +42,15 @@ class SecurityProblems {
     write(request, response, HttpStatus.FORBIDDEN, detail);
   }
 
+  /** Like {@code ApiExceptionHandler}'s answer when the database is unavailable. */
+  void unavailable(HttpServletRequest request, HttpServletResponse response) throws IOException {
+    write(
+        request,
+        response,
+        HttpStatus.SERVICE_UNAVAILABLE,
+        "The server is not available right now. Try again later.");
+  }
+
   private void write(
       HttpServletRequest request, HttpServletResponse response, HttpStatus status, String detail)
       throws IOException {

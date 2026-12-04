@@ -1,5 +1,6 @@
 package io.github.kiple03.geoquiz.account;
 
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -12,7 +13,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 /**
- * Player accounts (ADR 0011): registration, and the lookups Spring Security uses to log in.
+ * Player accounts (ADR 0011): registration, deletion (ADR 0016), and the lookups Spring Security
+ * uses to log in and to check that a session's account still exists.
  *
  * <p>As a {@link UserDetailsPasswordService}, it also stores re-hashed passwords: when the password
  * encoder's default changes (e.g. bcrypt to Argon2), each user's hash is upgraded on their next
@@ -53,6 +55,41 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
     }
   }
 
+  /** What {@link #delete} did. */
+  public enum Deletion {
+    DELETED,
+    /** Nothing was deleted. */
+    WRONG_PASSWORD,
+    /** The account was deleted before, e.g. from another session: nothing left to do. */
+    GONE
+  }
+
+  /**
+   * Deletes the player's account if the password is theirs. Their rounds and answers go with it
+   * ({@code ON DELETE CASCADE}), so they are on no leaderboard from the next read.
+   */
+  public Deletion delete(AccountUser player, String password) {
+    Optional<User> stored = users.findById(player.id()).filter(u -> isSameAccount(u, player));
+    if (stored.isEmpty()) return Deletion.GONE;
+    if (!passwordEncoder.matches(password, stored.get().passwordHash())) {
+      return Deletion.WRONG_PASSWORD;
+    }
+    users.deleteById(player.id());
+    return Deletion.DELETED;
+  }
+
+  /**
+   * Whether the session's account still exists: the same id with the same name. The name is checked
+   * too, so a session can't outlive a database whose ids started again (e.g. a dev reset).
+   */
+  public boolean exists(AccountUser player) {
+    return users.existsByIdAndUsername(player.id(), player.getUsername());
+  }
+
+  private static boolean isSameAccount(User user, AccountUser player) {
+    return user.username().equals(player.getUsername());
+  }
+
   /** Finds the account ignoring case; the returned name is the one stored, as typed then. */
   @Override
   public UserDetails loadUserByUsername(String username) {
@@ -81,9 +118,8 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
     }
   }
 
+  /** With the hash, for Spring Security to check; it erases the hash after the login. */
   private static UserDetails toUserDetails(User user) {
-    return org.springframework.security.core.userdetails.User.withUsername(user.username())
-        .password(user.passwordHash())
-        .build();
+    return new AccountUser(user.id(), user.username(), user.passwordHash());
   }
 }

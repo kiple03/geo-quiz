@@ -1,5 +1,6 @@
 package io.github.kiple03.geoquiz.round;
 
+import io.github.kiple03.geoquiz.account.AccountUser;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
 import io.github.kiple03.geoquiz.round.RoundRequests.BestsResponse;
 import io.github.kiple03.geoquiz.round.RoundRequests.RoundSummary;
@@ -12,7 +13,6 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -37,16 +37,16 @@ class RoundController {
    */
   @PostMapping("/rounds")
   ResponseEntity<RoundSummary> save(
-      @AuthenticationPrincipal UserDetails user, @Valid @RequestBody SaveRoundRequest body) {
+      @AuthenticationPrincipal AccountUser user, @Valid @RequestBody SaveRoundRequest body) {
     // A repeat (e.g. a retry after a lost answer) is answered before the limit, so it gets its
     // 200 even when the player has no tokens left.
-    Optional<RoundSummary> existing = rounds.saved(user.getUsername(), body.id());
+    Optional<RoundSummary> existing = rounds.saved(user.id(), body.id());
     if (existing.isPresent()) return ResponseEntity.ok(existing.get());
     String account = user.getUsername().toLowerCase(Locale.ROOT);
     limits.savingRounds().take(account);
     RoundService.Saved saved;
     try {
-      saved = rounds.save(user.getUsername(), body);
+      saved = rounds.save(user.id(), body);
     } catch (RuntimeException e) {
       limits.savingRounds().giveBack(account);
       throw e;
@@ -63,14 +63,14 @@ class RoundController {
    */
   @GetMapping("/rounds/mine")
   RoundsPage mine(
-      @AuthenticationPrincipal UserDetails user, @RequestParam(required = false) UUID before) {
-    RoundService.Page page = rounds.rounds(user.getUsername(), before);
+      @AuthenticationPrincipal AccountUser user, @RequestParam(required = false) UUID before) {
+    RoundService.Page page = rounds.rounds(user.id(), before);
     return new RoundsPage(page.rounds(), page.next());
   }
 
   /** The player's best round for each mode they played. */
   @GetMapping("/rounds/mine/bests")
-  BestsResponse bests(@AuthenticationPrincipal UserDetails user) {
-    return new BestsResponse(rounds.bests(user.getUsername()));
+  BestsResponse bests(@AuthenticationPrincipal AccountUser user) {
+    return new BestsResponse(rounds.bests(user.id()));
   }
 }

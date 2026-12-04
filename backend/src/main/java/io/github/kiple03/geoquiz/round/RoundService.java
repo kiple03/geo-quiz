@@ -1,7 +1,5 @@
 package io.github.kiple03.geoquiz.round;
 
-import io.github.kiple03.geoquiz.account.User;
-import io.github.kiple03.geoquiz.account.UserRepository;
 import io.github.kiple03.geoquiz.round.RoundRequests.RoundSummary;
 import io.github.kiple03.geoquiz.round.RoundRequests.SaveRoundRequest;
 import java.sql.Array;
@@ -20,7 +18,10 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
-/** Saving a player's rounds and listing them (ADR 0012). */
+/**
+ * Saving a player's rounds and listing them (ADR 0012). The player is the account id from the
+ * session ({@code AccountUser.id()}, ADR 0016), never a name.
+ */
 @Service
 public class RoundService {
 
@@ -28,19 +29,12 @@ public class RoundService {
   static final int PAGE_SIZE = 20;
 
   private final RoundRepository rounds;
-  private final UserRepository users;
   private final RoundRules rules;
   private final JdbcClient jdbc;
   private final Clock clock;
 
-  RoundService(
-      RoundRepository rounds,
-      UserRepository users,
-      RoundRules rules,
-      JdbcClient jdbc,
-      Clock clock) {
+  RoundService(RoundRepository rounds, RoundRules rules, JdbcClient jdbc, Clock clock) {
     this.rounds = rounds;
-    this.users = users;
     this.rules = rules;
     this.jdbc = jdbc;
     this.clock = clock;
@@ -50,8 +44,8 @@ public class RoundService {
   record Saved(RoundSummary round, boolean created) {}
 
   /** The player's round with this id, if they saved it before. */
-  Optional<RoundSummary> saved(String username, UUID roundId) {
-    return rounds.findByUserIdAndClientRoundId(userId(username), roundId).map(RoundSummary::of);
+  Optional<RoundSummary> saved(long userId, UUID roundId) {
+    return rounds.findByUserIdAndClientRoundId(userId, roundId).map(RoundSummary::of);
   }
 
   /**
@@ -60,8 +54,7 @@ public class RoundService {
    *
    * @throws InvalidRoundException if the round breaks {@link RoundRules}
    */
-  Saved save(String username, SaveRoundRequest request) {
-    long userId = userId(username);
+  Saved save(long userId, SaveRoundRequest request) {
     Optional<Round> existing = rounds.findByUserIdAndClientRoundId(userId, request.id());
     if (existing.isPresent()) {
       return new Saved(RoundSummary.of(existing.get()), false);
@@ -93,8 +86,7 @@ public class RoundService {
    *
    * @throws InvalidRoundException if {@code before} is not one of the player's rounds
    */
-  Page rounds(String username, UUID before) {
-    long userId = userId(username);
+  Page rounds(long userId, UUID before) {
     // Every round is before this one when there is no cursor.
     OffsetDateTime cursorSavedAt = OffsetDateTime.MAX;
     long cursorId = Long.MAX_VALUE;
@@ -149,7 +141,7 @@ public class RoundService {
    * then the most questions, then the shortest time, then the first saved (a tie keeps the round
    * that reached it first).
    */
-  List<ModeBest> bests(String username) {
+  List<ModeBest> bests(long userId) {
     return jdbc.sql(
             """
             SELECT DISTINCT ON (mode_id)
@@ -161,16 +153,9 @@ public class RoundService {
             ORDER BY mode_id, score::numeric / total DESC, total DESC,
                      finished_at - started_at, saved_at, id
             """)
-        .param("userId", userId(username))
+        .param("userId", userId)
         .query((rs, row) -> new ModeBest(rs.getString("mode_id"), rs.getInt("played"), summary(rs)))
         .list();
-  }
-
-  private long userId(String username) {
-    return users
-        .findByUsernameIgnoreCase(username)
-        .map(User::id)
-        .orElseThrow(() -> new IllegalStateException("Logged in as an unknown user: " + username));
   }
 
   /**
