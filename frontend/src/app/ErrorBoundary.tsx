@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
+  /** A change clears a shown error, e.g. `location.key` on every navigation. */
+  resetKey: string;
 }
 
 interface ErrorBoundaryState {
@@ -11,14 +13,21 @@ interface ErrorBoundaryState {
 
 /**
  * Catches errors thrown while rendering a screen, so a bug shows a message with a way
- * back instead of a blank page. AppShell remounts it on every navigation (keyed by
- * `location.key`), which clears the error.
+ * back instead of a blank page. A new `resetKey` (AppShell passes `location.key`, new on
+ * every navigation) clears the error. Not a remount: a screen whose URL settings change
+ * (a region chip) keeps its DOM, and the focused chip keeps focus.
  */
 class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { error: null };
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return { error };
+  }
+
+  componentDidUpdate(prev: ErrorBoundaryProps) {
+    if (this.state.error && prev.resetKey !== this.props.resetKey) {
+      this.setState({ error: null });
+    }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {

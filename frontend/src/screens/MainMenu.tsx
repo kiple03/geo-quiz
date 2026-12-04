@@ -1,11 +1,10 @@
 import { Link, useSearchParams } from 'react-router';
 import { FlagImage } from '../flags/CountryFlag';
 import { gameModes } from '../game/modes/registry';
-import { findRegionByName, REGIONS } from '../game/regions';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
+import ChipPicker from './ChipPicker';
 import './MainMenu.css';
-
-const WORLD = '';
+import { REGION_OPTIONS, regionChoice, searchForRegionChoice } from './regionChoice';
 
 /**
  * Start screen: a region choice that applies to every game, then one entry per
@@ -17,36 +16,23 @@ function MainMenu() {
   // The same parsing as the game screen. The menu offers one region at a time; a link
   // with several (e.g. back from such a round) checks none but keeps them all.
   const { regions } = roundConfigFromSearch('', searchParams);
-  const checked =
-    regions.length === 0 ? WORLD : regions.length === 1 ? findRegionByName(regions[0])?.slug : null;
+  const checked = regionChoice(regions);
   const search = roundSearchFor({ regions });
 
-  const choose = (slug: string) =>
-    setSearchParams(slug === WORLD ? {} : { region: slug }, { replace: true });
-
-  const options = [{ slug: WORLD, label: 'Whole world' }, ...REGIONS];
+  const choose = (value: string) =>
+    setSearchParams(searchForRegionChoice(value), { replace: true });
 
   return (
     <section className="main-menu">
       <h1>Geo Quiz</h1>
       <p className="main-menu-intro">How well do you know the world? Pick a game.</p>
-      <fieldset className="region-picker">
-        <legend className="region-picker-legend">Region</legend>
-        <div className="region-picker-options">
-          {options.map(({ slug, label }) => (
-            <label key={slug} className="region-option">
-              <input
-                type="radio"
-                name="region"
-                value={slug}
-                checked={checked === slug}
-                onChange={() => choose(slug)}
-              />
-              <span>{label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <ChipPicker
+        legend="Region"
+        name="region"
+        options={REGION_OPTIONS}
+        checked={checked}
+        onChoose={choose}
+      />
       <ul className="mode-list">
         {gameModes.map((mode) => (
           <li key={mode.id}>

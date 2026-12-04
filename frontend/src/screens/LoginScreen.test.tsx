@@ -29,7 +29,9 @@ describe('LoginScreen', () => {
     const user = userEvent.setup();
     renderApp('/?region=asia', { auth: { login } });
 
-    await user.click(await within(await screen.findByRole('navigation')).findByText('Log in'));
+    await user.click(
+      await within(await screen.findByRole('navigation', { name: 'Account' })).findByText('Log in'),
+    );
     await fillIn(' ann ', 'secret 12');
 
     expect(login).toHaveBeenCalledWith({ username: 'ann', password: 'secret 12' });
@@ -127,7 +129,9 @@ describe('LoginScreen', () => {
   it('passes the page to go back to on to the register screen', async () => {
     const user = userEvent.setup();
     renderApp('/?region=asia');
-    await user.click(await within(await screen.findByRole('navigation')).findByText('Log in'));
+    await user.click(
+      await within(await screen.findByRole('navigation', { name: 'Account' })).findByText('Log in'),
+    );
     await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Register' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Register' })).toBeInTheDocument();
 

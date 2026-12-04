@@ -1,5 +1,5 @@
 import { defaultRoundConfig } from './engine/types';
-import { roundConfigFromSearch, roundSearchFor } from './settings';
+import { leaderboardLink, roundConfigFromSearch, roundSearchFor } from './settings';
 
 const parse = (search: string) => roundConfigFromSearch('map-click', new URLSearchParams(search));
 
@@ -34,5 +34,22 @@ describe('roundSearchFor', () => {
     const search = roundSearchFor({ regions: ['Africa', 'Americas'] });
     expect(search).toBe('region=africa&region=americas');
     expect(parse(search).regions).toEqual(['Africa', 'Americas']);
+  });
+});
+
+describe('leaderboardLink', () => {
+  it("links to the mode's board on the whole world or one region", () => {
+    expect(leaderboardLink('capital', [])).toEqual({
+      pathname: '/leaderboard/capital',
+      search: '',
+    });
+    expect(leaderboardLink('capital', ['Europe'])).toEqual({
+      pathname: '/leaderboard/capital',
+      search: 'region=europe',
+    });
+  });
+
+  it('has no board for several regions', () => {
+    expect(leaderboardLink('capital', ['Africa', 'Europe'])).toBeUndefined();
   });
 });

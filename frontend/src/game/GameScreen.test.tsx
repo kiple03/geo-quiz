@@ -514,3 +514,38 @@ describe('Saving rounds (ADR 0012)', () => {
     expect(save).not.toHaveBeenCalled();
   });
 });
+
+describe('Leaderboard link on the results (ADR 0014)', () => {
+  /** Answers every question of a round right and waits for the results. */
+  async function finishRound(user: ReturnType<typeof userEvent.setup>) {
+    while (!screen.queryByRole('heading', { name: 'Round complete' })) {
+      await user.click(shape(currentTargets().target));
+      await waitForAutoAdvance();
+    }
+  }
+
+  it("links to the round's board", async () => {
+    const user = await startGame('/play/map-click?region=europe');
+    await finishRound(user);
+    // The results' own link, not the header's.
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Leaderboard' }),
+    ).toHaveAttribute('href', '/leaderboard/map-click?region=europe');
+  });
+
+  it('has no link for a round on several regions, which is on no board', async () => {
+    const user = await startGame('/play/map-click?region=europe&region=africa');
+    await finishRound(user);
+    expect(
+      within(screen.getByRole('main')).queryByRole('link', { name: 'Leaderboard' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("has no link when the API can't be reached", async () => {
+    const user = await startGame('/play/map-click', {
+      auth: { getSession: () => Promise.reject(unreachable(0)) },
+    });
+    await finishRound(user);
+    expect(screen.queryByRole('link', { name: 'Leaderboard' })).not.toBeInTheDocument();
+  });
+});

@@ -23,6 +23,19 @@ export function roundConfigFromSearch(modeId: string, params: URLSearchParams): 
   return { ...config, regions };
 }
 
+/**
+ * The leaderboard for a round of `modeId` on `regions` (ADR 0014), e.g.
+ * `/leaderboard/map-click?region=europe`. Undefined for several regions: such rounds are
+ * on no board.
+ */
+export function leaderboardLink(
+  modeId: string,
+  regions: readonly string[],
+): { pathname: string; search: string } | undefined {
+  if (regions.length > 1) return undefined;
+  return { pathname: `/leaderboard/${modeId}`, search: roundSearchFor({ regions }) };
+}
+
 /** The search params that give `config` (without "?"); empty for the defaults. */
 export function roundSearchFor(config: Pick<RoundConfig, 'regions'>): string {
   const params = new URLSearchParams();
