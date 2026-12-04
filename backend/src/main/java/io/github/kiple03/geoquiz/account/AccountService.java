@@ -106,9 +106,12 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
    */
   @Override
   public UserDetails updatePassword(UserDetails user, String newEncodedPassword) {
+    // By id and name, like delete: never another account that took the name meanwhile.
+    if (!(user instanceof AccountUser player)) return user;
     try {
       return users
-          .findByUsernameIgnoreCase(user.getUsername())
+          .findById(player.id())
+          .filter(stored -> isSameAccount(stored, player))
           .map(stored -> toUserDetails(users.save(stored.withPasswordHash(newEncodedPassword))))
           .orElse(user);
     } catch (DataAccessException e) {

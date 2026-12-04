@@ -1,9 +1,12 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useLocation } from 'react-router';
 import { ApiError } from '../data/api';
 import { keepPendingRound } from '../game/pendingRound';
 import type { RoundResult } from '../game/engine/types';
 import { renderApp } from '../test/renderApp';
+import { ACCOUNT_DELETED } from './accountDeleted';
+import MainMenu from './MainMenu';
 
 const loggedIn = () => Promise.resolve({ username: 'Ann' });
 
@@ -65,6 +68,7 @@ describe('AccountScreen', () => {
 
     await deleteWith('');
 
+    await act(async () => {});
     const input = screen.getByLabelText('Your password');
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute('aria-invalid', 'true');
@@ -80,6 +84,7 @@ describe('AccountScreen', () => {
 
     expect(deleteAccount).toHaveBeenCalledWith('secret 12');
     const note = await screen.findByText('Your account was deleted.');
+    await act(async () => {});
     expect(note).toHaveFocus();
     expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
     expect(within(account()).getByRole('link', { name: 'Log in' })).toBeInTheDocument();
@@ -105,6 +110,7 @@ describe('AccountScreen', () => {
 
     const input = screen.getByLabelText('Your password');
     await vi.waitFor(() => expect(input).toHaveAccessibleDescription('Password is wrong.'));
+    await act(async () => {});
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('button', { name: 'Delete my account' })).not.toHaveAttribute(
@@ -122,6 +128,7 @@ describe('AccountScreen', () => {
     await deleteWith('secret12');
 
     const error = await screen.findByText('Too many requests. Wait 40 minutes, then try again.');
+    await act(async () => {});
     expect(error).toHaveFocus();
   });
 
@@ -159,5 +166,23 @@ describe('MainMenu', () => {
     renderApp('/');
     expect(await screen.findByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
     expect(screen.queryByText('Your account was deleted.')).not.toBeInTheDocument();
+  });
+
+  it('shows the note once: it is taken out of the history entry', async () => {
+    function HistoryState() {
+      return <output data-testid="history-state">{JSON.stringify(useLocation().state)}</output>;
+    }
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/', state: ACCOUNT_DELETED }]}>
+        <MainMenu />
+        <HistoryState />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Your account was deleted.')).toBeInTheDocument();
+    await act(async () => {});
+    // A reload or "Back" to this entry shows no note again.
+    expect(screen.getByTestId('history-state')).toHaveTextContent('null');
+    expect(screen.getByText('Your account was deleted.')).toHaveFocus();
   });
 });

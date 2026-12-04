@@ -79,8 +79,9 @@ What shapes the choices:
   `UserDetails`, holds the id (never reused: an identity column) with the name.
   Endpoints find the player's rows by that id, never by the name, so a name taken again
   can't lead an old session to the new account.
-- **Every request with a login checks that its account still exists.** A filter right
-  after the session is read (`security/SessionAccountFilter`) looks the id up, with the
+- **Every request with a login checks that its account still exists.** A filter
+  (`security/SessionAccountFilter`), placed after logout and before anything else that
+  reads the login, looks the id up, with the
   name as stored (a primary-key read; the name too, so a session can't outlive a
   database whose ids started again, e.g. a dev reset). If the account is gone, it
   invalidates the session and lets the request go on as anonymous: an endpoint that
@@ -89,9 +90,14 @@ What shapes the choices:
   session of the deleted account ends on its next request, on any device.
 - **The check fails closed.** A login of another kind than `AccountUser` (nothing makes
   one today) is ended the same way. If the database can't be reached, a request with a
-  login is answered 503 rather than let through unchecked; `GET /api/session` too, which
-  the frontend shows as `unavailable` (the game still works). A visitor without a login
-  is never checked.
+  login is answered 503 (500 for another database error, as `ApiExceptionHandler` does)
+  rather than let through unchecked; `GET /api/session` too, which the frontend shows as
+  `unavailable` (the game still works). A visitor without a login is never checked, and
+  logging out never needs the database (the filter comes after it).
+- **A request that races the deletion** (e.g. a round saved from another tab after the
+  check, before the insert) hits the foreign key on `rounds.user_id`; it is answered
+  401 like a missing login (`AccountGoneException`), not 500. Two requests of one
+  session that both end it are not an error either.
 - **Not Spring Security's `SessionRegistry`.** It only knows this instance's sessions in
   memory, must be replaced when sessions move to the database (hosting), and misses an
   account removed by hand in SQL. The check by id fails closed in all those cases; it

@@ -78,4 +78,24 @@ class AccountServiceTests {
 
     assertThat(result).isSameAs(user);
   }
+
+  /**
+   * A login of an account deleted meanwhile, whose name a new account took, never upgrades the new
+   * account's hash (ADR 0016): the upgrade goes by id.
+   */
+  @Test
+  void aHashUpgradeNeverReachesANewAccountWithTheSameName() {
+    String name = "reuse" + System.nanoTime() % 1_000_000_000L;
+    AccountService accounts = new AccountService(users, passwordEncoder);
+    accounts.register(name, "first password");
+    UserDetails old = accounts.loadUserByUsername(name);
+    users.deleteById(((AccountUser) old).id());
+    String newHash = accounts.register(name, "second password").passwordHash();
+
+    UserDetails result = accounts.updatePassword(old, "{noop}first password");
+
+    assertThat(result).isSameAs(old);
+    assertThat(users.findByUsernameIgnoreCase(name).orElseThrow().passwordHash())
+        .isEqualTo(newHash);
+  }
 }

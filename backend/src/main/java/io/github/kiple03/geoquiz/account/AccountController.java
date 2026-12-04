@@ -37,11 +37,20 @@ class AccountController {
     this.accounts = accounts;
     this.limits = limits;
     // What logging out does (SecurityConfig): the session, its cookie and the CSRF token go.
+    // The session may already be ended by another request of it (e.g. sent at the same time,
+    // after the delete committed); the cookies are cleared either way.
+    SecurityContextLogoutHandler context = new SecurityContextLogoutHandler();
     this.endSession =
         new CompositeLogoutHandler(
-            new SecurityContextLogoutHandler(),
             new CookieClearingLogoutHandler("JSESSIONID"),
-            new CsrfLogoutHandler(csrfTokenRepository));
+            new CsrfLogoutHandler(csrfTokenRepository),
+            (request, response, login) -> {
+              try {
+                context.logout(request, response, login);
+              } catch (IllegalStateException e) {
+                // Already invalidated: what we wanted.
+              }
+            });
   }
 
   /**

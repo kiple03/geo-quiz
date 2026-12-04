@@ -1,5 +1,6 @@
 package io.github.kiple03.geoquiz.web;
 
+import io.github.kiple03.geoquiz.account.AccountGoneException;
 import io.github.kiple03.geoquiz.account.UsernameTakenException;
 import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
 import java.util.LinkedHashMap;
@@ -57,6 +58,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
       problem.setProperty("errors", Map.of(e.getPropertyName(), "is invalid"));
     }
     return handleExceptionInternal(e, problem, headers, status, request);
+  }
+
+  /** The account was deleted while the request ran (ADR 0016): as if never logged in. */
+  @ExceptionHandler
+  ProblemDetail accountGone(AccountGoneException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Log in first.");
   }
 
   @ExceptionHandler

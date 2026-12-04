@@ -10,7 +10,8 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextHolderStrategy;
@@ -18,12 +19,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Ends a session whose account no longer exists (ADR 0016), e.g. deleted from another session or by
- * hand in SQL. Runs right after the session's login is read: if its account is gone, the session is
- * invalidated and the request goes on as anonymous, so an endpoint that needs a login answers 401.
- * A login of any other kind than {@link AccountUser} is ended the same way: it can't be checked.
+ * hand in SQL. Runs after logout (which never needs the check) and before anything else that reads
+ * the login: if its account is gone, the session is invalidated and the request goes on as
+ * anonymous, so an endpoint that needs a login answers 401. A login of any other kind than {@link
+ * AccountUser} is ended the same way: it can't be checked.
  *
- * <p>If the database can't be reached, the request is answered with 503 rather than let through
- * unchecked. Not a bean: Spring Boot would also register it as a servlet filter outside security.
+ * <p>If the check fails, the request is answered rather than let through unchecked, like {@code
+ * ApiExceptionHandler} would: 503 when the database is unreachable or failed in a way worth
+ * retrying, 500 for anything else. Not a bean: Spring Boot would also register it as a servlet
+ * filter outside security.
  */
 class SessionAccountFilter extends OncePerRequestFilter {
 
@@ -48,9 +52,13 @@ class SessionAccountFilter extends OncePerRequestFilter {
       boolean valid;
       try {
         valid = login.getPrincipal() instanceof AccountUser player && accounts.exists(player);
-      } catch (DataAccessException e) {
+      } catch (DataAccessResourceFailureException | TransientDataAccessException e) {
         log.error("Database unavailable", e);
         problems.unavailable(request, response);
+        return;
+      } catch (RuntimeException e) {
+        log.error("Unexpected error", e);
+        problems.serverError(request, response);
         return;
       }
       if (!valid) endSession(request);
@@ -61,6 +69,11 @@ class SessionAccountFilter extends OncePerRequestFilter {
   private void endSession(HttpServletRequest request) {
     contextHolder.clearContext();
     HttpSession session = request.getSession(false);
-    if (session != null) session.invalidate();
+    if (session == null) return;
+    try {
+      session.invalidate();
+    } catch (IllegalStateException e) {
+      // Another request of this session (e.g. one sent at the same time) ended it first.
+    }
   }
 }

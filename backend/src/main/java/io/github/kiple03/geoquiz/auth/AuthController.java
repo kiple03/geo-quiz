@@ -55,8 +55,10 @@ class AuthController {
   }
 
   /**
-   * Who is logged in, or {@code user: null}. Always 200, so anonymous visitors don't get a 401 on
-   * every page load. Also sets the {@code XSRF-TOKEN} cookie the client needs for POSTs.
+   * Who is logged in, or {@code user: null}. 200, so anonymous visitors don't get a 401 on every
+   * page load; only a request with a login can get a 503, when the database can't be reached to
+   * check that its account still exists ({@code SessionAccountFilter}, ADR 0016). Also sets the
+   * {@code XSRF-TOKEN} cookie the client needs for POSTs.
    */
   @GetMapping("/session")
   SessionResponse session(@AuthenticationPrincipal UserDetails user, CsrfToken csrfToken) {

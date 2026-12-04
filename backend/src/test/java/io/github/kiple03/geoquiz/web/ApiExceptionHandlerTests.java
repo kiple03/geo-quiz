@@ -2,6 +2,7 @@ package io.github.kiple03.geoquiz.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.kiple03.geoquiz.account.AccountGoneException;
 import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
 import java.time.Duration;
 import java.util.List;
@@ -56,7 +57,9 @@ class ApiExceptionHandlerTests {
         Arguments.of(
             new CannotGetJdbcConnectionException("db down"), HttpStatus.SERVICE_UNAVAILABLE),
         Arguments.of(new QueryTimeoutException("slow"), HttpStatus.SERVICE_UNAVAILABLE),
-        Arguments.of(new IllegalStateException("bug"), HttpStatus.INTERNAL_SERVER_ERROR));
+        Arguments.of(new IllegalStateException("bug"), HttpStatus.INTERNAL_SERVER_ERROR),
+        // The account was deleted while the request ran (ADR 0016): like a missing login.
+        Arguments.of(new AccountGoneException(7), HttpStatus.UNAUTHORIZED));
   }
 
   @ParameterizedTest

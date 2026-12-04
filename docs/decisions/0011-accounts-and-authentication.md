@@ -1,6 +1,7 @@
 # 0011. Accounts and authentication: session cookies, usernames, anonymous play
 
-- **Status:** Accepted
+- **Status:** Accepted. `GET /api/session` is no longer always 200: with a login, it
+  answers 503 while the database is down ([ADR 0016](0016-account-deletion.md)).
 - **Date:** 2026-12-02
 
 ## Context

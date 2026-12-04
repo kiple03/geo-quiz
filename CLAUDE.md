@@ -175,7 +175,8 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 - The session's principal is `account/AccountUser` (ADR 0016): read the player's rows by
   `@AuthenticationPrincipal AccountUser user` and `user.id()`, never by username (a
   deleted account's name can be registered again). `security/SessionAccountFilter` ends
-  a session whose account is gone (and answers 503 if the database is down). So MockMvc
+  a session whose account is gone (and answers 503 if the database is down); a write
+  that races the deletion throws `AccountGoneException` (401). So MockMvc
   tests log in with `@WithAccount` (saves a real account), not `@WithMockUser`.
 - Account deletion (ADR 0016): `POST /api/account/delete` with the password (a wrong
   one is a 400 field error, counted in the failed-login bucket); rounds cascade.

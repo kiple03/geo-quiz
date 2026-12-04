@@ -1,5 +1,7 @@
 package io.github.kiple03.geoquiz.round;
 
+import io.github.kiple03.geoquiz.account.AccountGoneException;
+import io.github.kiple03.geoquiz.account.UserRepository;
 import io.github.kiple03.geoquiz.round.RoundRequests.RoundSummary;
 import io.github.kiple03.geoquiz.round.RoundRequests.SaveRoundRequest;
 import java.sql.Array;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -29,12 +32,19 @@ public class RoundService {
   static final int PAGE_SIZE = 20;
 
   private final RoundRepository rounds;
+  private final UserRepository users;
   private final RoundRules rules;
   private final JdbcClient jdbc;
   private final Clock clock;
 
-  RoundService(RoundRepository rounds, RoundRules rules, JdbcClient jdbc, Clock clock) {
+  RoundService(
+      RoundRepository rounds,
+      UserRepository users,
+      RoundRules rules,
+      JdbcClient jdbc,
+      Clock clock) {
     this.rounds = rounds;
+    this.users = users;
     this.rules = rules;
     this.jdbc = jdbc;
     this.clock = clock;
@@ -53,6 +63,7 @@ public class RoundService {
    * saved again: the stored one is returned, whatever the new request says.
    *
    * @throws InvalidRoundException if the round breaks {@link RoundRules}
+   * @throws AccountGoneException if the account was deleted meanwhile (ADR 0016)
    */
   Saved save(long userId, SaveRoundRequest request) {
     Optional<Round> existing = rounds.findByUserIdAndClientRoundId(userId, request.id());
@@ -73,6 +84,10 @@ public class RoundService {
           RoundSummary.of(
               rounds.findByUserIdAndClientRoundId(userId, request.id()).orElseThrow(() -> e)),
           false);
+    } catch (DataIntegrityViolationException e) {
+      // The account was deleted since the session was checked: its id is no user's any more.
+      if (!users.existsById(userId)) throw new AccountGoneException(userId);
+      throw e;
     }
   }
 

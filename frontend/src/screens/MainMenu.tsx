@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { FlagImage } from '../flags/CountryFlag';
 import { gameModes } from '../game/modes/registry';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
@@ -16,11 +16,19 @@ import { REGION_OPTIONS, regionChoice, searchForRegionChoice } from './regionCho
  */
 function MainMenu() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const accountDeleted = isAccountDeleted(useLocation().state);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Kept here, and taken out of the history entry, so it shows once: not again after a
+  // reload or when the player comes back with the browser's Back button.
+  const [accountDeleted] = useState(() => isAccountDeleted(location.state));
   const deletedNote = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (accountDeleted) deletedNote.current?.focus();
-  }, [accountDeleted]);
+    if (!accountDeleted) return;
+    deletedNote.current?.focus();
+    navigate({ search: location.search }, { replace: true, state: null });
+    // Only once, when the menu opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // The same parsing as the game screen. The menu offers one region at a time; a link
   // with several (e.g. back from such a round) checks none but keeps them all.
   const { regions } = roundConfigFromSearch('', searchParams);

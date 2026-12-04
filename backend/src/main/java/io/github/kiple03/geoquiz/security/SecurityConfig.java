@@ -15,7 +15,7 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
-import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 
@@ -63,9 +63,11 @@ public class SecurityConfig {
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
         .requestCache(AbstractHttpConfigurer::disable)
-        // A session whose account was deleted ends here, before anything reads the login.
-        .addFilterAfter(
-            new SessionAccountFilter(accounts, problems), SecurityContextHolderFilter.class)
+        // A session whose account was deleted ends here, before anything else reads the login.
+        // After the logout filter: logging out never needs to know if the account still
+        // exists, so it works with the database down. After the header filter too, so its
+        // answers get the same security headers as every other.
+        .addFilterAfter(new SessionAccountFilter(accounts, problems), LogoutFilter.class)
         .exceptionHandling(exceptions ->
             exceptions
                 .authenticationEntryPoint(problems::notLoggedIn)

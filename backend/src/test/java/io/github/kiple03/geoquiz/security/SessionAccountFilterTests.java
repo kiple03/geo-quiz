@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -84,5 +85,36 @@ class SessionAccountFilterTests {
     assertThat(chain.getRequest()).isNull();
     assertThat(response.getStatus()).isEqualTo(503);
     assertThat(response.getContentType()).isEqualTo("application/problem+json");
+  }
+
+  @Test
+  void anotherDatabaseErrorIsA500() throws Exception {
+    logIn(ann());
+    when(accounts.exists(any())).thenThrow(new BadSqlGrammarException("x", "SELECT", null));
+
+    filter.doFilter(request, response, chain);
+
+    assertThat(chain.getRequest()).isNull();
+    assertThat(response.getStatus()).isEqualTo(500);
+  }
+
+  /** Two requests of one session at once: the other one ended it first. */
+  @Test
+  void aSessionEndedMeanwhileIsNotAnError() throws Exception {
+    logIn(ann());
+    when(accounts.exists(any())).thenReturn(false);
+    MockHttpSession ended =
+        new MockHttpSession() {
+          @Override
+          public void invalidate() {
+            throw new IllegalStateException("Session already invalidated");
+          }
+        };
+    request.setSession(ended);
+
+    filter.doFilter(request, response, chain);
+
+    assertThat(chain.getRequest()).isNotNull();
+    assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
   }
 }

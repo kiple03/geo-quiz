@@ -51,6 +51,12 @@ class SecurityProblems {
         "The server is not available right now. Try again later.");
   }
 
+  /** Like {@code ApiExceptionHandler}'s answer to any other error: a bug. */
+  void serverError(HttpServletRequest request, HttpServletResponse response) throws IOException {
+    write(
+        request, response, HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on the server.");
+  }
+
   private void write(
       HttpServletRequest request, HttpServletResponse response, HttpStatus status, String detail)
       throws IOException {
