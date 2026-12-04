@@ -172,6 +172,7 @@ describe('RoundSaveNote', () => {
 
   it.each([
     [400, "Couldn't save: the server didn't accept this round.", false],
+    [429, "Couldn't save: too many rounds saved in a short time.", true],
     [500, "Couldn't save: something went wrong on the server.", true],
   ])('words a %i from the API on its own', async (status, message, canRetry) => {
     // Kept from before logging in.
