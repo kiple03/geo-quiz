@@ -76,6 +76,11 @@ describe('LoginScreen', () => {
       'The server is not available right now. Try again later.',
     ],
     [
+      'too many attempts were made (429)',
+      apiError(429, 'Too many requests. Wait 3 minutes, then try again.'),
+      'Too many requests. Wait 3 minutes, then try again.',
+    ],
+    [
       'the server has a bug (500)',
       apiError(500, 'Something went wrong on the server.'),
       'Something went wrong on the server.',

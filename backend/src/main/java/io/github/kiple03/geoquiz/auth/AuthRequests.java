@@ -14,6 +14,14 @@ final class AuthRequests {
   /** Same rule as the {@code users_username_format} check in the V1 migration. */
   static final String USERNAME_PATTERN = "^[A-Za-z0-9_-]{3,20}$";
 
+  private static final java.util.regex.Pattern USERNAME =
+      java.util.regex.Pattern.compile(USERNAME_PATTERN);
+
+  /** Whether a name follows the account rules, so that an account can have it. */
+  static boolean isPossibleUsername(String name) {
+    return USERNAME.matcher(name).matches();
+  }
+
   record RegisterRequest(
       @NotNull
           @Pattern(

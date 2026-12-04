@@ -150,6 +150,9 @@ function failure(error: unknown) {
     if (error.status === 400) {
       return failed("Couldn't save: the server didn't accept this round.", false);
     }
+    // A rate limit (ADR 0015): the round is fine, it can be saved a bit later. The
+    // server's detail says how long to wait ("Too many requests. Wait 3 minutes, …").
+    if (error.status === 429) return failed(`Couldn't save right now. ${error.message}`, true);
   }
   return failed("Couldn't save: something went wrong on the server.", true);
 }

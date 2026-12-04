@@ -18,7 +18,7 @@ import { REGION_OPTIONS, regionChoice, searchForRegionChoice } from './regionCho
 /** The answer to one request for a board. */
 type Loaded =
   | { request: string; status: 'ready'; board: Leaderboard }
-  | { request: string; status: 'error'; unreachable: boolean };
+  | { request: string; status: 'error'; message: string };
 
 const GAME_OPTIONS = gameModes.map(({ id, title }) => ({ value: id, label: title }));
 
@@ -60,7 +60,7 @@ function LeaderboardScreen() {
         if (current) setLoaded({ request, status: 'ready', board });
       },
       (error: unknown) => {
-        if (current) setLoaded({ request, status: 'error', unreachable: isUnreachable(error) });
+        if (current) setLoaded({ request, status: 'error', message: errorMessage(error) });
       },
     );
     return () => {
@@ -106,11 +106,7 @@ function LeaderboardScreen() {
   } else if (result.status === 'error') {
     content = (
       <div role="alert">
-        <p>
-          {result.unreachable
-            ? 'Can’t reach the server right now, so the leaderboard can’t be shown.'
-            : 'Something went wrong loading the leaderboard.'}
-        </p>
+        <p>{result.message}</p>
         <button type="button" className="button" onClick={retry}>
           Try again
         </button>
@@ -246,6 +242,14 @@ export function LeaderboardIndex() {
   return <Navigate to={{ pathname: `/leaderboard/${gameModes[0].id}`, search }} replace />;
 }
 
-const isUnreachable = (error: unknown) => error instanceof ApiError && !error.reachedApi;
+/** Why the board couldn't be shown. A rate limit (429, ADR 0015) says how long to wait. */
+function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (!error.reachedApi)
+      return 'Can’t reach the server right now, so the leaderboard can’t be shown.';
+    if (error.status === 429) return error.message;
+  }
+  return 'Something went wrong loading the leaderboard.';
+}
 
 export default LeaderboardScreen;

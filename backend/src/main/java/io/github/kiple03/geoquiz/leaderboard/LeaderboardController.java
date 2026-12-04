@@ -1,6 +1,9 @@
 package io.github.kiple03.geoquiz.leaderboard;
 
 import io.github.kiple03.geoquiz.leaderboard.LeaderboardService.Board;
+import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
+import io.github.kiple03.geoquiz.ratelimit.RateLimits;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -8,14 +11,19 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Leaderboards (ADR 0014). Public: listed in SecurityConfig, no login needed. */
+/**
+ * Leaderboards (ADR 0014). Public: listed in SecurityConfig, no login needed, so rate limited by
+ * client address (ADR 0015).
+ */
 @RestController
 class LeaderboardController {
 
   private final LeaderboardService leaderboards;
+  private final RateLimits limits;
 
-  LeaderboardController(LeaderboardService leaderboards) {
+  LeaderboardController(LeaderboardService leaderboards, RateLimits limits) {
     this.leaderboards = leaderboards;
+    this.limits = limits;
   }
 
   /**
@@ -26,7 +34,9 @@ class LeaderboardController {
   Board board(
       @AuthenticationPrincipal UserDetails user,
       @PathVariable String modeId,
-      @RequestParam(required = false) String region) {
+      @RequestParam(required = false) String region,
+      HttpServletRequest request) {
+    limits.leaderboards().take(ClientAddress.of(request));
     return leaderboards.board(modeId, region, user == null ? null : user.getUsername());
   }
 }

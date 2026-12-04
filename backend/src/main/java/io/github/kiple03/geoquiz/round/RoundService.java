@@ -49,6 +49,11 @@ public class RoundService {
   /** The saved round, and whether this call saved it (false: it was saved before). */
   record Saved(RoundSummary round, boolean created) {}
 
+  /** The player's round with this id, if they saved it before. */
+  Optional<RoundSummary> saved(String username, UUID roundId) {
+    return rounds.findByUserIdAndClientRoundId(userId(username), roundId).map(RoundSummary::of);
+  }
+
   /**
    * Checks and saves a round for the player. A round whose id the player has saved before is not
    * saved again: the stored one is returned, whatever the new request says.

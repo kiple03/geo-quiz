@@ -1,6 +1,7 @@
 package io.github.kiple03.geoquiz.web;
 
 import io.github.kiple03.geoquiz.account.UsernameTakenException;
+import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.beans.TypeMismatchException;
@@ -76,6 +77,29 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Some fields are invalid.");
     problem.setProperty("errors", e.errors());
     return problem;
+  }
+
+  /**
+   * A request refused by a rate limit (ADR 0015): 429 with {@code Retry-After} in seconds, and the
+   * wait in words for the player. The words are the same for every limit; only the wait differs.
+   */
+  @ExceptionHandler
+  ResponseEntity<ProblemDetail> tooManyRequests(TooManyRequestsException e) {
+    long seconds = e.retryAfterSeconds();
+    ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.TOO_MANY_REQUESTS,
+            "Too many requests. Wait " + waitInWords(seconds) + ", then try again.");
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
+        .body(problem);
+  }
+
+  /** "30 seconds" under a minute, else whole minutes rounded up: "3 minutes". */
+  static String waitInWords(long seconds) {
+    if (seconds < 60) return seconds == 1 ? "1 second" : seconds + " seconds";
+    long minutes = (seconds + 59) / 60;
+    return minutes == 1 ? "1 minute" : minutes + " minutes";
   }
 
   /**

@@ -2,17 +2,25 @@ package io.github.kiple03.geoquiz.auth;
 
 import io.github.kiple03.geoquiz.account.AccountService;
 import io.github.kiple03.geoquiz.account.User;
+import io.github.kiple03.geoquiz.account.UsernameTakenException;
 import io.github.kiple03.geoquiz.auth.AuthRequests.LoginRequest;
 import io.github.kiple03.geoquiz.auth.AuthRequests.RegisterRequest;
 import io.github.kiple03.geoquiz.auth.AuthRequests.SessionResponse;
 import io.github.kiple03.geoquiz.auth.AuthRequests.UserResponse;
+import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
+import io.github.kiple03.geoquiz.ratelimit.RateLimits;
+import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -32,14 +40,17 @@ class AuthController {
   private final AccountService accounts;
   private final AuthenticationManager authenticationManager;
   private final SessionLogin sessionLogin;
+  private final RateLimits limits;
 
   AuthController(
       AccountService accounts,
       AuthenticationManager authenticationManager,
-      SessionLogin sessionLogin) {
+      SessionLogin sessionLogin,
+      RateLimits limits) {
     this.accounts = accounts;
     this.authenticationManager = authenticationManager;
     this.sessionLogin = sessionLogin;
+    this.limits = limits;
   }
 
   /**
@@ -52,14 +63,38 @@ class AuthController {
     return new SessionResponse(user == null ? null : new UserResponse(user.getUsername()));
   }
 
-  /** Creates the account and logs it in. */
+  /**
+   * Creates the account and logs it in. Two rate limits by client address (ADR 0015): every
+   * attempt, shared with login, so names can't be checked for being taken without limit; and
+   * accounts created. A taken name is answered (409) before the second, so it is a 409 even when no
+   * more accounts may be created; a registration that fails after taking that token gives it back.
+   * An error that kept the server from answering (e.g. the database is down) is not an attempt and
+   * gives the first token back too.
+   */
   @PostMapping("/auth/register")
   @ResponseStatus(HttpStatus.CREATED)
   UserResponse register(
       @Valid @RequestBody RegisterRequest body,
       HttpServletRequest request,
       HttpServletResponse response) {
-    User user = accounts.register(body.username(), body.password());
+    ClientAddress address = ClientAddress.of(request);
+    limits.authAddress().take(address);
+    User user;
+    try {
+      if (accounts.isTaken(body.username())) throw new UsernameTakenException(body.username());
+      limits.registration().take(address);
+      try {
+        user = accounts.register(body.username(), body.password());
+      } catch (RuntimeException e) {
+        limits.registration().giveBack(address);
+        throw e;
+      }
+    } catch (RuntimeException e) {
+      boolean answered =
+          e instanceof UsernameTakenException || e instanceof TooManyRequestsException;
+      if (!answered) limits.authAddress().giveBack(address);
+      throw e;
+    }
     UserDetails details = accounts.loadUserByUsername(user.username());
     sessionLogin.logIn(
         UsernamePasswordAuthenticationToken.authenticated(details, null, details.getAuthorities()),
@@ -71,15 +106,52 @@ class AuthController {
   /**
    * Logs in; the username ignores case. A wrong password and an unknown username both throw {@code
    * BadCredentialsException}, answered with the same 401 by {@code ApiExceptionHandler}.
+   *
+   * <p>Two rate limits (ADR 0015), both checked before the password: every attempt by client
+   * address, and failed attempts by username, known or not. A successful login, or one the server
+   * couldn't check, is not a guess and gives the username's token back; one the server couldn't
+   * check gives the address token back too.
+   *
+   * <p>A name outside the account rules is refused at once: no account can have it. This also keeps
+   * the username's bucket in step with the database, whose case-insensitive match folds some
+   * non-ASCII letters to ASCII ones (e.g. "İ" to "i"): without it, such spellings of one account's
+   * name would each get a bucket of their own.
    */
   @PostMapping("/auth/login")
   UserResponse login(
       @Valid @RequestBody LoginRequest body,
       HttpServletRequest request,
       HttpServletResponse response) {
-    Authentication authentication =
-        authenticationManager.authenticate(
-            UsernamePasswordAuthenticationToken.unauthenticated(body.username(), body.password()));
+    ClientAddress address = ClientAddress.of(request);
+    limits.authAddress().take(address);
+    if (!AuthRequests.isPossibleUsername(body.username())) {
+      throw new BadCredentialsException("Not a possible username");
+    }
+    String account = body.username().toLowerCase(Locale.ROOT);
+    try {
+      limits.loginAccount().take(account);
+    } catch (TooManyRequestsException e) {
+      // Checked no password: a locked-out owner's retries don't use up their address's budget.
+      limits.authAddress().giveBack(address);
+      throw e;
+    }
+    Authentication authentication;
+    try {
+      authentication =
+          authenticationManager.authenticate(
+              UsernamePasswordAuthenticationToken.unauthenticated(
+                  body.username(), body.password()));
+    } catch (RuntimeException e) {
+      // Only wrong credentials are a guess, not an error that kept the server from checking them.
+      boolean wrongCredentials =
+          e instanceof AuthenticationException && !(e instanceof AuthenticationServiceException);
+      if (!wrongCredentials) {
+        limits.loginAccount().giveBack(account);
+        limits.authAddress().giveBack(address);
+      }
+      throw e;
+    }
+    limits.loginAccount().giveBack(account);
     sessionLogin.logIn(authentication, request, response);
     return new UserResponse(authentication.getName());
   }

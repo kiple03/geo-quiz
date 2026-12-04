@@ -78,6 +78,20 @@ describe('RegisterScreen', () => {
     expect(screen.queryByText('Some fields are invalid.')).not.toBeInTheDocument();
   });
 
+  it('says how long to wait after too many registrations (429)', async () => {
+    const limited = new ApiError('Too many requests. Wait 12 minutes, then try again.', {
+      status: 429,
+      reachedApi: true,
+    });
+    renderApp('/register', { auth: { register: () => Promise.reject(limited) } });
+    await fillIn('ann', 'secret12');
+
+    expect(
+      await screen.findByText('Too many requests. Wait 12 minutes, then try again.'),
+    ).toHaveFocus();
+    expect(screen.getByLabelText('Username')).toHaveValue('ann');
+  });
+
   it('says when the server is down, keeping what was typed (503)', async () => {
     const down = new ApiError('The server is not available right now. Try again later.', {
       status: 503,

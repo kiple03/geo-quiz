@@ -285,6 +285,12 @@ describe('LeaderboardScreen', () => {
       .mockRejectedValueOnce(
         new ApiError('Something went wrong on the server.', { status: 500, reachedApi: true }),
       )
+      .mockRejectedValueOnce(
+        new ApiError('Too many requests. Wait 30 seconds, then try again.', {
+          status: 429,
+          reachedApi: true,
+        }),
+      )
       .mockResolvedValue({ modeId: 'map-click', region: null, entries, you: null });
     const user = userEvent.setup();
     renderApp('/leaderboard/map-click', { leaderboards: { board } });
@@ -292,6 +298,11 @@ describe('LeaderboardScreen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/Can’t reach the server/);
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Something went wrong/);
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    // A rate limit (ADR 0015): the server's answer says how long to wait.
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many requests. Wait 30 seconds, then try again.',
+    );
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByRole('table')).toBeInTheDocument();
