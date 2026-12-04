@@ -18,6 +18,11 @@ export interface AuthContextValue {
   login: (credentials: Credentials) => Promise<SessionUser>;
   logout: () => Promise<void>;
   /**
+   * Deletes the account (ADR 0016); the player is then logged out. Rejects with an
+   * `ApiError` and leaves the state as it was, also on a wrong password.
+   */
+  deleteAccount: (password: string) => Promise<void>;
+  /**
    * The API answered 401 to a call that needs a login: the session ended on the server
    * (e.g. it timed out). The player is shown as logged out, so they can log in again.
    */

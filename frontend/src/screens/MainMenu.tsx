@@ -1,7 +1,9 @@
-import { Link, useSearchParams } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { FlagImage } from '../flags/CountryFlag';
 import { gameModes } from '../game/modes/registry';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
+import { isAccountDeleted } from './accountDeleted';
 import ChipPicker from './ChipPicker';
 import './MainMenu.css';
 import { REGION_OPTIONS, regionChoice, searchForRegionChoice } from './regionChoice';
@@ -9,10 +11,16 @@ import { REGION_OPTIONS, regionChoice, searchForRegionChoice } from './regionCho
 /**
  * Start screen: a region choice that applies to every game, then one entry per
  * registered game mode. The choice lives in the URL (`/?region=europe`), like the
- * game's own settings (ADR 0006), so "Back" from a game keeps it.
+ * game's own settings (ADR 0006), so "Back" from a game keeps it. After the player
+ * deleted their account, a note says so and takes the focus, so screen readers read it.
  */
 function MainMenu() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const accountDeleted = isAccountDeleted(useLocation().state);
+  const deletedNote = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (accountDeleted) deletedNote.current?.focus();
+  }, [accountDeleted]);
   // The same parsing as the game screen. The menu offers one region at a time; a link
   // with several (e.g. back from such a round) checks none but keeps them all.
   const { regions } = roundConfigFromSearch('', searchParams);
@@ -25,6 +33,11 @@ function MainMenu() {
   return (
     <section className="main-menu">
       <h1>Geo Quiz</h1>
+      {accountDeleted && (
+        <p ref={deletedNote} className="main-menu-note" tabIndex={-1}>
+          Your account was deleted.
+        </p>
+      )}
       <p className="main-menu-intro">How well do you know the world? Pick a game.</p>
       <ChipPicker
         legend="Region"

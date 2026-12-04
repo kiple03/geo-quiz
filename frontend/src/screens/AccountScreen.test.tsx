@@ -1,0 +1,163 @@
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ApiError } from '../data/api';
+import { keepPendingRound } from '../game/pendingRound';
+import type { RoundResult } from '../game/engine/types';
+import { renderApp } from '../test/renderApp';
+
+const loggedIn = () => Promise.resolve({ username: 'Ann' });
+
+const apiError = (status: number, detail: string, fieldErrors?: Record<string, string>) =>
+  new ApiError(detail, { status, reachedApi: true, fieldErrors });
+
+const account = () => screen.getByRole('navigation', { name: 'Account' });
+
+async function deleteWith(password: string) {
+  const user = userEvent.setup();
+  const input = await screen.findByLabelText('Your password');
+  if (password) await user.type(input, password);
+  await user.click(screen.getByRole('button', { name: 'Delete my account' }));
+  return user;
+}
+
+describe('AccountScreen', () => {
+  it('is reached from the username in the header', async () => {
+    const user = userEvent.setup();
+    renderApp('/', { auth: { getSession: loggedIn } });
+
+    await user.click(await screen.findByRole('link', { name: 'Ann, your account' }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
+    expect(screen.getByText(/You are logged in as/)).toHaveTextContent('Ann');
+    expect(screen.getByRole('region', { name: 'Delete account' })).toHaveTextContent(
+      /can’t be undone/,
+    );
+    expect(screen.getByLabelText('Your password')).toHaveAttribute(
+      'autocomplete',
+      'current-password',
+    );
+  });
+
+  it('offers a logged-out player to log in, and comes back here', async () => {
+    const user = userEvent.setup();
+    renderApp('/account');
+
+    await user.click(await within(screen.getByRole('main')).findByRole('link', { name: 'Log in' }));
+    await user.type(screen.getByLabelText('Username'), 'ann');
+    await user.type(screen.getByLabelText('Password'), 'secret12');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Your password')).toBeInTheDocument();
+  });
+
+  it('says so when the server cannot be reached', async () => {
+    const unreachable = new ApiError("Can't reach the server", { status: 0, reachedApi: false });
+    renderApp('/account', { auth: { getSession: () => Promise.reject(unreachable) } });
+
+    expect(await screen.findByText(/your account can’t be shown/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Your password')).not.toBeInTheDocument();
+  });
+
+  it('asks for the password before sending anything', async () => {
+    const deleteAccount = vi.fn(() => Promise.resolve());
+    renderApp('/account', { auth: { getSession: loggedIn, deleteAccount } });
+
+    await deleteWith('');
+
+    const input = screen.getByLabelText('Your password');
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription('Password is required.');
+    expect(deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it('deletes the account, logs out and says so on the menu', async () => {
+    const deleteAccount = vi.fn(() => Promise.resolve());
+    renderApp('/account', { auth: { getSession: loggedIn, deleteAccount } });
+
+    await deleteWith('secret 12');
+
+    expect(deleteAccount).toHaveBeenCalledWith('secret 12');
+    const note = await screen.findByText('Your account was deleted.');
+    expect(note).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+    expect(within(account()).getByRole('link', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it('forgets a round kept for the player to save', async () => {
+    keepPendingRound('round-1', {} as RoundResult, 'Ann');
+    renderApp('/account', { auth: { getSession: loggedIn } });
+
+    await deleteWith('secret12');
+
+    await screen.findByText('Your account was deleted.');
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('shows a wrong password on the field, and keeps the player logged in', async () => {
+    const wrong = apiError(400, 'Some fields are invalid.', { password: 'is wrong' });
+    renderApp('/account', {
+      auth: { getSession: loggedIn, deleteAccount: () => Promise.reject(wrong) },
+    });
+
+    await deleteWith('nope-nope');
+
+    const input = screen.getByLabelText('Your password');
+    await vi.waitFor(() => expect(input).toHaveAccessibleDescription('Password is wrong.'));
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('button', { name: 'Delete my account' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
+    expect(within(account()).getByRole('link', { name: 'Ann, your account' })).toBeInTheDocument();
+  });
+
+  it('shows a rate limit above the form and moves focus there', async () => {
+    const limited = apiError(429, 'Too many requests. Wait 40 minutes, then try again.');
+    renderApp('/account', {
+      auth: { getSession: loggedIn, deleteAccount: () => Promise.reject(limited) },
+    });
+
+    await deleteWith('secret12');
+
+    const error = await screen.findByText('Too many requests. Wait 40 minutes, then try again.');
+    expect(error).toHaveFocus();
+  });
+
+  it('shows the player as logged out when the session has ended', async () => {
+    renderApp('/account', {
+      auth: {
+        getSession: loggedIn,
+        deleteAccount: () => Promise.reject(apiError(401, 'Log in first.')),
+      },
+    });
+
+    await deleteWith('secret12');
+
+    expect(await screen.findByText(/to see your account/)).toBeInTheDocument();
+    expect(within(account()).getByRole('link', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it('says it is busy while deleting, and sends only once', async () => {
+    const deleteAccount = vi.fn(() => new Promise<void>(() => {}));
+    renderApp('/account', { auth: { getSession: loggedIn, deleteAccount } });
+
+    const user = await deleteWith('secret12');
+    const button = screen.getByRole('button', { name: 'Deleting…' });
+    await user.click(button);
+    await act(async () => {});
+
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('Deleting your account…')).toBeInTheDocument();
+    expect(deleteAccount).toHaveBeenCalledOnce();
+  });
+});
+
+describe('MainMenu', () => {
+  it('has no account note on a normal visit', async () => {
+    renderApp('/');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+    expect(screen.queryByText('Your account was deleted.')).not.toBeInTheDocument();
+  });
+});

@@ -1,0 +1,22 @@
+/* The account screen (ADR 0016). Placeholder looks until the design stage. */
+
+.account-section {
+  margin-top: var(--space-6);
+}
+
+.account-section h2 {
+  margin-bottom: var(--space-2);
+}
+
+.account-section p {
+  margin: 0 0 var(--space-4);
+}
+
+.button--danger {
+  border-color: var(--color-wrong);
+  color: var(--color-wrong);
+}
+
+.button--danger:hover {
+  border-color: var(--color-ink);
+}
