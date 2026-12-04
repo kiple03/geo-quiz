@@ -47,7 +47,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   doesn't remount the screen: a remount on `setSearchParams` would drop the focus from a
   chip the player just picked.
 - `screens/`: non-game screens (main menu, not found, `LoginScreen`, `RegisterScreen`,
-  `ScoresScreen` at `/scores`, `LeaderboardScreen` at `/leaderboard/:modeId`). Shared:
+  `ScoresScreen` at `/scores`, `LeaderboardScreen` at `/leaderboard/:modeId`,
+  `AccountScreen` at `/account`). Shared:
   `ChipPicker` (radio chips, e.g. the region choice; options in `regionChoice.ts`),
   `format.ts` (game titles, dates, `formatDuration`), `scoresTable.css`.
 - `game/modes/`: one folder per game mode, listed in `registry.ts`. The menu and game
@@ -82,9 +83,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   pass `renderApp(path, { auth })` (default `fakeAuthApi()`: nobody logged in).
 - `auth/`: `AuthProvider` asks `GET /api/session` once at startup; `useAuth()` gives
   `state` (`loading` / `unavailable` / `anonymous` / `user`) and `login`, `register`,
-  `logout`, and `sessionExpired()` for a 401 from a call that needs a login (the session
-  ended on the server: show the player as logged out). `unavailable` (API unreachable) hides the account links (`AccountNav` in the
-  header); the game never needs the API. `CredentialsForm` is the shared login/register
+  `logout`, `deleteAccount(password)`, and `sessionExpired()` for a 401 from a call that
+  needs a login (the session ended on the server: show the player as logged out).
+  `unavailable` (API unreachable) hides the account links (`AccountNav` in the header;
+  the username links to `/account`); the game never needs the API. `CredentialsForm` is the shared login/register
   form; `rules.ts` mirrors the server's account rules; links to `/login` and `/register`
   carry `authLinkState(location)` so the form returns the player there.
 - Saved rounds (ADR 0012): `data/rounds.ts` has `RoundsApi` (`save(roundId, result)`,
@@ -170,6 +172,13 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `X-XSRF-TOKEN` header on every POST/PUT/DELETE). `security/SecurityConfig` denies
   every endpoint unless listed there as public; a new public endpoint goes in that list.
   Playing never needs an account.
+- The session's principal is `account/AccountUser` (ADR 0016): read the player's rows by
+  `@AuthenticationPrincipal AccountUser user` and `user.id()`, never by username (a
+  deleted account's name can be registered again). `security/SessionAccountFilter` ends
+  a session whose account is gone (and answers 503 if the database is down). So MockMvc
+  tests log in with `@WithAccount` (saves a real account), not `@WithMockUser`.
+- Account deletion (ADR 0016): `POST /api/account/delete` with the password (a wrong
+  one is a 400 field error, counted in the failed-login bucket); rounds cascade.
 - Errors are problem details (`application/problem+json`, `web/ApiExceptionHandler`),
   with invalid fields under `errors`. Cookie and CSRF behaviour is tested over real HTTP
   (`auth/BrowserClient`), not MockMvc.
