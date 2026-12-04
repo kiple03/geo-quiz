@@ -1,0 +1,169 @@
+package io.github.kiple03.geoquiz.ratelimit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.kiple03.geoquiz.TestcontainersConfiguration;
+import io.github.kiple03.geoquiz.auth.BrowserClient;
+import io.github.kiple03.geoquiz.auth.BrowserClient.Credentials;
+import io.github.kiple03.geoquiz.auth.BrowserClient.Response;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+
+/**
+ * The rate limits (ADR 0015) end to end over HTTP, with small capacities. Every request comes from
+ * 127.0.0.1, so each test starts from full buckets.
+ */
+@SpringBootTest(
+    webEnvironment = WebEnvironment.RANDOM_PORT,
+    properties = {
+      "geoquiz.rate-limits.login-address.capacity=6",
+      "geoquiz.rate-limits.login-account.capacity=3",
+      "geoquiz.rate-limits.registration.capacity=2",
+      "geoquiz.rate-limits.leaderboards.capacity=2",
+      "geoquiz.rate-limits.saving-rounds.capacity=2"
+    })
+@Import(TestcontainersConfiguration.class)
+class RateLimitApiTests {
+
+  private static final String PASSWORD = "correct horse";
+
+  @LocalServerPort private int port;
+  @Autowired private RateLimits limits;
+
+  @BeforeEach
+  void fullBuckets() {
+    limits.reset();
+  }
+
+  private static String uniqueName() {
+    return "l" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+  }
+
+  private BrowserClient browser() {
+    BrowserClient browser = new BrowserClient(port);
+    browser.get("/api/session"); // the CSRF cookie
+    return browser;
+  }
+
+  /** Registers a player, then forgets the registration's token. */
+  private String registered() {
+    String name = uniqueName();
+    browser().register(name, PASSWORD);
+    limits.reset();
+    return name;
+  }
+
+  private Response logIn(String username, String password) {
+    return browser().post("/api/auth/login", new Credentials(username, password));
+  }
+
+  private static void assertRefused(Response response) {
+    assertThat(response.status()).isEqualTo(429);
+    assertThat(response.raw().headers().firstValue("Content-Type").orElseThrow())
+        .startsWith("application/problem+json");
+    long retryAfter =
+        Long.parseLong(response.raw().headers().firstValue("Retry-After").orElseThrow());
+    assertThat(retryAfter).isPositive();
+    assertThat(response.json().get("detail").asString()).startsWith("Too many requests. Try again");
+  }
+
+  @Test
+  void failedLoginsForOneAccountAreLimitedEvenWithTheRightPassword() {
+    String name = registered();
+    for (int i = 0; i < 3; i++) assertThat(logIn(name, "wrong password").status()).isEqualTo(401);
+
+    assertRefused(logIn(name, PASSWORD));
+    // The username ignores case, and so does its limit.
+    assertRefused(logIn(name.toUpperCase(), PASSWORD));
+  }
+
+  @Test
+  void successfulLoginsDoNotCountAgainstTheAccount() {
+    String name = registered();
+
+    for (int i = 0; i < 5; i++) assertThat(logIn(name, PASSWORD).status()).isEqualTo(200);
+  }
+
+  @Test
+  void unknownUsernamesAreLimitedLikeAccounts() {
+    String name = uniqueName();
+    for (int i = 0; i < 3; i++) assertThat(logIn(name, PASSWORD).status()).isEqualTo(401);
+
+    assertRefused(logIn(name, PASSWORD));
+  }
+
+  @Test
+  void everyLoginAttemptCountsPerAddress() {
+    String name = registered();
+    for (int i = 0; i < 5; i++) assertThat(logIn(uniqueName(), PASSWORD).status()).isEqualTo(401);
+    assertThat(logIn(name, PASSWORD).status()).isEqualTo(200);
+
+    assertRefused(logIn(name, PASSWORD));
+  }
+
+  @Test
+  void registrationsArePerAddressAndATakenNameDoesNotCount() {
+    String first = uniqueName();
+    browser().register(first, PASSWORD);
+    Response taken = browser().post("/api/auth/register", new Credentials(first, PASSWORD));
+    assertThat(taken.status()).isEqualTo(409);
+    browser().register(uniqueName(), PASSWORD);
+
+    BrowserClient third = browser();
+    assertRefused(third.post("/api/auth/register", new Credentials(uniqueName(), PASSWORD)));
+    // Refused before an account or a session is made.
+    assertThat(third.get("/api/session").json().get("user").isNull()).isTrue();
+  }
+
+  @Test
+  void leaderboardRequestsArePerAddress() {
+    BrowserClient browser = new BrowserClient(port);
+    assertThat(browser.get("/api/leaderboards/map-click").status()).isEqualTo(200);
+    assertThat(browser.get("/api/leaderboards/map-click?region=Europe").status()).isEqualTo(200);
+
+    assertRefused(new BrowserClient(port).get("/api/leaderboards/flag-pick"));
+  }
+
+  private static Map<String, Object> round(String id) {
+    Instant start = Instant.parse("2026-12-01T10:00:00Z");
+    return Map.of(
+        "id", id,
+        "modeId", "map-click",
+        "regions", List.of("Europe"),
+        "startedAt", start.toString(),
+        "finishedAt", start.plusSeconds(60).toString(),
+        "answers",
+            List.of(
+                Map.of(
+                    "targetId", "FRA",
+                    "answer", "FRA",
+                    "answeredAt", start.plusSeconds(10).toString())));
+  }
+
+  @Test
+  void savingRoundsIsPerAccountAndARepeatDoesNotCount() {
+    BrowserClient player = browser();
+    player.register(uniqueName(), PASSWORD);
+    String first = UUID.randomUUID().toString();
+    assertThat(player.post("/api/rounds", round(first)).status()).isEqualTo(201);
+    assertThat(player.post("/api/rounds", round(first)).status()).isEqualTo(200);
+    assertThat(player.post("/api/rounds", round(UUID.randomUUID().toString())).status())
+        .isEqualTo(201);
+
+    assertRefused(player.post("/api/rounds", round(UUID.randomUUID().toString())));
+
+    BrowserClient other = browser();
+    other.register(uniqueName(), PASSWORD);
+    assertThat(other.post("/api/rounds", round(UUID.randomUUID().toString())).status())
+        .isEqualTo(201);
+  }
+}

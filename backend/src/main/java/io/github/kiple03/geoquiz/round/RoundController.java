@@ -1,10 +1,12 @@
 package io.github.kiple03.geoquiz.round;
 
+import io.github.kiple03.geoquiz.ratelimit.RateLimits;
 import io.github.kiple03.geoquiz.round.RoundRequests.BestsResponse;
 import io.github.kiple03.geoquiz.round.RoundRequests.RoundSummary;
 import io.github.kiple03.geoquiz.round.RoundRequests.RoundsPage;
 import io.github.kiple03.geoquiz.round.RoundRequests.SaveRoundRequest;
 import jakarta.validation.Valid;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,16 +23,30 @@ import org.springframework.web.bind.annotation.RestController;
 class RoundController {
 
   private final RoundService rounds;
+  private final RateLimits limits;
 
-  RoundController(RoundService rounds) {
+  RoundController(RoundService rounds, RateLimits limits) {
     this.rounds = rounds;
+    this.limits = limits;
   }
 
-  /** Saves a finished round: 201, or 200 if this round id was saved before. */
+  /**
+   * Saves a finished round: 201, or 200 if this round id was saved before. Rate limited per account
+   * (ADR 0015): only a newly saved round counts, not a repeat or a rejected one.
+   */
   @PostMapping("/rounds")
   ResponseEntity<RoundSummary> save(
       @AuthenticationPrincipal UserDetails user, @Valid @RequestBody SaveRoundRequest body) {
-    RoundService.Saved saved = rounds.save(user.getUsername(), body);
+    String account = user.getUsername().toLowerCase(Locale.ROOT);
+    limits.savingRounds().take(account);
+    RoundService.Saved saved;
+    try {
+      saved = rounds.save(user.getUsername(), body);
+    } catch (RuntimeException e) {
+      limits.savingRounds().giveBack(account);
+      throw e;
+    }
+    if (!saved.created()) limits.savingRounds().giveBack(account);
     return ResponseEntity.status(saved.created() ? HttpStatus.CREATED : HttpStatus.OK)
         .body(saved.round());
   }

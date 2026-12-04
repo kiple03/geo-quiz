@@ -2,10 +2,14 @@ package io.github.kiple03.geoquiz.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
+import java.time.Duration;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpStatus;
@@ -68,5 +72,29 @@ class ApiExceptionHandlerTests {
     assertThat(mvc.post().uri("/login"))
         .hasStatus(expected)
         .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+  }
+
+  @Test
+  void aRateLimitIsA429WithRetryAfterAndTheWaitInWords() {
+    ThrowingController controller = new ThrowingController();
+    controller.toThrow = new TooManyRequestsException(Duration.ofMillis(149_500));
+    MockMvcTester mvc =
+        MockMvcTester.of(
+            List.of(controller),
+            builder -> builder.setControllerAdvice(new ApiExceptionHandler()).build());
+
+    assertThat(mvc.post().uri("/login"))
+        .hasStatus(HttpStatus.TOO_MANY_REQUESTS)
+        .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .hasHeader("Retry-After", "150")
+        .bodyJson()
+        .extractingPath("$.detail")
+        .isEqualTo("Too many requests. Try again in 3 minutes.");
+  }
+
+  @ParameterizedTest
+  @CsvSource({"1, 1 second", "59, 59 seconds", "60, 1 minute", "61, 2 minutes", "3600, 60 minutes"})
+  void waitsAreInSecondsUnderAMinuteAndWholeMinutesAbove(long seconds, String words) {
+    assertThat(ApiExceptionHandler.waitInWords(seconds)).isEqualTo(words);
   }
 }
