@@ -1,4 +1,4 @@
-/* Account screens (login, register) and the header's account links. */
+/* Account screens (login, register, password reset) and the header's account links. */
 
 .auth-screen {
   max-width: 26rem;
@@ -11,6 +11,19 @@
 
 .auth-switch {
   margin-top: var(--space-6);
+}
+
+.auth-switch + .auth-switch {
+  margin-top: var(--space-2);
+}
+
+/* A one-time note, e.g. after a password reset. Placeholder look until the design stage. */
+.auth-note {
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--color-rule);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  background: var(--color-surface);
 }
 
 .credentials-form {

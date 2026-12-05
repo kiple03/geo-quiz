@@ -50,7 +50,8 @@ interface ApiRequest {
 }
 
 /**
- * Calls the API and returns the parsed JSON body (`undefined` for 204). Sends the CSRF
+ * Calls the API and returns the parsed JSON body (`undefined` for 204, or a 202 with no
+ * body). Sends the CSRF
  * header on every request that changes something, fetching a token first if the cookie
  * is missing. Throws `ApiError` for a network failure or any non-2xx answer.
  */
@@ -73,7 +74,10 @@ export async function apiFetch(path: string, { method = 'GET', body }: ApiReques
   if (!response.ok) throw await errorFrom(response);
   if (response.status === 204) return undefined;
   try {
-    return (await response.json()) as unknown;
+    const text = await response.text();
+    // 202 Accepted: done in the background, nothing to say (e.g. a reset mail, ADR 0017).
+    if (response.status === 202 && text === '') return undefined;
+    return JSON.parse(text) as unknown;
   } catch {
     // A 200 that isn't JSON: something other than the API answered (e.g. a static host).
     throw unreachable(response.status);

@@ -20,7 +20,7 @@ class WithAccountSecurityContextFactory implements WithSecurityContextFactory<Wi
   public SecurityContext createSecurityContext(WithAccount annotation) {
     String name = "w" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     AccountUser player =
-        AccountUser.of(users.save(new User(null, name, "{noop}unused", Instant.now())));
+        AccountUser.of(users.save(new User(null, name, "{noop}unused", Instant.now(), null, 0)));
     SecurityContext context = SecurityContextHolder.createEmptyContext();
     context.setAuthentication(
         UsernamePasswordAuthenticationToken.authenticated(player, null, player.getAuthorities()));

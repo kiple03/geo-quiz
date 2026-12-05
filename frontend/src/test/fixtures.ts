@@ -1,3 +1,4 @@
+import type { AccountApi } from '../data/account';
 import { ApiError } from '../data/api';
 import type { AuthApi } from '../data/auth';
 import type { LeaderboardsApi } from '../data/leaderboards';
@@ -87,6 +88,22 @@ export function fakeAuthApi(): AuthApi {
     login: ({ username }) => Promise.resolve({ username }),
     logout: () => Promise.resolve(),
     deleteAccount: () => Promise.resolve(),
+  };
+}
+
+/**
+ * Account calls for tests (ADR 0017), for `renderApp(path, { account })`: Ann's account
+ * with no address, and every change works. Override single calls to test errors.
+ */
+export function fakeAccountApi(): AccountApi {
+  return {
+    getAccount: () => Promise.resolve({ username: 'Ann', email: null, pendingEmail: null }),
+    setEmail: () => Promise.resolve(),
+    removeEmail: () => Promise.resolve(),
+    changePassword: () => Promise.resolve(),
+    requestPasswordReset: () => Promise.resolve(),
+    resetPassword: () => Promise.resolve({ username: 'Ann' }),
+    confirmEmail: () => Promise.resolve({ email: 'ann@example.org' }),
   };
 }
 

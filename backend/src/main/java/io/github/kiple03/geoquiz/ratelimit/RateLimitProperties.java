@@ -5,8 +5,8 @@ import java.util.Objects;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * The rate limits (ADR 0015), from {@code geoquiz.rate-limits.*} in application.properties. Each is
- * a token bucket: {@code capacity} requests at once, refilled evenly over {@code period}.
+ * The rate limits (ADR 0015, 0017), from {@code geoquiz.rate-limits.*} in application.properties.
+ * Each is a token bucket: {@code capacity} requests at once, refilled evenly over {@code period}.
  */
 @ConfigurationProperties("geoquiz.rate-limits")
 public record RateLimitProperties(
@@ -14,7 +14,14 @@ public record RateLimitProperties(
     Limit loginAccount,
     Limit registration,
     Limit leaderboards,
-    Limit savingRounds) {
+    Limit savingRounds,
+    Limit resetAddress,
+    Limit resetMail,
+    Limit resetMailAccount,
+    Limit confirmationMail,
+    Limit confirmationRecipient,
+    Limit passwordChanges,
+    Limit passwordChecks) {
 
   public RateLimitProperties {
     Objects.requireNonNull(authAddress, "geoquiz.rate-limits.auth-address is not set");
@@ -22,6 +29,14 @@ public record RateLimitProperties(
     Objects.requireNonNull(registration, "geoquiz.rate-limits.registration is not set");
     Objects.requireNonNull(leaderboards, "geoquiz.rate-limits.leaderboards is not set");
     Objects.requireNonNull(savingRounds, "geoquiz.rate-limits.saving-rounds is not set");
+    Objects.requireNonNull(resetAddress, "geoquiz.rate-limits.reset-address is not set");
+    Objects.requireNonNull(resetMail, "geoquiz.rate-limits.reset-mail is not set");
+    Objects.requireNonNull(resetMailAccount, "geoquiz.rate-limits.reset-mail-account is not set");
+    Objects.requireNonNull(confirmationMail, "geoquiz.rate-limits.confirmation-mail is not set");
+    Objects.requireNonNull(
+        confirmationRecipient, "geoquiz.rate-limits.confirmation-recipient is not set");
+    Objects.requireNonNull(passwordChanges, "geoquiz.rate-limits.password-changes is not set");
+    Objects.requireNonNull(passwordChecks, "geoquiz.rate-limits.password-checks is not set");
   }
 
   public record Limit(int capacity, Duration period) {

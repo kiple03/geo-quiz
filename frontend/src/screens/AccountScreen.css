@@ -1,4 +1,4 @@
-/* The account screen (ADR 0016). Placeholder looks until the design stage. */
+/* The account screen (ADR 0016, 0017). Placeholder looks until the design stage. */
 
 .account-section {
   margin-top: var(--space-6);
@@ -10,6 +10,15 @@
 
 .account-section > p {
   margin: 0 0 var(--space-4);
+}
+
+.account-subsection {
+  margin-top: var(--space-6);
+}
+
+.account-subsection h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md, 1rem);
 }
 
 .button--danger {

@@ -4,7 +4,7 @@ import java.util.function.LongSupplier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-/** Every rate limit of the API (ADR 0015), configured by {@link RateLimitProperties}. */
+/** Every rate limit of the API (ADR 0015, 0017), configured by {@link RateLimitProperties}. */
 @Component
 public class RateLimits {
 
@@ -13,6 +13,13 @@ public class RateLimits {
   private final AddressLimit registration;
   private final AddressLimit leaderboards;
   private final RateLimit savingRounds;
+  private final AddressLimit resetAddress;
+  private final RateLimit resetMail;
+  private final RateLimit resetMailAccount;
+  private final RateLimit confirmationMail;
+  private final RateLimit confirmationRecipient;
+  private final RateLimit passwordChanges;
+  private final RateLimit passwordChecks;
 
   @Autowired
   RateLimits(RateLimitProperties properties) {
@@ -25,6 +32,13 @@ public class RateLimits {
     registration = new AddressLimit(properties.registration(), nanoTime);
     leaderboards = new AddressLimit(properties.leaderboards(), nanoTime);
     savingRounds = new RateLimit(properties.savingRounds(), nanoTime);
+    resetAddress = new AddressLimit(properties.resetAddress(), nanoTime);
+    resetMail = new RateLimit(properties.resetMail(), nanoTime);
+    resetMailAccount = new RateLimit(properties.resetMailAccount(), nanoTime);
+    confirmationMail = new RateLimit(properties.confirmationMail(), nanoTime);
+    confirmationRecipient = new RateLimit(properties.confirmationRecipient(), nanoTime);
+    passwordChanges = new RateLimit(properties.passwordChanges(), nanoTime);
+    passwordChecks = new RateLimit(properties.passwordChecks(), nanoTime);
   }
 
   /** Every login and registration attempt, by client address. */
@@ -52,6 +66,47 @@ public class RateLimits {
     return savingRounds;
   }
 
+  /** Password reset requests, by client address. */
+  public AddressLimit resetAddress() {
+    return resetAddress;
+  }
+
+  /**
+   * Reset mail, by requester and account: the client's host (as {@link ClientAddress#host()}), a
+   * space, and the lower-cased username. Refuses silently.
+   */
+  public RateLimit resetMail() {
+    return resetMail;
+  }
+
+  /** Reset mail, by lower-cased username of the account it is for, from all requesters. Silent. */
+  public RateLimit resetMailAccount() {
+    return resetMailAccount;
+  }
+
+  /** Confirmation mail, by lower-cased username of the account asking. */
+  public RateLimit confirmationMail() {
+    return confirmationMail;
+  }
+
+  /** Confirmation mail, by lower-cased recipient address, from all accounts. Refuses silently. */
+  public RateLimit confirmationRecipient() {
+    return confirmationRecipient;
+  }
+
+  /** Password changes on the account screen, by lower-cased username. */
+  public RateLimit passwordChanges() {
+    return passwordChanges;
+  }
+
+  /**
+   * Every check of the player's password on the account screen, right or wrong, by lower-cased
+   * username: each costs a hash. Not given back.
+   */
+  public RateLimit passwordChecks() {
+    return passwordChecks;
+  }
+
   /**
    * Forgets every bucket, as a restart does. For tests: every test request comes from the same
    * address, so a test of the limits starts from full buckets.
@@ -62,5 +117,12 @@ public class RateLimits {
     registration.clear();
     leaderboards.clear();
     savingRounds.clear();
+    resetAddress.clear();
+    resetMail.clear();
+    resetMailAccount.clear();
+    confirmationMail.clear();
+    confirmationRecipient.clear();
+    passwordChanges.clear();
+    passwordChecks.clear();
   }
 }

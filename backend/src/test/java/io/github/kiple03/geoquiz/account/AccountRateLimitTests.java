@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import io.github.kiple03.geoquiz.account.AccountController.DeleteAccountRequest;
 import io.github.kiple03.geoquiz.account.AccountService.Deletion;
+import io.github.kiple03.geoquiz.auth.SessionLogin;
 import io.github.kiple03.geoquiz.ratelimit.RateLimit;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
 import io.github.kiple03.geoquiz.web.InvalidFieldsException;
@@ -32,8 +33,14 @@ class AccountRateLimitTests {
   private final RateLimits limits = mock(RateLimits.class);
   private final RateLimit loginAccount = mock(RateLimit.class);
   private final AccountController controller =
-      new AccountController(accounts, limits, mock(CsrfTokenRepository.class));
-  private final AccountUser ann = new AccountUser(7L, "Ann", null);
+      new AccountController(
+          accounts,
+          mock(EmailService.class),
+          mock(AccountMails.class),
+          limits,
+          mock(SessionLogin.class),
+          mock(CsrfTokenRepository.class));
+  private final AccountUser ann = new AccountUser(7L, "Ann", null, 0);
   private final DeleteAccountRequest body = new DeleteAccountRequest("secret12");
 
   @BeforeEach

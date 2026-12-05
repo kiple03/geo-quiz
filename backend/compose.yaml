@@ -1,7 +1,8 @@
-# Dev database (ADR 0010). `./mvnw spring-boot:run` starts it through
-# spring-boot-docker-compose and connects to it; nothing to configure by hand.
-# Tests don't use it: they start their own container with Testcontainers.
-# Keep the image in step with POSTGRES_IMAGE in TestcontainersConfiguration.
+# Dev services: the database (ADR 0010) and a mail catcher (ADR 0017).
+# `./mvnw spring-boot:run` starts them through spring-boot-docker-compose; nothing to
+# configure by hand. Tests don't use them: they start their own containers with
+# Testcontainers. Keep the images in step with TestcontainersConfiguration (Postgres)
+# and MAILPIT_IMAGE in SmtpMailerTests.
 services:
   postgres:
     image: postgres:18-alpine
@@ -14,6 +15,14 @@ services:
     volumes:
       # Postgres 18+ keeps its data under /var/lib/postgresql/<major>/, so mount the parent.
       - postgres-data:/var/lib/postgresql
+
+  # Catches every mail the backend sends (SMTP on 1025, application.properties) and
+  # shows it at http://localhost:8025. Nothing leaves this machine.
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
 
 volumes:
   postgres-data:

@@ -19,10 +19,10 @@ import org.springframework.stereotype.Component;
 
 /**
  * Stores a successful login in the session: what Spring's form login does, for our JSON login and
- * register endpoints (ADR 0011).
+ * register endpoints (ADR 0011), and for a session that changed its password (ADR 0017).
  */
 @Component
-class SessionLogin {
+public class SessionLogin {
 
   private final SecurityContextHolderStrategy contextHolder =
       SecurityContextHolder.getContextHolderStrategy();
@@ -39,7 +39,8 @@ class SessionLogin {
                 new CsrfAuthenticationStrategy(csrfTokenRepository)));
   }
 
-  void logIn(
+  /** Stores the login, with a new session id and a new CSRF token, both set in this response. */
+  public void logIn(
       Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
     sessionStrategy.onAuthentication(authentication, request, response);
     SecurityContext context = contextHolder.createEmptyContext();

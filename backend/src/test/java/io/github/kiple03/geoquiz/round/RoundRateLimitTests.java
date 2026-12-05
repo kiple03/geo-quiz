@@ -29,7 +29,7 @@ class RoundRateLimitTests {
   private final RateLimits limits = mock(RateLimits.class);
   private final RateLimit savingRounds = mock(RateLimit.class);
   private final RoundController controller = new RoundController(rounds, limits);
-  private final AccountUser ann = AccountUser.of(new User(7L, "Ann", "x", Instant.now()));
+  private final AccountUser ann = AccountUser.of(new User(7L, "Ann", "x", Instant.now(), null, 0));
   private final SaveRoundRequest body = mock(SaveRoundRequest.class);
 
   @BeforeEach

@@ -3,11 +3,10 @@ package io.github.kiple03.geoquiz.account;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.AdditionalAnswers.delegatesTo;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 import io.github.kiple03.geoquiz.TestcontainersConfiguration;
@@ -18,10 +17,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.CannotGetJdbcConnectionException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionOperations;
 
 /** Same context as AuthApiTests, so it shares its database container. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
@@ -31,6 +32,15 @@ class AccountServiceTests {
   @Autowired private UserRepository users;
   @Autowired private PasswordEncoder passwordEncoder;
   @Autowired private AuthenticationManager authenticationManager;
+  @Autowired private AccountTokens tokens;
+  @Autowired private JdbcClient jdbc;
+  @Autowired private AccountService accounts;
+  @Autowired private EmailService emails;
+  @Autowired private TransactionOperations transactions;
+
+  private AccountService withRepository(UserRepository repository) {
+    return new AccountService(repository, passwordEncoder, tokens, jdbc, transactions);
+  }
 
   /**
    * Two registrations of one name at once: both find the name free, and the second insert hits the
@@ -39,15 +49,14 @@ class AccountServiceTests {
   @Test
   void aRegistrationThatLosesTheRaceIsUsernameTaken() {
     String name = "race" + System.nanoTime() % 1_000_000_000L;
-    new AccountService(users, passwordEncoder).register(name, "first password");
+    accounts.register(name, "first password");
 
     // The real repository, except that the "is the name free?" check misses the first row.
     UserRepository racing =
         mock(UserRepository.class, withSettings().defaultAnswer(delegatesTo(users)));
     doReturn(Optional.empty()).when(racing).findByUsernameIgnoreCase(anyString());
 
-    assertThatThrownBy(
-            () -> new AccountService(racing, passwordEncoder).register(name.toUpperCase(), "pw2"))
+    assertThatThrownBy(() -> withRepository(racing).register(name.toUpperCase(), "pw2"))
         .isInstanceOf(UsernameTakenException.class);
   }
 
@@ -68,15 +77,38 @@ class AccountServiceTests {
   @Test
   void aFailedHashUpgradeKeepsTheLogin() {
     String name = "keep" + System.nanoTime() % 1_000_000_000L;
-    new AccountService(users, passwordEncoder).register(name, "first password");
-    UserRepository failing =
-        mock(UserRepository.class, withSettings().defaultAnswer(delegatesTo(users)));
-    doThrow(new CannotGetJdbcConnectionException("db down")).when(failing).save(any());
-    UserDetails user = new AccountService(users, passwordEncoder).loadUserByUsername(name);
+    accounts.register(name, "first password");
+    JdbcClient failing = mock(JdbcClient.class);
+    when(failing.sql(anyString())).thenThrow(new CannotGetJdbcConnectionException("db down"));
+    UserDetails user = accounts.loadUserByUsername(name);
 
-    UserDetails result = new AccountService(failing, passwordEncoder).updatePassword(user, "{x}y");
+    UserDetails result =
+        new AccountService(users, passwordEncoder, tokens, failing, transactions)
+            .updatePassword(user, "{x}y");
 
     assertThat(result).isSameAs(user);
+  }
+
+  /**
+   * A login that checked the old password while a new one was set (ADR 0017) must not store the old
+   * password again, re-hashed: the upgrade only applies to the password version it checked.
+   */
+  @Test
+  void aHashUpgradeNeverUndoesANewPassword() {
+    String name = "newpw" + System.nanoTime() % 1_000_000_000L;
+    accounts.register(name, "first password");
+    UserDetails old = accounts.loadUserByUsername(name);
+    AccountUser player = (AccountUser) old;
+    accounts.changePassword(player, "second password");
+
+    UserDetails result = accounts.updatePassword(old, "{noop}first password");
+
+    assertThat(result).isSameAs(old);
+    assertThat(
+            passwordEncoder.matches(
+                "second password",
+                users.findByUsernameIgnoreCase(name).orElseThrow().passwordHash()))
+        .isTrue();
   }
 
   /**
@@ -86,7 +118,6 @@ class AccountServiceTests {
   @Test
   void aHashUpgradeNeverReachesANewAccountWithTheSameName() {
     String name = "reuse" + System.nanoTime() % 1_000_000_000L;
-    AccountService accounts = new AccountService(users, passwordEncoder);
     accounts.register(name, "first password");
     UserDetails old = accounts.loadUserByUsername(name);
     users.deleteById(((AccountUser) old).id());
@@ -97,5 +128,44 @@ class AccountServiceTests {
     assertThat(result).isSameAs(old);
     assertThat(users.findByUsernameIgnoreCase(name).orElseThrow().passwordHash())
         .isEqualTo(newHash);
+  }
+
+  /**
+   * Two password changes from one session at once: the second checked the old password, but the
+   * first changed it meanwhile. The second must fail (its session's version is gone), not set a
+   * password nobody confirmed against the current one.
+   */
+  @Test
+  void aPasswordChangeFromAnOutdatedSessionFails() {
+    String name = "stale" + System.nanoTime() % 1_000_000_000L;
+    accounts.register(name, "first password");
+    AccountUser player = (AccountUser) accounts.loadUserByUsername(name);
+    accounts.changePassword(player, "second password");
+
+    assertThatThrownBy(() -> accounts.changePassword(player, "third password"))
+        .isInstanceOf(AccountGoneException.class);
+
+    assertThat(
+            passwordEncoder.matches(
+                "second password",
+                users.findByUsernameIgnoreCase(name).orElseThrow().passwordHash()))
+        .isTrue();
+  }
+
+  /**
+   * A confirmation asked for from a session whose password was changed meanwhile (e.g. by the
+   * owner, against someone who had the old one): refused, so no link outlives that password.
+   */
+  @Test
+  void aConfirmationFromAnOutdatedSessionIsRefused() {
+    String name = "stalemail" + System.nanoTime() % 1_000_000_000L;
+    accounts.register(name, "first password");
+    AccountUser player = (AccountUser) accounts.loadUserByUsername(name);
+    accounts.changePassword(player, "second password");
+
+    assertThatThrownBy(() -> emails.sendConfirmation(player, name + "@example.org"))
+        .isInstanceOf(AccountGoneException.class);
+
+    assertThat(tokens.pendingEmail(player.id())).isEmpty();
   }
 }

@@ -48,7 +48,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   chip the player just picked.
 - `screens/`: non-game screens (main menu, not found, `LoginScreen`, `RegisterScreen`,
   `ScoresScreen` at `/scores`, `LeaderboardScreen` at `/leaderboard/:modeId`,
-  `AccountScreen` at `/account`). Shared:
+  `AccountScreen` at `/account`; `ForgotPasswordScreen`, and the mail link pages
+  `ResetPasswordScreen` and `ConfirmEmailScreen`, ADR 0017). Shared:
   `ChipPicker` (radio chips, e.g. the region choice; options in `regionChoice.ts`),
   `format.ts` (game titles, dates, `formatDuration`), `scoresTable.css`.
 - `game/modes/`: one folder per game mode, listed in `registry.ts`. The menu and game
@@ -87,8 +88,16 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   needs a login (the session ended on the server: show the player as logged out).
   `unavailable` (API unreachable) hides the account links (`AccountNav` in the header;
   the username links to `/account`); the game never needs the API. `CredentialsForm` is the shared login/register
-  form; `rules.ts` mirrors the server's account rules; links to `/login` and `/register`
-  carry `authLinkState(location)` so the form returns the player there.
+  form; `rules.ts` mirrors the server's account rules (also the email format); links to
+  `/login` and `/register` carry `authLinkState(location)` so the form returns the
+  player there. `AccountForm` is the small form the ADR 0017 screens share.
+- Email and password (ADR 0017): `data/account.ts` has `AccountApi` (account details,
+  set/remove the address, change the password, and the public reset and confirm calls),
+  got with `useAccountApi()`; tests pass `renderApp(path, { account })` (default
+  `fakeAccountApi()`: Ann, no address, everything works). Mail links carry the token
+  in the fragment (`/reset-password#token=...`); `screens/linkToken.ts` reads it once
+  and takes it out of the address bar. A reset doesn't log in: it goes to `/login` with
+  the username filled in (`passwordResetState`).
 - Saved rounds (ADR 0012): `data/rounds.ts` has `RoundsApi` (`save(roundId, result)`,
   `listMine(before?)` for a page of rounds plus `next`, `bests()`); it converts a
   `RoundResult` to the API body (ISO times, no score) and back. Screens get it with
@@ -152,6 +161,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 
 ```sh
 ./mvnw spring-boot:run   # http://localhost:8080/api/health; Vite proxies /api to it
+                         # mail it sends: http://localhost:8025 (Mailpit)
 ./mvnw verify            # compile, test, package, Spotless check (what CI runs)
 ./mvnw spotless:apply    # format Java (google-java-format)
 ./mvnw test -Dtest=HealthEndpointTests   # one test class
@@ -166,7 +176,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 - Country data is not served by the API; it stays static (ADR 0001).
 - PostgreSQL 18, schema by Flyway (`src/main/resources/db/migration/V<n>__*.sql`; never
   edit an applied migration, add a new one), rows by Spring Data JDBC; no H2, no JPA.
-  `./mvnw spring-boot:run` starts the dev database from `compose.yaml`; every
+  `./mvnw spring-boot:run` starts the dev database (and Mailpit) from `compose.yaml`; every
   `@SpringBootTest` imports `TestcontainersConfiguration`. Both need Docker running.
 - Accounts and auth (ADR 0011): session cookie plus CSRF token (`XSRF-TOKEN` cookie →
   `X-XSRF-TOKEN` header on every POST/PUT/DELETE). `security/SecurityConfig` denies
@@ -180,6 +190,27 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   tests log in with `@WithAccount` (saves a real account), not `@WithMockUser`.
 - Account deletion (ADR 0016): `POST /api/account/delete` with the password (a wrong
   one is a 400 field error, counted in the failed-login bucket); rounds cascade.
+- Email and password reset (ADR 0017): `users.email` holds only a confirmed address
+  (unique ignoring case, ASCII, `account/EmailAddress`); one waiting for confirmation
+  lives in `account_tokens` with its token (SHA-256 hash only, up to 3 live reset links
+  and 1 confirmation link per account, single use, `AccountTokens`; expired rows deleted
+  hourly). A new password bumps `users.password_version`; `AccountUser` carries the
+  version it logged in with and `SessionAccountFilter` ends older sessions (unless the
+  session now holds a newer login of it). Hash a new password before the transaction
+  (`AccountService.encode`), and make links with the account locked. Change `users` rows
+  with SQL updates of just the columns that change, never by saving a whole `User`. A
+  transaction that changes an account and its tokens locks the `users` row first
+  (`AccountTokens.lockAccount`), then the tokens; a link finds its account with `ownerOf`.
+  Changes on `/account/*` ask for the password again (`requirePassword`, failed-login
+  bucket). The public endpoints (`auth/PasswordResetController`) never tell whether an
+  account or address exists: a reset request always answers 202, and its mail limit
+  refuses silently.
+- Mail (ADR 0017): `mail/Mailer` (plain text, sent in the background by `SmtpMailer`,
+  failures only logged, by exception class: no addresses in the log); texts in `account/AccountMails`; links start with
+  `geoquiz.mail.site-url`, never the request's Host. Dev: Mailpit from `compose.yaml`,
+  inbox at http://localhost:8025. Tests get `RecordingMailer` (from
+  `TestcontainersConfiguration`; `RecordingMailer.token(mail)` reads a link's token);
+  only `SmtpMailerTests` sends real SMTP, to a Mailpit container.
 - Errors are problem details (`application/problem+json`, `web/ApiExceptionHandler`),
   with invalid fields under `errors`. Cookie and CSRF behaviour is tested over real HTTP
   (`auth/BrowserClient`), not MockMvc.
@@ -204,7 +235,11 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,
   leaderboards), keyed by `ClientAddress.of(request)`: the connection's address, IPv6 by
   /64 plus a 16× looser bucket per /48; never read `X-Forwarded-For` yourself. And
-  `RateLimit`s by lower-cased username (failed logins, saving rounds). Controllers call
+  `RateLimit`s by lower-cased username (failed logins, saving rounds, reset mail,
+  confirmation mail, password changes and checks), by client host plus username (reset
+  mail per requester) or by address (confirmation mail per recipient); reset requests
+  have their own `AddressLimit`. Reset and confirmation mail never share a bucket; the
+  reset and recipient limits refuse silently, the others visibly. Controllers call
   `take(...)` before the work and `giveBack(...)` when the request doesn't count (e.g. a
   successful login, a server error). `TooManyRequestsException` → 429 problem detail
   with `Retry-After`. Numbers in `geoquiz.rate-limits.*`;
