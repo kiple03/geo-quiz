@@ -11,6 +11,7 @@ Previews (claude.ai artifacts, private to the owner):
 - Home page and atlas mood: https://claude.ai/artifact/SFYbnd9U1PeHoPhcPRs34D
 - Quiz page ("alive" touches): https://claude.ai/artifact/AZ7Z4XkmWQPa2YrFUqeFDR
 - Start screens: https://claude.ai/artifact/PcpRP7m4bYPAzwwKdGDR4p
+- Capital and flag questions: https://claude.ai/artifact/NqsHLPPpJ9xW8QCy6PwXz6
 
 ## Overall look: an atlas page
 
@@ -74,6 +75,48 @@ Previews (claude.ai artifacts, private to the owner):
   settings; by default they follow the device's reduced-motion preference.
 - Flags stay as the original files, with no filter.
 
+## Capital and flag questions
+
+- Same round card as the quiz page: asked name in wide capitals (with its flag where the
+  flag isn't the answer), "Question N of 10", the scale bar, the faint corner globe.
+- Picking from four: "keyed boxes": two columns of large boxes, each with its key (1 to 4)
+  in a small square; keys 1 to 4 pick, Enter goes on. After the answer the right one
+  fills green with green hatching and its key becomes ✓; a wrong pick gets red hatching,
+  ✗ and a red strike-through line; the others fade. One column on phones. The "legend
+  list" style was not chosen.
+- Pick the flag: four flags in a 2×2 grid, keys in the corner; the country names appear
+  under the flags after the answer. Name the flag: the asked flag large above the
+  options.
+- Typing: one field and an Answer button, Enter answers, focus goes to the field. Exact
+  spelling (case and extra spaces ignored, accents count). A wrong answer stays struck
+  through in the field and the right spelling appears under it in a green box.
+- **Inset map** beside the question (the user loved it): the round's region in a
+  degree-bar frame; after each answer it zooms (animated) to the country: green if right,
+  red hatching if wrong, with the capital marked and named in the capital games, and a
+  ring around countries too small to see. Before the answer it shows only the region, so
+  it never gives the answer away. Its caption names the answer ("Vaduz, capital of
+  Liechtenstein").
+- **The glide must survive the build.** After each answer the inset glides (0.8 s) from
+  the region to the country, and glides back out for the next question; the user wants
+  this in the final version. In the preview it once broke: answering changed the card's
+  height, the inset was redrawn from scratch, and the redraw jumped to the end. So: build
+  the inset map once per size; an answer or a new question only changes classes and the
+  zoom transform; a resize rebuilds it without animation. Keep the column heights
+  stable while answering (reserved space for the feedback line and the typed
+  correction). With animations off, it jumps straight to the country.
+- **Known inset bugs in the preview** (the user saw them; fix during the build):
+  - In "Pick the flag" the glide to the country doesn't show. Not looked into yet; check
+    whether the column height still changes there after an answer (names appearing
+    under the flags, flag images loading), which would redraw the map.
+  - Answering France glided to West Africa. Likely cause: France's shape includes its
+    overseas parts (French Guiana, Réunion, ...), so the box around all of it centres
+    in the Atlantic. Zoom to the largest part (the mainland) instead, and check other
+    countries with far-away parts (Norway, Netherlands, Portugal, Spain, Denmark, the
+    UK, the USA).
+- The inset fills the height of the question column beside it, so both end together;
+  below 760px it goes under the question at 4:3. Space for the typed answer's correction
+  is reserved, so nothing jumps.
+
 ## Tables
 
 - Leaderboard: the player's own row gets a hand-drawn ochre highlighter stroke (not red,
@@ -85,7 +128,7 @@ Previews (claude.ai artifacts, private to the owner):
 Things the build must handle that the previews only faked:
 
 - **Capital positions.** `countries.json` has capital names but no coordinates. The
-  capital globe and Find the capital need them. The preview took them from Natural
+  capital globe, the inset map's capital mark and Find the capital need them. The preview took them from Natural
   Earth `ne_50m_populated_places_simple` (v5.1.2, the version `data/build.ts` already
   pins), matched by name and country: 210 of 234 capitals matched; small territories
   had none (The Valley, Tórshavn, Saint Helier, Yaren, Alofi, ...). The build needs a
