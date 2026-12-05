@@ -22,7 +22,7 @@ import org.springframework.security.web.csrf.CsrfTokenRepository;
 /**
  * Authentication and request rules (ADR 0011): a session cookie, CSRF tokens for single-page apps,
  * and every endpoint closed unless listed here as public. A session ends when its account is gone
- * (ADR 0016).
+ * (ADR 0016) or its password changed (ADR 0017).
  */
 @Configuration
 public class SecurityConfig {
@@ -49,6 +49,14 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login")
                 .permitAll()
+                // Password reset and email confirmation by mail link (ADR 0017): the player may
+                // have no session, or open the link on another device.
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/auth/password-reset",
+                    "/api/auth/password-reset/confirm",
+                    "/api/auth/confirm-email")
+                .permitAll()
                 .anyRequest()
                 .authenticated())
         // The token travels in a readable XSRF-TOKEN cookie and comes back in X-XSRF-TOKEN.
@@ -63,7 +71,8 @@ public class SecurityConfig {
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
         .requestCache(AbstractHttpConfigurer::disable)
-        // A session whose account was deleted ends here, before anything else reads the login.
+        // A session whose account was deleted, or whose password changed, ends here, before
+        // anything else reads the login.
         // After the logout filter: logging out never needs to know if the account still
         // exists, so it works with the database down. After the header filter too, so its
         // answers get the same security headers as every other.

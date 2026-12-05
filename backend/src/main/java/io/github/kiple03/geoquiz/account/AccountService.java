@@ -1,20 +1,23 @@
 package io.github.kiple03.geoquiz.account;
 
+import io.github.kiple03.geoquiz.account.AccountTokens.Purpose;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsPasswordService;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Player accounts (ADR 0011): registration, deletion (ADR 0016), and the lookups Spring Security
- * uses to log in and to check that a session's account still exists.
+ * Player accounts (ADR 0011): registration, deletion (ADR 0016), new passwords (ADR 0017), and the
+ * lookups Spring Security uses to log in and to check that a session is still valid.
  *
  * <p>As a {@link UserDetailsPasswordService}, it also stores re-hashed passwords: when the password
  * encoder's default changes (e.g. bcrypt to Argon2), each user's hash is upgraded on their next
@@ -27,10 +30,18 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
 
   private final UserRepository users;
   private final PasswordEncoder passwordEncoder;
+  private final AccountTokens tokens;
+  private final JdbcClient jdbc;
 
-  public AccountService(UserRepository users, PasswordEncoder passwordEncoder) {
+  public AccountService(
+      UserRepository users,
+      PasswordEncoder passwordEncoder,
+      AccountTokens tokens,
+      JdbcClient jdbc) {
     this.users = users;
     this.passwordEncoder = passwordEncoder;
+    this.tokens = tokens;
+    this.jdbc = jdbc;
   }
 
   /** Whether an account has this name, ignoring case. */
@@ -79,11 +90,96 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
   }
 
   /**
-   * Whether the session's account still exists: the same id with the same name. The name is checked
-   * too, so a session can't outlive a database whose ids started again (e.g. a dev reset).
+   * Whether the session is still valid: its account exists, with the same id and name (ADR 0016),
+   * and the password it logged in with (ADR 0017). The name is checked too, so a session can't
+   * outlive a database whose ids started again (e.g. a dev reset).
    */
   public boolean exists(AccountUser player) {
-    return users.existsByIdAndUsername(player.id(), player.getUsername());
+    return users.existsByIdAndUsernameAndPasswordVersion(
+        player.id(), player.getUsername(), player.passwordVersion());
+  }
+
+  /** What {@link #checkPassword} found. */
+  public enum PasswordCheck {
+    RIGHT,
+    WRONG,
+    /** The account was deleted, e.g. from another session. */
+    GONE
+  }
+
+  /** Whether the password is the logged-in player's, asked again before a change (ADR 0017). */
+  public PasswordCheck checkPassword(AccountUser player, String password) {
+    Optional<User> stored = users.findById(player.id()).filter(u -> isSameAccount(u, player));
+    if (stored.isEmpty()) return PasswordCheck.GONE;
+    return passwordEncoder.matches(password, stored.get().passwordHash())
+        ? PasswordCheck.RIGHT
+        : PasswordCheck.WRONG;
+  }
+
+  /** The account after a new password: its new version, and where to send the notice. */
+  public record NewPassword(long id, String username, String email, int passwordVersion) {
+
+    /** The player for a session that logs in with the new password. */
+    public AccountUser player() {
+      return new AccountUser(id, username, null, passwordVersion);
+    }
+  }
+
+  /**
+   * The logged-in player's new password (ADR 0017). Ends every session that logged in with the old
+   * one (the version goes up), and makes a reset link sent before unusable.
+   *
+   * @throws AccountGoneException if the account was deleted meanwhile
+   */
+  @Transactional
+  public NewPassword changePassword(AccountUser player, String newPassword) {
+    return storeNewPassword(player.id(), player.getUsername(), newPassword)
+        .orElseThrow(() -> new AccountGoneException(player.id()));
+  }
+
+  /**
+   * Stores a new password for the account, if it exists (and has this name, unless null), in the
+   * caller's transaction.
+   */
+  Optional<NewPassword> storeNewPassword(long id, String username, String newPassword) {
+    Optional<NewPassword> changed =
+        jdbc.sql(
+                """
+                UPDATE users
+                SET password_hash = :hash, password_version = password_version + 1
+                WHERE id = :id AND (CAST(:username AS text) IS NULL OR username = :username)
+                RETURNING id, username, email, password_version
+                """)
+            .param("hash", passwordEncoder.encode(newPassword))
+            .param("id", id)
+            .param("username", username)
+            .query((rows, n) ->
+                new NewPassword(
+                    rows.getLong("id"),
+                    rows.getString("username"),
+                    rows.getString("email"),
+                    rows.getInt("password_version")))
+            .optional();
+    if (changed.isPresent()) tokens.delete(id, Purpose.RESET_PASSWORD);
+    return changed;
+  }
+
+  /** The account screen's view of the player (ADR 0017). */
+  public record AccountView(String username, String email, String pendingEmail) {}
+
+  /**
+   * The player's account, with the address waiting for confirmation, if any.
+   *
+   * @throws AccountGoneException if the account was deleted meanwhile
+   */
+  public AccountView view(AccountUser player) {
+    User user =
+        users
+            .findById(player.id())
+            .filter(u -> isSameAccount(u, player))
+            .orElseThrow(() -> new AccountGoneException(player.id()));
+    return new AccountView(
+        user.username(), user.email(), tokens.pendingEmail(user.id()).orElse(null));
   }
 
   private static boolean isSameAccount(User user, AccountUser player) {
@@ -106,14 +202,26 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
    */
   @Override
   public UserDetails updatePassword(UserDetails user, String newEncodedPassword) {
-    // By id and name, like delete: never another account that took the name meanwhile.
+    // By id and name, like delete: never another account that took the name meanwhile. And only
+    // if the password is still the one just checked: a new password (ADR 0017) set meanwhile
+    // must not be replaced by the old one, re-hashed.
     if (!(user instanceof AccountUser player)) return user;
     try {
-      return users
-          .findById(player.id())
-          .filter(stored -> isSameAccount(stored, player))
-          .map(stored -> toUserDetails(users.save(stored.withPasswordHash(newEncodedPassword))))
-          .orElse(user);
+      int updated =
+          jdbc.sql(
+                  """
+                  UPDATE users SET password_hash = :hash
+                  WHERE id = :id AND username = :username AND password_version = :version
+                  """)
+              .param("hash", newEncodedPassword)
+              .param("id", player.id())
+              .param("username", player.getUsername())
+              .param("version", player.passwordVersion())
+              .update();
+      return updated == 1
+          ? new AccountUser(
+              player.id(), player.getUsername(), newEncodedPassword, player.passwordVersion())
+          : user;
     } catch (DataAccessException e) {
       log.warn(
           "Could not upgrade the password hash of {}; keeping the old one", user.getUsername(), e);
@@ -123,6 +231,6 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
 
   /** With the hash, for Spring Security to check; it erases the hash after the login. */
   private static UserDetails toUserDetails(User user) {
-    return new AccountUser(user.id(), user.username(), user.passwordHash());
+    return new AccountUser(user.id(), user.username(), user.passwordHash(), user.passwordVersion());
   }
 }

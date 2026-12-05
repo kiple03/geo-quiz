@@ -9,9 +9,10 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 /**
- * The logged-in player, as the session holds them (ADR 0016): the account's id with its name. Code
- * that reads the player's rows uses {@link #id()}, never the name: ids are never reused, while a
- * deleted account's name can be taken by a new one.
+ * The logged-in player, as the session holds them (ADR 0016): the account's id with its name, and
+ * the password version it logged in with (ADR 0017). Code that reads the player's rows uses {@link
+ * #id()}, never the name: ids are never reused, while a deleted account's name can be taken by a
+ * new one.
  *
  * <p>The password hash is only here while Spring Security checks a login; it is erased before the
  * login is stored in the session. Serializable (as every {@code UserDetails}), for sessions stored
@@ -19,26 +20,36 @@ import org.springframework.security.core.userdetails.UserDetails;
  */
 public final class AccountUser implements UserDetails, CredentialsContainer {
 
-  @Serial private static final long serialVersionUID = 1L;
+  @Serial private static final long serialVersionUID = 2L;
 
   private final long id;
   private final String username;
+  private final int passwordVersion;
   private String passwordHash;
 
-  AccountUser(long id, String username, String passwordHash) {
+  AccountUser(long id, String username, String passwordHash, int passwordVersion) {
     this.id = id;
     this.username = Objects.requireNonNull(username);
     this.passwordHash = passwordHash;
+    this.passwordVersion = passwordVersion;
   }
 
   /** The player in a session: no password hash. */
   public static AccountUser of(User user) {
-    return new AccountUser(user.id(), user.username(), null);
+    return new AccountUser(user.id(), user.username(), null, user.passwordVersion());
   }
 
   /** The account's id in {@code users}. */
   public long id() {
     return id;
+  }
+
+  /**
+   * The account's {@code password_version} when this session logged in (ADR 0017). A session with
+   * an older one ends on its next request.
+   */
+  public int passwordVersion() {
+    return passwordVersion;
   }
 
   /** As stored: the spelling the player registered with. */
@@ -75,6 +86,12 @@ public final class AccountUser implements UserDetails, CredentialsContainer {
 
   @Override
   public String toString() {
-    return "AccountUser[id=" + id + ", username=" + username + "]";
+    return "AccountUser[id="
+        + id
+        + ", username="
+        + username
+        + ", passwordVersion="
+        + passwordVersion
+        + "]";
   }
 }

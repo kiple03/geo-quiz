@@ -18,10 +18,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Ends a session whose account no longer exists (ADR 0016), e.g. deleted from another session or by
- * hand in SQL. Runs after logout (which never needs the check) and before anything else that reads
- * the login: if its account is gone, the session is invalidated and the request goes on as
- * anonymous, so an endpoint that needs a login answers 401. A login of any other kind than {@link
- * AccountUser} is ended the same way: it can't be checked.
+ * hand in SQL, or whose account has a new password since it logged in (ADR 0017). Runs after logout
+ * (which never needs the check) and before anything else that reads the login: if its account is
+ * gone or its password changed, the session is invalidated and the request goes on as anonymous, so
+ * an endpoint that needs a login answers 401. A login of any other kind than {@link AccountUser} is
+ * ended the same way: it can't be checked.
  *
  * <p>If the check fails, the request is answered rather than let through unchecked, like {@code
  * ApiExceptionHandler} would: 503 when the database is unreachable or failed in a way worth

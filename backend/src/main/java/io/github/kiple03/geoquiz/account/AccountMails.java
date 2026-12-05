@@ -1,0 +1,113 @@
+package io.github.kiple03.geoquiz.account;
+
+import io.github.kiple03.geoquiz.account.AccountTokens.Purpose;
+import io.github.kiple03.geoquiz.mail.Mail;
+import io.github.kiple03.geoquiz.mail.MailProperties;
+import io.github.kiple03.geoquiz.mail.Mailer;
+import org.springframework.stereotype.Component;
+
+/**
+ * The mail the account features send (ADR 0017), as plain text. Links carry the token in the
+ * fragment ({@code #token=}), which browsers never send to a server, so it stays out of access logs
+ * and Referer headers.
+ */
+@Component
+public class AccountMails {
+
+  private final Mailer mailer;
+  private final MailProperties properties;
+
+  AccountMails(Mailer mailer, MailProperties properties) {
+    this.mailer = mailer;
+    this.properties = properties;
+  }
+
+  void passwordReset(String to, String username, String token) {
+    send(
+        to,
+        "Reset your Geo Quiz password",
+        """
+        Hi %s,
+
+        Someone asked to reset the password of your Geo Quiz account "%s". To choose a new \
+        password, open this link within %s:
+
+        %s
+
+        The link works once. If you didn't ask for this, ignore this mail: your password stays \
+        as it is.
+        """
+            .formatted(
+                username,
+                username,
+                lifetime(Purpose.RESET_PASSWORD),
+                properties.link("/reset-password#token=" + token)));
+  }
+
+  void confirmEmail(String to, String username, String token) {
+    send(
+        to,
+        "Confirm your email address for Geo Quiz",
+        """
+        Hi %s,
+
+        To use this address for your Geo Quiz account "%s", open this link within %s and \
+        confirm it:
+
+        %s
+
+        With a confirmed address you can reset your password if you forget it. If you didn't \
+        ask for this, ignore this mail: the address won't be added.
+        """
+            .formatted(
+                username,
+                username,
+                lifetime(Purpose.CONFIRM_EMAIL),
+                properties.link("/confirm-email#token=" + token)));
+  }
+
+  public void passwordChanged(String to, String username) {
+    send(
+        to,
+        "Your Geo Quiz password was changed",
+        """
+        Hi %s,
+
+        The password of your Geo Quiz account "%s" was just changed, and every device that \
+        was logged in has been logged out.
+
+        If you didn't do this, reset your password at %s and check the email address on your \
+        account.
+        """
+            .formatted(username, username, properties.link("/forgot-password")));
+  }
+
+  /** To the old address, when it is replaced ({@code newAddress}) or removed (null). */
+  public void emailChanged(String to, String username, String newAddress) {
+    String what =
+        newAddress == null
+            ? "This address was removed from your Geo Quiz account \"%s\".".formatted(username)
+            : "Your Geo Quiz account \"%s\" now uses another email address: %s."
+                .formatted(username, newAddress);
+    send(
+        to,
+        "Your Geo Quiz email address was changed",
+        """
+        Hi %s,
+
+        %s Password reset mail no longer comes here.
+
+        If you didn't do this, log in at %s and change your password.
+        """
+            .formatted(username, what, properties.link("/login")));
+  }
+
+  private void send(String to, String subject, String text) {
+    mailer.send(new Mail(to, subject, text));
+  }
+
+  private static String lifetime(Purpose purpose) {
+    long minutes = purpose.lifetime().toMinutes();
+    return minutes % 60 == 0 ? minutes / 60 + " hours" : minutes + " minutes";
+  }
+}

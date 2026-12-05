@@ -4,7 +4,7 @@ import java.util.function.LongSupplier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-/** Every rate limit of the API (ADR 0015), configured by {@link RateLimitProperties}. */
+/** Every rate limit of the API (ADR 0015, 0017), configured by {@link RateLimitProperties}. */
 @Component
 public class RateLimits {
 
@@ -13,6 +13,9 @@ public class RateLimits {
   private final AddressLimit registration;
   private final AddressLimit leaderboards;
   private final RateLimit savingRounds;
+  private final AddressLimit resetAddress;
+  private final RateLimit mailAccount;
+  private final RateLimit mailRecipient;
 
   @Autowired
   RateLimits(RateLimitProperties properties) {
@@ -25,6 +28,9 @@ public class RateLimits {
     registration = new AddressLimit(properties.registration(), nanoTime);
     leaderboards = new AddressLimit(properties.leaderboards(), nanoTime);
     savingRounds = new RateLimit(properties.savingRounds(), nanoTime);
+    resetAddress = new AddressLimit(properties.resetAddress(), nanoTime);
+    mailAccount = new RateLimit(properties.mailAccount(), nanoTime);
+    mailRecipient = new RateLimit(properties.mailRecipient(), nanoTime);
   }
 
   /** Every login and registration attempt, by client address. */
@@ -52,6 +58,21 @@ public class RateLimits {
     return savingRounds;
   }
 
+  /** Password reset requests, by client address. */
+  public AddressLimit resetAddress() {
+    return resetAddress;
+  }
+
+  /** Reset and confirmation mail, by lower-cased username of the account it is for. */
+  public RateLimit mailAccount() {
+    return mailAccount;
+  }
+
+  /** Reset and confirmation mail, by lower-cased recipient address. */
+  public RateLimit mailRecipient() {
+    return mailRecipient;
+  }
+
   /**
    * Forgets every bucket, as a restart does. For tests: every test request comes from the same
    * address, so a test of the limits starts from full buckets.
@@ -62,5 +83,8 @@ public class RateLimits {
     registration.clear();
     leaderboards.clear();
     savingRounds.clear();
+    resetAddress.clear();
+    mailAccount.clear();
+    mailRecipient.clear();
   }
 }

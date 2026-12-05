@@ -10,6 +10,13 @@ public interface UserRepository extends ListCrudRepository<User, Long> {
   @Query("SELECT * FROM users WHERE lower(username) = lower(:username)")
   Optional<User> findByUsernameIgnoreCase(String username);
 
-  /** Exact name, as stored: for a session's account (ADR 0016). */
-  boolean existsByIdAndUsername(long id, String username);
+  /** The account with this confirmed address, ignoring case (ADR 0017); at most one. */
+  @Query("SELECT * FROM users WHERE lower(email) = lower(:email)")
+  Optional<User> findByEmailIgnoreCase(String email);
+
+  /**
+   * Whether a session's account still exists, with the password it logged in with (ADR 0016, 0017).
+   * Exact name, as stored.
+   */
+  boolean existsByIdAndUsernameAndPasswordVersion(long id, String username, int passwordVersion);
 }

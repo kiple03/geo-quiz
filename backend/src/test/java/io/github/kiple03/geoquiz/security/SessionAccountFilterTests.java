@@ -50,7 +50,7 @@ class SessionAccountFilterTests {
   }
 
   private static AccountUser ann() {
-    return AccountUser.of(new User(7L, "Ann", "x", Instant.now()));
+    return AccountUser.of(new User(7L, "Ann", "x", Instant.now(), null, 0));
   }
 
   @Test
