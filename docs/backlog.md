@@ -40,3 +40,32 @@ The remaining items keep their numbers, since code comments refer to them.
 - **Approach:** an optional grouping in the registry (e.g. `GameModeInfo.group` and a
   label for each direction), so the menu shows one card with a direction switch. The
   modes and their ids stay as they are, so URLs and saved results don't change.
+
+## 8. Capital positions in the dataset
+
+- **Needed for:** Find the capital (a planned map mode) and the capital marks on the
+  Capitals start screen's globe ([design-stage.md](design-stage.md)).
+- **Today:** `countries.json` has each country's capital names, but no coordinates.
+- **Approach:** add `[lon, lat]` per capital in `data/build.ts`. Natural Earth
+  `ne_50m_populated_places_simple` (same pinned version as the map) matches 210 of 234
+  capitals by name and country; the small territories it misses (The Valley, Tórshavn,
+  Saint Helier, Yaren, Alofi, ...) need another source or no position.
+
+## 9. Typed answers: spelling help and other names
+
+- **Needed for:** the typing answer method, after its first version.
+- **First version:** an answer counts only when spelled exactly (decided in the design
+  stage).
+- **Later:** a setting for spelling help (e.g. close spellings, suggestions), and other
+  accepted names: short forms like "UK", "USA", "DR Congo", and spellings without
+  special characters like "Cote d'Ivoire". The other names belong in the dataset, made
+  by `data/build.ts`, so the frontend and the backend's scoring use the same list.
+
+## 10. Which countries the map games ask about
+
+- **Needed for:** a review of the country list.
+- **Today:** the games ask about every country and territory in `countries.json`,
+  including tiny territories that many lists don't count as countries.
+- **Approach:** decide which ones belong in the main games (e.g. by UN membership or
+  independence, both already in the data), and maybe give the rest a game of their own.
+  Saved rounds and leaderboards of old rounds must still make sense after the change.
