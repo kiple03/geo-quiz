@@ -66,20 +66,25 @@ public class AccountMails {
                 properties.link("/confirm-email#token=" + token)));
   }
 
-  public void passwordChanged(String to, String username) {
+  /**
+   * @param fromAccountScreen changed while logged in: that device stays logged in and every other
+   *     one is logged out; a reset logs out every device
+   */
+  public void passwordChanged(String to, String username, boolean fromAccountScreen) {
+    String devices = fromAccountScreen ? "every other device" : "every device";
     send(
         to,
         "Your Geo Quiz password was changed",
         """
         Hi %s,
 
-        The password of your Geo Quiz account "%s" was just changed, and every device that \
-        was logged in has been logged out.
+        The password of your Geo Quiz account "%s" was just changed, and %s that was \
+        logged in has been logged out.
 
         If you didn't do this, reset your password at %s and check the email address on your \
         account.
         """
-            .formatted(username, username, properties.link("/forgot-password")));
+            .formatted(username, username, devices, properties.link("/forgot-password")));
   }
 
   /** To the old address, when it is replaced ({@code newAddress}) or removed (null). */

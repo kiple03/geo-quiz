@@ -14,8 +14,10 @@ public class RateLimits {
   private final AddressLimit leaderboards;
   private final RateLimit savingRounds;
   private final AddressLimit resetAddress;
-  private final RateLimit mailAccount;
-  private final RateLimit mailRecipient;
+  private final RateLimit resetMail;
+  private final RateLimit confirmationMail;
+  private final RateLimit confirmationRecipient;
+  private final RateLimit passwordChanges;
 
   @Autowired
   RateLimits(RateLimitProperties properties) {
@@ -29,8 +31,10 @@ public class RateLimits {
     leaderboards = new AddressLimit(properties.leaderboards(), nanoTime);
     savingRounds = new RateLimit(properties.savingRounds(), nanoTime);
     resetAddress = new AddressLimit(properties.resetAddress(), nanoTime);
-    mailAccount = new RateLimit(properties.mailAccount(), nanoTime);
-    mailRecipient = new RateLimit(properties.mailRecipient(), nanoTime);
+    resetMail = new RateLimit(properties.resetMail(), nanoTime);
+    confirmationMail = new RateLimit(properties.confirmationMail(), nanoTime);
+    confirmationRecipient = new RateLimit(properties.confirmationRecipient(), nanoTime);
+    passwordChanges = new RateLimit(properties.passwordChanges(), nanoTime);
   }
 
   /** Every login and registration attempt, by client address. */
@@ -63,14 +67,24 @@ public class RateLimits {
     return resetAddress;
   }
 
-  /** Reset and confirmation mail, by lower-cased username of the account it is for. */
-  public RateLimit mailAccount() {
-    return mailAccount;
+  /** Reset mail, by lower-cased username of the account it is for. Refuses silently. */
+  public RateLimit resetMail() {
+    return resetMail;
   }
 
-  /** Reset and confirmation mail, by lower-cased recipient address. */
-  public RateLimit mailRecipient() {
-    return mailRecipient;
+  /** Confirmation mail, by lower-cased username of the account asking. */
+  public RateLimit confirmationMail() {
+    return confirmationMail;
+  }
+
+  /** Confirmation mail, by lower-cased recipient address. */
+  public RateLimit confirmationRecipient() {
+    return confirmationRecipient;
+  }
+
+  /** Password changes on the account screen, by lower-cased username. */
+  public RateLimit passwordChanges() {
+    return passwordChanges;
   }
 
   /**
@@ -84,7 +98,9 @@ public class RateLimits {
     leaderboards.clear();
     savingRounds.clear();
     resetAddress.clear();
-    mailAccount.clear();
-    mailRecipient.clear();
+    resetMail.clear();
+    confirmationMail.clear();
+    confirmationRecipient.clear();
+    passwordChanges.clear();
   }
 }

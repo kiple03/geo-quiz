@@ -127,32 +127,44 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
 
   /**
    * The logged-in player's new password (ADR 0017). Ends every session that logged in with the old
-   * one (the version goes up), and makes a reset link sent before unusable.
+   * one (the version goes up), and makes the links sent before unusable.
    *
-   * @throws AccountGoneException if the account was deleted meanwhile
+   * <p>Only if the password is still the one this session logged in with: a reset made meanwhile
+   * (e.g. by the owner, against someone who has their old password) is never overwritten, and this
+   * session has ended anyway.
+   *
+   * @throws AccountGoneException if the account was deleted or got a new password meanwhile
    */
   @Transactional
   public NewPassword changePassword(AccountUser player, String newPassword) {
-    return storeNewPassword(player.id(), player.getUsername(), newPassword)
+    if (tokens.lockAccount(player.id()).isEmpty()) throw new AccountGoneException(player.id());
+    return storeNewPassword(
+            player.id(), player.getUsername(), player.passwordVersion(), newPassword)
         .orElseThrow(() -> new AccountGoneException(player.id()));
   }
 
   /**
-   * Stores a new password for the account, if it exists (and has this name, unless null), in the
-   * caller's transaction.
+   * Stores a new password for the account, in the caller's transaction, with the account locked
+   * ({@code AccountTokens} lock order). Only if the account has this name and password version
+   * (each unless null). Makes a reset link and an address waiting for confirmation unusable: a link
+   * asked for by someone who had the old password must not outlive it.
    */
-  Optional<NewPassword> storeNewPassword(long id, String username, String newPassword) {
+  Optional<NewPassword> storeNewPassword(
+      long id, String username, Integer passwordVersion, String newPassword) {
     Optional<NewPassword> changed =
         jdbc.sql(
                 """
                 UPDATE users
                 SET password_hash = :hash, password_version = password_version + 1
-                WHERE id = :id AND (CAST(:username AS text) IS NULL OR username = :username)
+                WHERE id = :id
+                  AND (CAST(:username AS text) IS NULL OR username = :username)
+                  AND (CAST(:version AS integer) IS NULL OR password_version = :version)
                 RETURNING id, username, email, password_version
                 """)
             .param("hash", passwordEncoder.encode(newPassword))
             .param("id", id)
             .param("username", username)
+            .param("version", passwordVersion)
             .query((rows, n) ->
                 new NewPassword(
                     rows.getLong("id"),
@@ -160,7 +172,10 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
                     rows.getString("email"),
                     rows.getInt("password_version")))
             .optional();
-    if (changed.isPresent()) tokens.delete(id, Purpose.RESET_PASSWORD);
+    if (changed.isPresent()) {
+      tokens.delete(id, Purpose.RESET_PASSWORD);
+      tokens.delete(id, Purpose.CONFIRM_EMAIL);
+    }
     return changed;
   }
 

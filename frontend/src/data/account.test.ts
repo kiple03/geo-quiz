@@ -44,7 +44,7 @@ describe('accountApi', () => {
     await expect(accountApi.getAccount()).rejects.toMatchObject({ reachedApi: false });
   });
 
-  it('sends a new address with the password, and null to remove it', async () => {
+  it('sends a new address with the password, and removes it on its own path', async () => {
     fetchMock.mockResolvedValueOnce(noContent(202)).mockResolvedValueOnce(noContent());
     await accountApi.setEmail('ann@example.org', 'secret12');
     await accountApi.removeEmail('secret12');
@@ -53,7 +53,8 @@ describe('accountApi', () => {
     expect(call(0)[1].method).toBe('POST');
     expect(call(0)[1].headers).toMatchObject({ 'X-XSRF-TOKEN': 'token-1' });
     expect(sent(0)).toEqual({ email: 'ann@example.org', password: 'secret12' });
-    expect(sent(1)).toEqual({ email: null, password: 'secret12' });
+    expect(call(1)[0]).toBe('/api/account/email/remove');
+    expect(sent(1)).toEqual({ password: 'secret12' });
   });
 
   it('changes the password', async () => {

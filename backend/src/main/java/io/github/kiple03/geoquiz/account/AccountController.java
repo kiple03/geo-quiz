@@ -18,7 +18,6 @@ import jakarta.validation.constraints.Size;
 import java.util.Locale;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -123,28 +122,39 @@ class AccountController {
     endSession.logout(request, response, SecurityContextHolder.getContext().getAuthentication());
   }
 
-  /** {@code email} null removes the address. */
   record EmailRequest(
-      @Size(max = EmailAddress.MAX_LENGTH, message = "is too long")
+      @NotNull(message = "is required")
+          @Size(max = EmailAddress.MAX_LENGTH, message = "is too long")
           @Pattern(regexp = EmailAddress.PATTERN, message = "is not an email address")
           String email,
       @NotEmpty(message = "is required") @Size(max = 1000, message = "is wrong") String password) {}
 
   /**
-   * Sends a confirmation link to a new address (202), or removes the address at once (204, {@code
-   * email} null). Removing it tells the old address. Mail limits (ADR 0017) answer 429.
+   * Sends a confirmation link to a new address: 202. The confirmed address stays until the link is
+   * used. Mail limits (ADR 0017) answer 429.
    */
   @PostMapping("/account/email")
-  ResponseEntity<Void> email(
-      @AuthenticationPrincipal AccountUser player, @Valid @RequestBody EmailRequest body) {
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  void email(@AuthenticationPrincipal AccountUser player, @Valid @RequestBody EmailRequest body) {
     requirePassword(player, body.password(), "password");
-    if (body.email() == null) {
-      String removed = emails.remove(player);
-      if (removed != null) mails.emailChanged(removed, player.getUsername(), null);
-      return ResponseEntity.noContent().build();
-    }
     emails.sendConfirmation(player, body.email());
-    return ResponseEntity.accepted().build();
+  }
+
+  record PasswordOnlyRequest(
+      @NotEmpty(message = "is required") @Size(max = 1000, message = "is wrong") String password) {}
+
+  /**
+   * Removes the confirmed address, and cancels an address waiting for confirmation: 204. A removed
+   * address gets a notice. Its own endpoint, so a request that leaves out the address by mistake
+   * can never remove one.
+   */
+  @PostMapping("/account/email/remove")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void removeEmail(
+      @AuthenticationPrincipal AccountUser player, @Valid @RequestBody PasswordOnlyRequest body) {
+    requirePassword(player, body.password(), "password");
+    String removed = emails.remove(player);
+    if (removed != null) mails.emailChanged(removed, player.getUsername(), null);
   }
 
   /** The new password follows the registration rules (ADR 0011). */
@@ -159,6 +169,7 @@ class AccountController {
   /**
    * Changes the password: 204. Every other session of the account ends on its next request; this
    * one stays logged in, with a new session id and CSRF token. The confirmed address gets a notice.
+   * Changes are limited per account (ADR 0017), as each one sends a mail: 429 past it.
    */
   @PostMapping("/account/password")
   @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -168,13 +179,21 @@ class AccountController {
       HttpServletRequest request,
       HttpServletResponse response) {
     requirePassword(player, body.currentPassword(), "currentPassword");
-    NewPassword changed = accounts.changePassword(player, body.newPassword());
+    String account = player.getUsername().toLowerCase(Locale.ROOT);
+    limits.passwordChanges().take(account);
+    NewPassword changed;
+    try {
+      changed = accounts.changePassword(player, body.newPassword());
+    } catch (RuntimeException e) {
+      limits.passwordChanges().giveBack(account);
+      throw e;
+    }
     AccountUser updated = changed.player();
     sessionLogin.logIn(
         UsernamePasswordAuthenticationToken.authenticated(updated, null, updated.getAuthorities()),
         request,
         response);
-    if (changed.email() != null) mails.passwordChanged(changed.email(), changed.username());
+    if (changed.email() != null) mails.passwordChanged(changed.email(), changed.username(), true);
   }
 
   /**

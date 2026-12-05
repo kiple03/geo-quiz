@@ -48,8 +48,19 @@ class SmtpMailer implements Mailer, AutoCloseable {
     try {
       sender.send(message);
     } catch (RuntimeException e) { // MailException, or a bad address
-      log.error("Could not send the mail \"{}\"", mail.subject(), e);
+      // Not the exception itself: its messages and the server's answers can hold the addresses.
+      log.error("Could not send the mail \"{}\": {}", mail.subject(), causes(e));
     }
+  }
+
+  /** The class names of an exception and its causes, which hold no address. */
+  static String causes(Throwable e) {
+    StringBuilder names = new StringBuilder(e.getClass().getName());
+    Throwable cause = e.getCause();
+    for (int depth = 0; cause != null && depth < 10; depth++, cause = cause.getCause()) {
+      names.append(" <- ").append(cause.getClass().getName());
+    }
+    return names.toString();
   }
 
   /** Lets queued mail go out on shutdown, for a few seconds at most. Spring calls it. */

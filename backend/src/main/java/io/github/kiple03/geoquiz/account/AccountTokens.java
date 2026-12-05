@@ -19,6 +19,10 @@ import org.springframework.stereotype.Component;
  * The one-time links sent by mail (ADR 0017), in {@code account_tokens}: 32 random bytes, of which
  * only the SHA-256 hash is stored. At most one live link per account and purpose: a new one
  * replaces the old. A token is used up by {@link #use}, in the caller's transaction.
+ *
+ * <p>Lock order: a transaction that changes both an account and its tokens locks the {@code users}
+ * row first ({@link #lockAccount}), then the token rows, so two of them never wait on each other.
+ * It finds whose a token is with {@link #ownerOf}, which locks nothing.
  */
 @Component
 public class AccountTokens {
@@ -82,13 +86,42 @@ public class AccountTokens {
     return token;
   }
 
+  /**
+   * The account whose live token this is, without locking or using it: for locking the account
+   * first. Empty for a token that is unknown, expired, of another purpose, or not shaped like one.
+   */
+  Optional<Long> ownerOf(String token, Purpose purpose) {
+    if (token == null || !TOKEN.matcher(token).matches()) return Optional.empty();
+    return jdbc.sql(
+            """
+            SELECT user_id FROM account_tokens
+            WHERE token_hash = :hash AND purpose = :purpose AND expires_at > :now
+            """)
+        .param("hash", hash(token))
+        .param("purpose", purpose.column)
+        .param("now", utc(clock.instant()))
+        .query(Long.class)
+        .optional();
+  }
+
+  /** The account row, locked until the transaction ends; empty if the account is gone. */
+  record LockedAccount(String username, String email) {}
+
+  Optional<LockedAccount> lockAccount(long userId) {
+    return jdbc.sql("SELECT username, email FROM users WHERE id = :id FOR UPDATE")
+        .param("id", userId)
+        .query((rows, n) -> new LockedAccount(rows.getString("username"), rows.getString("email")))
+        .optional();
+  }
+
   /** What a used token was for. {@code email}: the address to confirm, null for a reset. */
   public record Used(long userId, String email) {}
 
   /**
    * Uses up the token if it is live and of this purpose: deletes it and says whose it was. Empty
    * for a token that is unknown, expired, used, of another purpose, or not even shaped like one.
-   * Two requests with one token can't both get it: the second finds no row.
+   * Two requests with one token can't both get it: the second finds no row. Call it with the
+   * account locked ({@link #lockAccount}).
    */
   Optional<Used> use(String token, Purpose purpose) {
     if (token == null || !TOKEN.matcher(token).matches()) return Optional.empty();

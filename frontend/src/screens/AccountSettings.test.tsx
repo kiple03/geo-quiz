@@ -67,7 +67,9 @@ describe('the email section', () => {
     );
     expect(setEmail).toHaveBeenCalledWith('ann@example.org', 'secret12');
     expect(section.getByLabelText('Email address')).toHaveValue('');
-    expect(section.getByLabelText('Your password')).toHaveValue('');
+    // The first one: the waiting address now has a cancel form of its own.
+    expect(section.getAllByLabelText('Your password')[0]).toHaveValue('');
+    expect(region('Cancel the waiting address')).toBeInTheDocument();
   });
 
   it('checks the address and the password before sending', async () => {
@@ -143,9 +145,34 @@ describe('the email section', () => {
     await user.click(remove.getByRole('button', { name: 'Remove email address' }));
 
     const section = within(region('Email address'));
-    expect(await section.findByText('Your email address was removed.')).toBeInTheDocument();
+    const note = await section.findByText('Your email address was removed.');
+    await act(async () => {});
+    // The form that had focus is gone; focus goes to the note.
+    expect(note).toHaveFocus();
     expect(section.getByText(/forgotten password can’t be reset/)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Remove email address' })).toBeNull();
+    expect(removeEmail).toHaveBeenCalledWith('secret12');
+  });
+
+  it('cancels an address waiting for confirmation', async () => {
+    const user = userEvent.setup();
+    const removeEmail = vi.fn(() => Promise.resolve());
+    renderApp('/account', {
+      auth: { getSession: loggedIn },
+      account: { getAccount: details({ pendingEmail: 'ann@example.org' }), removeEmail },
+    });
+    await emailSection();
+    expect(screen.queryByRole('region', { name: 'Remove email address' })).toBeNull();
+    const cancel = within(region('Cancel the waiting address'));
+
+    await user.type(cancel.getByLabelText('Your password'), 'secret12');
+    await user.click(cancel.getByRole('button', { name: 'Cancel the waiting address' }));
+
+    const section = within(region('Email address'));
+    const note = await section.findByText(/The waiting address was cancelled/);
+    await act(async () => {});
+    expect(note).toHaveFocus();
+    expect(section.queryByText(/We sent a confirmation link/)).toBeNull();
     expect(removeEmail).toHaveBeenCalledWith('secret12');
   });
 

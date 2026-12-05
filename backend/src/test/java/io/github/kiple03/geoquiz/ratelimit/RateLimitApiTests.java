@@ -33,8 +33,10 @@ import org.springframework.context.annotation.Import;
       "geoquiz.rate-limits.leaderboards.capacity=2",
       "geoquiz.rate-limits.saving-rounds.capacity=2",
       "geoquiz.rate-limits.reset-address.capacity=4",
-      "geoquiz.rate-limits.mail-account.capacity=2",
-      "geoquiz.rate-limits.mail-recipient.capacity=3"
+      "geoquiz.rate-limits.reset-mail.capacity=2",
+      "geoquiz.rate-limits.confirmation-mail.capacity=2",
+      "geoquiz.rate-limits.confirmation-recipient.capacity=3",
+      "geoquiz.rate-limits.password-changes.capacity=2"
     })
 @Import(TestcontainersConfiguration.class)
 class RateLimitApiTests {
@@ -314,6 +316,43 @@ class RateLimitApiTests {
     assertRefused(second.post("/api/account/email", body)); // the recipient's limit
 
     assertThat(mailer.to(shared)).hasSize(3);
+  }
+
+  @Test
+  void resetRequestsLeaveTheConfirmationLimitsAlone() {
+    // A shared bucket would tell, by a 429 on the account screen, that someone asked for resets
+    // to this address, and so that an account has it.
+    String owner = uniqueName();
+    withEmail(owner);
+    String address = EmailFixtures.addressOf(owner);
+    for (int i = 0; i < 2; i++) assertThat(requestReset(owner).status()).isEqualTo(202);
+    BrowserClient first = browser();
+    first.register(uniqueName(), PASSWORD);
+    BrowserClient second = browser();
+    second.register(uniqueName(), PASSWORD);
+    Map<String, String> body = Map.of("email", address, "password", PASSWORD);
+
+    assertThat(first.post("/api/account/email", body).status()).isEqualTo(202);
+    assertThat(first.post("/api/account/email", body).status()).isEqualTo(202);
+    assertThat(second.post("/api/account/email", body).status()).isEqualTo(202);
+  }
+
+  @Test
+  void passwordChangesArePerAccount() {
+    BrowserClient player = browser();
+    player.register(uniqueName(), PASSWORD);
+    String[] passwords = {PASSWORD, "battery staple", "third password", "fourth password"};
+
+    for (int i = 0; i < 2; i++) {
+      Map<String, String> body =
+          Map.of("currentPassword", passwords[i], "newPassword", passwords[i + 1]);
+      assertThat(player.post("/api/account/password", body).status()).isEqualTo(204);
+    }
+
+    assertRefused(
+        player.post(
+            "/api/account/password",
+            Map.of("currentPassword", passwords[2], "newPassword", passwords[3])));
   }
 
   @Test

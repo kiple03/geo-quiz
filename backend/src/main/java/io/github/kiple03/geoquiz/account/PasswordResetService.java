@@ -47,34 +47,29 @@ public class PasswordResetService {
   }
 
   /**
-   * Sends nothing, silently, when the account has no confirmed address or a mail limit refuses: a
-   * visible refusal would tell that the account exists. The mail goes out in the background.
+   * Sends nothing, silently, when the account has no confirmed address or the reset mail limit
+   * refuses: a visible refusal would tell that the account exists. One limit per account is enough:
+   * a confirmed address belongs to one account. It is its own, not shared with confirmation mail,
+   * whose refusals the account screen shows. The mail goes out in the background.
    */
   private void send(Optional<User> found) {
     if (found.isEmpty() || found.get().email() == null) return;
     User user = found.get();
     String account = user.username().toLowerCase(Locale.ROOT);
-    String recipient = user.email().toLowerCase(Locale.ROOT);
     try {
-      limits.mailAccount().take(account);
+      limits.resetMail().take(account);
     } catch (TooManyRequestsException e) {
       return;
     }
     String token;
     try {
-      limits.mailRecipient().take(recipient);
-      try {
-        token = tokens.create(user.id(), Purpose.RESET_PASSWORD, null);
-      } catch (RuntimeException e) {
-        limits.mailRecipient().giveBack(recipient);
-        throw e;
-      }
-    } catch (TooManyRequestsException | DataIntegrityViolationException e) {
-      // Refused, or the account was deleted since it was found: as if there were none.
-      limits.mailAccount().giveBack(account);
+      token = tokens.create(user.id(), Purpose.RESET_PASSWORD, null);
+    } catch (DataIntegrityViolationException e) {
+      // The account was deleted since it was found: as if there were none.
+      limits.resetMail().giveBack(account);
       return;
     } catch (RuntimeException e) {
-      limits.mailAccount().giveBack(account);
+      limits.resetMail().giveBack(account);
       throw e;
     }
     mails.passwordReset(user.email(), user.username(), token);
@@ -89,9 +84,14 @@ public class PasswordResetService {
    */
   @Transactional
   public NewPassword reset(String token, String password) {
+    // The account first, then its tokens (AccountTokens' lock order).
     long userId =
-        tokens.use(token, Purpose.RESET_PASSWORD).orElseThrow(InvalidLinkException::new).userId();
-    // The token cascades with the account, so the account is there.
-    return accounts.storeNewPassword(userId, null, password).orElseThrow(InvalidLinkException::new);
+        tokens.ownerOf(token, Purpose.RESET_PASSWORD).orElseThrow(InvalidLinkException::new);
+    if (tokens.lockAccount(userId).isEmpty()) throw new InvalidLinkException();
+    // Used by another request meanwhile: only one of them gets it.
+    if (tokens.use(token, Purpose.RESET_PASSWORD).isEmpty()) throw new InvalidLinkException();
+    return accounts
+        .storeNewPassword(userId, null, null, password)
+        .orElseThrow(InvalidLinkException::new);
   }
 }

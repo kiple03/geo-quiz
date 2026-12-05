@@ -8,7 +8,13 @@ const FIELDS: readonly FormField<'account'>[] = [
     name: 'account',
     label: 'Username or email address',
     errorLabel: 'Username or email address',
-    input: { name: 'username', type: 'text', autoComplete: 'username', autoCapitalize: 'none' },
+    input: {
+      name: 'username',
+      type: 'text',
+      autoComplete: 'username',
+      autoCapitalize: 'none',
+      maxLength: 254,
+    },
   },
 ];
 

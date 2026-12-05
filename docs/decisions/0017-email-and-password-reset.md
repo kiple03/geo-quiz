@@ -1,6 +1,6 @@
 # 0017. Email and password reset: confirmed addresses, one-time links, sessions end
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 
 ## Context
@@ -46,11 +46,14 @@ What shapes the choices:
   happens when the link is used, not when the address is entered, so entering an address
   never tells whether another account has it; only the mailbox's owner can learn that,
   by clicking the link (409). So a reset by address finds at most one account.
-- **Removing it** also asks for the password, and takes effect at once.
+- **Removing it** also asks for the password, and takes effect at once, on its own
+  endpoint, so a request that leaves out the address by mistake never removes it. The
+  same call cancels an address that is still waiting for its link.
 - **Notices.** When the confirmed address changes or is removed, the old address gets a
   short notice; when the password changes (by reset or on the account screen), the
-  confirmed address gets one. They are not rate limited: each follows an action already
-  guarded by the password or a reset link.
+  confirmed address gets one. They follow an action already guarded by the password
+  or a reset link, and the password-change and confirmation limits cap how many one
+  account can trigger.
 
 ### Tokens
 
@@ -66,8 +69,14 @@ purpose)`: one live link per account and purpose, so a new request replaces the 
 - **Single use.** Using a token deletes it in the same transaction as the change, with
   a `DELETE ... WHERE token_hash = ? AND expires_at > now() RETURNING ...`; two requests
   with one token can't both succeed. A new password also deletes the account's reset
-  token, and confirming a new address deletes it too (a link sent to the old address
-  must not outlive the change). Expired rows are deleted by a scheduled task (hourly).
+  token and any confirmation link waiting (whoever knew the old password may have asked
+  for one to their own address), and confirming a new address deletes the reset token
+  (a link sent to the old address must not outlive the change). Expired rows are
+  deleted by a scheduled task (hourly).
+- **Lock order.** A transaction that changes both the account and its tokens locks the
+  `users` row first (`SELECT ... FOR UPDATE`), then the tokens; a link finds its account
+  first with a plain read. One order everywhere, so two such transactions never
+  deadlock.
 - **In the URL fragment:** `https://<site>/reset-password#token=...` and
   `/confirm-email#token=...`. Browsers never send the fragment to a server, so the token
   stays out of access logs and `Referer` headers. The page removes it from the address
@@ -108,7 +117,11 @@ says so, and the account screen says it next to an empty address.
 `POST /api/account/password` with `{ "currentPassword", "newPassword" }`: 204. A wrong
 current password is a 400 field error and counts as a failed login of the account, as
 deletion does (ADR 0016). It ends the account's other sessions; this one stays logged in
-with a new session id and CSRF token. Same notice and reset-token deletion as a reset.
+with a new session id and CSRF token. Same notice (saying every _other_ device was
+logged out) and token deletion as a reset. It applies only if the session's password
+version is still the account's: of two changes sent at once from one session, the second
+fails (401) instead of setting a password checked against an old one. Each change sends
+a mail, so changes have their own limit per account.
 
 ### Ending other sessions
 
@@ -132,7 +145,8 @@ with a new session id and CSRF token. Same notice and reset-token deletion as a 
 | `POST /api/auth/password-reset/confirm` | no    | 200 `{ "username" }`                          | 400 token or password, 429                |
 | `POST /api/auth/confirm-email`          | no    | 200 `{ "email" }`                             | 400 token, 409 address on another account |
 | `GET /api/account`                      | yes   | 200 `{ "username", "email", "pendingEmail" }` | 401                                       |
-| `POST /api/account/email`               | yes   | 202 link sent; 204 when `email` is null       | 400 address or password, 429              |
+| `POST /api/account/email`               | yes   | 202 link sent                                 | 400 address or password, 429              |
+| `POST /api/account/email/remove`        | yes   | 204 removed (and a waiting one cancelled)     | 400 password, 429                         |
 | `POST /api/account/password`            | yes   | 204                                           | 400 password, 429                         |
 
 - `email` and `pendingEmail` are null when there is none. The three public endpoints go
@@ -142,22 +156,28 @@ with a new session id and CSRF token. Same notice and reset-token deletion as a 
 
 ### Rate limits
 
-| Limit                | Endpoint                                      | Key                   | What takes a token               | Capacity, refilled over |
-| -------------------- | --------------------------------------------- | --------------------- | -------------------------------- | ----------------------- |
-| Reset address        | `POST /api/auth/password-reset`               | client address        | every request                    | 10 per hour             |
-| Mail account         | reset request, `POST /api/account/email`      | username, lower-cased | every reset or confirmation mail | 3 per hour              |
-| Mail recipient       | reset request, `POST /api/account/email`      | address, lower-cased  | every reset or confirmation mail | 5 per day               |
-| Auth address (0015)  | `.../password-reset/confirm`, `confirm-email` | client address        | every attempt                    | 20 per 10 minutes       |
-| Login account (0015) | `POST /api/account/password`, `/email`        | username, lower-cased | every wrong current password     | 10 per hour             |
+| Limit                  | Endpoint                                      | Key                   | What takes a token           | Capacity, refilled over |
+| ---------------------- | --------------------------------------------- | --------------------- | ---------------------------- | ----------------------- |
+| Reset address          | `POST /api/auth/password-reset`               | client address        | every request                | 10 per hour             |
+| Reset mail             | `POST /api/auth/password-reset`               | username, lower-cased | every reset mail             | 3 per hour              |
+| Confirmation mail      | `POST /api/account/email`                     | username, lower-cased | every confirmation mail      | 3 per hour              |
+| Confirmation recipient | `POST /api/account/email`                     | address, lower-cased  | every confirmation mail      | 5 per day               |
+| Password changes       | `POST /api/account/password`                  | username, lower-cased | every change                 | 5 per hour              |
+| Auth address (0015)    | `.../password-reset/confirm`, `confirm-email` | client address        | every attempt                | 20 per 10 minutes       |
+| Login account (0015)   | `POST /api/account/password`, `/email...`     | username, lower-cased | every wrong current password | 10 per hour             |
 
-- **A reset request refused by the account or recipient limit still answers 202** and
-  sends nothing: a visible refusal would tell that the account exists. Only the address
-  limit answers 429, which says nothing about the account.
+- **A reset request refused by the reset mail limit still answers 202** and sends
+  nothing: a visible refusal would tell that the account exists. Only the address limit
+  answers 429, which says nothing about the account. A confirmed address belongs to one
+  account, so the per-account limit also caps the reset mail one mailbox gets.
+- **The confirmation limits are separate from the reset limit.** On the account screen a
+  refusal is a visible 429 (the player is asking for their own mail); if reset requests
+  took from the same bucket, that 429 would tell a player that someone had asked for
+  resets to an address, and so that an account has it.
 - **The recipient limit** stops a logged-in script from using "add an email address" to
   send confirmation mail to someone else's address in a loop; with the registration
   limit (5 accounts an hour per address), one address can reach a given mailbox at most
-  5 times a day. On the account screen a refusal is a visible 429: the player is asking
-  for their own mail.
+  5 times a day.
 - **The confirm endpoints** share the login and registration address bucket: they are
   public, cost a hash or a write, and a real player uses them once.
 - Numbers in `geoquiz.rate-limits.*` as before; tests raise them.
@@ -200,8 +220,10 @@ includes the address.
 - **Account screen** (ADR 0016's sections): "Email address" shows the confirmed address
   or "None: without one, a forgotten password can't be reset", and a waiting one ("We
   sent a link to ...; it works for 24 hours"). A form with the address and the current
-  password sends the link; "Remove" asks for the password. "Change password" has the
-  current and the new password, and says that other devices get logged out.
+  password sends the link; "Remove" (or "Cancel the waiting address", when only a
+  waiting one exists) asks for the password, and its note takes the focus. "Change
+  password" has the current and the new password, and says that other devices get
+  logged out.
 - Errors, focus and `aria-live` notes work as in `CredentialsForm` and the delete form;
   a 401 from an account call calls `sessionExpired()`.
 - **`data/`:** all these calls go in a new `AccountApi` (`data/account.ts`,
@@ -224,7 +246,7 @@ includes the address.
   marked as spam). We store email addresses, personal data, so the hosting step needs a
   privacy note. Accounts without an address still lose access with their password. Mail
   is sent in the background: a failed send is only in the log, and the player sees
-  "sent". Two more pages reached only from mail, and one more limit per mail key.
+  "sent". Two more pages reached only from mail, and four more limits.
 - **Follow-up:**
   - Hosting: a transactional mail provider and its DNS records; the mail settings and
     `geoquiz.mail.site-url` from the environment; a `Referrer-Policy` header; the

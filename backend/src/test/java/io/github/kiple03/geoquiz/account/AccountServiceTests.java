@@ -125,4 +125,26 @@ class AccountServiceTests {
     assertThat(users.findByUsernameIgnoreCase(name).orElseThrow().passwordHash())
         .isEqualTo(newHash);
   }
+
+  /**
+   * Two password changes from one session at once: the second checked the old password, but the
+   * first changed it meanwhile. The second must fail (its session's version is gone), not set a
+   * password nobody confirmed against the current one.
+   */
+  @Test
+  void aPasswordChangeFromAnOutdatedSessionFails() {
+    String name = "stale" + System.nanoTime() % 1_000_000_000L;
+    accounts.register(name, "first password");
+    AccountUser player = (AccountUser) accounts.loadUserByUsername(name);
+    accounts.changePassword(player, "second password");
+
+    assertThatThrownBy(() -> accounts.changePassword(player, "third password"))
+        .isInstanceOf(AccountGoneException.class);
+
+    assertThat(
+            passwordEncoder.matches(
+                "second password",
+                users.findByUsernameIgnoreCase(name).orElseThrow().passwordHash()))
+        .isTrue();
+  }
 }

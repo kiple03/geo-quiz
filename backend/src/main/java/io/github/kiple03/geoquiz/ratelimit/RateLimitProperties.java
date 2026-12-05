@@ -16,8 +16,10 @@ public record RateLimitProperties(
     Limit leaderboards,
     Limit savingRounds,
     Limit resetAddress,
-    Limit mailAccount,
-    Limit mailRecipient) {
+    Limit resetMail,
+    Limit confirmationMail,
+    Limit confirmationRecipient,
+    Limit passwordChanges) {
 
   public RateLimitProperties {
     Objects.requireNonNull(authAddress, "geoquiz.rate-limits.auth-address is not set");
@@ -26,8 +28,11 @@ public record RateLimitProperties(
     Objects.requireNonNull(leaderboards, "geoquiz.rate-limits.leaderboards is not set");
     Objects.requireNonNull(savingRounds, "geoquiz.rate-limits.saving-rounds is not set");
     Objects.requireNonNull(resetAddress, "geoquiz.rate-limits.reset-address is not set");
-    Objects.requireNonNull(mailAccount, "geoquiz.rate-limits.mail-account is not set");
-    Objects.requireNonNull(mailRecipient, "geoquiz.rate-limits.mail-recipient is not set");
+    Objects.requireNonNull(resetMail, "geoquiz.rate-limits.reset-mail is not set");
+    Objects.requireNonNull(confirmationMail, "geoquiz.rate-limits.confirmation-mail is not set");
+    Objects.requireNonNull(
+        confirmationRecipient, "geoquiz.rate-limits.confirmation-recipient is not set");
+    Objects.requireNonNull(passwordChanges, "geoquiz.rate-limits.password-changes is not set");
   }
 
   public record Limit(int capacity, Duration period) {

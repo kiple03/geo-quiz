@@ -50,6 +50,10 @@ class EmailApiTests {
     return browser.post("/api/account/email", body);
   }
 
+  private static Response removeEmail(BrowserClient browser, String password) {
+    return browser.post("/api/account/email/remove", Map.of("password", password));
+  }
+
   private Response confirm(String token) {
     BrowserClient browser = new BrowserClient(port);
     browser.get("/api/session");
@@ -153,7 +157,7 @@ class EmailApiTests {
     assertThat(taken.json().get("errors").get("email").asString())
         .isEqualTo("is on another account");
     // Once the first account lets it go, the same link works.
-    assertThat(setEmail(firstBrowser, null, PASSWORD).status()).isEqualTo(204);
+    assertThat(removeEmail(firstBrowser, PASSWORD).status()).isEqualTo(204);
     assertThat(confirm(token).status()).isEqualTo(200);
   }
 
@@ -186,7 +190,7 @@ class EmailApiTests {
     confirmEmail(browser, PASSWORD, addressOf(name), mailer);
     String pending = requestConfirmation(browser, PASSWORD, "other." + addressOf(name), mailer);
 
-    assertThat(setEmail(browser, null, PASSWORD).status()).isEqualTo(204);
+    assertThat(removeEmail(browser, PASSWORD).status()).isEqualTo(204);
 
     assertThat(account(browser).get("email").isNull()).isTrue();
     assertThat(account(browser).get("pendingEmail").isNull()).isTrue();
@@ -201,9 +205,36 @@ class EmailApiTests {
     BrowserClient browser = registered(name);
     confirmEmail(browser, PASSWORD, addressOf(name), mailer);
 
-    assertThat(setEmail(browser, null, "wrong password").status()).isEqualTo(400);
+    assertThat(removeEmail(browser, "wrong password").status()).isEqualTo(400);
 
     assertThat(account(browser).get("email").asString()).isEqualTo(addressOf(name));
+  }
+
+  @Test
+  void aRequestWithoutAnAddressIsRefusedAndRemovesNothing() {
+    String name = uniqueName();
+    BrowserClient browser = registered(name);
+    confirmEmail(browser, PASSWORD, addressOf(name), mailer);
+
+    Response response = setEmail(browser, null, PASSWORD);
+
+    assertThat(response.status()).isEqualTo(400);
+    assertThat(response.json().get("errors").get("email").asString()).isEqualTo("is required");
+    assertThat(account(browser).get("email").asString()).isEqualTo(addressOf(name));
+  }
+
+  @Test
+  void removingCancelsAnAddressWaitingForConfirmationWithoutAMail() {
+    String name = uniqueName();
+    BrowserClient browser = registered(name);
+    String pending = requestConfirmation(browser, PASSWORD, addressOf(name), mailer);
+    int mails = mailer.count();
+
+    assertThat(removeEmail(browser, PASSWORD).status()).isEqualTo(204);
+
+    assertThat(account(browser).get("pendingEmail").isNull()).isTrue();
+    assertThat(mailer.count()).isEqualTo(mails);
+    assertThat(confirm(pending).status()).isEqualTo(400);
   }
 
   @Test
@@ -213,6 +244,7 @@ class EmailApiTests {
 
     assertThat(browser.get("/api/account").status()).isEqualTo(401);
     assertThat(setEmail(browser, "a@example.org", PASSWORD).status()).isEqualTo(401);
+    assertThat(removeEmail(browser, PASSWORD).status()).isEqualTo(401);
     assertThat(
             browser
                 .post(

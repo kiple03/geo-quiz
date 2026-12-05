@@ -94,16 +94,21 @@ const PASSWORD_AGAIN: FormField<'password'> = {
 
 /**
  * The account's email address (ADR 0017): the confirmed one, one waiting for its link,
- * and forms to send a link to a new address and to remove the address. Both ask for the
- * password: whoever controls the address can reset the password.
+ * and forms to send a link to a new address and to remove the address (or cancel the
+ * waiting one). Both ask for the password: whoever controls the address can reset the
+ * password.
  */
 function EmailSection({ onSessionEnded }: SectionProps) {
   const api = useAccountApi();
   const id = useId();
   const [details, setDetails] = useState<AccountDetails | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  // Announced by the live region below, which also shows the waiting address.
-  const [removed, setRemoved] = useState(false);
+  // Shown, and focused, after a removal: the form that had focus is gone.
+  const [removedNote, setRemovedNote] = useState<string | null>(null);
+  const removedRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (removedNote) removedRef.current?.focus();
+  }, [removedNote]);
 
   // Bumped by "Try again": the details load again.
   const [attempt, setAttempt] = useState(0);
@@ -173,8 +178,12 @@ function EmailSection({ onSessionEnded }: SectionProps) {
               24 hours to use that address.
             </p>
           )}
-          {removed && !details.email && <p>Your email address was removed.</p>}
         </div>
+        {removedNote && (
+          <p ref={removedRef} tabIndex={-1} className="auth-note">
+            {removedNote}
+          </p>
+        )}
         <AccountForm
           fields={fields}
           submitLabel="Send confirmation link"
@@ -189,24 +198,33 @@ function EmailSection({ onSessionEnded }: SectionProps) {
           }}
           submit={({ email, password }) => api.setEmail(email.trim(), password)}
           onDone={({ email }) => {
-            setRemoved(false);
+            setRemovedNote(null);
             setDetails((current) => current && { ...current, pendingEmail: email.trim() });
           }}
           onSessionEnded={onSessionEnded}
         />
-        {details.email && (
+        {(details.email || details.pendingEmail) && (
           <section className="account-subsection" aria-labelledby={`${id}-remove`}>
-            <h3 id={`${id}-remove`}>Remove email address</h3>
+            {/* With only a waiting address, the same call cancels it. */}
+            <h3 id={`${id}-remove`}>
+              {details.email ? 'Remove email address' : 'Cancel the waiting address'}
+            </h3>
             <AccountForm
               fields={[PASSWORD_AGAIN]}
-              submitLabel="Remove email address"
-              pendingLabel="Removing…"
-              pendingNote="Removing your email address…"
+              submitLabel={details.email ? 'Remove email address' : 'Cancel the waiting address'}
+              pendingLabel={details.email ? 'Removing…' : 'Cancelling…'}
+              pendingNote={
+                details.email ? 'Removing your email address…' : 'Cancelling the waiting address…'
+              }
               danger
               validate={({ password }) => (password ? {} : { password: 'is required' })}
               submit={({ password }) => api.removeEmail(password)}
               onDone={() => {
-                setRemoved(true);
+                setRemovedNote(
+                  details.email
+                    ? 'Your email address was removed.'
+                    : 'The waiting address was cancelled. Its link no longer works.',
+                );
                 setDetails((current) => current && { ...current, email: null, pendingEmail: null });
               }}
               onSessionEnded={onSessionEnded}

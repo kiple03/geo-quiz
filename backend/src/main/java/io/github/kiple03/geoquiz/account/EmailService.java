@@ -1,5 +1,6 @@
 package io.github.kiple03.geoquiz.account;
 
+import io.github.kiple03.geoquiz.account.AccountTokens.LockedAccount;
 import io.github.kiple03.geoquiz.account.AccountTokens.Purpose;
 import io.github.kiple03.geoquiz.account.AccountTokens.Used;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
@@ -41,8 +42,10 @@ public class EmailService {
 
   /**
    * Sends a confirmation link to the new address, replacing any earlier link. The account keeps its
-   * confirmed address until the link is used. Takes a token from the mail limits per account and
-   * per recipient (ADR 0017), and gives them back if nothing is sent.
+   * confirmed address until the link is used. Takes a token from the confirmation mail limits per
+   * account and per recipient (ADR 0017), and gives them back if nothing is sent. Those limits are
+   * their own, not shared with reset mail: a refusal here (a visible 429) must not tell whether a
+   * reset was asked for the address, and so whether an account has it.
    *
    * @param email checked against {@link EmailAddress}
    * @throws InvalidFieldsException if it is the account's address already
@@ -60,18 +63,18 @@ public class EmailService {
     }
     String account = user.username().toLowerCase(Locale.ROOT);
     String recipient = email.toLowerCase(Locale.ROOT);
-    limits.mailAccount().take(account);
+    limits.confirmationMail().take(account);
     String token;
     try {
-      limits.mailRecipient().take(recipient);
+      limits.confirmationRecipient().take(recipient);
       try {
         token = tokens.create(user.id(), Purpose.CONFIRM_EMAIL, email);
       } catch (RuntimeException e) {
-        limits.mailRecipient().giveBack(recipient);
+        limits.confirmationRecipient().giveBack(recipient);
         throw e;
       }
     } catch (RuntimeException e) {
-      limits.mailAccount().giveBack(account);
+      limits.confirmationMail().giveBack(account);
       if (e instanceof DataIntegrityViolationException) throw new AccountGoneException(player.id());
       throw e;
     }
@@ -90,47 +93,43 @@ public class EmailService {
    */
   @Transactional
   public Confirmed confirm(String token) {
+    // The account first, then its tokens (AccountTokens' lock order).
+    long userId =
+        tokens.ownerOf(token, Purpose.CONFIRM_EMAIL).orElseThrow(InvalidLinkException::new);
+    LockedAccount before = tokens.lockAccount(userId).orElseThrow(InvalidLinkException::new);
+    // Used, replaced or cancelled by another request meanwhile.
     Used used = tokens.use(token, Purpose.CONFIRM_EMAIL).orElseThrow(InvalidLinkException::new);
-    // Locked, so a removal or another confirmation at the same time waits for this one.
-    record Account(String username, String email) {}
-    Account before =
-        jdbc.sql("SELECT username, email FROM users WHERE id = :id FOR UPDATE")
-            .param("id", used.userId())
-            .query((rows, n) -> new Account(rows.getString("username"), rows.getString("email")))
-            .single(); // the token cascades with the account, so the account is there
     try {
       jdbc.sql("UPDATE users SET email = :email WHERE id = :id")
           .param("email", used.email())
-          .param("id", used.userId())
+          .param("id", userId)
           .update();
     } catch (DuplicateKeyException e) {
       // Rolls back, so the token is back too: usable again once the address is free.
       throw new EmailTakenException();
     }
-    tokens.delete(used.userId(), Purpose.RESET_PASSWORD);
+    tokens.delete(userId, Purpose.RESET_PASSWORD);
     return new Confirmed(before.username(), used.email(), before.email());
   }
 
   /**
-   * Removes the confirmed address, and cancels a confirmation and a reset that are waiting.
+   * Removes the confirmed address, and cancels a confirmation and a reset that are waiting. Also
+   * how a player cancels an address waiting for confirmation that they don't want.
    *
    * @return the removed address, null if there was none
    * @throws AccountGoneException if the account was deleted meanwhile
    */
   @Transactional
   public String remove(AccountUser player) {
-    record Account(String email) {}
-    String removed =
-        jdbc.sql("SELECT email FROM users WHERE id = :id AND username = :username FOR UPDATE")
-            .param("id", player.id())
-            .param("username", player.getUsername())
-            .query((rows, n) -> new Account(rows.getString("email")))
-            .optional()
-            .orElseThrow(() -> new AccountGoneException(player.id()))
-            .email();
+    // The account first, then its tokens (AccountTokens' lock order).
+    LockedAccount account =
+        tokens
+            .lockAccount(player.id())
+            .filter(locked -> locked.username().equals(player.getUsername()))
+            .orElseThrow(() -> new AccountGoneException(player.id()));
     jdbc.sql("UPDATE users SET email = NULL WHERE id = :id").param("id", player.id()).update();
     tokens.delete(player.id(), Purpose.CONFIRM_EMAIL);
     tokens.delete(player.id(), Purpose.RESET_PASSWORD);
-    return removed;
+    return account.email();
   }
 }

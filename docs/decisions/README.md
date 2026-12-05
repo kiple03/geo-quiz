@@ -23,4 +23,4 @@ supersede it with a new one.
 | [0014](0014-leaderboards.md)                          | Leaderboards: a board per mode and region                     | Accepted                        |
 | [0015](0015-rate-limiting.md)                         | Rate limiting: token buckets per address and account          | Accepted                        |
 | [0016](0016-account-deletion.md)                      | Account deletion: password again, all sessions end            | Accepted                        |
-| [0017](0017-email-and-password-reset.md)              | Email and password reset: confirmed addresses, one-time links | Proposed                        |
+| [0017](0017-email-and-password-reset.md)              | Email and password reset: confirmed addresses, one-time links | Accepted                        |

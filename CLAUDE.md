@@ -196,12 +196,14 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   account and purpose, single use, `AccountTokens`; expired rows deleted hourly). A new
   password bumps `users.password_version`; `AccountUser` carries the version it logged
   in with and `SessionAccountFilter` ends older sessions. Write `users` columns with
-  single-column SQL updates, never by saving a whole `User`. Changes on `/account/*`
+  single-column SQL updates, never by saving a whole `User`. A transaction that changes
+  an account and its tokens locks the `users` row first (`AccountTokens.lockAccount`),
+  then the tokens; a link finds its account with `ownerOf`. Changes on `/account/*`
   ask for the password again (`requirePassword`, failed-login bucket). The public
   endpoints (`auth/PasswordResetController`) never tell whether an account or address
-  exists: a reset request always answers 202, and its mail limits refuse silently.
+  exists: a reset request always answers 202, and its mail limit refuses silently.
 - Mail (ADR 0017): `mail/Mailer` (plain text, sent in the background by `SmtpMailer`,
-  failures only logged); texts in `account/AccountMails`; links start with
+  failures only logged, by exception class: no addresses in the log); texts in `account/AccountMails`; links start with
   `geoquiz.mail.site-url`, never the request's Host. Dev: Mailpit from `compose.yaml`,
   inbox at http://localhost:8025. Tests get `RecordingMailer` (from
   `TestcontainersConfiguration`; `RecordingMailer.token(mail)` reads a link's token);
@@ -230,8 +232,10 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,
   leaderboards), keyed by `ClientAddress.of(request)`: the connection's address, IPv6 by
   /64 plus a 16× looser bucket per /48; never read `X-Forwarded-For` yourself. And
-  `RateLimit`s by lower-cased username (failed logins, saving rounds, mail per account)
-  or address (mail per recipient); reset requests have their own `AddressLimit`. Controllers call
+  `RateLimit`s by lower-cased username (failed logins, saving rounds, reset mail,
+  confirmation mail, password changes) or address (confirmation mail per recipient);
+  reset requests have their own `AddressLimit`. Reset and confirmation mail never share a
+  bucket: a reset refuses silently, a confirmation visibly. Controllers call
   `take(...)` before the work and `giveBack(...)` when the request doesn't count (e.g. a
   successful login, a server error). `TooManyRequestsException` → 429 problem detail
   with `Retry-After`. Numbers in `geoquiz.rate-limits.*`;

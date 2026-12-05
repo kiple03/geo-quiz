@@ -2,6 +2,7 @@ package io.github.kiple03.geoquiz.account;
 
 import static io.github.kiple03.geoquiz.account.EmailFixtures.addressOf;
 import static io.github.kiple03.geoquiz.account.EmailFixtures.confirmEmail;
+import static io.github.kiple03.geoquiz.account.EmailFixtures.requestConfirmation;
 import static io.github.kiple03.geoquiz.account.EmailFixtures.uniqueName;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -9,6 +10,7 @@ import io.github.kiple03.geoquiz.TestcontainersConfiguration;
 import io.github.kiple03.geoquiz.auth.BrowserClient;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Credentials;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Response;
+import io.github.kiple03.geoquiz.mail.Mail;
 import io.github.kiple03.geoquiz.mail.RecordingMailer;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -118,12 +120,29 @@ class PasswordChangeApiTests {
 
     assertThat(change(browser, PASSWORD, NEW_PASSWORD).status()).isEqualTo(204);
 
-    assertThat(mailer.last(addressOf(name)).orElseThrow().subject())
-        .isEqualTo("Your Geo Quiz password was changed");
+    Mail notice = mailer.last(addressOf(name)).orElseThrow();
+    assertThat(notice.subject()).isEqualTo("Your Geo Quiz password was changed");
+    // This device stays logged in.
+    assertThat(notice.text()).contains("every other device");
     Response reset =
         browser.post(
             "/api/auth/password-reset/confirm",
             Map.of("token", resetToken, "password", "third password"));
     assertThat(reset.status()).isEqualTo(400);
+  }
+
+  @Test
+  void aNewPasswordCancelsAnAddressWaitingForConfirmation() {
+    // Whoever knew the old password may have asked for a link to their own address.
+    String name = uniqueName();
+    BrowserClient browser = new BrowserClient(port);
+    browser.register(name, PASSWORD);
+    String pending = requestConfirmation(browser, PASSWORD, addressOf(name), mailer);
+
+    assertThat(change(browser, PASSWORD, NEW_PASSWORD).status()).isEqualTo(204);
+
+    assertThat(browser.get("/api/account").json().get("pendingEmail").isNull()).isTrue();
+    Response confirm = browser.post("/api/auth/confirm-email", Map.of("token", pending));
+    assertThat(confirm.status()).isEqualTo(400);
   }
 }

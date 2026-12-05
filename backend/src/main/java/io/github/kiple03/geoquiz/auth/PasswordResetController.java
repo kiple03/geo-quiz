@@ -44,7 +44,10 @@ class PasswordResetController {
   }
 
   /** A username or a confirmed email address. */
-  record ResetRequest(@NotBlank(message = "is required") @Size(max = 254) String account) {}
+  record ResetRequest(
+      @NotBlank(message = "is required")
+          @Size(max = EmailAddress.MAX_LENGTH, message = "is too long")
+          String account) {}
 
   /**
    * Sends a reset link to the account's confirmed address, if there is one: always 202, whether an
@@ -94,7 +97,7 @@ class PasswordResetController {
     NewPassword changed =
         withAuthAddressLimit(request, () -> resets.reset(body.token(), body.password()));
     limits.loginAccount().forget(changed.username().toLowerCase(Locale.ROOT));
-    if (changed.email() != null) mails.passwordChanged(changed.email(), changed.username());
+    if (changed.email() != null) mails.passwordChanged(changed.email(), changed.username(), false);
     return new ResetResponse(changed.username());
   }
 

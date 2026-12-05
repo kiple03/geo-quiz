@@ -2,6 +2,7 @@ package io.github.kiple03.geoquiz.account;
 
 import static io.github.kiple03.geoquiz.account.EmailFixtures.addressOf;
 import static io.github.kiple03.geoquiz.account.EmailFixtures.confirmEmail;
+import static io.github.kiple03.geoquiz.account.EmailFixtures.requestConfirmation;
 import static io.github.kiple03.geoquiz.account.EmailFixtures.uniqueName;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -88,8 +89,30 @@ class PasswordResetApiTests {
     assertThat(isLoggedOut(other)).isTrue();
     assertThat(isLoggedOut(resetting)).isTrue();
     // The account's address is told.
-    assertThat(mailer.last(addressOf(name)).orElseThrow().subject())
-        .isEqualTo("Your Geo Quiz password was changed");
+    Mail notice = mailer.last(addressOf(name)).orElseThrow();
+    assertThat(notice.subject()).isEqualTo("Your Geo Quiz password was changed");
+    assertThat(notice.text()).contains("every device").doesNotContain("other device");
+  }
+
+  @Test
+  void aResetCancelsAnAddressWaitingForConfirmation() {
+    String name = uniqueName();
+    BrowserClient browser = withEmail(name);
+    String pending = requestConfirmation(browser, PASSWORD, "new." + addressOf(name), mailer);
+    String token = resetToken(name, addressOf(name));
+
+    assertThat(reset(browser(), token, NEW_PASSWORD).status()).isEqualTo(200);
+
+    Response confirm = browser().post("/api/auth/confirm-email", Map.of("token", pending));
+    assertThat(confirm.status()).isEqualTo(400);
+  }
+
+  @Test
+  void aTooLongRequestIsAFieldError() {
+    Response response = requestReset("a".repeat(255));
+
+    assertThat(response.status()).isEqualTo(400);
+    assertThat(response.json().get("errors").get("account").asString()).isEqualTo("is too long");
   }
 
   @Test

@@ -51,7 +51,7 @@ export const accountApi: AccountApi = {
     await apiFetch('/account/email', { method: 'POST', body: { email, password } });
   },
   async removeEmail(password) {
-    await apiFetch('/account/email', { method: 'POST', body: { email: null, password } });
+    await apiFetch('/account/email/remove', { method: 'POST', body: { password } });
   },
   async changePassword(currentPassword, newPassword) {
     await apiFetch('/account/password', {
