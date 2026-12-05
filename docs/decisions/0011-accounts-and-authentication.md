@@ -2,6 +2,8 @@
 
 - **Status:** Accepted. `GET /api/session` is no longer always 200: with a login, it
   answers 503 while the database is down ([ADR 0016](0016-account-deletion.md)).
+  "No email address" is superseded: an account can have a confirmed one, for password
+  reset ([ADR 0017](0017-email-and-password-reset.md)).
 - **Date:** 2026-12-02
 
 ## Context

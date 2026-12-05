@@ -63,6 +63,11 @@ public final class RateLimit {
     bucket(key).addTokens(1);
   }
 
+  /** Forgets the key's bucket: its next request finds it full. */
+  public void forget(String key) {
+    buckets.invalidate(key);
+  }
+
   /** Forgets every bucket. */
   void clear() {
     buckets.invalidateAll();

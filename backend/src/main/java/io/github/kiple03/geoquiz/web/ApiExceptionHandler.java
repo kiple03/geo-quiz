@@ -1,6 +1,7 @@
 package io.github.kiple03.geoquiz.web;
 
 import io.github.kiple03.geoquiz.account.AccountGoneException;
+import io.github.kiple03.geoquiz.account.EmailTakenException;
 import io.github.kiple03.geoquiz.account.UsernameTakenException;
 import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
 import java.util.LinkedHashMap;
@@ -69,6 +70,16 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "That username is taken.");
     problem.setProperty("errors", Map.of("username", "is taken"));
+    return problem;
+  }
+
+  /** Confirming an address another account has (ADR 0017). */
+  @ExceptionHandler
+  ProblemDetail emailTaken(EmailTakenException e) {
+    ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.CONFLICT, "That email address is already on another account.");
+    problem.setProperty("errors", Map.of("email", "is on another account"));
     return problem;
   }
 

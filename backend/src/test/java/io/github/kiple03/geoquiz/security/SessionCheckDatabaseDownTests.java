@@ -36,7 +36,7 @@ class SessionCheckDatabaseDownTests {
   @Autowired private MockMvcTester mvc;
   @MockitoBean private AccountService accounts;
 
-  private final AccountUser ann = AccountUser.of(new User(7L, "Ann", "x", Instant.now()));
+  private final AccountUser ann = AccountUser.of(new User(7L, "Ann", "x", Instant.now(), null, 0));
   private final Authentication login =
       UsernamePasswordAuthenticationToken.authenticated(ann, null, List.of());
 

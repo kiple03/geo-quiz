@@ -14,6 +14,8 @@ interface CredentialsFormProps {
   passwordAutoComplete: 'current-password' | 'new-password';
   /** Shown under each input, e.g. the account rules when registering. */
   hints?: Partial<Record<Field, string>>;
+  /** Fills in the username, e.g. after a password reset. */
+  initialUsername?: string;
   /** Checks the input before sending; the server checks it again. */
   validate: (credentials: Credentials) => FieldErrors;
   submit: (credentials: Credentials) => Promise<unknown>;
@@ -32,13 +34,17 @@ export function CredentialsForm({
   pendingLabel,
   passwordAutoComplete,
   hints = {},
+  initialUsername = '',
   validate,
   submit,
 }: CredentialsFormProps) {
   const id = useId();
   const location = useLocation();
   const navigate = useNavigate();
-  const [values, setValues] = useState<Credentials>({ username: '', password: '' });
+  const [values, setValues] = useState<Credentials>({
+    username: initialUsername,
+    password: '',
+  });
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
   const [pending, setPending] = useState(false);
   // Bumped after each failed attempt, so focus moves even if the errors are the same.

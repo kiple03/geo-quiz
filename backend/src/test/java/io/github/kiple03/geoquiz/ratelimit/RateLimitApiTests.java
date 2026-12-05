@@ -3,9 +3,12 @@ package io.github.kiple03.geoquiz.ratelimit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kiple03.geoquiz.TestcontainersConfiguration;
+import io.github.kiple03.geoquiz.account.EmailFixtures;
+import io.github.kiple03.geoquiz.account.PasswordResetService;
 import io.github.kiple03.geoquiz.auth.BrowserClient;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Credentials;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Response;
+import io.github.kiple03.geoquiz.mail.RecordingMailer;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -19,8 +22,8 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 
 /**
- * The rate limits (ADR 0015) end to end over HTTP, with small capacities. Every request comes from
- * 127.0.0.1, so each test starts from full buckets.
+ * The rate limits (ADR 0015, 0017) end to end over HTTP, with small capacities. Every request comes
+ * from 127.0.0.1, so each test starts from full buckets.
  */
 @SpringBootTest(
     webEnvironment = WebEnvironment.RANDOM_PORT,
@@ -29,7 +32,14 @@ import org.springframework.context.annotation.Import;
       "geoquiz.rate-limits.login-account.capacity=3",
       "geoquiz.rate-limits.registration.capacity=2",
       "geoquiz.rate-limits.leaderboards.capacity=2",
-      "geoquiz.rate-limits.saving-rounds.capacity=2"
+      "geoquiz.rate-limits.saving-rounds.capacity=2",
+      "geoquiz.rate-limits.reset-address.capacity=4",
+      "geoquiz.rate-limits.reset-mail.capacity=2",
+      "geoquiz.rate-limits.reset-mail-account.capacity=3",
+      "geoquiz.rate-limits.confirmation-mail.capacity=2",
+      "geoquiz.rate-limits.confirmation-recipient.capacity=3",
+      "geoquiz.rate-limits.password-changes.capacity=2",
+      "geoquiz.rate-limits.password-checks.capacity=5"
     })
 @Import(TestcontainersConfiguration.class)
 class RateLimitApiTests {
@@ -38,6 +48,8 @@ class RateLimitApiTests {
 
   @LocalServerPort private int port;
   @Autowired private RateLimits limits;
+  @Autowired private RecordingMailer mailer;
+  @Autowired private PasswordResetService resets;
 
   @BeforeEach
   void fullBuckets() {
@@ -256,5 +268,182 @@ class RateLimitApiTests {
       assertThat(player.post("/api/rounds", round(UUID.randomUUID().toString())).status())
           .isEqualTo(201);
     }
+  }
+
+  /** A logged-in player with a confirmed address, and full buckets. */
+  private BrowserClient withEmail(String name) {
+    BrowserClient browser = browser();
+    browser.register(name, PASSWORD);
+    EmailFixtures.confirmEmail(browser, PASSWORD, EmailFixtures.addressOf(name), mailer);
+    limits.reset();
+    return browser;
+  }
+
+  private Response requestReset(String account) {
+    return browser().post("/api/auth/password-reset", Map.of("account", account));
+  }
+
+  @Test
+  void resetRequestsArePerAddress() {
+    for (int i = 0; i < 4; i++) assertThat(requestReset(uniqueName()).status()).isEqualTo(202);
+
+    assertRefused(requestReset(uniqueName()));
+  }
+
+  @Test
+  void resetMailPerAccountIsLimitedSilently() {
+    String name = uniqueName();
+    withEmail(name);
+    String address = EmailFixtures.addressOf(name);
+    int before = mailer.to(address).size();
+
+    for (int i = 0; i < 3; i++) assertThat(requestReset(name).status()).isEqualTo(202);
+
+    // Two mails, then nothing; the answer never changes, so it tells nothing about the account.
+    assertThat(mailer.to(address)).hasSize(before + 2);
+  }
+
+  @Test
+  void confirmationMailIsLimitedVisiblyPerAccountAndSilentlyPerRecipient() {
+    String shared = "shared." + EmailFixtures.addressOf(uniqueName());
+    BrowserClient first = browser();
+    first.register(uniqueName(), PASSWORD);
+    BrowserClient second = browser();
+    second.register(uniqueName(), PASSWORD);
+    limits.reset();
+    Map<String, String> body = Map.of("email", shared, "password", PASSWORD);
+
+    assertThat(first.post("/api/account/email", body).status()).isEqualTo(202);
+    assertThat(first.post("/api/account/email", body).status()).isEqualTo(202);
+    assertRefused(first.post("/api/account/email", body)); // the account's limit
+    assertThat(second.post("/api/account/email", body).status()).isEqualTo(202);
+    // The recipient's limit: answered the same, nothing sent. Others asking for an address
+    // never show the owner a 429.
+    assertThat(second.post("/api/account/email", body).status()).isEqualTo(202);
+
+    assertThat(mailer.to(shared)).hasSize(3);
+  }
+
+  @Test
+  void resetRequestsLeaveTheConfirmationLimitsAlone() {
+    // A shared bucket would tell, by a 429 on the account screen, that someone asked for resets
+    // to this address, and so that an account has it.
+    String owner = uniqueName();
+    withEmail(owner);
+    String address = EmailFixtures.addressOf(owner);
+    for (int i = 0; i < 2; i++) assertThat(requestReset(owner).status()).isEqualTo(202);
+    BrowserClient first = browser();
+    first.register(uniqueName(), PASSWORD);
+    BrowserClient second = browser();
+    second.register(uniqueName(), PASSWORD);
+    Map<String, String> body = Map.of("email", address, "password", PASSWORD);
+
+    assertThat(first.post("/api/account/email", body).status()).isEqualTo(202);
+    assertThat(first.post("/api/account/email", body).status()).isEqualTo(202);
+    assertThat(second.post("/api/account/email", body).status()).isEqualTo(202);
+  }
+
+  @Test
+  void passwordChangesArePerAccount() {
+    BrowserClient player = browser();
+    player.register(uniqueName(), PASSWORD);
+    String[] passwords = {PASSWORD, "battery staple", "third password", "fourth password"};
+
+    for (int i = 0; i < 2; i++) {
+      Map<String, String> body =
+          Map.of("currentPassword", passwords[i], "newPassword", passwords[i + 1]);
+      assertThat(player.post("/api/account/password", body).status()).isEqualTo(204);
+    }
+
+    assertRefused(
+        player.post(
+            "/api/account/password",
+            Map.of("currentPassword", passwords[2], "newPassword", passwords[3])));
+  }
+
+  @Test
+  void badLinksUseTheLoginAndRegistrationAddressLimit() {
+    Map<String, String> reset = Map.of("token", "a".repeat(43), "password", "battery staple");
+    for (int i = 0; i < 3; i++) {
+      assertThat(browser().post("/api/auth/password-reset/confirm", reset).status()).isEqualTo(400);
+      assertThat(
+              browser().post("/api/auth/confirm-email", Map.of("token", "b".repeat(43))).status())
+          .isEqualTo(400);
+    }
+
+    assertRefused(browser().post("/api/auth/password-reset/confirm", reset));
+  }
+
+  @Test
+  void aResetLetsAnOwnerLockedOutByFailedLoginsBackIn() {
+    String name = uniqueName();
+    withEmail(name);
+    for (int i = 0; i < 3; i++) assertThat(logIn(name, "wrong password").status()).isEqualTo(401);
+    assertRefused(logIn(name, PASSWORD));
+    assertThat(requestReset(name).status()).isEqualTo(202);
+    String token = RecordingMailer.token(mailer.last(EmailFixtures.addressOf(name)).orElseThrow());
+
+    Response reset =
+        browser()
+            .post(
+                "/api/auth/password-reset/confirm",
+                Map.of("token", token, "password", "battery staple"));
+
+    assertThat(reset.status()).isEqualTo(200);
+    assertThat(logIn(name, "battery staple").status()).isEqualTo(200);
+  }
+
+  @Test
+  void wrongCurrentPasswordsCountAsFailedLogins() {
+    String name = registered();
+    BrowserClient player = browser();
+    assertThat(player.post("/api/auth/login", new Credentials(name, PASSWORD)).status())
+        .isEqualTo(200);
+    Map<String, String> wrong =
+        Map.of("currentPassword", "wrong password", "newPassword", "battery staple");
+    Map<String, String> wrongEmail = Map.of("email", "a@example.org", "password", "wrong");
+    assertThat(player.post("/api/account/password", wrong).status()).isEqualTo(400);
+    assertThat(player.post("/api/account/email", wrongEmail).status()).isEqualTo(400);
+    assertThat(player.post("/api/account/password", wrong).status()).isEqualTo(400);
+
+    assertRefused(
+        player.post(
+            "/api/account/password",
+            Map.of("currentPassword", PASSWORD, "newPassword", "battery staple")));
+  }
+
+  /**
+   * Whoever asks for resets of someone else's account uses up their own bucket, not the owner's;
+   * all requesters together are held to the account's.
+   */
+  @Test
+  void resetMailIsLimitedPerRequesterAndPerAccount() {
+    String name = uniqueName();
+    withEmail(name);
+    String address = EmailFixtures.addressOf(name);
+    int before = mailer.to(address).size();
+    ClientAddress stranger = ClientAddress.of("203.0.113.7");
+    ClientAddress owner = ClientAddress.of("198.51.100.4");
+
+    for (int i = 0; i < 3; i++) resets.requestByUsername(name, stranger);
+    assertThat(mailer.to(address)).hasSize(before + 2); // the stranger's bucket
+    resets.requestByUsername(name, owner);
+    assertThat(mailer.to(address)).hasSize(before + 3); // the owner still gets one
+    resets.requestByUsername(name, ClientAddress.of("192.0.2.9"));
+    assertThat(mailer.to(address)).hasSize(before + 3); // the account's bucket
+  }
+
+  @Test
+  void everyPasswordCheckOnTheAccountScreenCountsRightOrWrong() {
+    BrowserClient player = browser();
+    String name = uniqueName();
+    player.register(name, PASSWORD);
+    Map<String, String> remove = Map.of("password", PASSWORD);
+
+    for (int i = 0; i < 5; i++) {
+      assertThat(player.post("/api/account/email/remove", remove).status()).isEqualTo(204);
+    }
+
+    assertRefused(player.post("/api/account/email/remove", remove));
   }
 }
