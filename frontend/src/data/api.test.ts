@@ -67,6 +67,14 @@ describe('apiFetch', () => {
     expect(headersOf(1)['X-XSRF-TOKEN']).toBe('fresh');
   });
 
+  it('accepts a 202 with no body, but not a 200 with none', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 202 }));
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+    await expect(apiFetch('/auth/password-reset', { method: 'POST' })).resolves.toBeUndefined();
+    await expect(apiFetch('/session')).rejects.toMatchObject({ reachedApi: false });
+  });
+
   it('turns a problem detail into an ApiError with its status, detail and field errors', async () => {
     fetchMock.mockResolvedValue(problem(409, 'That username is taken.', { username: 'is taken' }));
     const error = await apiFetch('/auth/register', { method: 'POST', body: {} }).catch(

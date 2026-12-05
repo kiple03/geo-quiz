@@ -15,9 +15,18 @@ const apiError = (status: number, detail: string, fieldErrors?: Record<string, s
 
 const account = () => screen.getByRole('navigation', { name: 'Account' });
 
+/** The deletion's password field: the email section has a "Your password" field too. */
+const deletePassword = () =>
+  within(screen.getByRole('region', { name: 'Delete account' })).getByLabelText('Your password');
+
+const findDeletePassword = async () =>
+  within(await screen.findByRole('region', { name: 'Delete account' })).getByLabelText(
+    'Your password',
+  );
+
 async function deleteWith(password: string, confirm = 'Ann') {
   const user = userEvent.setup();
-  const input = await screen.findByLabelText('Your password');
+  const input = await findDeletePassword();
   if (password) await user.type(input, password);
   if (confirm) await user.type(screen.getByLabelText('Type your username to confirm'), confirm);
   await user.click(screen.getByRole('button', { name: 'Delete my account' }));
@@ -36,10 +45,7 @@ describe('AccountScreen', () => {
     expect(screen.getByRole('region', { name: 'Delete account' })).toHaveTextContent(
       /can’t be undone/,
     );
-    expect(screen.getByLabelText('Your password')).toHaveAttribute(
-      'autocomplete',
-      'current-password',
-    );
+    expect(deletePassword()).toHaveAttribute('autocomplete', 'current-password');
   });
 
   it('offers a logged-out player to log in, and comes back here', async () => {
@@ -52,7 +58,7 @@ describe('AccountScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
-    expect(await screen.findByLabelText('Your password')).toBeInTheDocument();
+    expect(await findDeletePassword()).toBeInTheDocument();
   });
 
   it('says so when the server cannot be reached', async () => {
@@ -70,7 +76,7 @@ describe('AccountScreen', () => {
     await deleteWith('');
 
     await act(async () => {});
-    const input = screen.getByLabelText('Your password');
+    const input = deletePassword();
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('Password is required.');
@@ -134,7 +140,7 @@ describe('AccountScreen', () => {
 
     await deleteWith('nope-nope');
 
-    const input = screen.getByLabelText('Your password');
+    const input = deletePassword();
     await vi.waitFor(() => expect(input).toHaveAccessibleDescription('Password is wrong.'));
     await act(async () => {});
     expect(input).toHaveFocus();

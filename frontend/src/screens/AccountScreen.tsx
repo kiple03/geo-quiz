@@ -1,20 +1,25 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
+import { AccountForm, type FormField } from '../auth/AccountForm';
 import '../auth/auth.css';
 import { useAuth } from '../auth/authContext';
 import { fieldMessage, formErrorsFrom, type FormErrors } from '../auth/formErrors';
 import { authLinkState } from '../auth/returnTo';
+import { emailProblem, newPasswordProblem, passwordHint } from '../auth/rules';
+import type { AccountDetails } from '../data/account';
+import { useAccountApi } from '../data/accountContext';
 import { ApiError } from '../data/api';
 import { clearPendingRound } from '../game/pendingRound';
 import { ACCOUNT_DELETED } from './accountDeleted';
 import './AccountScreen.css';
 
 /**
- * The logged-in player's account (ADR 0016): who they are, and deleting the account.
- * Logged out, it offers to log in and comes back here afterwards.
+ * The logged-in player's account: their email address and password (ADR 0017), and
+ * deleting the account (ADR 0016). Logged out, it offers to log in and comes back here
+ * afterwards.
  */
 function AccountScreen() {
-  const { state } = useAuth();
+  const { state, sessionExpired } = useAuth();
   const location = useLocation();
   // Set here, not in the form: once deleted, the player is logged out and the form is
   // gone, but this screen still sends them to the menu.
@@ -29,6 +34,11 @@ function AccountScreen() {
   }, [sessionEnded, anonymous]);
 
   if (deleted) return <Navigate to="/" replace state={ACCOUNT_DELETED} />;
+
+  const endSession = () => {
+    setSessionEnded(true);
+    sessionExpired();
+  };
 
   let content;
   if (state.status === 'loading') {
@@ -50,6 +60,8 @@ function AccountScreen() {
         <p>
           You are logged in as <strong>{state.user.username}</strong>.
         </p>
+        <EmailSection onSessionEnded={endSession} />
+        <PasswordSection onSessionEnded={endSession} />
         <DeleteAccountForm
           username={state.user.username}
           onDeleted={() => setDeleted(true)}
@@ -62,6 +74,203 @@ function AccountScreen() {
     <section className="auth-screen">
       <h1>Account</h1>
       {content}
+    </section>
+  );
+}
+
+interface SectionProps {
+  /** A call answered 401: the session ended on the server. */
+  onSessionEnded: () => void;
+}
+
+type EmailField = 'email' | 'password';
+
+const PASSWORD_AGAIN: FormField<'password'> = {
+  name: 'password',
+  label: 'Your password',
+  errorLabel: 'Password',
+  input: { name: 'current-password', type: 'password', autoComplete: 'current-password' },
+};
+
+/**
+ * The account's email address (ADR 0017): the confirmed one, one waiting for its link,
+ * and forms to send a link to a new address and to remove the address. Both ask for the
+ * password: whoever controls the address can reset the password.
+ */
+function EmailSection({ onSessionEnded }: SectionProps) {
+  const api = useAccountApi();
+  const id = useId();
+  const [details, setDetails] = useState<AccountDetails | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Announced by the live region below, which also shows the waiting address.
+  const [removed, setRemoved] = useState(false);
+
+  // Bumped by "Try again": the details load again.
+  const [attempt, setAttempt] = useState(0);
+  // `onSessionEnded` is a new function on every render; read the latest from a ref.
+  const sessionEnded = useRef(onSessionEnded);
+  useEffect(() => {
+    sessionEnded.current = onSessionEnded;
+  });
+  useEffect(() => {
+    let current = true;
+    api.getAccount().then(
+      (loaded) => {
+        if (current) setDetails(loaded);
+      },
+      (error: unknown) => {
+        if (!current) return;
+        if (error instanceof ApiError && error.status === 401) sessionEnded.current();
+        else setLoadError(formErrorsFrom(error).form ?? 'Something went wrong.');
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [api, attempt]);
+
+  function retry() {
+    setLoadError(null);
+    setAttempt((n) => n + 1);
+  }
+
+  const fields: readonly FormField<EmailField>[] = [
+    {
+      name: 'email',
+      label: details?.email ? 'New email address' : 'Email address',
+      errorLabel: 'Email address',
+      input: { name: 'email', type: 'email', autoComplete: 'email', autoCapitalize: 'none' },
+    },
+    PASSWORD_AGAIN,
+  ];
+
+  let content;
+  if (loadError) {
+    content = (
+      <>
+        <p className="form-error">{loadError}</p>
+        <button type="button" className="button" onClick={retry}>
+          Try again
+        </button>
+      </>
+    );
+  } else if (!details) {
+    content = <p>Loading…</p>;
+  } else {
+    content = (
+      <>
+        {details.email ? (
+          <p>
+            Your email address is <strong>{details.email}</strong>. Password reset links go there.
+          </p>
+        ) : (
+          <p>You have no email address. Without one, a forgotten password can’t be reset.</p>
+        )}
+        <div aria-live="polite">
+          {details.pendingEmail && (
+            <p>
+              We sent a confirmation link to <strong>{details.pendingEmail}</strong>. Open it within
+              24 hours to use that address.
+            </p>
+          )}
+          {removed && !details.email && <p>Your email address was removed.</p>}
+        </div>
+        <AccountForm
+          fields={fields}
+          submitLabel="Send confirmation link"
+          pendingLabel="Sending…"
+          pendingNote="Sending the link…"
+          validate={({ email, password }) => {
+            const errors: Partial<Record<EmailField, string>> = {};
+            const problem = emailProblem(email.trim());
+            if (problem) errors.email = problem;
+            if (!password) errors.password = 'is required';
+            return errors;
+          }}
+          submit={({ email, password }) => api.setEmail(email.trim(), password)}
+          onDone={({ email }) => {
+            setRemoved(false);
+            setDetails((current) => current && { ...current, pendingEmail: email.trim() });
+          }}
+          onSessionEnded={onSessionEnded}
+        />
+        {details.email && (
+          <section className="account-subsection" aria-labelledby={`${id}-remove`}>
+            <h3 id={`${id}-remove`}>Remove email address</h3>
+            <AccountForm
+              fields={[PASSWORD_AGAIN]}
+              submitLabel="Remove email address"
+              pendingLabel="Removing…"
+              pendingNote="Removing your email address…"
+              danger
+              validate={({ password }) => (password ? {} : { password: 'is required' })}
+              submit={({ password }) => api.removeEmail(password)}
+              onDone={() => {
+                setRemoved(true);
+                setDetails((current) => current && { ...current, email: null, pendingEmail: null });
+              }}
+              onSessionEnded={onSessionEnded}
+            />
+          </section>
+        )}
+      </>
+    );
+  }
+  return (
+    <section className="account-section" aria-labelledby={`${id}-heading`}>
+      <h2 id={`${id}-heading`}>Email address</h2>
+      {content}
+    </section>
+  );
+}
+
+type PasswordField = 'currentPassword' | 'newPassword';
+
+const PASSWORD_FIELDS: readonly FormField<PasswordField>[] = [
+  {
+    name: 'currentPassword',
+    label: 'Current password',
+    input: { name: 'current-password', type: 'password', autoComplete: 'current-password' },
+  },
+  {
+    name: 'newPassword',
+    label: 'New password',
+    hint: passwordHint,
+    input: { name: 'new-password', type: 'password', autoComplete: 'new-password' },
+  },
+];
+
+/** Changing the password (ADR 0017): every other device is logged out, this one isn't. */
+function PasswordSection({ onSessionEnded }: SectionProps) {
+  const id = useId();
+  const api = useAccountApi();
+  const [changed, setChanged] = useState(false);
+  return (
+    <section className="account-section" aria-labelledby={`${id}-heading`}>
+      <h2 id={`${id}-heading`}>Password</h2>
+      <p>Changing your password logs you out on every other device.</p>
+      <AccountForm
+        fields={PASSWORD_FIELDS}
+        submitLabel="Change password"
+        pendingLabel="Changing…"
+        pendingNote="Changing your password…"
+        validate={({ currentPassword, newPassword }) => {
+          const errors: Partial<Record<PasswordField, string>> = {};
+          if (!currentPassword) errors.currentPassword = 'is required';
+          const problem = newPasswordProblem(newPassword);
+          if (problem) errors.newPassword = problem;
+          return errors;
+        }}
+        submit={({ currentPassword, newPassword }) => {
+          setChanged(false);
+          return api.changePassword(currentPassword, newPassword);
+        }}
+        onDone={() => setChanged(true)}
+        onSessionEnded={onSessionEnded}
+      />
+      <p aria-live="polite">
+        {changed ? 'Your password was changed. Other devices were logged out.' : ''}
+      </p>
     </section>
   );
 }
