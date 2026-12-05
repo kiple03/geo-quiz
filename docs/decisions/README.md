@@ -5,22 +5,22 @@ Short records of significant decisions and why they were made. Number them seque
 review finds a bug in the decision). Once it is merged to `main`, never rewrite it:
 supersede it with a new one.
 
-| ADR                                                   | Title                                                         | Status                    |
-| ----------------------------------------------------- | ------------------------------------------------------------- | ------------------------- |
-| [0001](0001-static-data-first.md)                     | Static country data first                                     | Partly superseded by 0010 |
-| [0002](0002-map-click-core-mode.md)                   | Map-click quiz as core mode; Natural Earth + d3-geo           | Accepted                  |
-| [0003](0003-frontend-structure.md)                    | Frontend structure: routing, mode registry, engine            | Accepted                  |
-| [0004](0004-map-zoom-and-markers.md)                  | Map zoom and pan with d3-zoom; markers for tiny countries     | Accepted                  |
-| [0005](0005-map-keyboard-and-screen-reader-play.md)   | Keyboard and screen-reader play for the map game              | Accepted                  |
-| [0006](0006-region-quizzes.md)                        | Region quizzes: settings in the URL, region as the field      | Accepted                  |
-| [0007](0007-multiple-choice-and-datasets-per-mode.md) | Multiple-choice modes and datasets loaded per mode            | Accepted                  |
-| [0008](0008-flag-images-and-flag-modes.md)            | Flag images and flag modes                                    | Accepted                  |
-| [0009](0009-reverse-capital-mode.md)                  | Reverse capital mode: name the country from its capital       | Accepted                  |
-| [0010](0010-backend-stack.md)                         | Backend stack: Spring Boot, Maven, PostgreSQL, `/api`         | Accepted                  |
-| [0011](0011-accounts-and-authentication.md)           | Accounts: session cookies, usernames, anonymous play          | Partly superseded by 0016 |
-| [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server            | Partly superseded by 0013 |
-| [0013](0013-paged-rounds-and-bests.md)                | A player's rounds: paged by round, best round per mode        | Accepted                  |
-| [0014](0014-leaderboards.md)                          | Leaderboards: a board per mode and region                     | Accepted                  |
-| [0015](0015-rate-limiting.md)                         | Rate limiting: token buckets per address and account          | Accepted                  |
-| [0016](0016-account-deletion.md)                      | Account deletion: password again, all sessions end            | Accepted                  |
-| [0017](0017-email-and-password-reset.md)              | Email and password reset: confirmed addresses, one-time links | Proposed                  |
+| ADR                                                   | Title                                                         | Status                          |
+| ----------------------------------------------------- | ------------------------------------------------------------- | ------------------------------- |
+| [0001](0001-static-data-first.md)                     | Static country data first                                     | Partly superseded by 0010       |
+| [0002](0002-map-click-core-mode.md)                   | Map-click quiz as core mode; Natural Earth + d3-geo           | Accepted                        |
+| [0003](0003-frontend-structure.md)                    | Frontend structure: routing, mode registry, engine            | Accepted                        |
+| [0004](0004-map-zoom-and-markers.md)                  | Map zoom and pan with d3-zoom; markers for tiny countries     | Accepted                        |
+| [0005](0005-map-keyboard-and-screen-reader-play.md)   | Keyboard and screen-reader play for the map game              | Accepted                        |
+| [0006](0006-region-quizzes.md)                        | Region quizzes: settings in the URL, region as the field      | Accepted                        |
+| [0007](0007-multiple-choice-and-datasets-per-mode.md) | Multiple-choice modes and datasets loaded per mode            | Accepted                        |
+| [0008](0008-flag-images-and-flag-modes.md)            | Flag images and flag modes                                    | Accepted                        |
+| [0009](0009-reverse-capital-mode.md)                  | Reverse capital mode: name the country from its capital       | Accepted                        |
+| [0010](0010-backend-stack.md)                         | Backend stack: Spring Boot, Maven, PostgreSQL, `/api`         | Accepted                        |
+| [0011](0011-accounts-and-authentication.md)           | Accounts: session cookies, usernames, anonymous play          | Partly superseded by 0016, 0017 |
+| [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server            | Partly superseded by 0013       |
+| [0013](0013-paged-rounds-and-bests.md)                | A player's rounds: paged by round, best round per mode        | Accepted                        |
+| [0014](0014-leaderboards.md)                          | Leaderboards: a board per mode and region                     | Accepted                        |
+| [0015](0015-rate-limiting.md)                         | Rate limiting: token buckets per address and account          | Accepted                        |
+| [0016](0016-account-deletion.md)                      | Account deletion: password again, all sessions end            | Accepted                        |
+| [0017](0017-email-and-password-reset.md)              | Email and password reset: confirmed addresses, one-time links | Proposed                        |

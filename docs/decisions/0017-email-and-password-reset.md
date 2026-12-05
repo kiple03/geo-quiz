@@ -36,8 +36,12 @@ What shapes the choices:
   that link is used, the account keeps its old address (or none), and reset mail only
   ever goes to a confirmed one.
 - **`users.email` holds only a confirmed address.** The address waiting for
-  confirmation lives with its token (below). Stored as typed (trimmed), at most 254
-  characters, checked with Bean Validation's `@Email`; compared ignoring case.
+  confirmation lives with its token (below). Stored as typed (trimmed), compared
+  ignoring case. The format is the browser's own rule for `<input type="email">`, with a
+  dot in the domain, ASCII only, at most 254 characters (`account/EmailAddress`, mirrored
+  in `auth/rules.ts`). ASCII keeps line breaks out of mail headers, and makes Java's and
+  PostgreSQL's lower-casing agree, so the mail limits' keys match the unique index.
+  Addresses with non-ASCII letters (rare) can't be used.
 - **One account per confirmed address:** a unique index on `lower(email)`. The check
   happens when the link is used, not when the address is entered, so entering an address
   never tells whether another account has it; only the mailbox's owner can learn that,
@@ -76,8 +80,10 @@ purpose)`: one live link per account and purpose, so a new request replaces the 
 1. **Request:** `POST /api/auth/password-reset` with `{ "account": "..." }`, a username
    or a confirmed email address (it contains `@`, which no username can). The answer is
    always 202 with no body, whether or not an account matched, had a confirmed address,
-   or hit its mail limit. The mail is sent in the background, so the answer takes as
-   long either way, and a slow or failing mail server only shows in the log.
+   or hit its mail limit. The answer never waits for the mail server, which is the slow
+   part: a slow or failing one only shows in the log. What is left is one small
+   database write (the token) when a mail goes out, too small to time over the network
+   with 10 requests an hour.
 2. **Mail:** plain text. It names the account, gives the link and its lifetime, and says
    to ignore the mail if the reset wasn't asked for: the password stays as it is.
 3. **New password:** `POST /api/auth/password-reset/confirm` with `{ "token": "...",
@@ -198,9 +204,13 @@ includes the address.
   current and the new password, and says that other devices get logged out.
 - Errors, focus and `aria-live` notes work as in `CredentialsForm` and the delete form;
   a 401 from an account call calls `sessionExpired()`.
-- **`data/`:** the public calls go in `AuthApi`; the account ones in a new `AccountApi`
-  (`data/account.ts`, `useAccountApi()`, `renderApp(path, { account })`), like
-  `RoundsApi`.
+- **`data/`:** all these calls go in a new `AccountApi` (`data/account.ts`,
+  `useAccountApi()`, `renderApp(path, { account })`), like `RoundsApi`; none changes who
+  is logged in, so `AuthApi` stays as it is. `apiFetch` accepts a 202 with no body.
+- The forms share `auth/AccountForm` (fields, one button, errors and focus as in
+  `CredentialsForm`). The link pages read the token from the fragment once and take it
+  out of the address bar (`screens/linkToken.ts`); after a reload the page says the link
+  isn't complete.
 
 ## Consequences
 
