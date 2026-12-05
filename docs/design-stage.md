@@ -4,7 +4,7 @@ Working notes for the design stage (issue #40). They collect what has been decid
 the previews so far and what the build must take into account. When the design stage
 ends, the decisions go into ADR 0018 (design system) and the build is split into issues;
 then this file is removed. Items for later features are in [backlog.md](backlog.md)
-(items 8 to 10).
+(items 8 to 11).
 
 Previews (claude.ai artifacts, private to the owner):
 
@@ -12,6 +12,7 @@ Previews (claude.ai artifacts, private to the owner):
 - Quiz page ("alive" touches): https://claude.ai/artifact/AZ7Z4XkmWQPa2YrFUqeFDR
 - Start screens: https://claude.ai/artifact/PcpRP7m4bYPAzwwKdGDR4p
 - Capital and flag questions: https://claude.ai/artifact/NqsHLPPpJ9xW8QCy6PwXz6
+- Results screen: https://claude.ai/artifact/JPmvbte8zYRQ7XfBnRYpdW
 
 ## Overall look: an atlas page
 
@@ -117,6 +118,35 @@ Previews (claude.ai artifacts, private to the owner):
   below 760px it goes under the question at 4:3. Space for the typed answer's correction
   is reserved, so nothing jumps.
 
+## Results screen
+
+Layout "map and log" (the user liked the animations, the flow and the feedback). The
+"survey log" layout was not chosen.
+
+- **Score and time are the title, side by side and the same size**: "10 of 10" and
+  "0:41.3". Many players will get every question right, and then the time decides, as on
+  the leaderboards (tenths of a second). Under them: game, region and answer method; then
+  the round's scale bar, full. Heading for screen readers: "Round complete: 10 of 10
+  right in 0:41.3".
+- **Map of the round** for every game, also capitals and flags: each asked country green
+  or red-hatched with its question number (placed on the country's largest part). As the
+  screen opens the round is replayed in order, about 0.16 s per question, in step with
+  the scale bar. With animations off it is all there at once.
+- **The log** beside the map: every question numbered like the map, with flag, what was
+  asked and, for a wrong answer, what was answered (struck through). Pointing at or
+  tabbing to a row highlights it in ochre and picks out its country and number on the
+  map, and the other way round.
+- **New best** (stays): an ochre cartouche, pressed in after the replay. For a faster
+  perfect round: "New best time, 2.4 s faster than 0:43.7"; otherwise "New best" with the
+  old score. Ochre means "you", never red.
+- **Leaderboard place** (stays): logged in, the round saves by itself and the line says
+  where it went: "That puts you 4th on the Europe leaderboard: three players got 10 of
+  10 faster." Logged out: the offer to log in or create an account, which keeps the
+  round, as today.
+- Actions: "Play again" (map-frame button, gets the focus), "Back to the atlas",
+  "Leaderboard".
+- Medals or similar rewards come later (backlog item 11), not in this design.
+
 ## Tables
 
 - Leaderboard: the player's own row gets a hand-drawn ochre highlighter stroke (not red,
@@ -141,6 +171,11 @@ Things the build must handle that the previews only faked:
   later (backlog item 9).
 - **Best score on the start screen** is for exactly the chosen settings (game,
   direction, answer method, region).
+- **Results screen extras.** "New best" needs the player's previous best for exactly
+  these settings (mode, answer method, region) before the round is saved (`bests()` is
+  per mode today), compared by score and then time, as the leaderboards rank. "Your
+  place on the leaderboard" after saving needs the API to return the round's rank on its
+  board, or a board lookup after the save.
 - **The country list may change.** Some of the tiny territories in today's list may
   leave the map games, perhaps for a game of their own (backlog item 10). Don't build
   anything in the design that assumes today's count.

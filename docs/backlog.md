@@ -69,3 +69,12 @@ The remaining items keep their numbers, since code comments refer to them.
 - **Approach:** decide which ones belong in the main games (e.g. by UN membership or
   independence, both already in the data), and maybe give the rest a game of their own.
   Saved rounds and leaderboards of old rounds must still make sense after the change.
+
+## 11. Medals and other rewards
+
+- **Needed for:** a reward system, planned for later (said in the design stage).
+- **Today:** a round ends with its score and time, "New best" and the player's place on
+  the leaderboard ([design-stage.md](design-stage.md), results screen).
+- **Approach:** to be designed. Since many players will get 10 of 10, rewards should
+  depend on time as well as score (e.g. medals for times per mode and region). Leave
+  room for it on the results screen and on My scores.
