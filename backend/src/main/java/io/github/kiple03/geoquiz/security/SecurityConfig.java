@@ -15,19 +15,24 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 
 /**
  * Authentication and request rules (ADR 0011): a session cookie, CSRF tokens for single-page apps,
- * and every endpoint closed unless listed here as public.
+ * and every endpoint closed unless listed here as public. A session ends when its account is gone
+ * (ADR 0016).
  */
 @Configuration
 public class SecurityConfig {
 
   @Bean
   SecurityFilterChain securityFilterChain(
-      HttpSecurity http, CsrfTokenRepository csrfTokenRepository, SecurityProblems problems)
+      HttpSecurity http,
+      CsrfTokenRepository csrfTokenRepository,
+      SecurityProblems problems,
+      AccountService accounts)
       throws Exception {
     http.authorizeHttpRequests(requests ->
             requests
@@ -58,6 +63,11 @@ public class SecurityConfig {
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
         .requestCache(AbstractHttpConfigurer::disable)
+        // A session whose account was deleted ends here, before anything else reads the login.
+        // After the logout filter: logging out never needs to know if the account still
+        // exists, so it works with the database down. After the header filter too, so its
+        // answers get the same security headers as every other.
+        .addFilterAfter(new SessionAccountFilter(accounts, problems), LogoutFilter.class)
         .exceptionHandling(exceptions ->
             exceptions
                 .authenticationEntryPoint(problems::notLoggedIn)

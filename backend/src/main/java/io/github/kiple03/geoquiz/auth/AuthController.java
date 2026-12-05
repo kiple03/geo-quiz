@@ -1,6 +1,7 @@
 package io.github.kiple03.geoquiz.auth;
 
 import io.github.kiple03.geoquiz.account.AccountService;
+import io.github.kiple03.geoquiz.account.AccountUser;
 import io.github.kiple03.geoquiz.account.User;
 import io.github.kiple03.geoquiz.account.UsernameTakenException;
 import io.github.kiple03.geoquiz.auth.AuthRequests.LoginRequest;
@@ -54,8 +55,10 @@ class AuthController {
   }
 
   /**
-   * Who is logged in, or {@code user: null}. Always 200, so anonymous visitors don't get a 401 on
-   * every page load. Also sets the {@code XSRF-TOKEN} cookie the client needs for POSTs.
+   * Who is logged in, or {@code user: null}. 200, so anonymous visitors don't get a 401 on every
+   * page load; only a request with a login can get a 503, when the database can't be reached to
+   * check that its account still exists ({@code SessionAccountFilter}, ADR 0016). Also sets the
+   * {@code XSRF-TOKEN} cookie the client needs for POSTs.
    */
   @GetMapping("/session")
   SessionResponse session(@AuthenticationPrincipal UserDetails user, CsrfToken csrfToken) {
@@ -95,9 +98,9 @@ class AuthController {
       if (!answered) limits.authAddress().giveBack(address);
       throw e;
     }
-    UserDetails details = accounts.loadUserByUsername(user.username());
+    AccountUser player = AccountUser.of(user);
     sessionLogin.logIn(
-        UsernamePasswordAuthenticationToken.authenticated(details, null, details.getAuthorities()),
+        UsernamePasswordAuthenticationToken.authenticated(player, null, player.getAuthorities()),
         request,
         response);
     return new UserResponse(user.username());

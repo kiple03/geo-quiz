@@ -62,6 +62,16 @@ export function clearPendingRound(roundId?: string): void {
   }
 }
 
+/**
+ * Forgets a round kept for this player (its `owner`), when a new account takes that name:
+ * a deleted account's name can be registered again (ADR 0016), and the new account never
+ * gets the old one's round. A round with no known player (played logged out) is kept.
+ */
+export function dropPendingRoundOwnedBy(username: string): void {
+  const pending = readPendingRound();
+  if (pending?.owner?.toLowerCase() === username.toLowerCase()) clearPendingRound();
+}
+
 /** The kept round; anything unreadable is removed and counts as none. */
 function readPendingRound(): PendingRound | undefined {
   let stored: string | null;

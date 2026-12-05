@@ -1,6 +1,6 @@
 package io.github.kiple03.geoquiz.round;
 
-import io.github.kiple03.geoquiz.account.User;
+import io.github.kiple03.geoquiz.account.AccountGoneException;
 import io.github.kiple03.geoquiz.account.UserRepository;
 import io.github.kiple03.geoquiz.round.RoundRequests.RoundSummary;
 import io.github.kiple03.geoquiz.round.RoundRequests.SaveRoundRequest;
@@ -16,11 +16,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
-/** Saving a player's rounds and listing them (ADR 0012). */
+/**
+ * Saving a player's rounds and listing them (ADR 0012). The player is the account id from the
+ * session ({@code AccountUser.id()}, ADR 0016), never a name.
+ */
 @Service
 public class RoundService {
 
@@ -50,8 +54,8 @@ public class RoundService {
   record Saved(RoundSummary round, boolean created) {}
 
   /** The player's round with this id, if they saved it before. */
-  Optional<RoundSummary> saved(String username, UUID roundId) {
-    return rounds.findByUserIdAndClientRoundId(userId(username), roundId).map(RoundSummary::of);
+  Optional<RoundSummary> saved(long userId, UUID roundId) {
+    return rounds.findByUserIdAndClientRoundId(userId, roundId).map(RoundSummary::of);
   }
 
   /**
@@ -59,9 +63,9 @@ public class RoundService {
    * saved again: the stored one is returned, whatever the new request says.
    *
    * @throws InvalidRoundException if the round breaks {@link RoundRules}
+   * @throws AccountGoneException if the account was deleted meanwhile (ADR 0016)
    */
-  Saved save(String username, SaveRoundRequest request) {
-    long userId = userId(username);
+  Saved save(long userId, SaveRoundRequest request) {
     Optional<Round> existing = rounds.findByUserIdAndClientRoundId(userId, request.id());
     if (existing.isPresent()) {
       return new Saved(RoundSummary.of(existing.get()), false);
@@ -80,6 +84,10 @@ public class RoundService {
           RoundSummary.of(
               rounds.findByUserIdAndClientRoundId(userId, request.id()).orElseThrow(() -> e)),
           false);
+    } catch (DataIntegrityViolationException e) {
+      // The account was deleted since the session was checked: its id is no user's any more.
+      if (!users.existsById(userId)) throw new AccountGoneException(userId);
+      throw e;
     }
   }
 
@@ -93,8 +101,7 @@ public class RoundService {
    *
    * @throws InvalidRoundException if {@code before} is not one of the player's rounds
    */
-  Page rounds(String username, UUID before) {
-    long userId = userId(username);
+  Page rounds(long userId, UUID before) {
     // Every round is before this one when there is no cursor.
     OffsetDateTime cursorSavedAt = OffsetDateTime.MAX;
     long cursorId = Long.MAX_VALUE;
@@ -149,7 +156,7 @@ public class RoundService {
    * then the most questions, then the shortest time, then the first saved (a tie keeps the round
    * that reached it first).
    */
-  List<ModeBest> bests(String username) {
+  List<ModeBest> bests(long userId) {
     return jdbc.sql(
             """
             SELECT DISTINCT ON (mode_id)
@@ -161,16 +168,9 @@ public class RoundService {
             ORDER BY mode_id, score::numeric / total DESC, total DESC,
                      finished_at - started_at, saved_at, id
             """)
-        .param("userId", userId(username))
+        .param("userId", userId)
         .query((rs, row) -> new ModeBest(rs.getString("mode_id"), rs.getInt("played"), summary(rs)))
         .list();
-  }
-
-  private long userId(String username) {
-    return users
-        .findByUsernameIgnoreCase(username)
-        .map(User::id)
-        .orElseThrow(() -> new IllegalStateException("Logged in as an unknown user: " + username));
   }
 
   /**

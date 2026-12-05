@@ -1,0 +1,80 @@
+package io.github.kiple03.geoquiz.account;
+
+import java.io.Serial;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
+import org.springframework.security.core.CredentialsContainer;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+/**
+ * The logged-in player, as the session holds them (ADR 0016): the account's id with its name. Code
+ * that reads the player's rows uses {@link #id()}, never the name: ids are never reused, while a
+ * deleted account's name can be taken by a new one.
+ *
+ * <p>The password hash is only here while Spring Security checks a login; it is erased before the
+ * login is stored in the session. Serializable (as every {@code UserDetails}), for sessions stored
+ * in the database later.
+ */
+public final class AccountUser implements UserDetails, CredentialsContainer {
+
+  @Serial private static final long serialVersionUID = 1L;
+
+  private final long id;
+  private final String username;
+  private String passwordHash;
+
+  AccountUser(long id, String username, String passwordHash) {
+    this.id = id;
+    this.username = Objects.requireNonNull(username);
+    this.passwordHash = passwordHash;
+  }
+
+  /** The player in a session: no password hash. */
+  public static AccountUser of(User user) {
+    return new AccountUser(user.id(), user.username(), null);
+  }
+
+  /** The account's id in {@code users}. */
+  public long id() {
+    return id;
+  }
+
+  /** As stored: the spelling the player registered with. */
+  @Override
+  public String getUsername() {
+    return username;
+  }
+
+  @Override
+  public String getPassword() {
+    return passwordHash;
+  }
+
+  @Override
+  public Collection<? extends GrantedAuthority> getAuthorities() {
+    return List.of();
+  }
+
+  @Override
+  public void eraseCredentials() {
+    passwordHash = null;
+  }
+
+  /** The same account: the same id. */
+  @Override
+  public boolean equals(Object other) {
+    return other instanceof AccountUser that && id == that.id;
+  }
+
+  @Override
+  public int hashCode() {
+    return Long.hashCode(id);
+  }
+
+  @Override
+  public String toString() {
+    return "AccountUser[id=" + id + ", username=" + username + "]";
+  }
+}

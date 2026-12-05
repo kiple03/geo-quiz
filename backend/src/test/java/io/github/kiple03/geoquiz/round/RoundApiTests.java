@@ -1,11 +1,15 @@
 package io.github.kiple03.geoquiz.round;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import io.github.kiple03.geoquiz.TestcontainersConfiguration;
+import io.github.kiple03.geoquiz.account.AccountGoneException;
 import io.github.kiple03.geoquiz.auth.BrowserClient;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Response;
+import io.github.kiple03.geoquiz.round.RoundRequests.AnswerRequest;
+import io.github.kiple03.geoquiz.round.RoundRequests.SaveRoundRequest;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -36,6 +40,7 @@ class RoundApiTests {
   @LocalServerPort private int port;
   @Autowired private RoundRepository rounds;
   @Autowired private JdbcClient jdbc;
+  @Autowired private RoundService roundService;
 
   private BrowserClient browser;
 
@@ -71,6 +76,25 @@ class RoundApiTests {
 
   private static Map<String, Object> europeRound(String id) {
     return round(id, List.of("Europe"), "FRA", "FRA", "DEU", "AUT", "ITA", "ITA");
+  }
+
+  /**
+   * A round saved while its account is deleted (ADR 0016): the session was checked, then the
+   * account went before the insert. Saving for an id no account has hits the same foreign key.
+   */
+  @Test
+  void aRoundSavedForADeletedAccountIsAccountGone() {
+    SaveRoundRequest request =
+        new SaveRoundRequest(
+            UUID.randomUUID(),
+            "map-click",
+            List.of("Europe"),
+            START,
+            START.plusSeconds(60),
+            List.of(new AnswerRequest("FRA", "FRA", START.plusSeconds(10))));
+
+    assertThatThrownBy(() -> roundService.save(-1L, request))
+        .isInstanceOf(AccountGoneException.class);
   }
 
   @Test

@@ -3,13 +3,13 @@ package io.github.kiple03.geoquiz.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kiple03.geoquiz.TestcontainersConfiguration;
+import io.github.kiple03.geoquiz.account.WithAccount;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, ApiPathConfigTests.PingController.class})
-@WithMockUser // every endpoint needs a login unless SecurityConfig lists it as public
+@WithAccount // every endpoint needs a login unless SecurityConfig lists it as public
 class ApiPathConfigTests {
 
   /** Test-only controller; nested in a test class, so other tests' component scans skip it. */

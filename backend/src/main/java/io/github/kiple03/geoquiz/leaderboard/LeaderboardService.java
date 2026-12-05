@@ -1,7 +1,5 @@
 package io.github.kiple03.geoquiz.leaderboard;
 
-import io.github.kiple03.geoquiz.account.User;
-import io.github.kiple03.geoquiz.account.UserRepository;
 import io.github.kiple03.geoquiz.round.CountryData;
 import io.github.kiple03.geoquiz.round.GameModes;
 import io.github.kiple03.geoquiz.web.InvalidFieldsException;
@@ -11,7 +9,6 @@ import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
@@ -32,12 +29,10 @@ class LeaderboardService {
   static final int TOP = 20;
 
   private final CountryData countries;
-  private final UserRepository users;
   private final JdbcClient jdbc;
 
-  LeaderboardService(CountryData countries, UserRepository users, JdbcClient jdbc) {
+  LeaderboardService(CountryData countries, JdbcClient jdbc) {
     this.countries = countries;
-    this.users = users;
     this.jdbc = jdbc;
   }
 
@@ -61,10 +56,10 @@ class LeaderboardService {
   /**
    * The board for a mode and region (null: the whole world).
    *
-   * @param username the logged-in player, or null
+   * @param userId the logged-in player's account id, or null
    * @throws InvalidFieldsException for an unknown mode, or a region without a board
    */
-  Board board(String modeId, String region, String username) {
+  Board board(String modeId, String region, Long userId) {
     Map<String, String> problems = new LinkedHashMap<>();
     if (!GameModes.IDS.contains(modeId)) {
       problems.put("modeId", "is not a known game mode");
@@ -78,11 +73,7 @@ class LeaderboardService {
     }
 
     // Ids are positive, so -1 matches nobody: a logged-out visitor has no "you" entry.
-    long me =
-        Optional.ofNullable(username)
-            .flatMap(users::findByUsernameIgnoreCase)
-            .map(User::id)
-            .orElse(-1L);
+    long me = userId == null ? -1L : userId;
     String[] regions = region == null ? new String[0] : new String[] {region};
 
     List<Placed> placed =

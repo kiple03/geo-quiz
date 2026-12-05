@@ -87,6 +87,22 @@ class RateLimitApiTests {
   }
 
   @Test
+  void wrongPasswordsWhenDeletingTheAccountCountAsFailedLogins() {
+    String name = uniqueName();
+    BrowserClient player = browser();
+    player.register(name, PASSWORD);
+    limits.reset();
+    assertThat(logIn(name, "wrong password").status()).isEqualTo(401);
+    for (int i = 0; i < 2; i++) {
+      Response wrong = player.post("/api/account/delete", Map.of("password", "wrong password"));
+      assertThat(wrong.status()).isEqualTo(400);
+    }
+
+    assertRefused(player.post("/api/account/delete", Map.of("password", PASSWORD)));
+    assertRefused(logIn(name, PASSWORD));
+  }
+
+  @Test
   void spellingsOutsideTheAccountRulesAreRefusedWithoutABucket() {
     // PostgreSQL's lower() (in the test image's en_US.utf8 locale) folds "İ" (U+0130) to "i",
     // while Java lower-cases it to "i" + U+0307: without the check, a fresh bucket that still

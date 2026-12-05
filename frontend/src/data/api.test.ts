@@ -140,4 +140,26 @@ describe('authApi', () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await expect(authApi.logout()).resolves.toBeUndefined();
   });
+
+  it('deletes the account with the password, then fetches a new CSRF token', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    fetchMock.mockResolvedValueOnce(json({ user: null }));
+    await authApi.deleteAccount('secret12');
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/api/account/delete',
+      '/api/session',
+    ]);
+    expect(call()[1]).toMatchObject({ method: 'POST', body: '{"password":"secret12"}' });
+  });
+
+  it('rejects a wrong password with its field error, and fetches nothing more', async () => {
+    fetchMock.mockResolvedValueOnce(
+      problem(400, 'Some fields are invalid.', { password: 'is wrong' }),
+    );
+    await expect(authApi.deleteAccount('nope')).rejects.toMatchObject({
+      status: 400,
+      fieldErrors: { password: 'is wrong' },
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
 });

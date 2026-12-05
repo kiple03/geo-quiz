@@ -80,11 +80,6 @@
   color: var(--color-ink-muted);
 }
 
-.account-name {
-  color: var(--color-ink);
-  font-weight: 600;
-}
-
 .account-link {
   padding: 0;
   border: 0;

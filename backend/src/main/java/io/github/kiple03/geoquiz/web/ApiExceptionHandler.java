@@ -1,12 +1,11 @@
 package io.github.kiple03.geoquiz.web;
 
+import io.github.kiple03.geoquiz.account.AccountGoneException;
 import io.github.kiple03.geoquiz.account.UsernameTakenException;
 import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.beans.TypeMismatchException;
-import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.dao.TransientDataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -57,6 +56,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
       problem.setProperty("errors", Map.of(e.getPropertyName(), "is invalid"));
     }
     return handleExceptionInternal(e, problem, headers, status, request);
+  }
+
+  /** The account was deleted while the request ran (ADR 0016): as if never logged in. */
+  @ExceptionHandler
+  ProblemDetail accountGone(AccountGoneException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Log in first.");
   }
 
   @ExceptionHandler
@@ -135,8 +140,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
    * for anything else (a bug); always logged.
    */
   private ProblemDetail serverError(Throwable e) {
-    if (e instanceof DataAccessResourceFailureException
-        || e instanceof TransientDataAccessException) {
+    if (DatabaseErrors.isUnavailable(e)) {
       logger.error("Database unavailable", e);
       return ProblemDetail.forStatusAndDetail(
           HttpStatus.SERVICE_UNAVAILABLE,

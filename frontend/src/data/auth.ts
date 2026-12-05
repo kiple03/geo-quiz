@@ -24,6 +24,11 @@ export interface AuthApi {
   login(credentials: Credentials): Promise<SessionUser>;
   /** Ends the session. */
   logout(): Promise<void>;
+  /**
+   * Deletes the logged-in player's account with their rounds, and ends the session
+   * (ADR 0016). A wrong password rejects with a 400 and `fieldErrors.password`.
+   */
+  deleteAccount(password: string): Promise<void>;
 }
 
 export const authApi: AuthApi = {
@@ -41,6 +46,11 @@ export const authApi: AuthApi = {
     await apiFetch('/auth/logout', { method: 'POST' });
     // Logging out clears the token cookie. Get the next one now; if that fails,
     // `apiFetch` gets one before the next POST instead.
+    await apiFetch('/session').catch(() => undefined);
+  },
+  async deleteAccount(password) {
+    await apiFetch('/account/delete', { method: 'POST', body: { password } });
+    // Like logging out: the session and its token cookie are gone, so get the next one.
     await apiFetch('/session').catch(() => undefined);
   },
 };

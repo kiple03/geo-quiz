@@ -86,6 +86,7 @@ export function fakeAuthApi(): AuthApi {
     register: ({ username }) => Promise.resolve({ username }),
     login: ({ username }) => Promise.resolve({ username }),
     logout: () => Promise.resolve(),
+    deleteAccount: () => Promise.resolve(),
   };
 }
 

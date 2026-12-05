@@ -5,8 +5,8 @@ import { useAuth } from './authContext';
 import { authLinkState } from './returnTo';
 
 /**
- * The header's account links (ADR 0011): "Log in · Register", or the username, "My
- * scores" and "Log out". Nothing while the session loads (no flicker) or when the API
+ * The header's account links (ADR 0011): "Log in · Register", or the username (a link
+ * to the account screen, ADR 0016), "My scores" and "Log out". Nothing while the session loads (no flicker) or when the API
  * can't be reached (the game works without it).
  */
 export function AccountNav() {
@@ -51,10 +51,14 @@ export function AccountNav() {
       </span>
       {state.status === 'user' ? (
         <>
-          <span className="account-name">
-            <span className="visually-hidden">Logged in as </span>
+          {/* Named from the visible text first, so voice control finds it. */}
+          <Link
+            to="/account"
+            className="account-link"
+            aria-label={`${state.user.username}, your account`}
+          >
             {state.user.username}
-          </span>
+          </Link>
           <span aria-hidden="true">·</span>
           <Link to="/scores" className="account-link">
             My scores

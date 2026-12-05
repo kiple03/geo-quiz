@@ -36,7 +36,7 @@ describe('LoginScreen', () => {
 
     expect(login).toHaveBeenCalledWith({ username: 'ann', password: 'secret 12' });
     expect(await screen.findByRole('radio', { name: 'Asia' })).toBeChecked();
-    expect(account()).toHaveTextContent('Logged in as Ann');
+    expect(within(account()).getByRole('link', { name: 'Ann, your account' })).toBeInTheDocument();
   });
 
   it('goes to the menu after logging in when opened directly', async () => {

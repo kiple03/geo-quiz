@@ -1,11 +1,11 @@
 package io.github.kiple03.geoquiz.leaderboard;
 
+import io.github.kiple03.geoquiz.account.AccountUser;
 import io.github.kiple03.geoquiz.leaderboard.LeaderboardService.Board;
 import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -32,11 +32,11 @@ class LeaderboardController {
    */
   @GetMapping("/leaderboards/{modeId}")
   Board board(
-      @AuthenticationPrincipal UserDetails user,
+      @AuthenticationPrincipal AccountUser user,
       @PathVariable String modeId,
       @RequestParam(required = false) String region,
       HttpServletRequest request) {
     limits.leaderboards().take(ClientAddress.of(request));
-    return leaderboards.board(modeId, region, user == null ? null : user.getUsername());
+    return leaderboards.board(modeId, region, user == null ? null : user.id());
   }
 }
