@@ -20,6 +20,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.CannotCreateTransactionException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -85,6 +86,16 @@ class SessionAccountFilterTests {
     assertThat(chain.getRequest()).isNull();
     assertThat(response.getStatus()).isEqualTo(503);
     assertThat(response.getContentType()).isEqualTo("application/problem+json");
+  }
+
+  @Test
+  void aTransactionThatCannotStartIsA503() throws Exception {
+    logIn(ann());
+    when(accounts.exists(any())).thenThrow(new CannotCreateTransactionException("no connection"));
+
+    filter.doFilter(request, response, chain);
+
+    assertThat(response.getStatus()).isEqualTo(503);
   }
 
   @Test

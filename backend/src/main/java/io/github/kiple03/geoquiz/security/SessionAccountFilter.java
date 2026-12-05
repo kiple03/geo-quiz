@@ -2,6 +2,7 @@ package io.github.kiple03.geoquiz.security;
 
 import io.github.kiple03.geoquiz.account.AccountService;
 import io.github.kiple03.geoquiz.account.AccountUser;
+import io.github.kiple03.geoquiz.web.DatabaseErrors;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -10,8 +11,6 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.dao.TransientDataAccessException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextHolderStrategy;
@@ -52,13 +51,14 @@ class SessionAccountFilter extends OncePerRequestFilter {
       boolean valid;
       try {
         valid = login.getPrincipal() instanceof AccountUser player && accounts.exists(player);
-      } catch (DataAccessResourceFailureException | TransientDataAccessException e) {
-        log.error("Database unavailable", e);
-        problems.unavailable(request, response);
-        return;
       } catch (RuntimeException e) {
-        log.error("Unexpected error", e);
-        problems.serverError(request, response);
+        if (DatabaseErrors.isUnavailable(e)) {
+          log.error("Database unavailable", e);
+          problems.unavailable(request, response);
+        } else {
+          log.error("Unexpected error", e);
+          problems.serverError(request, response);
+        }
         return;
       }
       if (!valid) endSession(request);

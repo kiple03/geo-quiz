@@ -42,9 +42,10 @@ What shapes the choices:
 
 - **POST, not `DELETE /api/account`.** The password travels in the body, and a body on
   DELETE has no defined meaning (RFC 9110): proxies and clients may drop it.
-- **The password is asked again**, checked with the same `PasswordEncoder` as login.
-  It is the confirmation: a player can't delete by accident, and an open session alone
-  can't delete.
+- **The password is asked again**, checked with the same `PasswordEncoder` as login: an
+  open session alone can't delete. (The UI also asks for the username typed again, so a
+  password filled in by a password manager can't turn one stray click into a deletion;
+  the server doesn't need it.)
 - **A wrong password is a 400 field error**, not a 401 (the session is still fine) and
   not a 403, so the form shows it on the password field like the other forms do.
 - **An account deleted meanwhile** (e.g. from another session, between the session check
@@ -111,17 +112,28 @@ What shapes the choices:
   email address go there later).
 - **No dialog.** The section says what goes (the account, every saved round, the
   player's places on the leaderboards; it can't be undone; the name becomes free), then
-  a password field (`autocomplete="current-password"`) and a "Delete my account" button.
-  Typing the password is the confirmation step, so there is no second "Are you sure?"
-  and no focus trap to get right.
+  a password field (`autocomplete="current-password"`), a "Type your username to
+  confirm" field and a "Delete my account" button. Typing is the confirmation step, so
+  there is no second "Are you sure?" and no focus trap to get right. The password alone
+  is not enough: a password manager may fill it in when the page loads. The username
+  field comes after it, with `autocomplete="off"` and a name unlike a username field's,
+  so password managers leave it empty. It ignores case and stray spaces, as login does,
+  and is only checked in the browser.
 - **While it runs:** the button shows "Deleting…" and is `aria-disabled`; an
   `aria-live` note (not `role="status"`, which the modes use) announces it.
-- **Errors:** a wrong password goes on the field (focused, `aria-invalid`, described
-  by the message: "Password is wrong."), as in `CredentialsForm`; a 429 or another
-  error shows above the form and takes the focus; a 401 calls `sessionExpired()`.
+- **Errors:** a wrong password or username goes on its field (the first one focused,
+  `aria-invalid`, described by the message: "Password is wrong."), as in
+  `CredentialsForm`; a 429 or another error shows above the form and takes the focus; a
+  401 calls `sessionExpired()`, and focus goes to the login prompt that replaces the
+  form.
 - **After success:** the frontend forgets any kept round (`clearPendingRound()`), shows
   the player as logged out, and goes to the main menu, which shows "Your account was
-  deleted." in a note that takes the focus, so screen readers read it.
+  deleted." in a note that takes the focus, so screen readers read it. The note shows
+  once: it is taken out of the history entry, so a reload or "Back" doesn't bring it back.
+- **Kept rounds in other tabs:** a round kept for the deleted player in another tab
+  (e.g. after its save got a 401) is matched by name. Registering drops a kept round
+  owned by the new account's name (`dropPendingRoundOwnedBy`), so a new account never
+  gets a deleted one's round; a round played logged out (no owner) is still saved.
 - **Logged out** at `/account`: a link to log in that returns there
   (`authLinkState`). **API unreachable:** a note that the account can't be shown.
 

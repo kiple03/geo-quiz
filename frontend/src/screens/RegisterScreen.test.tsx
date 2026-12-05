@@ -1,6 +1,8 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../data/api';
+import type { RoundResult } from '../game/engine/types';
+import { keepPendingRound, pendingRoundFor } from '../game/pendingRound';
 import { renderApp } from '../test/renderApp';
 
 async function fillIn(username: string, password: string) {
@@ -10,7 +12,43 @@ async function fillIn(username: string, password: string) {
   await user.click(screen.getByRole('button', { name: 'Register' }));
 }
 
+const keptRound: RoundResult = {
+  config: { modeId: 'map-click', questionCount: 1, autoAdvanceMs: null, regions: [] },
+  answers: [{ question: { targetId: 'AAA' }, answer: 'AAA', correct: true, answeredAt: 2000 }],
+  score: 1,
+  total: 1,
+  startedAt: 1000,
+  finishedAt: 3000,
+};
+
+async function registerAs(username: string) {
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText('Username'), username);
+  await user.type(screen.getByLabelText('Password'), 'secret12');
+  await user.click(screen.getByRole('button', { name: 'Register' }));
+  await screen.findByRole('heading', { level: 1, name: 'Geo Quiz' });
+}
+
 describe('RegisterScreen', () => {
+  // A deleted account's name can be registered again (ADR 0016).
+  it('drops a round kept for a deleted account of the same name', async () => {
+    keepPendingRound('round-1', keptRound, 'Ann');
+    renderApp('/register');
+
+    await registerAs('ann');
+
+    expect(pendingRoundFor(keptRound.config, 'ann')).toBeUndefined();
+  });
+
+  it('keeps a round played logged out, to save it for the new account', async () => {
+    keepPendingRound('round-1', keptRound);
+    renderApp('/register');
+
+    await registerAs('ann');
+
+    expect(pendingRoundFor(keptRound.config, 'ann')?.roundId).toBe('round-1');
+  });
+
   it('shows the rules under each input, linked to it', () => {
     renderApp('/register');
     expect(screen.getByLabelText('Username')).toHaveAccessibleDescription(

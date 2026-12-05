@@ -20,6 +20,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -57,6 +58,9 @@ class ApiExceptionHandlerTests {
         Arguments.of(
             new CannotGetJdbcConnectionException("db down"), HttpStatus.SERVICE_UNAVAILABLE),
         Arguments.of(new QueryTimeoutException("slow"), HttpStatus.SERVICE_UNAVAILABLE),
+        // A @Transactional repository method that got no connection.
+        Arguments.of(
+            new CannotCreateTransactionException("no connection"), HttpStatus.SERVICE_UNAVAILABLE),
         Arguments.of(new IllegalStateException("bug"), HttpStatus.INTERNAL_SERVER_ERROR),
         // The account was deleted while the request ran (ADR 0016): like a missing login.
         Arguments.of(new AccountGoneException(7), HttpStatus.UNAUTHORIZED));

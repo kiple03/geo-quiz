@@ -15,10 +15,11 @@ const apiError = (status: number, detail: string, fieldErrors?: Record<string, s
 
 const account = () => screen.getByRole('navigation', { name: 'Account' });
 
-async function deleteWith(password: string) {
+async function deleteWith(password: string, confirm = 'Ann') {
   const user = userEvent.setup();
   const input = await screen.findByLabelText('Your password');
   if (password) await user.type(input, password);
+  if (confirm) await user.type(screen.getByLabelText('Type your username to confirm'), confirm);
   await user.click(screen.getByRole('button', { name: 'Delete my account' }));
   return user;
 }
@@ -74,6 +75,31 @@ describe('AccountScreen', () => {
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('Password is required.');
     expect(deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it('asks for the username typed again, which a password manager does not fill in', async () => {
+    const deleteAccount = vi.fn(() => Promise.resolve());
+    renderApp('/account', { auth: { getSession: loggedIn, deleteAccount } });
+
+    await deleteWith('secret12', 'Bob');
+
+    await act(async () => {});
+    const confirm = screen.getByLabelText('Type your username to confirm');
+    expect(confirm).toHaveFocus();
+    expect(confirm).toHaveAttribute('aria-invalid', 'true');
+    expect(confirm).toHaveAccessibleDescription('That is not your username.');
+    expect(confirm).toHaveAttribute('autocomplete', 'off');
+    expect(deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it('accepts the username in any case, with stray spaces', async () => {
+    const deleteAccount = vi.fn(() => Promise.resolve());
+    renderApp('/account', { auth: { getSession: loggedIn, deleteAccount } });
+
+    await deleteWith('secret12', ' aNN ');
+
+    expect(await screen.findByText('Your account was deleted.')).toBeInTheDocument();
+    expect(deleteAccount).toHaveBeenCalledOnce();
   });
 
   it('deletes the account, logs out and says so on the menu', async () => {
@@ -142,7 +168,10 @@ describe('AccountScreen', () => {
 
     await deleteWith('secret12');
 
-    expect(await screen.findByText(/to see your account/)).toBeInTheDocument();
+    const prompt = await screen.findByText(/to see your account/);
+    await act(async () => {});
+    // The form is gone: focus goes to what replaced it, not to the page.
+    expect(prompt).toHaveFocus();
     expect(within(account()).getByRole('link', { name: 'Log in' })).toBeInTheDocument();
   });
 
