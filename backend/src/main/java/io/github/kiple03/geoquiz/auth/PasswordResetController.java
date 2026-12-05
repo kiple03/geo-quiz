@@ -64,9 +64,9 @@ class PasswordResetController {
     try {
       // No username has "@"; a name or address outside the rules can't be any account's.
       if (account.contains("@")) {
-        if (EmailAddress.isValid(account)) resets.requestByEmail(account);
+        if (EmailAddress.isValid(account)) resets.requestByEmail(account, address);
       } else if (AuthRequests.isPossibleUsername(account)) {
-        resets.requestByUsername(account);
+        resets.requestByUsername(account, address);
       }
     } catch (RuntimeException e) {
       // The server couldn't answer (e.g. the database is down): not a request that counts.

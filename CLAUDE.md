@@ -192,16 +192,19 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   one is a 400 field error, counted in the failed-login bucket); rounds cascade.
 - Email and password reset (ADR 0017): `users.email` holds only a confirmed address
   (unique ignoring case, ASCII, `account/EmailAddress`); one waiting for confirmation
-  lives in `account_tokens` with its token (SHA-256 hash only, one live link per
-  account and purpose, single use, `AccountTokens`; expired rows deleted hourly). A new
-  password bumps `users.password_version`; `AccountUser` carries the version it logged
-  in with and `SessionAccountFilter` ends older sessions. Write `users` columns with
-  single-column SQL updates, never by saving a whole `User`. A transaction that changes
-  an account and its tokens locks the `users` row first (`AccountTokens.lockAccount`),
-  then the tokens; a link finds its account with `ownerOf`. Changes on `/account/*`
-  ask for the password again (`requirePassword`, failed-login bucket). The public
-  endpoints (`auth/PasswordResetController`) never tell whether an account or address
-  exists: a reset request always answers 202, and its mail limit refuses silently.
+  lives in `account_tokens` with its token (SHA-256 hash only, up to 3 live reset links
+  and 1 confirmation link per account, single use, `AccountTokens`; expired rows deleted
+  hourly). A new password bumps `users.password_version`; `AccountUser` carries the
+  version it logged in with and `SessionAccountFilter` ends older sessions (unless the
+  session now holds a newer login of it). Hash a new password before the transaction
+  (`AccountService.encode`), and make links with the account locked. Change `users` rows
+  with SQL updates of just the columns that change, never by saving a whole `User`. A
+  transaction that changes an account and its tokens locks the `users` row first
+  (`AccountTokens.lockAccount`), then the tokens; a link finds its account with `ownerOf`.
+  Changes on `/account/*` ask for the password again (`requirePassword`, failed-login
+  bucket). The public endpoints (`auth/PasswordResetController`) never tell whether an
+  account or address exists: a reset request always answers 202, and its mail limit
+  refuses silently.
 - Mail (ADR 0017): `mail/Mailer` (plain text, sent in the background by `SmtpMailer`,
   failures only logged, by exception class: no addresses in the log); texts in `account/AccountMails`; links start with
   `geoquiz.mail.site-url`, never the request's Host. Dev: Mailpit from `compose.yaml`,
@@ -233,9 +236,10 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   leaderboards), keyed by `ClientAddress.of(request)`: the connection's address, IPv6 by
   /64 plus a 16× looser bucket per /48; never read `X-Forwarded-For` yourself. And
   `RateLimit`s by lower-cased username (failed logins, saving rounds, reset mail,
-  confirmation mail, password changes) or address (confirmation mail per recipient);
-  reset requests have their own `AddressLimit`. Reset and confirmation mail never share a
-  bucket: a reset refuses silently, a confirmation visibly. Controllers call
+  confirmation mail, password changes and checks), by client host plus username (reset
+  mail per requester) or by address (confirmation mail per recipient); reset requests
+  have their own `AddressLimit`. Reset and confirmation mail never share a bucket; the
+  reset and recipient limits refuse silently, the others visibly. Controllers call
   `take(...)` before the work and `giveBack(...)` when the request doesn't count (e.g. a
   successful login, a server error). `TooManyRequestsException` → 429 problem detail
   with `Retry-After`. Numbers in `geoquiz.rate-limits.*`;

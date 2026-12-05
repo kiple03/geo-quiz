@@ -175,7 +175,8 @@ class EmailApiTests {
     assertThat(account(browser).get("email").asString()).isEqualTo(newAddress);
     Mail notice = mailer.last(addressOf(name)).orElseThrow();
     assertThat(notice.subject()).isEqualTo("Your Geo Quiz email address was changed");
-    assertThat(notice.text()).contains(newAddress);
+    // Masked: the old mailbox may be why the address changed.
+    assertThat(notice.text()).contains("n…@example.org").doesNotContain(newAddress);
     Response reset =
         browser.post(
             "/api/auth/password-reset/confirm",

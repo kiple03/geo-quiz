@@ -20,6 +20,8 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.transaction.CannotCreateTransactionException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -127,5 +129,42 @@ class SessionAccountFilterTests {
 
     assertThat(chain.getRequest()).isNotNull();
     assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+  }
+
+  /**
+   * A request that read the session before another request of it changed the password: the session
+   * now holds the new login (same session, new id). Only this request goes on as anonymous; the
+   * session, and the player's login in it, stay.
+   */
+  @Test
+  void aStaleRequestDoesNotEndASessionThatLoggedInAgain() throws Exception {
+    logIn(ann());
+    AccountUser renewed = AccountUser.of(new User(7L, "Ann", "x", Instant.now(), null, 1));
+    session.setAttribute(
+        HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+        new SecurityContextImpl(
+            UsernamePasswordAuthenticationToken.authenticated(renewed, null, List.of())));
+    when(accounts.exists(any()))
+        .thenAnswer(call -> ((AccountUser) call.getArgument(0)).passwordVersion() == 1);
+
+    filter.doFilter(request, response, chain);
+
+    assertThat(chain.getRequest()).isNotNull();
+    assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    assertThat(session.isInvalid()).isFalse();
+  }
+
+  @Test
+  void aSessionStillHoldingTheStaleLoginEnds() throws Exception {
+    logIn(ann());
+    session.setAttribute(
+        HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+        new SecurityContextImpl(
+            UsernamePasswordAuthenticationToken.authenticated(ann(), null, List.of())));
+    when(accounts.exists(any())).thenReturn(false);
+
+    filter.doFilter(request, response, chain);
+
+    assertThat(session.isInvalid()).isTrue();
   }
 }

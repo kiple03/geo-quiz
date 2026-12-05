@@ -188,23 +188,32 @@ class AccountController {
       limits.passwordChanges().giveBack(account);
       throw e;
     }
-    AccountUser updated = changed.player();
-    sessionLogin.logIn(
-        UsernamePasswordAuthenticationToken.authenticated(updated, null, updated.getAuthorities()),
-        request,
-        response);
+    // The notice first: it must go out even if keeping this session logged in fails.
     if (changed.email() != null) mails.passwordChanged(changed.email(), changed.username(), true);
+    AccountUser updated = changed.player();
+    var login =
+        UsernamePasswordAuthenticationToken.authenticated(updated, null, updated.getAuthorities());
+    try {
+      sessionLogin.logIn(login, request, response);
+    } catch (IllegalStateException e) {
+      // Another request of this session, holding the old password version, ended the session
+      // between the change and this login (SessionAccountFilter): log in to a new one.
+      sessionLogin.logIn(login, request, response);
+    }
   }
 
   /**
-   * Checks the player's password before a change. A wrong one is a 400 on {@code field} and counts
-   * as a failed login of the account (ADR 0015), like deleting; a right one, or one the server
-   * couldn't check, gives the token back.
+   * Checks the player's password before a change. Every check takes a token from the
+   * password-checks limit (ADR 0017), before the hash. A wrong one is a 400 on {@code field} and
+   * counts as a failed login of the account (ADR 0015), like deleting; a right one, or one the
+   * server couldn't check, gives that token back.
    *
    * @throws AccountGoneException if the account was deleted meanwhile
    */
   private void requirePassword(AccountUser player, String password, String field) {
     String account = player.getUsername().toLowerCase(Locale.ROOT);
+    // Every check costs a hash, right or wrong; this bucket is never given back.
+    limits.passwordChecks().take(account);
     limits.loginAccount().take(account);
     PasswordCheck check;
     try {

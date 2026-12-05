@@ -6,8 +6,8 @@ import org.springframework.data.relational.core.mapping.Table;
 
 /**
  * A player account, a row of {@code users} (ADR 0011). The username is stored as typed; it is
- * unique regardless of case. Only saved whole when created: later changes are single-column SQL
- * updates, so two of them at once can't undo each other.
+ * unique regardless of case. Only saved whole when created: later changes are SQL updates of just
+ * the columns they change, so two of them at once can't undo each other.
  *
  * @param id null until saved; the database generates it
  * @param passwordHash with its algorithm prefix, e.g. {@code {bcrypt}$2a$...}

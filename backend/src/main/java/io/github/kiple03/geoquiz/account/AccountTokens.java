@@ -17,8 +17,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * The one-time links sent by mail (ADR 0017), in {@code account_tokens}: 32 random bytes, of which
- * only the SHA-256 hash is stored. At most one live link per account and purpose: a new one
- * replaces the old. A token is used up by {@link #use}, in the caller's transaction.
+ * only the SHA-256 hash is stored. An account has at most {@link Purpose#maxLive} links of a
+ * purpose: a new one replaces the oldest. A token is used up by {@link #use}, in the caller's
+ * transaction.
  *
  * <p>Lock order: a transaction that changes both an account and its tokens locks the {@code users}
  * row first ({@link #lockAccount}), then the token rows, so two of them never wait on each other.
@@ -28,19 +29,31 @@ import org.springframework.stereotype.Component;
 public class AccountTokens {
 
   public enum Purpose {
-    RESET_PASSWORD("reset-password", Duration.ofMinutes(30)),
-    CONFIRM_EMAIL("confirm-email", Duration.ofHours(24));
+    /**
+     * Several, so a reset asked for by someone else (usernames are public) doesn't replace the link
+     * the owner is about to open.
+     */
+    RESET_PASSWORD("reset-password", Duration.ofMinutes(30), 3),
+    /** One: a new address replaces the one waiting (a unique index holds it to that). */
+    CONFIRM_EMAIL("confirm-email", Duration.ofHours(24), 1);
 
     private final String column;
     private final Duration lifetime;
+    private final int maxLive;
 
-    Purpose(String column, Duration lifetime) {
+    Purpose(String column, Duration lifetime, int maxLive) {
       this.column = column;
       this.lifetime = lifetime;
+      this.maxLive = maxLive;
     }
 
     public Duration lifetime() {
       return lifetime;
+    }
+
+    /** How many links of this purpose an account can have at once. */
+    public int maxLive() {
+      return maxLive;
     }
   }
 
@@ -57,24 +70,36 @@ public class AccountTokens {
   }
 
   /**
-   * Makes a new link for the account, replacing any earlier one of this purpose.
+   * Makes a new link for the account. If it has {@link Purpose#maxLive} links of this purpose
+   * already, the oldest goes. Call it with the account locked ({@link #lockAccount}), in the same
+   * transaction: a change that deletes the account's links (a new password, a new address) then
+   * can't commit between the caller's checks and this insert.
    *
    * @param email the address to confirm; null for a reset
    * @return the token, for the mail; it is not stored
-   * @throws org.springframework.dao.DataIntegrityViolationException if the account is gone
    */
   String create(long userId, Purpose purpose, String email) {
     byte[] bytes = new byte[32];
     random.nextBytes(bytes);
     String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     Instant now = clock.instant();
+    // Keeps the newest maxLive - 1, making room for this one.
+    jdbc.sql(
+            """
+            DELETE FROM account_tokens
+            WHERE user_id = :userId AND purpose = :purpose AND id NOT IN (
+              SELECT id FROM account_tokens
+              WHERE user_id = :userId AND purpose = :purpose
+              ORDER BY id DESC LIMIT :keep)
+            """)
+        .param("userId", userId)
+        .param("purpose", purpose.column)
+        .param("keep", purpose.maxLive - 1)
+        .update();
     jdbc.sql(
             """
             INSERT INTO account_tokens (user_id, purpose, token_hash, email, created_at, expires_at)
             VALUES (:userId, :purpose, :hash, :email, :now, :expires)
-            ON CONFLICT (user_id, purpose) DO UPDATE
-              SET token_hash = excluded.token_hash, email = excluded.email,
-                  created_at = excluded.created_at, expires_at = excluded.expires_at
             """)
         .param("userId", userId)
         .param("purpose", purpose.column)
@@ -104,13 +129,18 @@ public class AccountTokens {
         .optional();
   }
 
-  /** The account row, locked until the transaction ends; empty if the account is gone. */
-  record LockedAccount(String username, String email) {}
+  /** The account row, locked until the transaction ends. */
+  record LockedAccount(String username, String email, int passwordVersion) {}
 
+  /** Locks the account row until the transaction ends; empty if the account is gone. */
   Optional<LockedAccount> lockAccount(long userId) {
-    return jdbc.sql("SELECT username, email FROM users WHERE id = :id FOR UPDATE")
+    return jdbc.sql("SELECT username, email, password_version FROM users WHERE id = :id FOR UPDATE")
         .param("id", userId)
-        .query((rows, n) -> new LockedAccount(rows.getString("username"), rows.getString("email")))
+        .query((rows, n) ->
+            new LockedAccount(
+                rows.getString("username"),
+                rows.getString("email"),
+                rows.getInt("password_version")))
         .optional();
   }
 
@@ -138,7 +168,7 @@ public class AccountTokens {
         .optional();
   }
 
-  /** Makes the account's link of this purpose unusable, if it has one. */
+  /** Makes the account's links of this purpose unusable. */
   void delete(long userId, Purpose purpose) {
     jdbc.sql("DELETE FROM account_tokens WHERE user_id = :userId AND purpose = :purpose")
         .param("userId", userId)

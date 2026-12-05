@@ -228,6 +228,26 @@ describe('the password section', () => {
     expect(screen.getByRole('link', { name: 'Ann, your account' })).toBeInTheDocument();
   });
 
+  it('shows that a new password cancelled the address waiting for confirmation', async () => {
+    // The server cancels it: whoever knew the old password may have asked for it.
+    const getAccount = vi
+      .fn()
+      .mockImplementationOnce(details({ pendingEmail: 'ann@example.org' }))
+      .mockImplementation(details());
+    renderApp('/account', {
+      auth: { getSession: loggedIn },
+      account: { getAccount, changePassword: () => Promise.resolve() },
+    });
+    const email = within(await screen.findByRole('region', { name: 'Email address' }));
+    await email.findByText(/We sent a confirmation link to/);
+
+    await change('secret12', 'battery staple');
+
+    expect(await email.findByText(/Your new password cancelled the address/)).toBeInTheDocument();
+    expect(email.queryByText(/We sent a confirmation link to/)).toBeNull();
+    expect(getAccount).toHaveBeenCalledTimes(2);
+  });
+
   it('checks the new password before sending', async () => {
     const changePassword = vi.fn(() => Promise.resolve());
     renderApp('/account', { auth: { getSession: loggedIn }, account: { changePassword } });

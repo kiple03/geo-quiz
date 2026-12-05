@@ -13,7 +13,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Player accounts (ADR 0011): registration, deletion (ADR 0016), new passwords (ADR 0017), and the
@@ -32,16 +32,19 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
   private final PasswordEncoder passwordEncoder;
   private final AccountTokens tokens;
   private final JdbcClient jdbc;
+  private final TransactionOperations transactions;
 
   public AccountService(
       UserRepository users,
       PasswordEncoder passwordEncoder,
       AccountTokens tokens,
-      JdbcClient jdbc) {
+      JdbcClient jdbc,
+      TransactionOperations transactions) {
     this.users = users;
     this.passwordEncoder = passwordEncoder;
     this.tokens = tokens;
     this.jdbc = jdbc;
+    this.transactions = transactions;
   }
 
   /** Whether an account has this name, ignoring case. */
@@ -135,22 +138,32 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
    *
    * @throws AccountGoneException if the account was deleted or got a new password meanwhile
    */
-  @Transactional
   public NewPassword changePassword(AccountUser player, String newPassword) {
-    if (tokens.lockAccount(player.id()).isEmpty()) throw new AccountGoneException(player.id());
-    return storeNewPassword(
-            player.id(), player.getUsername(), player.passwordVersion(), newPassword)
-        .orElseThrow(() -> new AccountGoneException(player.id()));
+    // Hashed before the transaction: the row lock and the connection aren't held for it.
+    String hash = encode(newPassword);
+    return transactions.execute(status -> {
+      if (tokens.lockAccount(player.id()).isEmpty()) {
+        throw new AccountGoneException(player.id());
+      }
+      return storeNewPassword(player.id(), player.getUsername(), player.passwordVersion(), hash)
+          .orElseThrow(() -> new AccountGoneException(player.id()));
+    });
+  }
+
+  /** The stored form of a password; slow on purpose, so call it outside a transaction. */
+  String encode(String password) {
+    return passwordEncoder.encode(password);
   }
 
   /**
-   * Stores a new password for the account, in the caller's transaction, with the account locked
-   * ({@code AccountTokens} lock order). Only if the account has this name and password version
-   * (each unless null). Makes a reset link and an address waiting for confirmation unusable: a link
-   * asked for by someone who had the old password must not outlive it.
+   * Stores a new password, already {@link #encode encoded}, for the account, in the caller's
+   * transaction, with the account locked ({@code AccountTokens} lock order). Only if the account
+   * has this name and password version (each unless null). Makes a reset link and an address
+   * waiting for confirmation unusable: a link asked for by someone who had the old password must
+   * not outlive it.
    */
   Optional<NewPassword> storeNewPassword(
-      long id, String username, Integer passwordVersion, String newPassword) {
+      long id, String username, Integer passwordVersion, String passwordHash) {
     Optional<NewPassword> changed =
         jdbc.sql(
                 """
@@ -161,7 +174,7 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
                   AND (CAST(:version AS integer) IS NULL OR password_version = :version)
                 RETURNING id, username, email, password_version
                 """)
-            .param("hash", passwordEncoder.encode(newPassword))
+            .param("hash", passwordHash)
             .param("id", id)
             .param("username", username)
             .param("version", passwordVersion)

@@ -203,14 +203,20 @@ class PasswordResetApiTests {
   }
 
   @Test
-  void aNewRequestReplacesTheEarlierLink() {
+  void upToThreeLinksStayLiveAndAFourthReplacesTheOldest() {
+    // A reset asked for by someone else doesn't kill the link the owner is about to open.
     String name = uniqueName();
     withEmail(name);
     String first = resetToken(name, addressOf(name));
     String second = resetToken(name, addressOf(name));
+    String third = resetToken(name, addressOf(name));
+    String fourth = resetToken(name, addressOf(name));
 
     assertThat(reset(browser(), first, NEW_PASSWORD).status()).isEqualTo(400);
     assertThat(reset(browser(), second, NEW_PASSWORD).status()).isEqualTo(200);
+    // A new password ends the account's other links.
+    assertThat(reset(browser(), third, "third password").status()).isEqualTo(400);
+    assertThat(reset(browser(), fourth, "third password").status()).isEqualTo(400);
   }
 
   @Test

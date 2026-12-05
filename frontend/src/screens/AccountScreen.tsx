@@ -28,6 +28,8 @@ function AccountScreen() {
   // prompt that replaces it, which screen readers then read.
   const [sessionEnded, setSessionEnded] = useState(false);
   const loginPrompt = useRef<HTMLParagraphElement>(null);
+  // A new password cancels an address waiting for confirmation: the email section reloads.
+  const [passwordChanges, setPasswordChanges] = useState(0);
   const anonymous = state.status === 'anonymous';
   useEffect(() => {
     if (sessionEnded && anonymous) loginPrompt.current?.focus();
@@ -60,8 +62,11 @@ function AccountScreen() {
         <p>
           You are logged in as <strong>{state.user.username}</strong>.
         </p>
-        <EmailSection onSessionEnded={endSession} />
-        <PasswordSection onSessionEnded={endSession} />
+        <EmailSection onSessionEnded={endSession} reloadKey={passwordChanges} />
+        <PasswordSection
+          onSessionEnded={endSession}
+          onChanged={() => setPasswordChanges((n) => n + 1)}
+        />
         <DeleteAccountForm
           username={state.user.username}
           onDeleted={() => setDeleted(true)}
@@ -98,10 +103,23 @@ const PASSWORD_AGAIN: FormField<'password'> = {
  * waiting one). Both ask for the password: whoever controls the address can reset the
  * password.
  */
-function EmailSection({ onSessionEnded }: SectionProps) {
+function EmailSection({
+  onSessionEnded,
+  reloadKey,
+}: SectionProps & {
+  /** Changed: load the details again (e.g. a new password cancelled a waiting address). */
+  reloadKey: number;
+}) {
   const api = useAccountApi();
   const id = useId();
   const [details, setDetails] = useState<AccountDetails | null>(null);
+  // The details shown, for comparing with a reload's.
+  const shown = useRef<AccountDetails | null>(null);
+  useEffect(() => {
+    shown.current = details;
+  });
+  // Announced by the live region below, which also shows the waiting address.
+  const [cancelledByPassword, setCancelledByPassword] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   // Shown, and focused, after a removal: the form that had focus is gone.
   const [removedNote, setRemovedNote] = useState<string | null>(null);
@@ -121,7 +139,9 @@ function EmailSection({ onSessionEnded }: SectionProps) {
     let current = true;
     api.getAccount().then(
       (loaded) => {
-        if (current) setDetails(loaded);
+        if (!current) return;
+        if (shown.current?.pendingEmail && !loaded.pendingEmail) setCancelledByPassword(true);
+        setDetails(loaded);
       },
       (error: unknown) => {
         if (!current) return;
@@ -132,7 +152,7 @@ function EmailSection({ onSessionEnded }: SectionProps) {
     return () => {
       current = false;
     };
-  }, [api, attempt]);
+  }, [api, attempt, reloadKey]);
 
   function retry() {
     setLoadError(null);
@@ -178,6 +198,12 @@ function EmailSection({ onSessionEnded }: SectionProps) {
               24 hours to use that address.
             </p>
           )}
+          {cancelledByPassword && !details.pendingEmail && (
+            <p>
+              Your new password cancelled the address that was waiting for confirmation. Its link no
+              longer works; add the address again to get a new one.
+            </p>
+          )}
         </div>
         {removedNote && (
           <p ref={removedRef} tabIndex={-1} className="auth-note">
@@ -199,6 +225,7 @@ function EmailSection({ onSessionEnded }: SectionProps) {
           submit={({ email, password }) => api.setEmail(email.trim(), password)}
           onDone={({ email }) => {
             setRemovedNote(null);
+            setCancelledByPassword(false);
             setDetails((current) => current && { ...current, pendingEmail: email.trim() });
           }}
           onSessionEnded={onSessionEnded}
@@ -259,7 +286,13 @@ const PASSWORD_FIELDS: readonly FormField<PasswordField>[] = [
 ];
 
 /** Changing the password (ADR 0017): every other device is logged out, this one isn't. */
-function PasswordSection({ onSessionEnded }: SectionProps) {
+function PasswordSection({
+  onSessionEnded,
+  onChanged,
+}: SectionProps & {
+  /** After a change. */
+  onChanged: () => void;
+}) {
   const id = useId();
   const api = useAccountApi();
   const [changed, setChanged] = useState(false);
@@ -283,7 +316,10 @@ function PasswordSection({ onSessionEnded }: SectionProps) {
           setChanged(false);
           return api.changePassword(currentPassword, newPassword);
         }}
-        onDone={() => setChanged(true)}
+        onDone={() => {
+          setChanged(true);
+          onChanged();
+        }}
         onSessionEnded={onSessionEnded}
       />
       <p aria-live="polite">

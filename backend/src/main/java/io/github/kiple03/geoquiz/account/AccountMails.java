@@ -92,8 +92,8 @@ public class AccountMails {
     String what =
         newAddress == null
             ? "This address was removed from your Geo Quiz account \"%s\".".formatted(username)
-            : "Your Geo Quiz account \"%s\" now uses another email address: %s."
-                .formatted(username, newAddress);
+            : "Your Geo Quiz account \"%s\" now uses another email address (%s)."
+                .formatted(username, masked(newAddress));
     send(
         to,
         "Your Geo Quiz email address was changed",
@@ -105,6 +105,16 @@ public class AccountMails {
         If you didn't do this, log in at %s and change your password.
         """
             .formatted(username, what, properties.link("/login")));
+  }
+
+  /**
+   * An address with all but the first letter of its local part hidden: {@code n…@example.org}.
+   * Enough for the owner to recognise it, without telling a reader of the old mailbox (which may be
+   * why the address changed) where the account's mail now goes.
+   */
+  static String masked(String address) {
+    int at = address.lastIndexOf('@');
+    return address.charAt(0) + "…" + address.substring(at);
   }
 
   private void send(String to, String subject, String text) {

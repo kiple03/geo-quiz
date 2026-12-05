@@ -8,11 +8,12 @@ import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
 import io.github.kiple03.geoquiz.web.InvalidFieldsException;
 import java.util.Locale;
 import java.util.Map;
-import org.springframework.dao.DataIntegrityViolationException;
+import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * A player's email address (ADR 0017): only a confirmed one is stored on the account; a new one
@@ -21,64 +22,78 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class EmailService {
 
-  private final UserRepository users;
   private final AccountTokens tokens;
   private final AccountMails mails;
   private final RateLimits limits;
   private final JdbcClient jdbc;
+  private final TransactionOperations transactions;
 
   EmailService(
-      UserRepository users,
       AccountTokens tokens,
       AccountMails mails,
       RateLimits limits,
-      JdbcClient jdbc) {
-    this.users = users;
+      JdbcClient jdbc,
+      TransactionOperations transactions) {
     this.tokens = tokens;
     this.mails = mails;
     this.limits = limits;
     this.jdbc = jdbc;
+    this.transactions = transactions;
   }
 
   /**
    * Sends a confirmation link to the new address, replacing any earlier link. The account keeps its
-   * confirmed address until the link is used. Takes a token from the confirmation mail limits per
-   * account and per recipient (ADR 0017), and gives them back if nothing is sent. Those limits are
-   * their own, not shared with reset mail: a refusal here (a visible 429) must not tell whether a
-   * reset was asked for the address, and so whether an account has it.
+   * confirmed address until the link is used.
+   *
+   * <p>Two limits (ADR 0017), both their own, not shared with reset mail. Confirmation mail per
+   * account is visible (429): the player is asking for their own mail, and no one else can use up
+   * their bucket. Confirmation mail per recipient, across all accounts, refuses silently (no link,
+   * the same 202): it keeps scripts from flooding someone else's mailbox, and a visible refusal
+   * would tell a player that others had asked for that address.
    *
    * @param email checked against {@link EmailAddress}
    * @throws InvalidFieldsException if it is the account's address already
-   * @throws TooManyRequestsException if a mail limit refuses
-   * @throws AccountGoneException if the account was deleted meanwhile
+   * @throws TooManyRequestsException if the account's limit refuses
+   * @throws AccountGoneException if the account was deleted, or got a new password, since this
+   *     session logged in: the link must not outlive that password
    */
   public void sendConfirmation(AccountUser player, String email) {
-    User user =
-        users
-            .findById(player.id())
-            .filter(u -> u.username().equals(player.getUsername()))
-            .orElseThrow(() -> new AccountGoneException(player.id()));
-    if (email.equalsIgnoreCase(user.email())) {
-      throw new InvalidFieldsException(Map.of("email", "is already your email address"));
-    }
-    String account = user.username().toLowerCase(Locale.ROOT);
+    String account = player.getUsername().toLowerCase(Locale.ROOT);
     String recipient = email.toLowerCase(Locale.ROOT);
     limits.confirmationMail().take(account);
-    String token;
+    Optional<String> token;
     try {
-      limits.confirmationRecipient().take(recipient);
-      try {
-        token = tokens.create(user.id(), Purpose.CONFIRM_EMAIL, email);
-      } catch (RuntimeException e) {
-        limits.confirmationRecipient().giveBack(recipient);
-        throw e;
-      }
+      // The account first, then its tokens (AccountTokens' lock order). A new password that
+      // commits before this lock is seen here; one after it deletes this link.
+      token =
+          transactions.execute(status -> {
+            LockedAccount locked =
+                tokens
+                    .lockAccount(player.id())
+                    .filter(a -> a.username().equals(player.getUsername()))
+                    .filter(a -> a.passwordVersion() == player.passwordVersion())
+                    .orElseThrow(() -> new AccountGoneException(player.id()));
+            if (email.equalsIgnoreCase(locked.email())) {
+              throw new InvalidFieldsException(Map.of("email", "is already your email address"));
+            }
+            try {
+              limits.confirmationRecipient().take(recipient);
+            } catch (TooManyRequestsException e) {
+              return Optional.<String>empty();
+            }
+            try {
+              return Optional.of(tokens.create(player.id(), Purpose.CONFIRM_EMAIL, email));
+            } catch (RuntimeException e) {
+              limits.confirmationRecipient().giveBack(recipient);
+              throw e;
+            }
+          });
     } catch (RuntimeException e) {
       limits.confirmationMail().giveBack(account);
-      if (e instanceof DataIntegrityViolationException) throw new AccountGoneException(player.id());
       throw e;
     }
-    mails.confirmEmail(email, user.username(), token);
+    // Refused by the recipient limit: answered as if sent.
+    token.ifPresent(t -> mails.confirmEmail(email, player.getUsername(), t));
   }
 
   /** The address now confirmed, and the one it replaced (null: none), for the notice. */

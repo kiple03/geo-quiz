@@ -12,8 +12,10 @@ import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextHolderStrategy;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -62,19 +64,36 @@ class SessionAccountFilter extends OncePerRequestFilter {
         }
         return;
       }
-      if (!valid) endSession(request);
+      if (!valid) endSession(request, login);
     }
     chain.doFilter(request, response);
   }
 
-  private void endSession(HttpServletRequest request) {
+  private void endSession(HttpServletRequest request, Authentication stale) {
     contextHolder.clearContext();
     HttpSession session = request.getSession(false);
     if (session == null) return;
     try {
+      // This request read the session before another request of it logged in again, e.g. after
+      // changing the password (the session id changes, the session doesn't). Ending it would log
+      // that player out: only this request goes on as anonymous.
+      if (holdsAnotherValidLogin(session, stale)) return;
       session.invalidate();
     } catch (IllegalStateException e) {
       // Another request of this session (e.g. one sent at the same time) ended it first.
     }
+  }
+
+  private boolean holdsAnotherValidLogin(HttpSession session, Authentication stale) {
+    Object stored =
+        session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+    return stored instanceof SecurityContext context
+        && context.getAuthentication() instanceof Authentication current
+        && current != stale
+        && current.getPrincipal() instanceof AccountUser player
+        && !(stale.getPrincipal() instanceof AccountUser old
+            && old.id() == player.id()
+            && old.passwordVersion() == player.passwordVersion())
+        && accounts.exists(player);
   }
 }

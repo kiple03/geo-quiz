@@ -50,7 +50,9 @@ What shapes the choices:
   endpoint, so a request that leaves out the address by mistake never removes it. The
   same call cancels an address that is still waiting for its link.
 - **Notices.** When the confirmed address changes or is removed, the old address gets a
-  short notice; when the password changes (by reset or on the account screen), the
+  short notice, which shows a new address masked (`n…@example.org`): the old mailbox
+  may be why the address changed. When the password changes (by reset or on the
+  account screen), the
   confirmed address gets one. They follow an action already guarded by the password
   or a reset link, and the password-change and confirmation limits cap how many one
   account can trigger.
@@ -62,9 +64,12 @@ What shapes the choices:
   enough: the token has 256 bits of entropy, unlike a password.
 - **Table `account_tokens`:** `user_id` (cascade on account deletion), `purpose`
   (`reset-password` or `confirm-email`), `token_hash` (unique), `email` (the address to
-  confirm; null for a reset), `created_at`, `expires_at`. The key is `(user_id,
-purpose)`: one live link per account and purpose, so a new request replaces the old
-  link, and only the newest mail works.
+  confirm; null for a reset), `created_at`, `expires_at`, and an `id` as the key.
+- **How many live links.** Up to three reset links per account: a new request
+  replaces the oldest, so a reset asked for by someone else (usernames are public on the
+  leaderboards) doesn't kill the link the owner is about to open. One confirmation link
+  per account (a unique index on `user_id` for that purpose): a new address replaces the
+  one waiting. (Migration V6; V5 had one link per account and purpose.)
 - **Lifetimes:** 30 minutes for a reset, 24 hours for a confirmation.
 - **Single use.** Using a token deletes it in the same transaction as the change, with
   a `DELETE ... WHERE token_hash = ? AND expires_at > now() RETURNING ...`; two requests
@@ -134,7 +139,16 @@ a mail, so changes have their own limit per account.
   on as anonymous, and the frontend shows the player as logged out. It still fails
   closed (503) when the database is down.
 - **The session that changed the password** stores an `AccountUser` with the new
-  version, through `SessionLogin` (new session id, new CSRF token).
+  version, through `SessionLogin` (new session id, new CSRF token). The session id
+  changes but the session doesn't, so a request of it that read the old login before
+  the change must not end it: before ending a session, `SessionAccountFilter` checks
+  whether it now holds another, valid login, and if so ends only that request's login.
+  The notice is sent before the session is updated, so it goes out either way.
+- **Every new link is made with the account row locked**, which also reads the address
+  to send to. A confirmation is refused (401) if the session's password version is no
+  longer the account's: a link must not outlive the password it was asked for with.
+- **The new password is hashed before the transaction**, so the row lock and the
+  database connection aren't held while it is hashed.
 - Changing or removing the email address does not end sessions.
 
 ### Endpoints
@@ -159,25 +173,36 @@ a mail, so changes have their own limit per account.
 | Limit                  | Endpoint                                      | Key                   | What takes a token           | Capacity, refilled over |
 | ---------------------- | --------------------------------------------- | --------------------- | ---------------------------- | ----------------------- |
 | Reset address          | `POST /api/auth/password-reset`               | client address        | every request                | 10 per hour             |
-| Reset mail             | `POST /api/auth/password-reset`               | username, lower-cased | every reset mail             | 3 per hour              |
+| Reset mail             | `POST /api/auth/password-reset`               | client host + account | every reset mail             | 2 per hour              |
+| Reset mail account     | `POST /api/auth/password-reset`               | username, lower-cased | every reset mail             | 10 per hour             |
 | Confirmation mail      | `POST /api/account/email`                     | username, lower-cased | every confirmation mail      | 3 per hour              |
-| Confirmation recipient | `POST /api/account/email`                     | address, lower-cased  | every confirmation mail      | 5 per day               |
+| Confirmation recipient | `POST /api/account/email`                     | address, lower-cased  | every confirmation mail      | 10 per day              |
 | Password changes       | `POST /api/account/password`                  | username, lower-cased | every change                 | 5 per hour              |
+| Password checks        | `POST /api/account/password`, `/email...`     | username, lower-cased | every check, right or wrong  | 20 per hour             |
 | Auth address (0015)    | `.../password-reset/confirm`, `confirm-email` | client address        | every attempt                | 20 per 10 minutes       |
 | Login account (0015)   | `POST /api/account/password`, `/email...`     | username, lower-cased | every wrong current password | 10 per hour             |
 
-- **A reset request refused by the reset mail limit still answers 202** and sends
+- **A reset request refused by a reset mail limit still answers 202** and sends
   nothing: a visible refusal would tell that the account exists. Only the address limit
-  answers 429, which says nothing about the account. A confirmed address belongs to one
-  account, so the per-account limit also caps the reset mail one mailbox gets.
+  answers 429, which says nothing about the account.
+- **Reset mail is limited per requester and account**, so whoever asks for resets of
+  someone else's account uses up their own bucket, not the owner's. It is below the
+  three live links, so one requester can't push out the owner's link. The looser limit
+  per account holds all requesters together; a confirmed address belongs to one
+  account, so it also caps the reset mail one mailbox gets.
 - **The confirmation limits are separate from the reset limit.** On the account screen a
   refusal is a visible 429 (the player is asking for their own mail); if reset requests
   took from the same bucket, that 429 would tell a player that someone had asked for
   resets to an address, and so that an account has it.
-- **The recipient limit** stops a logged-in script from using "add an email address" to
-  send confirmation mail to someone else's address in a loop; with the registration
-  limit (5 accounts an hour per address), one address can reach a given mailbox at most
-  5 times a day.
+- **The confirmation limit per account is visible** (429), and no one else can use it
+  up. It is stricter than a limit per account and address would be.
+- **The recipient limit refuses silently** (202, no link, no mail). It stops logged-in
+  scripts from using "add an email address" to send confirmation mail to someone else's
+  mailbox, from any number of accounts. A visible refusal would let others block an
+  owner from adding their own address, and tell them that others had asked for it. The
+  cost: past it, an owner sees "sent" and gets no mail until the next day.
+- **Password checks** on the account screen each cost a hash, so every check takes a
+  token, right or wrong, before the hash; the failed-login bucket only counts wrong ones.
 - **The confirm endpoints** share the login and registration address bucket: they are
   public, cost a hash or a write, and a real player uses them once.
 - Numbers in `geoquiz.rate-limits.*` as before; tests raise them.
@@ -191,6 +216,9 @@ a mail, so changes have their own limit per account.
 - **Settings from the environment** in production: `SPRING_MAIL_HOST`, `_PORT`,
   `_USERNAME`, `_PASSWORD`, plus `geoquiz.mail.from` and `geoquiz.mail.site-url`, the
   base of every link. The defaults point to Mailpit and `http://localhost:5173`.
+- **TLS required in production:** `spring.mail.properties.mail.smtp.starttls.enable`
+  and `.required` set to true (port 587), so the SMTP password and the links never
+  cross the network in plain text. Mailpit in dev has none.
 - **Links are never built from the request's `Host` header**, which a client can set: a
   reset mail with a link to someone else's site would hand them the token.
 - **Dev: Mailpit in `compose.yaml`**, SMTP on `127.0.0.1:1025`, its web inbox on
@@ -246,10 +274,12 @@ includes the address.
   marked as spam). We store email addresses, personal data, so the hosting step needs a
   privacy note. Accounts without an address still lose access with their password. Mail
   is sent in the background: a failed send is only in the log, and the player sees
-  "sent". Two more pages reached only from mail, and four more limits.
+  "sent", as do refusals by the silent mail limits. Two more pages reached only from
+  mail, and six more limits.
 - **Follow-up:**
-  - Hosting: a transactional mail provider and its DNS records; the mail settings and
-    `geoquiz.mail.site-url` from the environment; a `Referrer-Policy` header; the
+  - Hosting: a transactional mail provider and its DNS records; the mail settings
+    (with STARTTLS required) and `geoquiz.mail.site-url` from the environment; a
+    `Referrer-Policy` header; the
     privacy note (what is stored, how long backups keep it).
   - If mail delivery fails often, a retry queue in the database instead of fire and
     forget.

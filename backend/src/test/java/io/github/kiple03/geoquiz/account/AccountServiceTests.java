@@ -22,6 +22,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionOperations;
 
 /** Same context as AuthApiTests, so it shares its database container. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
@@ -34,9 +35,11 @@ class AccountServiceTests {
   @Autowired private AccountTokens tokens;
   @Autowired private JdbcClient jdbc;
   @Autowired private AccountService accounts;
+  @Autowired private EmailService emails;
+  @Autowired private TransactionOperations transactions;
 
   private AccountService withRepository(UserRepository repository) {
-    return new AccountService(repository, passwordEncoder, tokens, jdbc);
+    return new AccountService(repository, passwordEncoder, tokens, jdbc, transactions);
   }
 
   /**
@@ -80,7 +83,8 @@ class AccountServiceTests {
     UserDetails user = accounts.loadUserByUsername(name);
 
     UserDetails result =
-        new AccountService(users, passwordEncoder, tokens, failing).updatePassword(user, "{x}y");
+        new AccountService(users, passwordEncoder, tokens, failing, transactions)
+            .updatePassword(user, "{x}y");
 
     assertThat(result).isSameAs(user);
   }
@@ -146,5 +150,22 @@ class AccountServiceTests {
                 "second password",
                 users.findByUsernameIgnoreCase(name).orElseThrow().passwordHash()))
         .isTrue();
+  }
+
+  /**
+   * A confirmation asked for from a session whose password was changed meanwhile (e.g. by the
+   * owner, against someone who had the old one): refused, so no link outlives that password.
+   */
+  @Test
+  void aConfirmationFromAnOutdatedSessionIsRefused() {
+    String name = "stalemail" + System.nanoTime() % 1_000_000_000L;
+    accounts.register(name, "first password");
+    AccountUser player = (AccountUser) accounts.loadUserByUsername(name);
+    accounts.changePassword(player, "second password");
+
+    assertThatThrownBy(() -> emails.sendConfirmation(player, name + "@example.org"))
+        .isInstanceOf(AccountGoneException.class);
+
+    assertThat(tokens.pendingEmail(player.id())).isEmpty();
   }
 }

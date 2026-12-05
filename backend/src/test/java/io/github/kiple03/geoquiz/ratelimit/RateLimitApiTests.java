@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kiple03.geoquiz.TestcontainersConfiguration;
 import io.github.kiple03.geoquiz.account.EmailFixtures;
+import io.github.kiple03.geoquiz.account.PasswordResetService;
 import io.github.kiple03.geoquiz.auth.BrowserClient;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Credentials;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Response;
@@ -34,9 +35,11 @@ import org.springframework.context.annotation.Import;
       "geoquiz.rate-limits.saving-rounds.capacity=2",
       "geoquiz.rate-limits.reset-address.capacity=4",
       "geoquiz.rate-limits.reset-mail.capacity=2",
+      "geoquiz.rate-limits.reset-mail-account.capacity=3",
       "geoquiz.rate-limits.confirmation-mail.capacity=2",
       "geoquiz.rate-limits.confirmation-recipient.capacity=3",
-      "geoquiz.rate-limits.password-changes.capacity=2"
+      "geoquiz.rate-limits.password-changes.capacity=2",
+      "geoquiz.rate-limits.password-checks.capacity=5"
     })
 @Import(TestcontainersConfiguration.class)
 class RateLimitApiTests {
@@ -46,6 +49,7 @@ class RateLimitApiTests {
   @LocalServerPort private int port;
   @Autowired private RateLimits limits;
   @Autowired private RecordingMailer mailer;
+  @Autowired private PasswordResetService resets;
 
   @BeforeEach
   void fullBuckets() {
@@ -300,7 +304,7 @@ class RateLimitApiTests {
   }
 
   @Test
-  void confirmationMailPerAccountAndPerRecipientIsLimitedVisibly() {
+  void confirmationMailIsLimitedVisiblyPerAccountAndSilentlyPerRecipient() {
     String shared = "shared." + EmailFixtures.addressOf(uniqueName());
     BrowserClient first = browser();
     first.register(uniqueName(), PASSWORD);
@@ -313,7 +317,9 @@ class RateLimitApiTests {
     assertThat(first.post("/api/account/email", body).status()).isEqualTo(202);
     assertRefused(first.post("/api/account/email", body)); // the account's limit
     assertThat(second.post("/api/account/email", body).status()).isEqualTo(202);
-    assertRefused(second.post("/api/account/email", body)); // the recipient's limit
+    // The recipient's limit: answered the same, nothing sent. Others asking for an address
+    // never show the owner a 429.
+    assertThat(second.post("/api/account/email", body).status()).isEqualTo(202);
 
     assertThat(mailer.to(shared)).hasSize(3);
   }
@@ -404,5 +410,40 @@ class RateLimitApiTests {
         player.post(
             "/api/account/password",
             Map.of("currentPassword", PASSWORD, "newPassword", "battery staple")));
+  }
+
+  /**
+   * Whoever asks for resets of someone else's account uses up their own bucket, not the owner's;
+   * all requesters together are held to the account's.
+   */
+  @Test
+  void resetMailIsLimitedPerRequesterAndPerAccount() {
+    String name = uniqueName();
+    withEmail(name);
+    String address = EmailFixtures.addressOf(name);
+    int before = mailer.to(address).size();
+    ClientAddress stranger = ClientAddress.of("203.0.113.7");
+    ClientAddress owner = ClientAddress.of("198.51.100.4");
+
+    for (int i = 0; i < 3; i++) resets.requestByUsername(name, stranger);
+    assertThat(mailer.to(address)).hasSize(before + 2); // the stranger's bucket
+    resets.requestByUsername(name, owner);
+    assertThat(mailer.to(address)).hasSize(before + 3); // the owner still gets one
+    resets.requestByUsername(name, ClientAddress.of("192.0.2.9"));
+    assertThat(mailer.to(address)).hasSize(before + 3); // the account's bucket
+  }
+
+  @Test
+  void everyPasswordCheckOnTheAccountScreenCountsRightOrWrong() {
+    BrowserClient player = browser();
+    String name = uniqueName();
+    player.register(name, PASSWORD);
+    Map<String, String> remove = Map.of("password", PASSWORD);
+
+    for (int i = 0; i < 5; i++) {
+      assertThat(player.post("/api/account/email/remove", remove).status()).isEqualTo(204);
+    }
+
+    assertRefused(player.post("/api/account/email/remove", remove));
   }
 }
