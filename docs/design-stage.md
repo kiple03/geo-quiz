@@ -13,6 +13,8 @@ Previews (claude.ai artifacts, private to the owner):
 - Start screens: https://claude.ai/artifact/PcpRP7m4bYPAzwwKdGDR4p
 - Capital and flag questions: https://claude.ai/artifact/NqsHLPPpJ9xW8QCy6PwXz6
 - Results screen: https://claude.ai/artifact/JPmvbte8zYRQ7XfBnRYpdW
+- Score tables: https://claude.ai/artifact/8chbKWF8kymMQn1chG2Duu
+- My scores for many games: https://claude.ai/artifact/KzuQrPE7wcjRb6xDop3i5L
 
 ## Overall look: an atlas page
 
@@ -149,9 +151,39 @@ Layout "map and log" (the user liked the animations, the flow and the feedback).
 
 ## Tables
 
+- Style: **gazetteer index** (chosen over the "ruled register"): no rule under each row;
+  dotted leaders run from the name to the figures, like an atlas index. A double rule
+  above the column heads, a single one under them.
 - Leaderboard: the player's own row gets a hand-drawn ochre highlighter stroke (not red,
   which reads as negative), drawn in when the board appears. Also on My scores for the
-  latest round.
+  latest round. Below the top 20, the player's row comes after a "⋯" gap row.
+- One board per game, answer method and region; the leaderboard's chips pick all three
+  and the heading names them.
+- Time is bold, in tenths; under each perfect round but the first, how far behind it is
+  ("+1.4 s"). The same score and time share a rank.
+- Fixed column widths (`table-layout: fixed`, a `colgroup`), figures right-aligned in
+  tabular digits, long names cut with "…". On phones the date column is hidden and the
+  other columns get narrower phone widths.
+- Focus ring on a row: 2px survey red inside the row on all four sides. When the last
+  column is hidden on phones, the right edge goes on the last cell still shown.
+- **My scores must scale to many games** (the user's point): every game, answer method
+  and region could give about a hundred best rounds. Chosen: **contents and game
+  pages** (layout C). "One long record sheet" and "pick a game with chips" were not
+  chosen.
+  - `/scores` is a contents page: totals (rounds played, games tried, perfect rounds),
+    then one line per game in the home page's groups, with the best round (score, time,
+    where and how: "best: Europe, by clicking") and the number of rounds. A game never
+    played says "not played yet". Below: the three latest rounds and an "All rounds"
+    button.
+  - Each game links to its own page (`/scores/<modeId>`): a record sheet with regions
+    down and answer methods across (time bold, score under it, "—" where never played),
+    then that game's rounds, newest first, five more at a time.
+  - "All rounds" (every game, newest first) has a game filter.
+  - Back from a game page puts the focus back on that game's line.
+  - On phones the game names wrap instead of being cut, and the region "Whole world" is
+    written "World" in the record sheet.
+  - Later: make My scores more engaging, with medals and progress rewards (backlog item
+    11). Not part of this design.
 
 ## Build notes: data and backend
 
@@ -176,6 +208,12 @@ Things the build must handle that the previews only faked:
   per mode today), compared by score and then time, as the leaderboards rank. "Your
   place on the leaderboard" after saving needs the API to return the round's rank on its
   board, or a board lookup after the save.
+- **My scores contents and game pages.** The contents page needs each game's best
+  round and round count; a game page needs the best round for every region and answer
+  method of that game, and that game's rounds paged (`listMine(before)` lists every
+  game today, and `bests()` gives one per mode). The API needs a game (mode) filter on
+  the rounds list and bests per mode, answer method and region, plus the totals. The
+  "All rounds" game filter uses the same rounds filter.
 - **The country list may change.** Some of the tiny territories in today's list may
   leave the map games, perhaps for a game of their own (backlog item 10). Don't build
   anything in the design that assumes today's count.

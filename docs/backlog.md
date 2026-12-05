@@ -77,4 +77,7 @@ The remaining items keep their numbers, since code comments refer to them.
   the leaderboard ([design-stage.md](design-stage.md), results screen).
 - **Approach:** to be designed. Since many players will get 10 of 10, rewards should
   depend on time as well as score (e.g. medals for times per mode and region). Leave
-  room for it on the results screen and on My scores.
+  room for it on the results screen and on My scores. The user also wants My scores to
+  become more engaging over time, with progress rewards (e.g. regions and games
+  completed). Its contents and game pages (design-stage.md, Tables) are where medals
+  and progress would show: on a game's line and in its record sheet's cells.
