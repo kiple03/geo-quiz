@@ -1,14 +1,13 @@
 .game-screen h1 {
   font-size: var(--text-lg);
-  color: var(--color-ink-muted);
-  font-weight: 600;
+  color: var(--color-muted);
 }
 
 .game-region {
   color: var(--color-ink);
 }
 
-/* Round bar: progress pips, score, Next */
+/* Round bar: the scale bar of progress, score, Next */
 
 .round-bar {
   display: flex;
@@ -25,43 +24,43 @@
 .round-count,
 .round-score {
   font-size: var(--text-sm);
-  color: var(--color-ink-muted);
+  color: var(--color-muted);
 }
 
 .round-score strong {
   color: var(--color-ink);
 }
 
+/* A scale bar: one segment per question (ADR 0018). */
 .round-progress {
   display: flex;
-  gap: var(--space-1);
   margin: 0;
   padding: 0;
+  border: 1.5px solid var(--color-frame);
   list-style: none;
 }
 
 .round-pip {
-  width: 1.25rem;
-  height: 0.5rem;
-  border-radius: 1px;
-  background: var(--color-rule);
+  width: 1.5rem;
+  height: 0.75rem;
+  border-right: 1px solid var(--color-frame);
+}
+
+.round-pip:last-child {
+  border-right: 0;
 }
 
 .round-pip--current {
-  background: var(--color-accent);
+  box-shadow: inset 0 0 0 2px var(--color-red);
 }
 
 .round-pip--correct {
-  background: var(--color-correct);
+  background: var(--color-ok);
 }
 
-/* Striped, so a miss is not shown by colour alone (ADR 0005). */
+/* Hatched, so a miss is not shown by colour alone (ADR 0005). */
 .round-pip--wrong {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--color-wrong) 0 3px,
-    var(--color-wrong-soft) 3px 5px
-  );
+  background: var(--hatch-wrong);
 }
 
 /* Focused only as a fallback for modes without a `data-autofocus` element. */
@@ -73,17 +72,24 @@
 
 .game-prompt {
   margin: var(--space-6) 0 var(--space-1);
+  font-family: var(--font-letter);
+  font-style: italic;
   font-size: var(--text-lg);
-  color: var(--color-ink-muted);
+  color: var(--color-muted);
 }
 
 .game-prompt strong {
   display: block;
+  font-family: var(--font-letter);
+  font-style: normal;
   font-size: var(--text-display);
-  font-stretch: var(--stretch-wide);
-  font-weight: 800;
+  font-stretch: var(--letter-stretch);
+  font-weight: var(--letter-weight);
+  letter-spacing: var(--letter-spacing);
+  text-transform: uppercase;
   line-height: 1.1;
   color: var(--color-ink);
+  overflow-wrap: anywhere;
 }
 
 .game-feedback {
@@ -93,15 +99,18 @@
 }
 
 .game-feedback[data-correct='true'] {
-  color: var(--color-correct);
+  color: var(--color-ok);
 }
 
 .game-feedback[data-correct='false'] {
-  color: var(--color-wrong);
+  color: var(--color-red);
 }
 
+/* The map's frame: a double rule (degree bars come with the map round's own look). */
 .map-click .world-map {
-  border-radius: var(--radius);
+  border: 1.5px solid var(--color-frame);
+  outline: 1px solid var(--color-frame);
+  outline-offset: 3px;
 }
 
 /* Results */
@@ -113,14 +122,17 @@
 
 .results-score strong {
   font-size: var(--text-display);
-  font-stretch: var(--stretch-wide);
-  font-weight: 800;
+  font-stretch: var(--figure-stretch);
+  font-weight: var(--figure-weight);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* Saving the round: a quiet line under the score, no space while it is empty. */
 .results-save:not(:empty) {
   margin: calc(-1 * var(--space-4)) 0 var(--space-6);
-  color: var(--color-ink-muted);
+  font-family: var(--font-letter);
+  font-style: italic;
+  color: var(--color-muted);
 }
 
 .results-save:focus {
@@ -132,17 +144,21 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-accent);
+  color: var(--color-ink);
   font: inherit;
+  font-style: normal;
+  font-family: var(--font-text);
   font-weight: 600;
   text-decoration: underline;
-  text-underline-offset: 0.15em;
+  text-decoration-color: var(--color-line);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
   cursor: pointer;
 }
 
 .results-save a:hover,
 .results-save-retry:hover {
-  color: var(--color-ink);
+  text-decoration-color: currentColor;
 }
 
 .results-list {
@@ -156,7 +172,7 @@
 
 .results-list li {
   padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--color-rule);
+  border-bottom: 1px dotted var(--color-line);
 }
 
 .results-mark {
@@ -166,15 +182,15 @@
 }
 
 .results-item--correct .results-mark {
-  color: var(--color-correct);
+  color: var(--color-ok);
 }
 
 .results-item--wrong .results-mark {
-  color: var(--color-wrong);
+  color: var(--color-red);
 }
 
 .results-answer {
-  color: var(--color-ink-muted);
+  color: var(--color-muted);
 }
 
 .results-actions {

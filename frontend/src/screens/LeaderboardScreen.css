@@ -1,4 +1,4 @@
-/* Leaderboards. The final look comes with the design stage. */
+/* Leaderboards. */
 
 /* Focused by "Try again" only, to keep the player's place. */
 .leaderboard-screen h1:focus {
@@ -6,7 +6,9 @@
 }
 
 .leaderboard-rules {
-  color: var(--color-ink-muted);
+  font-family: var(--font-letter);
+  font-style: italic;
+  color: var(--color-muted);
 }
 
 .leaderboard-region-picker {
@@ -17,18 +19,18 @@
   margin-top: var(--space-8);
 }
 
-/* The player's own row: marked by "(you)" in text, and by colour. */
+/* The player's own row: marked by "(you)" in text, and in ochre. */
 .leaderboard-row--you td {
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  font-weight: 600;
+  background: var(--color-you);
+  color: var(--color-on-you);
+  font-weight: 700;
 }
 
 .leaderboard-you-label {
-  color: var(--color-ink-muted);
   font-weight: 400;
 }
 
 /* The player's place below the top, set apart from it. */
 .leaderboard-you td {
-  border-top: 3px double var(--color-rule);
+  border-top: 3px double var(--color-frame);
 }

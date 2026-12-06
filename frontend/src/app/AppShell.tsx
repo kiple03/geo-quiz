@@ -3,9 +3,14 @@ import { AccountNav } from '../auth/AccountNav';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import './AppShell.css';
 import ErrorBoundary from './ErrorBoundary';
+import HatchPatterns from './HatchPatterns';
 import LeaderboardNavLink from './LeaderboardNavLink';
+import MotionSetting from './MotionSetting';
 
-/** Layout shared by every screen: header (with the account links) and the page. */
+/**
+ * Layout shared by every screen: header (with the account links), the page, and a
+ * footer with the animation setting.
+ */
 function AppShell() {
   const location = useLocation();
   // Back to the menu with the same round settings (e.g. the region) chosen (ADR 0006).
@@ -32,6 +37,12 @@ function AppShell() {
           <Outlet />
         </ErrorBoundary>
       </main>
+      <footer className="app-footer">
+        <div className="app-footer-inner">
+          <MotionSetting />
+        </div>
+      </footer>
+      <HatchPatterns />
     </div>
   );
 }

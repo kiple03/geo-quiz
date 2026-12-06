@@ -1,4 +1,4 @@
-/* A choice of one: radio buttons drawn as a row of chips. */
+/* A choice of one: radio buttons drawn as a row of chips, outlined, solid ink when chosen. */
 
 .chip-picker {
   margin: var(--space-6) 0 0;
@@ -9,9 +9,11 @@
 .chip-picker-legend {
   margin-bottom: var(--space-2);
   padding: 0;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-ink-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-muted);
 }
 
 .chip-picker-options {
@@ -38,23 +40,22 @@
   align-items: center;
   min-height: 2.5rem;
   padding: 0 var(--space-4);
-  border: 1.5px solid var(--color-rule);
+  border: 1.5px solid var(--color-frame);
   border-radius: var(--radius);
-  background: var(--color-surface);
   font-weight: 600;
 }
 
 .chip-option input:hover + span {
-  border-color: var(--color-ink-muted);
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
 
 .chip-option input:checked + span {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
 }
 
 .chip-option input:focus-visible + span {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-red);
   outline-offset: 2px;
 }

@@ -1,4 +1,4 @@
-/* The account screen (ADR 0016, 0017). Placeholder looks until the design stage. */
+/* The account screen (ADR 0016, 0017). */
 
 .account-section {
   margin-top: var(--space-6);
@@ -18,14 +18,5 @@
 
 .account-subsection h3 {
   margin: 0 0 var(--space-2);
-  font-size: var(--text-md, 1rem);
-}
-
-.button--danger {
-  border-color: var(--color-wrong);
-  color: var(--color-wrong);
-}
-
-.button--danger:hover {
-  border-color: var(--color-ink);
+  font-size: var(--text-base);
 }

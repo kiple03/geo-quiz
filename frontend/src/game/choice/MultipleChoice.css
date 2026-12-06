@@ -14,9 +14,9 @@
   gap: var(--space-3);
   min-height: 3.5rem;
   padding: var(--space-2) var(--space-4);
-  border: 1.5px solid var(--color-rule);
+  border: 1.5px solid var(--color-frame);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-sheet) 70%, transparent);
   color: var(--color-ink);
   font: inherit;
   font-size: var(--text-lg);
@@ -26,7 +26,7 @@
 }
 
 .choice--open:hover {
-  border-color: var(--color-ink-muted);
+  background: color-mix(in srgb, var(--color-ink) 8%, var(--color-sheet));
 }
 
 .choice[aria-disabled='true'] {
@@ -39,9 +39,10 @@
   place-items: center;
   width: 1.75rem;
   height: 1.75rem;
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-frame);
   border-radius: var(--radius);
-  color: var(--color-ink-muted);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-sm);
 }
 
@@ -63,25 +64,25 @@
 }
 
 .choice--correct {
-  border-color: var(--color-correct);
+  border-color: var(--color-ok);
 }
 
 .choice--correct .choice-mark {
-  color: var(--color-correct);
+  color: var(--color-ok);
 }
 
 /* Dashed, so a miss is not shown by colour alone (the mark's text says it too). */
 .choice--wrong {
-  border-color: var(--color-wrong);
+  border-color: var(--color-red);
   border-style: dashed;
 }
 
 .choice--wrong .choice-mark {
-  color: var(--color-wrong);
+  color: var(--color-red);
 }
 
 .choice--other {
-  color: var(--color-ink-muted);
+  color: var(--color-muted);
 }
 
 /* Options that show a picture, e.g. a flag (ADR 0008): always two by two. */
@@ -109,7 +110,7 @@
   top: var(--space-1);
   left: var(--space-1);
   z-index: 1;
-  background: var(--color-surface);
+  background: var(--color-sheet);
 }
 
 .choice-content {

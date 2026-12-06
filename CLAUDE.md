@@ -121,6 +121,19 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   regions, which are on no board). The header's `LeaderboardNavLink` and the results'
   "Leaderboard" link are hidden when the API can't be reached.
 
+- Atlas look (ADR 0018): tokens in `index.css` (`--color-paper`, `ink`, `muted`, `line`
+  (decoration only), `frame`, `red`, `ok`, `found`, `you` + `on-you`, `water`, `sheet`,
+  `--tint-*`, `--hatch-ok`/`--hatch-wrong`); `.lettering` (Roboto Serif, wide spaced
+  capitals; h1/h2 get it), `.note` (its italic), `.figure` (Archivo wide, tabular).
+  Roboto Serif is loaded without its optical-size axis (`wdth.css`, 2.5× smaller). Paper
+  grain is `body::before`, under the content. SVG hatch patterns: `app/HatchPatterns.tsx`
+  (`url(#hatch-ok)`), drawn in user units, so they thicken on a zoomed map.
+- Animation setting (ADR 0018, Motion): `settings/motion.ts`, `device` (default:
+  reduced-motion preference) / `on` / `off` in `localStorage`, chosen in the footer
+  (`app/MotionSetting`). CSS reads `data-motion="on|off"` on `<html>` (off zeroes every
+  transition and animation, so keep end states with `animation-fill-mode`); d3 code
+  asks `motionEnabled()`; components `useMotion()`. Every new animation must follow it.
+
 Known follow-ups for subdivision features and other map layers are in `docs/backlog.md`;
 check it before starting those features.
 

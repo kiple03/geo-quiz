@@ -4,9 +4,8 @@
   display: inline-block;
   aspect-ratio: 4 / 3;
   border-radius: 2px;
-  outline: 1px solid var(--color-rule);
+  outline: 1px solid color-mix(in srgb, var(--color-frame) 45%, transparent);
   outline-offset: -1px;
-  background: var(--color-surface);
 }
 
 .flag--inline {
@@ -21,7 +20,7 @@
   width: min(100%, 18rem);
   height: auto;
   margin: var(--space-4) 0 var(--space-3);
-  box-shadow: 0 2px 10px light-dark(rgb(27 42 53 / 0.18), rgb(0 0 0 / 0.45));
+  box-shadow: 0 2px 10px light-dark(rgb(46 34 24 / 0.2), rgb(0 0 0 / 0.45));
 }
 
 .flag--fill {
