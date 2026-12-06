@@ -24,3 +24,4 @@ supersede it with a new one.
 | [0015](0015-rate-limiting.md)                         | Rate limiting: token buckets per address and account          | Accepted                        |
 | [0016](0016-account-deletion.md)                      | Account deletion: password again, all sessions end            | Accepted                        |
 | [0017](0017-email-and-password-reset.md)              | Email and password reset: confirmed addresses, one-time links | Accepted                        |
+| [0018](0018-design-system-atlas-page.md)              | Design system: an atlas page                                  | Accepted                        |
