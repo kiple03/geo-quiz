@@ -19,9 +19,13 @@
   margin-top: var(--space-8);
 }
 
-/* The player's own row: "(you)" in text, the highlighter behind it. */
+/* The player's own row: their island and "(you)" in text, the highlighter behind it. */
 .leaderboard-row--you td {
   font-weight: 800;
+}
+
+.leaderboard-island {
+  align-self: center;
 }
 
 .leaderboard-you-label {

@@ -60,6 +60,34 @@ describe('RegisterScreen', () => {
     );
   });
 
+  it("grows the player's island from the username as it is typed", async () => {
+    const user = userEvent.setup();
+    renderApp('/register');
+    const island = () => document.querySelector('.register-island');
+    expect(island()).toHaveAttribute('aria-hidden', 'true');
+    // No name yet: open sea, no coast.
+    expect(island()?.querySelector('.island-open-sea')).not.toBeNull();
+
+    await user.type(screen.getByLabelText('Username'), 'Ann');
+
+    await vi.waitFor(() => expect(island()?.querySelector('.island-coast')).not.toBeNull());
+    expect(island()?.querySelector('.island-name')).toHaveTextContent('ANN');
+    const coast = island()?.querySelector('.island-coast')?.getAttribute('d');
+
+    await user.clear(screen.getByLabelText('Username'));
+    await user.type(screen.getByLabelText('Username'), 'bo');
+    await vi.waitFor(() => expect(island()?.querySelector('.island-name')).toHaveTextContent('BO'));
+    expect(island()?.querySelector('.island-coast')?.getAttribute('d')).not.toBe(coast);
+
+    // The same name, in other letters, gives the same island.
+    await user.clear(screen.getByLabelText('Username'));
+    await user.type(screen.getByLabelText('Username'), 'ANN');
+    await vi.waitFor(() =>
+      expect(island()?.querySelector('.island-name')).toHaveTextContent('ANN'),
+    );
+    expect(island()?.querySelector('.island-coast')?.getAttribute('d')).toBe(coast);
+  });
+
   it('registers, logs in and goes to the menu', async () => {
     const register = vi.fn(() => Promise.resolve({ username: 'Ann' }));
     renderApp('/register', { auth: { register } });

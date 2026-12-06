@@ -71,6 +71,31 @@ describe('LoginScreen', () => {
     expect(within(account()).getByRole('link', { name: 'Log in' })).toBeInTheDocument();
   });
 
+  it('turns the compass needle when a login is turned down', async () => {
+    renderApp('/login', {
+      auth: { login: () => Promise.reject(apiError(401, 'Wrong username or password.')) },
+    });
+    const compass = document.querySelector('.compass');
+    expect(compass).toHaveAttribute('aria-hidden', 'true');
+    const needle = document.querySelector<SVGGElement>('.compass-needle');
+    expect(needle?.style.transform).toBe('');
+
+    await fillIn('ann', 'wrong-pass');
+    await screen.findByText('Wrong username or password.');
+    // Animations are off in jsdom: the needle points where the spin ends.
+    expect(needle?.style.transform).toBe('rotate(162deg)');
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Log in' }));
+    await vi.waitFor(() => expect(needle?.style.transform).toBe('rotate(362deg)'));
+  });
+
+  it('leaves the compass alone when the form is only incomplete', async () => {
+    renderApp('/login');
+    await fillIn('ann', '');
+    expect(screen.getByLabelText('Password')).toHaveFocus();
+    expect(document.querySelector<SVGGElement>('.compass-needle')?.style.transform).toBe('');
+  });
+
   it.each([
     [
       'the database is down (503)',

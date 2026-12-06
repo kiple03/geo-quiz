@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { CredentialsForm } from '../auth/CredentialsForm';
@@ -5,11 +6,25 @@ import { authLinkState } from '../auth/returnTo';
 import { passwordHint, registerErrors, usernameHint } from '../auth/rules';
 import type { Credentials } from '../data/auth';
 import { dropPendingRoundOwnedBy } from '../game/pendingRound';
+import { Island } from '../ui/Island';
 import SignedInNote from './SignedInNote';
 
+/** The island waits for a pause in typing before it grows again. */
+const ISLAND_DELAY = 180;
+
+/**
+ * Registering. The player's island (ADR 0018) grows from the username as it is typed:
+ * the mark they will carry in the header's menu and on their leaderboard row.
+ */
 function RegisterScreen() {
   const { state, register } = useAuth();
   const location = useLocation();
+  const [typed, setTyped] = useState('');
+  const [islandName, setIslandName] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setIslandName(typed), ISLAND_DELAY);
+    return () => clearTimeout(timer);
+  }, [typed]);
   // A new account: a round kept for a deleted account of the same name isn't theirs.
   const submit = async (credentials: Credentials) => {
     const user = await register(credentials);
@@ -26,6 +41,7 @@ function RegisterScreen() {
             No email needed to start. Add one on your account page later, so a forgotten password
             can be reset.
           </p>
+          <Island name={islandName} lettered className="register-island" />
           <CredentialsForm
             submitLabel="Register"
             pendingLabel="Registering…"
@@ -33,6 +49,7 @@ function RegisterScreen() {
             hints={{ username: usernameHint, password: passwordHint }}
             validate={registerErrors}
             submit={submit}
+            onValuesChange={({ username }) => setTyped(username)}
           />
           <p className="auth-switch">
             Already have an account?{' '}

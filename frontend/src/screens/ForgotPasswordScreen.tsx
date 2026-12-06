@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { AccountForm, type FormField } from '../auth/AccountForm';
 import { useAccountApi } from '../data/accountContext';
+import { Bottle } from './motifs/Bottle';
 
 const FIELDS: readonly FormField<'account'>[] = [
   {
@@ -20,7 +21,8 @@ const FIELDS: readonly FormField<'account'>[] = [
 
 /**
  * Asks for a password reset link (ADR 0017). The answer is the same whether or not a mail
- * was sent, so the page never tells which accounts or addresses exist.
+ * was sent, so the page never tells which accounts or addresses exist; so does the
+ * card's message in a bottle (ADR 0018), which drifts off either way.
  */
 function ForgotPasswordScreen() {
   const api = useAccountApi();
@@ -33,6 +35,7 @@ function ForgotPasswordScreen() {
   return (
     <section className="auth-screen auth-screen--card">
       <h1>Forgot your password?</h1>
+      <Bottle sent={sent} />
       {sent ? (
         <>
           <p ref={note} tabIndex={-1}>

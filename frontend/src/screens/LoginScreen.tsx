@@ -4,12 +4,15 @@ import { useAuth } from '../auth/authContext';
 import { CredentialsForm } from '../auth/CredentialsForm';
 import { authLinkState } from '../auth/returnTo';
 import { loginErrors } from '../auth/rules';
+import { Compass } from './motifs/Compass';
+import { shake } from './motifs/shake';
 import { passwordResetFor } from './passwordReset';
 import SignedInNote from './SignedInNote';
 
 /**
  * Logging in. After a password reset (ADR 0017) a note says so, takes the focus (so
- * screen readers read it) and the username is filled in; the note shows once.
+ * screen readers read it) and the username is filled in; the note shows once. The
+ * card's compass (ADR 0018) spins, and the card shakes, when a login is turned down.
  */
 function LoginScreen() {
   const { state, login } = useAuth();
@@ -17,6 +20,8 @@ function LoginScreen() {
   const navigate = useNavigate();
   const [resetFor] = useState(() => passwordResetFor(location.state));
   const resetNote = useRef<HTMLParagraphElement>(null);
+  const card = useRef<HTMLElement>(null);
+  const [lost, setLost] = useState(0);
   useEffect(() => {
     if (!resetFor) return;
     resetNote.current?.focus();
@@ -30,7 +35,8 @@ function LoginScreen() {
   }, []);
 
   return (
-    <section className="auth-screen auth-screen--card">
+    <section ref={card} className="auth-screen auth-screen--card auth-screen--compass">
+      <Compass lost={lost} />
       <h1>Log in</h1>
       {state.status === 'user' ? (
         <SignedInNote username={state.user.username} />
@@ -48,6 +54,10 @@ function LoginScreen() {
             initialUsername={resetFor ?? ''}
             validate={loginErrors}
             submit={login}
+            onRejected={() => {
+              setLost((n) => n + 1);
+              shake(card.current);
+            }}
           />
           <p className="auth-switch">
             <Link to="/forgot-password">Forgot your password?</Link>

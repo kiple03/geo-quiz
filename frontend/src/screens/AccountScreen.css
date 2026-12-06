@@ -1,6 +1,6 @@
 /*
  * The account screen (ADR 0016, 0017, 0018): several forms, so no card. The player's
- * name with their mark, then sections under double-rule headings; deleting in a red box.
+ * island and name, then sections under double-rule headings; deleting in a red box.
  */
 
 .account-screen {
@@ -16,8 +16,9 @@
   font-size: var(--text-lg);
 }
 
-.account-player .you-mark {
-  --size: 1rem;
+.account-island {
+  flex: none;
+  width: 10rem;
 }
 
 .account-player-name {

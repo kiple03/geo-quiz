@@ -32,6 +32,23 @@ describe('ForgotPasswordScreen', () => {
     expect(screen.queryByRole('button', { name: 'Send reset link' })).not.toBeInTheDocument();
   });
 
+  it('lets the bottle drift off once the link is asked for', async () => {
+    const user = userEvent.setup();
+    renderApp('/forgot-password');
+    const sea = document.querySelector('.bottle-sea');
+    expect(sea).toHaveAttribute('aria-hidden', 'true');
+    const bottle = document.querySelector<SVGGElement>('.bottle');
+    expect(document.querySelector('.bottle-cork')).toBeNull();
+
+    await user.type(await screen.findByLabelText('Username or email address'), 'ann');
+    await user.click(screen.getByRole('button', { name: 'Send reset link' }));
+
+    await screen.findByText(/If that account has a confirmed email address/);
+    expect(document.querySelector('.bottle-cork')).not.toBeNull();
+    // Animations are off in jsdom: it is gone at once.
+    expect(bottle?.style.visibility).toBe('hidden');
+  });
+
   it('needs a name or address', async () => {
     const user = userEvent.setup();
     const requestPasswordReset = vi.fn(() => Promise.resolve());

@@ -11,6 +11,7 @@ import { regionsLabel } from '../game/regions';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import ChipPicker from '../ui/ChipPicker';
 import Highlighter from '../ui/Highlighter';
+import { IslandMark } from '../ui/Island';
 import { dateFormat, formatBehind, formatClock, isoDuration } from './format';
 import './LeaderboardScreen.css';
 import './scoresTable.css';
@@ -260,6 +261,7 @@ function EntryRow({
       </td>
       <td className="scores-lead">
         <span className="scores-lead-line">
+          {you && <IslandMark name={entry.username} className="leaderboard-island" />}
           <span className="scores-lead-text">
             {entry.username}
             {you && <span className="leaderboard-you-label"> (you)</span>}

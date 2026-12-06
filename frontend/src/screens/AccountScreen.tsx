@@ -10,6 +10,7 @@ import type { AccountDetails } from '../data/account';
 import { useAccountApi } from '../data/accountContext';
 import { ApiError } from '../data/api';
 import { clearPendingRound } from '../game/pendingRound';
+import { Island } from '../ui/Island';
 import { ACCOUNT_DELETED } from './accountDeleted';
 import './AccountScreen.css';
 
@@ -59,9 +60,9 @@ function AccountScreen() {
   } else {
     content = (
       <>
-        {/* The name with the player's mark, as in the header's menu. */}
+        {/* The name with the player's island, their mark. */}
         <p className="account-player">
-          <span className="you-mark" aria-hidden="true" />
+          <Island name={state.user.username} className="account-island" />
           <span className="visually-hidden">You are logged in as </span>
           <strong className="account-player-name">{state.user.username}</strong>
         </p>

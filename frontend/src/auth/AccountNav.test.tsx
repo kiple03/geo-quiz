@@ -40,6 +40,9 @@ describe('AccountNav', () => {
     const nav = await account();
     const name = within(nav).getByRole('button', { name: 'Ann, account menu' });
     expect(name).toHaveAttribute('aria-expanded', 'false');
+    // Their island marks the name, hidden from screen readers.
+    expect(name.querySelector('.island-mark')).toHaveAttribute('aria-hidden', 'true');
+    await vi.waitFor(() => expect(name.querySelector('.island-mark path')).not.toBeNull());
     expect(within(nav).queryByRole('link', { name: 'My scores' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
 
