@@ -187,4 +187,100 @@ describe('AccountNav', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not log out');
     expect(await findAccountMenuButton()).toBeInTheDocument();
   });
+
+  it('shows a failed logout in the menu, also when the player closed it meanwhile', async () => {
+    let fail: (error: unknown) => void = () => {};
+    const logout = () => new Promise<void>((_, reject) => (fail = reject));
+    const user = userEvent.setup();
+    renderApp('/', { auth: { getSession: loggedIn, logout } });
+    const name = await openAccountMenu(user);
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(screen.getByRole('main'));
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+
+    await act(async () => fail(new ApiError('Down', { status: 503, reachedApi: true })));
+    expect(name).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not log out');
+    expect(screen.getByRole('alert')).toBeVisible();
+  });
+
+  it('closes the menu with Escape also when focus is on the page', async () => {
+    // Safari doesn't focus a clicked button: focus stays on the page.
+    const user = userEvent.setup();
+    renderApp('/', { auth: { getSession: loggedIn } });
+    const name = await openAccountMenu(user);
+    name.blur();
+    expect(document.body).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+    expect(name).toHaveFocus();
+  });
+
+  it('only closes the menu with a click on the page, without acting there too', async () => {
+    const user = userEvent.setup();
+    renderApp('/', { auth: { getSession: loggedIn } });
+    const name = await openAccountMenu(user);
+    const game = screen.getByRole('link', { name: /find the country/i });
+
+    await user.click(game);
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+
+    await user.click(game); // the menu is closed: an ordinary click
+    expect(await screen.findByRole('heading', { name: /find the country/i })).toBeInTheDocument();
+  });
+
+  it('stays open when a page is opened in a new tab with a modifier click', async () => {
+    const user = userEvent.setup();
+    renderApp('/', { auth: { getSession: loggedIn } });
+    const name = await openAccountMenu(user);
+    await user.keyboard('[ControlLeft>]');
+    await user.click(screen.getByRole('link', { name: 'My scores' }));
+    await user.keyboard('[/ControlLeft]');
+    expect(name).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('shows a long name in full as the name’s title', async () => {
+    renderApp('/', {
+      auth: { getSession: () => Promise.resolve({ username: 'a_very_long_name_20' }) },
+    });
+    expect(await findAccountMenuButton('a_very_long_name_20')).toHaveAttribute(
+      'title',
+      'a_very_long_name_20',
+    );
+  });
+
+  it('focuses "Log in" when the session ends while focus is in the menu', async () => {
+    let expire: (error: unknown) => void = () => {};
+    const listMine = () => new Promise<never>((_, reject) => (expire = reject));
+    const user = userEvent.setup();
+    renderApp('/scores', { auth: { getSession: loggedIn }, rounds: { listMine } });
+    await openAccountMenu(user);
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'My scores' })).toHaveFocus();
+
+    await act(async () => expire(new ApiError('Log in first.', { status: 401, reachedApi: true })));
+    expect(within(await account()).getByRole('link', { name: 'Log in' })).toHaveFocus();
+  });
+
+  it('leaves focus alone when the session ends while focus is elsewhere', async () => {
+    let expire: (error: unknown) => void = () => {};
+    const listMine = () => new Promise<never>((_, reject) => (expire = reject));
+    renderApp('/scores', { auth: { getSession: loggedIn }, rounds: { listMine } });
+    await findAccountMenuButton();
+
+    await act(async () => expire(new ApiError('Log in first.', { status: 401, reachedApi: true })));
+    expect(within(await account()).getByRole('link', { name: 'Log in' })).not.toHaveFocus();
+  });
+
+  it('lets the next click on the page work after logging out from the menu', async () => {
+    const user = userEvent.setup();
+    renderApp('/', { auth: { getSession: loggedIn, logout: () => Promise.resolve() } });
+    await logOutFromHeader(user);
+    await within(await account()).findByRole('link', { name: 'Log in' });
+
+    await user.click(screen.getByRole('link', { name: /find the country/i }));
+    expect(await screen.findByRole('heading', { name: /find the country/i })).toBeInTheDocument();
+  });
 });

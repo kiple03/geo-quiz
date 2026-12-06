@@ -5,7 +5,7 @@ import {
   useState,
   type CSSProperties,
   type FocusEvent,
-  type KeyboardEvent,
+  type MouseEvent,
 } from 'react';
 import { NavLink, matchPath, useLocation } from 'react-router';
 import { useAuth } from './authContext';
@@ -15,13 +15,39 @@ import { authLinkState } from './returnTo';
 const MENU_PAGES = ['/scores', '/scores/*', '/account'];
 
 /**
+ * Swallows the click that follows a pointerdown on the page, so the click that closes the
+ * menu doesn't also act there (e.g. answer a question on the map). Removed by that click,
+ * or at the next pointerdown if none came (a drag).
+ */
+function swallowNextClick() {
+  const swallow = (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    stop();
+  };
+  const stop = () => {
+    document.removeEventListener('click', swallow, true);
+    document.removeEventListener('pointerdown', stop, true);
+  };
+  document.addEventListener('click', swallow, true);
+  document.addEventListener('pointerdown', stop, true);
+}
+
+/** A plain click: not one that opens the link in a new tab or window. */
+function isPlainClick(event: MouseEvent) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+/**
  * The header's account links (ADR 0011, ADR 0018 Components). Logged out: "Log in" and
  * an outlined "Register". Logged in: the player's name, with the ochre "you" mark, opens
  * a menu (My scores, Account, Log out) that unfolds like a folded map. It is a
  * disclosure (a button and a list of links), not an ARIA menu: Tab moves through it.
  * Escape closes it and puts focus back on the name; so does picking a page. A click
- * outside, focus leaving it, or any navigation closes it too. Nothing while the session
- * loads (no flicker) or when the API can't be reached (the game works without it).
+ * outside (which does nothing else on the page), focus leaving it, or any navigation
+ * closes it too. A failed logout opens it again, to show why beside "Log out". Nothing
+ * while the session loads (no flicker) or when the API can't be reached (the game works
+ * without it).
  */
 export function AccountNav() {
   const { state, logout } = useAuth();
@@ -33,10 +59,21 @@ export function AccountNav() {
   const loginLink = useRef<HTMLAnchorElement>(null);
   // The menu is open on the page it was opened on only: any navigation closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
-  const open = openOn === location.key;
+  // Only while logged in: after a logout the menu is gone, and its listeners must be too.
+  const open = state.status === 'user' && openOn === location.key;
   const menu = useRef<HTMLDivElement>(null);
   const nameButton = useRef<HTMLButtonElement>(null);
   const listId = useId();
+  // The page now, for a logout that ends after the player moved on.
+  const locationKey = useRef(location.key);
+  // Whether focus is in these links: if they vanish (the session ended), it moves to
+  // "Log in" rather than being lost. Removing the focused element fires no blur.
+  const focusInside = useRef(false);
+  const wasUser = useRef(false);
+
+  useEffect(() => {
+    locationKey.current = location.key;
+  }, [location.key]);
 
   useEffect(() => {
     if (focusLogin && loginLink.current) {
@@ -45,14 +82,40 @@ export function AccountNav() {
     }
   }, [focusLogin, state]);
 
-  // A click or tap anywhere else closes the menu.
+  // The session ended some other way (e.g. a 401 elsewhere) while focus was in the menu.
+  useEffect(() => {
+    if (state.status === 'user') {
+      wasUser.current = true;
+      return;
+    }
+    if (state.status !== 'anonymous' || !wasUser.current) return;
+    wasUser.current = false;
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (focusInside.current && lost) loginLink.current?.focus();
+  }, [state.status]);
+
+  // While open: a click or tap anywhere else closes it, and so does Escape wherever focus
+  // is (Safari doesn't focus a clicked button, so it may be on the page).
   useEffect(() => {
     if (!open) return;
     const closeOutside = (event: PointerEvent) => {
-      if (!menu.current?.contains(event.target as Node)) setOpenOn(null);
+      const target = event.target as Element;
+      if (menu.current?.contains(target)) return;
+      setOpenOn(null);
+      if (target.closest?.('main')) swallowNextClick();
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setOpenOn(null);
+      nameButton.current?.focus();
     };
     document.addEventListener('pointerdown', closeOutside);
-    return () => document.removeEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
   }, [open]);
 
   if (state.status === 'loading' || state.status === 'unavailable') return null;
@@ -63,9 +126,12 @@ export function AccountNav() {
     setLogoutFailed(false);
     try {
       await logout();
+      setOpenOn(null);
       setFocusLogin(true);
     } catch {
       setLogoutFailed(true);
+      // The player may have closed the menu meanwhile: the error shows in it.
+      setOpenOn(locationKey.current);
     } finally {
       setLoggingOut(false);
     }
@@ -76,36 +142,38 @@ export function AccountNav() {
     setOpenOn(open ? null : location.key);
   }
 
-  function closeAndRefocus() {
+  // A page picked from the menu: it closes and focus goes back to the name. Not for a
+  // click that opens the page in a new tab or window.
+  function pickPage(event: MouseEvent) {
+    if (!isPlainClick(event)) return;
     setOpenOn(null);
     nameButton.current?.focus();
   }
 
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Escape' && open) {
-      event.preventDefault();
-      closeAndRefocus();
-    }
-  }
-
   // Tabbing out of the menu closes it (a click elsewhere is handled above).
-  function handleBlur(event: FocusEvent) {
+  function handleMenuBlur(event: FocusEvent) {
     const next = event.relatedTarget as Node | null;
     if (next && !menu.current?.contains(next)) setOpenOn(null);
+  }
+
+  function trackFocus(event: FocusEvent) {
+    const next = event.relatedTarget as Node | null;
+    focusInside.current = event.type === 'focus' || event.currentTarget.contains(next);
   }
 
   const linkState = authLinkState(location);
   const onMenuPage = MENU_PAGES.some((page) => matchPath(page, location.pathname));
   return (
-    <nav className="account-nav" aria-label="Account">
+    <nav className="account-nav" aria-label="Account" onFocus={trackFocus} onBlur={trackFocus}>
       {/* A live region, always rendered so screen readers pick up the change. Not
           role="status": the game screens use that for their answer feedback. */}
       <span aria-live="polite" className="visually-hidden">
         {loggingOut ? 'Logging out…' : ''}
       </span>
       {state.status === 'user' ? (
-        <div className="account-menu" ref={menu} onKeyDown={handleKeyDown} onBlur={handleBlur}>
-          {/* Named from the visible text first, so voice control finds it. */}
+        <div className="account-menu" ref={menu} onBlur={handleMenuBlur}>
+          {/* Named from the visible text first, so voice control finds it. The title
+              shows a name cut short ("…") in full. */}
           <button
             ref={nameButton}
             type="button"
@@ -113,6 +181,7 @@ export function AccountNav() {
             aria-expanded={open}
             aria-controls={listId}
             aria-label={`${state.user.username}, account menu`}
+            title={state.user.username}
             onClick={toggle}
           >
             <span className="you-mark" aria-hidden="true" />
@@ -124,12 +193,12 @@ export function AccountNav() {
           <div id={listId} className="fold-menu" hidden={!open} inert={!open}>
             <ul className="fold-menu-list">
               <li style={{ '--fold': 0 } as CSSProperties}>
-                <NavLink to="/scores" className="fold-menu-item" onClick={closeAndRefocus}>
+                <NavLink to="/scores" className="fold-menu-item" onClick={pickPage}>
                   My scores
                 </NavLink>
               </li>
               <li style={{ '--fold': 1 } as CSSProperties}>
-                <NavLink to="/account" className="fold-menu-item" onClick={closeAndRefocus}>
+                <NavLink to="/account" className="fold-menu-item" onClick={pickPage}>
                   Account
                 </NavLink>
               </li>

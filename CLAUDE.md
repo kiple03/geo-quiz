@@ -109,9 +109,12 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `unavailable` (API unreachable) hides the account links (`AccountNav` in the header);
   the game never needs the API. `AccountNav` (ADR 0018): logged out, "Log in" and an
   outlined "Register"; logged in, the name (ochre `you-mark` diamond) is a disclosure
-  button, not an ARIA menu, opening My scores, Account, Log out. Escape and picking a page
-  close it and focus the name; a click outside, Tab out or any navigation close it (it is
-  open for one `location.key`). Closed it is `hidden` and `inert`; the fold back still
+  button, not an ARIA menu, opening My scores, Account, Log out. Escape (listened for on
+  `document`: Safari doesn't focus a clicked button) and a plain click on a page close it
+  and focus the name; a click outside, Tab out or any navigation close it (it is open for
+  one `location.key`, and only while logged in). The click that closes it from `main` is
+  swallowed, so it never answers a question; a failed logout opens it again to show the
+  error; if the session ends with focus in it, focus goes to "Log in". Closed it is `hidden` and `inert`; the fold back still
   shows thanks to `transition: display … allow-discrete` and `@starting-style`
   (`app/AppHeader.css`), so no timers. Tests open it with `test/accountMenu.ts`
   (`openAccountMenu`, `logOutFromHeader`). `CredentialsForm` is the shared login/register
