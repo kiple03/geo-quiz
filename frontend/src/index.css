@@ -216,6 +216,19 @@ a:hover {
   border: 0;
 }
 
+/* The player's mark, the ochre "you" diamond: the header's menu and the account page. */
+.you-mark {
+  --size: 0.6875rem;
+  flex: none;
+  display: inline-block;
+  width: var(--size);
+  height: var(--size);
+  box-sizing: border-box;
+  border: 1.5px solid var(--color-frame);
+  background: var(--color-you);
+  transform: rotate(45deg);
+}
+
 /* Buttons are shared by every screen. */
 .button {
   display: inline-flex;
@@ -299,10 +312,15 @@ a:hover {
   background: color-mix(in srgb, var(--color-red) 10%, transparent);
 }
 
-/* Removing and deleting: a red outline. */
+/* Removing and deleting: a red outline, in the form button's capitals. */
 .button--danger {
   border-color: var(--color-red);
   color: var(--color-red);
+  font-stretch: var(--figure-stretch);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  letter-spacing: var(--letter-spacing);
+  text-transform: uppercase;
 }
 
 .button--danger:hover {

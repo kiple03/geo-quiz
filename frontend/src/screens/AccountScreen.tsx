@@ -59,8 +59,11 @@ function AccountScreen() {
   } else {
     content = (
       <>
-        <p>
-          You are logged in as <strong>{state.user.username}</strong>.
+        {/* The name with the player's mark, as in the header's menu. */}
+        <p className="account-player">
+          <span className="you-mark" aria-hidden="true" />
+          <span className="visually-hidden">You are logged in as </span>
+          <strong className="account-player-name">{state.user.username}</strong>
         </p>
         <EmailSection onSessionEnded={endSession} reloadKey={passwordChanges} />
         <PasswordSection
@@ -76,7 +79,7 @@ function AccountScreen() {
     );
   }
   return (
-    <section className="auth-screen">
+    <section className="auth-screen account-screen">
       <h1>Account</h1>
       {content}
     </section>
@@ -231,11 +234,12 @@ function EmailSection({
           onSessionEnded={onSessionEnded}
         />
         {(details.email || details.pendingEmail) && (
-          <section className="account-subsection" aria-labelledby={`${id}-remove`}>
+          // Behind a disclosure, so removing isn't the first thing the section offers.
+          <details className="account-more">
             {/* With only a waiting address, the same call cancels it. */}
-            <h3 id={`${id}-remove`}>
+            <summary>
               {details.email ? 'Remove email address' : 'Cancel the waiting address'}
-            </h3>
+            </summary>
             <AccountForm
               fields={[PASSWORD_AGAIN]}
               submitLabel={details.email ? 'Remove email address' : 'Cancel the waiting address'}
@@ -256,7 +260,7 @@ function EmailSection({
               }}
               onSessionEnded={onSessionEnded}
             />
-          </section>
+          </details>
         )}
       </>
     );
@@ -446,45 +450,47 @@ function DeleteAccountForm({ username, onDeleted, onSessionEnded }: DeleteAccoun
   return (
     <section className="account-section account-section--danger" aria-labelledby={`${id}-heading`}>
       <h2 id={`${id}-heading`}>Delete account</h2>
-      <p>
-        This deletes your account, every round you saved and your places on the leaderboards. It
-        can’t be undone, and others can then register your username.
-      </p>
-      <form className="credentials-form" noValidate onSubmit={handleSubmit}>
-        {errors.form && (
-          <p ref={formError} className="form-error" tabIndex={-1}>
-            {errors.form}
-          </p>
-        )}
-        {field('password', 'Your password', {
-          name: 'password',
-          type: 'password',
-          autoComplete: 'current-password',
-        })}
-        {/* After the password, and not named like a username field, so password
-            managers don't fill it in. */}
-        {field('confirm', 'Type your username to confirm', {
-          name: 'confirm-delete',
-          type: 'text',
-          autoComplete: 'off',
-          autoCapitalize: 'none',
-        })}
-        <div>
-          {/* Stays focusable while pending; aria-disabled and the note below say that
-              it is busy. */}
-          <button
-            type="submit"
-            className="button button--danger"
-            aria-disabled={pending ? true : undefined}
-          >
-            {pending ? 'Deleting…' : 'Delete my account'}
-          </button>
-        </div>
-        {/* Not role="status": the game screens use that for their answer feedback. */}
-        <p aria-live="polite" className="visually-hidden">
-          {pending ? 'Deleting your account…' : ''}
+      <div className="account-danger-box">
+        <p>
+          This deletes your account, every round you saved and your places on the leaderboards. It
+          can’t be undone, and others can then register your username.
         </p>
-      </form>
+        <form className="credentials-form" noValidate onSubmit={handleSubmit}>
+          {errors.form && (
+            <p ref={formError} className="form-error" tabIndex={-1}>
+              {errors.form}
+            </p>
+          )}
+          {field('password', 'Your password', {
+            name: 'password',
+            type: 'password',
+            autoComplete: 'current-password',
+          })}
+          {/* After the password, and not named like a username field, so password
+            managers don't fill it in. */}
+          {field('confirm', 'Type your username to confirm', {
+            name: 'confirm-delete',
+            type: 'text',
+            autoComplete: 'off',
+            autoCapitalize: 'none',
+          })}
+          <div>
+            {/* Stays focusable while pending; aria-disabled and the note below say that
+              it is busy. */}
+            <button
+              type="submit"
+              className="button button--danger"
+              aria-disabled={pending ? true : undefined}
+            >
+              {pending ? 'Deleting…' : 'Delete my account'}
+            </button>
+          </div>
+          {/* Not role="status": the game screens use that for their answer feedback. */}
+          <p aria-live="polite" className="visually-hidden">
+            {pending ? 'Deleting your account…' : ''}
+          </p>
+        </form>
+      </div>
     </section>
   );
 }

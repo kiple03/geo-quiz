@@ -18,6 +18,20 @@ const apiError = (status: number, detail: string, fieldErrors?: Record<string, s
 
 const region = (name: string) => screen.getByRole('region', { name });
 
+/** The disclosure that removes the address (or cancels the waiting one), by its summary. */
+const disclosure = (name: string) => screen.queryByText(name, { selector: 'summary' });
+
+/** Opens that disclosure, which starts closed, and returns what is inside it. */
+async function openDisclosure(user: ReturnType<typeof userEvent.setup>, name: string) {
+  const summary = disclosure(name);
+  const details = summary?.closest('details');
+  if (!summary || !details) throw new Error(`No disclosure "${name}"`);
+  expect(details).not.toHaveAttribute('open');
+  await user.click(summary);
+  expect(details).toHaveAttribute('open');
+  return within(details);
+}
+
 async function emailSection() {
   const section = await screen.findByRole('region', { name: 'Email address' });
   await within(section).findByRole('button', { name: 'Send confirmation link' });
@@ -69,7 +83,7 @@ describe('the email section', () => {
     expect(section.getByLabelText('Email address')).toHaveValue('');
     // The first one: the waiting address now has a cancel form of its own.
     expect(section.getAllByLabelText('Your password')[0]).toHaveValue('');
-    expect(region('Cancel the waiting address')).toBeInTheDocument();
+    expect(disclosure('Cancel the waiting address')).toBeInTheDocument();
   });
 
   it('checks the address and the password before sending', async () => {
@@ -139,7 +153,7 @@ describe('the email section', () => {
       account: { getAccount: details({ email: 'ann@example.org' }), removeEmail },
     });
     await emailSection();
-    const remove = within(region('Remove email address'));
+    const remove = await openDisclosure(user, 'Remove email address');
 
     await user.type(remove.getByLabelText('Your password'), 'secret12');
     await user.click(remove.getByRole('button', { name: 'Remove email address' }));
@@ -150,7 +164,7 @@ describe('the email section', () => {
     // The form that had focus is gone; focus goes to the note.
     expect(note).toHaveFocus();
     expect(section.getByText(/forgotten password can’t be reset/)).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Remove email address' })).toBeNull();
+    expect(disclosure('Remove email address')).toBeNull();
     expect(removeEmail).toHaveBeenCalledWith('secret12');
   });
 
@@ -162,8 +176,8 @@ describe('the email section', () => {
       account: { getAccount: details({ pendingEmail: 'ann@example.org' }), removeEmail },
     });
     await emailSection();
-    expect(screen.queryByRole('region', { name: 'Remove email address' })).toBeNull();
-    const cancel = within(region('Cancel the waiting address'));
+    expect(disclosure('Remove email address')).toBeNull();
+    const cancel = await openDisclosure(user, 'Cancel the waiting address');
 
     await user.type(cancel.getByLabelText('Your password'), 'secret12');
     await user.click(cancel.getByRole('button', { name: 'Cancel the waiting address' }));
