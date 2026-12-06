@@ -15,6 +15,8 @@ Previews (claude.ai artifacts, private to the owner):
 - Results screen: https://claude.ai/artifact/JPmvbte8zYRQ7XfBnRYpdW
 - Score tables: https://claude.ai/artifact/8chbKWF8kymMQn1chG2Duu
 - My scores for many games: https://claude.ai/artifact/KzuQrPE7wcjRb6xDop3i5L
+- Account screens and header: https://claude.ai/artifact/6viEvubMFcViwgxtQ4NGFo
+- Page ideas, a motif per page: https://claude.ai/artifact/9X7c5VkqzdWMkmKaA1Jc22
 
 ## Overall look: an atlas page
 
@@ -24,7 +26,9 @@ Previews (claude.ai artifacts, private to the owner):
 - Type: Archivo wide (spaced capitals) for names and titles, Newsreader italic for notes
   and water-style lettering. To be settled with fontpool before ADR 0018.
 - Texture: paper grain (feTurbulence) and hatching on all pages. Contour lines (with spot
-  heights, a lettered grid and a legend) only on the home page.
+  heights and a lettered grid) on the home page and every other page that isn't a game,
+  each with its own terrain (see "A motif per page"). Game pages keep the globe and no
+  contour lines.
 - Start button: the "map frame" button: red outline with graduated ticks all round, red
   uppercase wide text, no tilt.
 - Night (dark) theme for every screen, the same idea at night.
@@ -185,6 +189,56 @@ Layout "map and log" (the user liked the animations, the flow and the feedback).
   - Later: make My scores more engaging, with medals and progress rewards (backlog item
     11). Not part of this design.
 
+## Account screens and header
+
+- Forms: the **ruled card** (chosen over the "printed form"): the form on a small card
+  with a double frame; each field written on a rule that turns survey red while typing
+  and dashed red when wrong; one full-width solid ink button. The account page has no
+  card around it and normal-width buttons.
+- Buttons: solid ink in wide capitals for forms; red outline for removing the address
+  and deleting the account. The map-frame button stays for starting a game.
+- Header: **menu under your name** (chosen over "all links"): the name with a small globe
+  mark, then Leaderboard and your name with the ochre "you" diamond; your name opens a
+  menu with My scores, Account and Log out (Escape closes it, focus goes back to the
+  name). One line on a phone; room for more later. Logged out: Leaderboard, Log in and
+  an outlined Register. The current page is underlined. On the home page the header
+  shows only the links (the title card carries the name).
+
+## A motif per page
+
+The user wanted the pages to feel less alike, with more texture (as on the home page)
+and more animation. All nine ideas in the "page ideas" preview were chosen:
+
+1. **Your island** (Register, then your mark everywhere): as a username is typed, an
+   island takes shape from it (coastline, contour lines, highest point, the name in
+   spaced capitals under it), always the same for the same name, tinted with one of the
+   four map tints. It then marks the player: in the menu under the name (instead of or
+   beside the ochre diamond), on the account page and on their leaderboard row.
+2. **Compass** (Log in): a compass rose in the card's corner. A wrong password spins the
+   needle and shakes the card a little; logging in swings it to north.
+3. **Message in a bottle** (Forgot password): a bottle bobbing on a hatched sea; sending
+   corks it and it drifts off the card, then the note appears. The note still never says
+   whether the account exists.
+4. **Password scale bar** (Register, Set a new password, the account page): the quiz's
+   scale bar under a new password field, one hatched green segment per character up to
+   the 8 needed, solid green once long enough. Text for screen readers stays the hint.
+5. **Postmark** (Confirm email): the mail as an envelope addressed to the address;
+   confirming inks a round postmark (Geo Quiz, the date, "confirmed") and wavy lines over
+   the stamp. A postal mark, not a rubber stamp (the user rejected stamps earlier).
+6. **Off the map** (Not found): the land's contour lines run out into dashes and
+   hatching, "Terra incognita" lettered across, and a way back to the atlas.
+7. **Contour paper** (every page that isn't a game): contour lines, spot heights and the
+   lettered grid behind the cards and tables, with terrain of its own per page, drawn
+   in when the page opens.
+8. **Folding map menu** (header): the menu under the name unfolds panel by panel like a
+   folded map (alternate panels a shade darker) and folds back up.
+9. **Three peaks** (Leaderboard): the top three as peaks above the table, the fastest the
+   highest, each with the player and the time; they rise when the board opens or the
+   region changes.
+
+All of them follow the animation setting (off, or the device's reduced-motion
+preference): then the end state shows at once.
+
 ## Build notes: data and backend
 
 Things the build must handle that the previews only faked:
@@ -214,6 +268,18 @@ Things the build must handle that the previews only faked:
   game today, and `bests()` gives one per mode). The API needs a game (mode) filter on
   the rounds list and bests per mode, answer method and region, plus the totals. The
   "All rounds" game filter uses the same rounds filter.
+- **Register text is out of date.** The register screen still says a forgotten password
+  "can't be reset yet"; since ADR 0017 it can, once an email address is added. The
+  preview's text: "No email needed to start. Add one on your account page later, so a
+  forgotten password can be reset."
+- **Account page line "playing since … · N rounds saved"** (in the step 5 preview) needs
+  the account's creation date and round count from the API; drop it if not wanted.
+- **Page motifs.** The islands and contour paper are made in the browser from seeded
+  noise and d3-contour (no data files); the island's seed is the lower-cased username,
+  so it is the same on every device. Draw them once per size (as the inset map), and keep
+  the contour paper behind the content (`aria-hidden`). The island in the menu and on
+  leaderboard rows is small: check that it still reads at that size, or use a simpler
+  version there.
 - **The country list may change.** Some of the tiny territories in today's list may
   leave the map games, perhaps for a game of their own (backlog item 10). Don't build
   anything in the design that assumes today's count.
