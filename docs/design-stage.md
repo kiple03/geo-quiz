@@ -16,6 +16,7 @@ Previews (claude.ai artifacts, private to the owner):
 - Score tables: https://claude.ai/artifact/8chbKWF8kymMQn1chG2Duu
 - My scores for many games: https://claude.ai/artifact/KzuQrPE7wcjRb6xDop3i5L
 - Account screens and header: https://claude.ai/artifact/6viEvubMFcViwgxtQ4NGFo
+- Type specimen: https://claude.ai/artifact/AoC1Qys4VRQJdXSQMwpsUC
 - Page ideas, a motif per page: https://claude.ai/artifact/9X7c5VkqzdWMkmKaA1Jc22
 
 ## Overall look: an atlas page
@@ -23,8 +24,14 @@ Previews (claude.ai artifacts, private to the owner):
 - Palette "Survey sheet" moved onto land: buff paper as the ground, blue-grey water as an
   accent, sepia ink, survey red. Game tiles are tinted like countries on a political map
   (rose, ochre, sage, lilac; neighbours never share one) with dash-dot borders.
-- Type: Archivo wide (spaced capitals) for names and titles, Newsreader italic for notes
-  and water-style lettering. To be settled with fontpool before ADR 0018.
+- Type (settled with fontpool, pairing "D, classic atlas", chosen over Archivo +
+  Newsreader, Hubot Sans + Fraunces and Encode Sans + Piazzolla):
+  - **Roboto Serif** for lettering: country names, titles, headings and the asked
+    country, in wide spaced capitals (width about 135, weight 700, as in old printed
+    atlases); its own italic for notes, hints and water names.
+  - **Archivo** for running text, forms, tables and the big figures (score and time:
+    width 125, weight 850, tabular digits).
+  - Both are variable, OFL, from Fontsource. Newsreader is no longer used.
 - Texture: paper grain (feTurbulence) and hatching on all pages. Contour lines (with spot
   heights and a lettered grid) on the home page and every other page that isn't a game,
   each with its own terrain (see "A motif per page"). Game pages keep the globe and no
@@ -274,6 +281,11 @@ Things the build must handle that the previews only faked:
   forgotten password can be reset."
 - **Account page line "playing since … · N rounds saved"** (in the step 5 preview) needs
   the account's creation date and round count from the API; drop it if not wanted.
+- **Fonts.** Add `@fontsource-variable/roboto-serif` next to Archivo (which already
+  loads its width axis with `@fontsource-variable/archivo/wdth.css` in `main.tsx`). The
+  design uses Roboto Serif's width, optical size and italic as well as weight: import
+  the Fontsource CSS that carries those axes (check the package) and check the download
+  size.
 - **Page motifs.** The islands and contour paper are made in the browser from seeded
   noise and d3-contour (no data files); the island's seed is the lower-cased username,
   so it is the same on every device. Draw them once per size (as the inset map), and keep
