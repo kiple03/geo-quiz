@@ -58,7 +58,12 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
   player's row: Rough.js's generator, lazy-loaded in its own chunk, drawn behind a table
-  in a positioned box; inks in once with CSS, so it follows the animation setting).
+  in a positioned box; inks in once with CSS, so it follows the animation setting),
+  `ContourPaper` (contour lines, spot heights and a lettered grid from seeded noise,
+  `contourTerrain.ts`, with d3-contour lazy-loaded in its own chunk; terrain from the
+  page's path; built again only on a size change, debounced; draws in only the first
+  time a page shows with animations on; spot heights and row numbers only in the
+  margins beside the content, so none on a phone).
 - `game/modes/`: one folder per game mode, listed in `registry.ts`. The menu and game
   screen read the registry, so a new mode never needs changes there.
   A mode marks its main answer input with `data-autofocus`; `RoundView` moves focus
@@ -134,7 +139,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `--tint-*`, `--hatch-ok`/`--hatch-wrong`); `.lettering` (Roboto Serif, wide spaced
   capitals; h1/h2 get it), `.note` (its italic), `.figure` (Archivo wide, tabular).
   Roboto Serif is loaded without its optical-size axis (ADR 0019). Paper
-  grain is `body::before`, under the content. SVG hatch patterns: `app/HatchPatterns.tsx`
+  grain is `body::before`, under the content. `AppShell` lays contour paper on the
+  full-width `.app-sheet` (between header and footer) on every page but `/play/*`: game
+  pages stay calm. SVG hatch patterns: `app/HatchPatterns.tsx`
   (`url(#hatch-ok)`), drawn in user units, so they thicken on a zoomed map. The CSS
   hatch tokens are declared on every element, so they take locally set colours.
   Buttons (`index.css`): `.button--map` (red frame with ticks) only to start a round and
