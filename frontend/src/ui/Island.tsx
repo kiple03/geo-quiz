@@ -19,30 +19,47 @@ function shapeFor(contours: Contours, key: string): IslandShape {
   return shape;
 }
 
+/** After a failed load, try again this much later (the header's name never changes). */
+const RETRY_MS = 30_000;
+const MAX_ATTEMPTS = 4;
+
 /**
  * A name's island once d3-contour has loaded (null until then, and for an empty name).
- * Once it has, a new name's island is there in the same render.
+ * Every island asks `loadContours` itself (at once once loaded), so none waits on
+ * another's. Once loaded, a new name's island is there in the same render.
  */
 function useIslandShape(name: string): IslandShape | null {
   const key = islandKey(name);
-  const [loaded, setLoaded] = useState(contoursLoaded !== null);
+  // A function: kept by wrapping it, or React would call it as an initializer/updater.
+  const [contours, setContours] = useState<Contours | null>(() => contoursLoaded);
+  // Bumped to load again after a failed load.
+  const [attempt, setAttempt] = useState(1);
+  const hasKey = key !== '';
   useEffect(() => {
-    if (!key || contoursLoaded) return;
+    if (!hasKey) return;
     let current = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     loadContours().then(
-      (contours) => {
-        contoursLoaded = contours;
-        if (current) setLoaded(true);
+      (loaded) => {
+        contoursLoaded = loaded;
+        if (current) setContours(() => loaded);
       },
-      // The chunk didn't load: no island for now; the next name tries again.
-      () => {},
+      () => {
+        // The chunk didn't load (e.g. a deploy since the page opened): no island for
+        // now, and another try later.
+        if (current && attempt < MAX_ATTEMPTS) {
+          retry = setTimeout(() => setAttempt((n) => n + 1), RETRY_MS);
+        }
+      },
     );
     return () => {
       current = false;
+      clearTimeout(retry);
     };
-  }, [key]);
-  if (!key || !loaded || !contoursLoaded) return null;
-  return shapeFor(contoursLoaded, key);
+  }, [hasKey, attempt]);
+  const ready = contours ?? contoursLoaded;
+  if (!hasKey || !ready) return null;
+  return shapeFor(ready, key);
 }
 
 const tintStyle = (shape: IslandShape) =>

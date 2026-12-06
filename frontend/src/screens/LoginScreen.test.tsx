@@ -24,6 +24,23 @@ describe('LoginScreen', () => {
     expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'current-password');
   });
 
+  // Password managers fill both fields in one go, with no render between the two.
+  it('keeps both fields when they are filled in one task', async () => {
+    const login = vi.fn(() => Promise.resolve({ username: 'Ann' }));
+    renderApp('/login', { auth: { login } });
+    const fill = (input: HTMLElement, value: string) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      setter.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    fill(screen.getByLabelText('Username'), 'ann');
+    fill(screen.getByLabelText('Password'), 'secret12');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Log in' }));
+
+    expect(login).toHaveBeenCalledWith({ username: 'ann', password: 'secret12' });
+  });
+
   it('logs in and goes back to the page the player came from', async () => {
     const login = vi.fn(() => Promise.resolve({ username: 'Ann' }));
     const user = userEvent.setup();
