@@ -237,6 +237,52 @@ a:hover {
   background: color-mix(in srgb, var(--color-ink) 85%, var(--color-paper));
 }
 
+/*
+ * The map-frame button: a red frame with graduated ticks all round, like a map's border,
+ * and red wide capitals. Only for starting a round and "Play again".
+ */
+.button--map {
+  --tick: var(--color-red);
+  position: relative;
+  min-height: 3.25rem;
+  padding: 0 2rem;
+  border: 2px solid var(--color-red);
+  color: var(--color-red);
+  font-stretch: var(--figure-stretch);
+  font-weight: 850;
+  letter-spacing: var(--letter-spacing);
+  text-transform: uppercase;
+}
+
+/* Minor ticks every 8px, major ones every 40px, pointing in from every edge. */
+.button--map::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to right, var(--tick) 0 1.5px, transparent 1.5px 40px) top left / 100%
+      8px no-repeat,
+    repeating-linear-gradient(to right, var(--tick) 0 1.5px, transparent 1.5px 40px) bottom left /
+      100% 8px no-repeat,
+    repeating-linear-gradient(to bottom, var(--tick) 0 1.5px, transparent 1.5px 40px) top left / 8px
+      100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--tick) 0 1.5px, transparent 1.5px 40px) top right /
+      8px 100% no-repeat,
+    repeating-linear-gradient(to right, var(--tick) 0 1px, transparent 1px 8px) top left / 100% 4px
+      no-repeat,
+    repeating-linear-gradient(to right, var(--tick) 0 1px, transparent 1px 8px) bottom left / 100%
+      4px no-repeat,
+    repeating-linear-gradient(to bottom, var(--tick) 0 1px, transparent 1px 8px) top left / 4px 100%
+      no-repeat,
+    repeating-linear-gradient(to bottom, var(--tick) 0 1px, transparent 1px 8px) top right / 4px
+      100% no-repeat;
+}
+
+.button--map:hover {
+  background: color-mix(in srgb, var(--color-red) 10%, transparent);
+}
+
 /* Removing and deleting: a red outline. */
 .button--danger {
   border-color: var(--color-red);

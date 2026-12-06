@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent
 import { ApiError } from '../data/api';
 import './auth.css';
 import { fieldMessage, formErrorsFrom } from './formErrors';
+import { PasswordScale } from './PasswordScale';
 
 type InputProps = Omit<ComponentProps<'input'>, 'id' | 'value' | 'onChange'>;
 
@@ -14,6 +15,8 @@ export interface FormField<F extends string> {
   apiName?: string;
   /** Shown under the label, e.g. the password rules. */
   hint?: string;
+  /** A new password: show how far it is from long enough (`PasswordScale`). */
+  passwordScale?: boolean;
   input: InputProps;
 }
 
@@ -157,6 +160,7 @@ export function AccountForm<F extends string>({
               aria-describedby={describedBy || undefined}
               {...field.input}
             />
+            {field.passwordScale && <PasswordScale password={values[field.name]} />}
             {error && (
               <p id={`${inputId}-error`} className="field-error">
                 {fieldMessage(field.errorLabel ?? field.label, error)}

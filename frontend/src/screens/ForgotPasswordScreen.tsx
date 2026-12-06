@@ -31,7 +31,7 @@ function ForgotPasswordScreen() {
   }, [sent]);
 
   return (
-    <section className="auth-screen">
+    <section className="auth-screen auth-screen--card">
       <h1>Forgot your password?</h1>
       {sent ? (
         <>

@@ -281,6 +281,7 @@ const PASSWORD_FIELDS: readonly FormField<PasswordField>[] = [
     name: 'newPassword',
     label: 'New password',
     hint: passwordHint,
+    passwordScale: true,
     input: { name: 'new-password', type: 'password', autoComplete: 'new-password' },
   },
 ];
@@ -443,7 +444,7 @@ function DeleteAccountForm({ username, onDeleted, onSessionEnded }: DeleteAccoun
   };
 
   return (
-    <section className="account-section" aria-labelledby={`${id}-heading`}>
+    <section className="account-section account-section--danger" aria-labelledby={`${id}-heading`}>
       <h2 id={`${id}-heading`}>Delete account</h2>
       <p>
         This deletes your account, every round you saved and your places on the leaderboards. It

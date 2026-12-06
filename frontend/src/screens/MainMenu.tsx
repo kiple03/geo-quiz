@@ -4,7 +4,7 @@ import { FlagImage } from '../flags/CountryFlag';
 import { gameModes } from '../game/modes/registry';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import { isAccountDeleted } from './accountDeleted';
-import ChipPicker from './ChipPicker';
+import ChipPicker from '../ui/ChipPicker';
 import './MainMenu.css';
 import { REGION_OPTIONS, regionChoice, searchForRegionChoice } from './regionChoice';
 

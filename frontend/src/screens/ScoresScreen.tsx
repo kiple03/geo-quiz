@@ -7,7 +7,7 @@ import type { ModeBest, SavedRound } from '../data/rounds';
 import { useRoundsApi } from '../data/roundsContext';
 import { gameModes } from '../game/modes/registry';
 import { regionsLabel } from '../game/regions';
-import { dateTimeFormat, formatDuration, gameTitle } from './format';
+import { dateTimeFormat, formatClock, gameTitle, isoDuration } from './format';
 import './ScoresScreen.css';
 import './scoresTable.css';
 
@@ -226,31 +226,42 @@ function BestsTable({ bests }: { bests: readonly ModeBest[] }) {
   return (
     <div className="scores-table-wrap">
       <table className="scores-table" aria-labelledby="scores-bests-heading">
+        <colgroup>
+          <col className="scores-col-game" />
+          <col className="scores-wide" />
+          <col className="scores-col-score" />
+          <col className="scores-col-time" />
+          <col className="scores-col-count scores-wide" />
+        </colgroup>
         <thead>
           <tr>
             <th scope="col">Game</th>
+            <th scope="col" className="scores-wide">
+              Regions
+            </th>
             <th scope="col" className="scores-number">
               Best
             </th>
-            <th scope="col">Regions</th>
             <th scope="col" className="scores-number">
               Time
             </th>
-            <th scope="col" className="scores-number">
-              Rounds played
+            <th scope="col" className="scores-number scores-wide">
+              Rounds
             </th>
           </tr>
         </thead>
         <tbody>
           {sorted.map(({ modeId, played, best }) => (
             <tr key={modeId}>
-              <td>{gameTitle(modeId)}</td>
+              <GameCell modeId={modeId} round={best} />
+              <RegionsCell round={best} />
               <td className="scores-number">
                 <Score round={best} />
               </td>
-              <td>{regionsText(best)}</td>
-              <td className="scores-number">{formatDuration(best.finishedAt - best.startedAt)}</td>
-              <td className="scores-number">{played}</td>
+              <td className="scores-number scores-time">
+                <Duration ms={best.finishedAt - best.startedAt} />
+              </td>
+              <td className="scores-number scores-wide">{played}</td>
             </tr>
           ))}
         </tbody>
@@ -267,17 +278,27 @@ function RoundsTable({
   rowsRef: Ref<HTMLTableSectionElement>;
 }) {
   return (
-    // Scrolls sideways on a narrow screen instead of squeezing the columns.
     <div className="scores-table-wrap">
       <table className="scores-table" aria-labelledby="scores-rounds-heading">
+        <colgroup>
+          <col className="scores-col-when scores-wide" />
+          <col className="scores-col-game" />
+          <col className="scores-wide" />
+          <col className="scores-col-score" />
+          <col className="scores-col-time" />
+        </colgroup>
         <thead>
           <tr>
+            <th scope="col" className="scores-wide">
+              Played
+            </th>
             <th scope="col">Game</th>
-            <th scope="col">Regions</th>
+            <th scope="col" className="scores-wide">
+              Regions
+            </th>
             <th scope="col" className="scores-number">
               Score
             </th>
-            <th scope="col">Played</th>
             <th scope="col" className="scores-number">
               Time
             </th>
@@ -287,19 +308,19 @@ function RoundsTable({
           {rounds.map((round) => (
             // Focusable for "Show more", which moves focus to the first new row.
             <tr key={round.id} tabIndex={-1}>
-              <td>{gameTitle(round.modeId)}</td>
-              <td>{regionsText(round)}</td>
-              <td className="scores-number">
-                <Score round={round} />
-              </td>
-              <td>
+              <td className="scores-wide">
                 {/* The server's time: the one the list is ordered by. */}
                 <time dateTime={new Date(round.savedAt).toISOString()}>
                   {dateTimeFormat.format(round.savedAt)}
                 </time>
               </td>
+              <GameCell modeId={round.modeId} round={round} />
+              <RegionsCell round={round} />
               <td className="scores-number">
-                {formatDuration(round.finishedAt - round.startedAt)}
+                <Score round={round} />
+              </td>
+              <td className="scores-number scores-time">
+                <Duration ms={round.finishedAt - round.startedAt} />
               </td>
             </tr>
           ))}
@@ -307,6 +328,37 @@ function RoundsTable({
       </table>
     </div>
   );
+}
+
+/**
+ * The game's name. On phones the regions column is hidden: they go on a second line
+ * here, and the leader starts here instead.
+ */
+function GameCell({ modeId, round }: { modeId: string; round: SavedRound }) {
+  return (
+    <td className="scores-lead scores-lead--narrow">
+      <span className="scores-lead-line">
+        <span className="scores-lead-text">{gameTitle(modeId)}</span>
+      </span>
+      <span className="scores-sub scores-narrow">{regionsText(round)}</span>
+    </td>
+  );
+}
+
+/** The regions, with the leader to the figures (on wider screens). */
+function RegionsCell({ round }: { round: SavedRound }) {
+  return (
+    <td className="scores-lead scores-wide">
+      <span className="scores-lead-line">
+        <span className="scores-lead-text">{regionsText(round)}</span>
+      </span>
+    </td>
+  );
+}
+
+/** How long a round took, as a clock shows it. */
+function Duration({ ms }: { ms: number }) {
+  return <time dateTime={isoDuration(ms)}>{formatClock(ms)}</time>;
 }
 
 function Score({ round }: { round: SavedRound }) {

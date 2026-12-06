@@ -1,20 +1,31 @@
-import { formatDuration } from './format';
+import { formatBehind, formatClock, isoDuration } from './format';
 
-describe('formatDuration', () => {
-  it('shows seconds, then minutes and seconds, then hours and minutes', () => {
-    expect(formatDuration(42_400)).toBe('42 s');
-    expect(formatDuration(185_000)).toBe('3 min 05 s');
-    expect(formatDuration(7_800_000)).toBe('2 h 10 min');
-    expect(formatDuration(-5)).toBe('0 s');
+describe('formatBehind', () => {
+  it('matches the times shown: each is rounded to tenths first', () => {
+    // 23.4 s and 24.9 s are shown, so 1.5 s behind (not 1.4 s from the raw times).
+    expect(formatBehind(24_860, 23_415)).toBe('+1.5 s');
+    expect(formatBehind(23_449, 23_415)).toBe('+0.0 s');
+    expect(formatBehind(95_000, 23_400)).toBe('+1:11.6');
+  });
+});
+
+describe('formatClock', () => {
+  it('shows minutes and seconds, then hours, minutes and seconds', () => {
+    expect(formatClock(42_400)).toBe('0:42');
+    expect(formatClock(185_000)).toBe('3:05');
+    expect(formatClock(7_800_000)).toBe('2:10:00');
+    expect(formatClock(-5)).toBe('0:00');
   });
 
-  it('shows tenths of a second under an hour when asked', () => {
-    expect(formatDuration(23_415, { tenths: true })).toBe('23.4 s');
-    expect(formatDuration(5_000, { tenths: true })).toBe('5.0 s');
-    // Rounds up to a whole minute: shown as minutes, not "60.0 s".
-    expect(formatDuration(59_960, { tenths: true })).toBe('1 min 00.0 s');
-    expect(formatDuration(65_240, { tenths: true })).toBe('1 min 05.2 s');
-    expect(formatDuration(75_000, { tenths: true })).toBe('1 min 15.0 s');
-    expect(formatDuration(7_800_000, { tenths: true })).toBe('2 h 10 min');
+  it('shows tenths when asked, rounded like the ranking', () => {
+    expect(formatClock(23_415, { tenths: true })).toBe('0:23.4');
+    expect(formatClock(59_960, { tenths: true })).toBe('1:00.0');
+    expect(formatClock(65_240, { tenths: true })).toBe('1:05.2');
+    expect(formatClock(3_725_100, { tenths: true })).toBe('1:02:05.1');
+  });
+
+  it('gives the same time as an ISO duration', () => {
+    expect(isoDuration(42_400)).toBe('PT42S');
+    expect(isoDuration(65_240, { tenths: true })).toBe('PT65.2S');
   });
 });

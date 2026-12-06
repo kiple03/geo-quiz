@@ -1,4 +1,4 @@
-import ChipPicker from '../screens/ChipPicker';
+import ChipPicker from '../ui/ChipPicker';
 import { MOTION_CHOICES, useMotion, type MotionChoice } from '../settings/motion';
 
 const LABELS: Record<MotionChoice, string> = {

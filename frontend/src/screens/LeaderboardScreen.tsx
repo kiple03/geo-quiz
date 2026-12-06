@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { authLinkState } from '../auth/returnTo';
@@ -9,8 +9,9 @@ import { DEFAULT_QUESTION_COUNT } from '../game/engine/types';
 import { findGameMode, gameModes } from '../game/modes/registry';
 import { regionsLabel } from '../game/regions';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
-import ChipPicker from './ChipPicker';
-import { dateFormat, formatDuration } from './format';
+import ChipPicker from '../ui/ChipPicker';
+import Highlighter from '../ui/Highlighter';
+import { dateFormat, formatBehind, formatClock, isoDuration } from './format';
 import './LeaderboardScreen.css';
 import './scoresTable.css';
 import { REGION_OPTIONS, regionChoice, searchForRegionChoice } from './regionChoice';
@@ -178,12 +179,32 @@ function BoardTable({
   title: string;
   username: string | null;
 }) {
+  const [youRow, setYouRow] = useState<HTMLTableRowElement | null>(null);
   const isYou = (entry: LeaderboardEntry) =>
     username !== null && entry.username.toLowerCase() === username.toLowerCase();
+  // The best perfect round, which every other perfect round is measured against.
+  const leader = board.entries[0];
+  const best = leader && leader.score === leader.total ? leader : null;
+  const row = (entry: LeaderboardEntry, you: boolean) => (
+    <EntryRow
+      key={entry.username}
+      entry={entry}
+      you={you}
+      best={best}
+      rowRef={you ? setYouRow : undefined}
+    />
+  );
   return (
-    // Scrolls sideways on a narrow screen instead of squeezing the columns.
     <div className="scores-table-wrap">
+      {youRow && <Highlighter row={youRow} />}
       <table className="scores-table" aria-label={title}>
+        <colgroup>
+          <col className="scores-col-rank" />
+          <col />
+          <col className="scores-col-score" />
+          <col className="scores-col-time" />
+          <col className="scores-col-date scores-wide" />
+        </colgroup>
         <thead>
           <tr>
             <th scope="col" className="scores-number">
@@ -196,18 +217,19 @@ function BoardTable({
             <th scope="col" className="scores-number">
               Time
             </th>
-            <th scope="col">Date</th>
+            <th scope="col" className="scores-wide">
+              Date
+            </th>
           </tr>
         </thead>
-        <tbody>
-          {board.entries.map((entry) => (
-            <EntryRow key={entry.username} entry={entry} you={isYou(entry)} />
-          ))}
-        </tbody>
+        <tbody>{board.entries.map((entry) => row(entry, isYou(entry)))}</tbody>
         {board.you && (
-          // Below the top: the player's own place.
+          // Below the top: the player's own place, after a gap.
           <tbody className="leaderboard-you">
-            <EntryRow entry={board.you} you />
+            <tr className="leaderboard-gap" aria-hidden="true">
+              <td colSpan={5}>⋯</td>
+            </tr>
+            {row(board.you, true)}
           </tbody>
         )}
       </table>
@@ -215,19 +237,45 @@ function BoardTable({
   );
 }
 
-function EntryRow({ entry, you }: { entry: LeaderboardEntry; you: boolean }) {
+function EntryRow({
+  entry,
+  you,
+  best,
+  rowRef,
+}: {
+  entry: LeaderboardEntry;
+  you: boolean;
+  best: LeaderboardEntry | null;
+  rowRef?: Ref<HTMLTableRowElement>;
+}) {
+  // Under each perfect round but the first: how far behind the best one it is.
+  const behind =
+    best && entry.rank > 1 && entry.score === entry.total
+      ? formatBehind(entry.durationMs, best.durationMs)
+      : null;
   return (
-    <tr className={you ? 'leaderboard-row--you' : undefined}>
-      <td className="scores-number">{entry.rank}</td>
-      <td>
-        {entry.username}
-        {you && <span className="leaderboard-you-label"> (you)</span>}
+    <tr ref={rowRef} className={you ? 'leaderboard-row--you' : undefined}>
+      <td className={`scores-number scores-rank${entry.rank <= 3 ? ' scores-rank--top' : ''}`}>
+        {entry.rank}
+      </td>
+      <td className="scores-lead">
+        <span className="scores-lead-line">
+          <span className="scores-lead-text">
+            {entry.username}
+            {you && <span className="leaderboard-you-label"> (you)</span>}
+          </span>
+        </span>
       </td>
       <td className="scores-number">
         <strong>{entry.score}</strong> / {entry.total}
       </td>
-      <td className="scores-number">{formatDuration(entry.durationMs, { tenths: true })}</td>
-      <td>
+      <td className="scores-number scores-time">
+        <time dateTime={isoDuration(entry.durationMs, { tenths: true })}>
+          {formatClock(entry.durationMs, { tenths: true })}
+        </time>
+        {behind && <span className="scores-behind">{behind}</span>}
+      </td>
+      <td className="scores-wide">
         <time dateTime={new Date(entry.savedAt).toISOString()}>
           {dateFormat.format(entry.savedAt)}
         </time>

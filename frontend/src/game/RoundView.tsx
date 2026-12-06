@@ -16,6 +16,7 @@ import { clearPendingRound, pendingRoundFor } from './pendingRound';
 import ResultsView from './ResultsView';
 import { roundSearchFor } from './settings';
 import { createRoundQuestions } from './setup';
+import ScaleBar, { type ScaleSegment } from '../ui/ScaleBar';
 
 interface RoundViewProps {
   mode: GameMode;
@@ -159,20 +160,15 @@ function ActiveRound({
   return (
     <div className="round" ref={roundRef} tabIndex={-1}>
       <div className="round-bar">
-        {/* One pip per question: answered ones show right/wrong, the current one is lit. */}
-        <ol className="round-progress" aria-hidden="true">
-          {state.questions.map((_, i) => {
+        {/* One segment per question: answered ones show right/wrong, the current one is
+            outlined. "Question N of M" says the same in text. */}
+        <ScaleBar
+          segments={state.questions.map((_, i): ScaleSegment => {
             const answered = state.answers[i];
-            const kind = answered
-              ? answered.correct
-                ? 'correct'
-                : 'wrong'
-              : i === state.current
-                ? 'current'
-                : 'upcoming';
-            return <li key={i} className={`round-pip round-pip--${kind}`} />;
+            if (answered) return answered.correct ? 'right' : 'wrong';
+            return i === state.current ? 'current' : 'upcoming';
           })}
-        </ol>
+        />
         <span className="round-count">
           Question {state.current + 1} of {state.questions.length}
         </span>

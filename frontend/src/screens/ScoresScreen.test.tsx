@@ -38,7 +38,10 @@ const onePage = (list: SavedRound[]) => (): Promise<RoundsPage> =>
 
 const listMineMock = () => vi.fn<RoundsApi['listMine']>();
 
-/** A table's body rows, each as its cells' text. */
+/**
+ * A table's body rows, each as its cells' text on a wide screen: without the lines that
+ * only phones show (`.scores-narrow`, in place of a hidden column).
+ */
 function rowTexts(name = 'All rounds') {
   const table = screen.getByRole('table', { name });
   return within(table)
@@ -47,23 +50,27 @@ function rowTexts(name = 'All rounds') {
     .map((row) =>
       within(row)
         .getAllByRole('cell')
-        .map((cell) => cell.textContent),
+        .map((cell) => {
+          const copy = cell.cloneNode(true) as HTMLElement;
+          copy.querySelectorAll('.scores-narrow').forEach((narrow) => narrow.remove());
+          return copy.textContent;
+        }),
     );
 }
 
 describe('ScoresScreen', () => {
-  it("lists the player's rounds: game, regions, score, when, and time taken", async () => {
+  it("lists the player's rounds: when, game, regions, score, and time taken", async () => {
     renderApp('/scores', { auth: loggedIn, rounds: { listMine: onePage(rounds) } });
 
     expect(screen.getByRole('heading', { level: 1, name: 'My scores' })).toBeInTheDocument();
     await screen.findByRole('table', { name: 'All rounds' });
     expect(
-      rowTexts().map(([game, regions, score, , time]) => [game, regions, score, time]),
+      rowTexts().map(([, game, regions, score, time]) => [game, regions, score, time]),
     ).toEqual([
-      ['Find the country', 'Whole world', '7 / 10', '42 s'],
-      ['Name the capital', 'Africa, Europe', '10 / 10', '3 min 05 s'],
+      ['Find the country', 'Whole world', '7 / 10', '0:42'],
+      ['Name the capital', 'Africa, Europe', '10 / 10', '3:05'],
       // A mode this version doesn't know shows its id.
-      ['old-mode', 'Whole world', '7 / 10', '2 h 10 min'],
+      ['old-mode', 'Whole world', '7 / 10', '2:10:00'],
     ]);
     const table = screen.getByRole('table', { name: 'All rounds' });
     expect(within(table).getAllByRole('row')[1].querySelector('time')).toHaveAttribute(
@@ -182,9 +189,9 @@ describe('ScoresScreen', () => {
     await screen.findByRole('table', { name: 'Best rounds' });
     expect(screen.getByRole('heading', { level: 2, name: 'Best rounds' })).toBeInTheDocument();
     expect(rowTexts('Best rounds')).toEqual([
-      ['Find the country', '10 / 10', 'Whole world', '42 s', '3'],
-      ['Name the capital', '9 / 10', 'Asia', '1 min 05 s', '12'],
-      ['old-mode', '1 / 10', 'Whole world', '42 s', '1'],
+      ['Find the country', 'Whole world', '10 / 10', '0:42', '3'],
+      ['Name the capital', 'Asia', '9 / 10', '1:05', '12'],
+      ['old-mode', 'Whole world', '1 / 10', '0:42', '1'],
     ]);
   });
 
@@ -233,7 +240,7 @@ describe('ScoresScreen', () => {
 
     await screen.findByText('old-mode');
     expect(listMine).toHaveBeenLastCalledWith('r2');
-    expect(rowTexts().map(([game]) => game)).toEqual([
+    expect(rowTexts().map(([, game]) => game)).toEqual([
       'Find the country',
       'Name the capital',
       'old-mode',
@@ -341,7 +348,7 @@ describe('ScoresScreen', () => {
       await act(async () => resolvePage({ rounds: [round({ id: 'late' })], next: null }));
       await act(async () => resolveNewList({ rounds: rounds.slice(0, 2), next: 'r2' }));
 
-      expect(rowTexts().map(([game]) => game)).toEqual(['Find the country', 'Name the capital']);
+      expect(rowTexts().map(([, game]) => game)).toEqual(['Find the country', 'Name the capital']);
       expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument();
     });
   });

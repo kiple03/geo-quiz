@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import type { Credentials } from '../data/auth';
 import './auth.css';
 import { fieldMessage, formErrorsFrom, NO_ERRORS, type FormErrors } from './formErrors';
+import { PasswordScale } from './PasswordScale';
 import { BACK_FROM_AUTH, returnTo } from './returnTo';
 import type { Field, FieldErrors } from './rules';
 
@@ -120,6 +121,9 @@ export function CredentialsForm({
               aria-invalid={error ? true : undefined}
               aria-describedby={describedBy || undefined}
             />
+            {field === 'password' && passwordAutoComplete === 'new-password' && (
+              <PasswordScale password={values.password} />
+            )}
             {error && (
               <p id={`${inputId}-error`} className="field-error">
                 {fieldMessage(LABELS[field], error)}
