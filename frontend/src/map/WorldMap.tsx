@@ -279,7 +279,11 @@ function WorldMap({
 
   // Highlighted shapes go last, so their outline is drawn on top of their neighbours'.
   const plain = shapes.filter((s) => !highlights[s.id]);
-  const highlighted = shapes.filter((s) => highlights[s.id]);
+  // Earlier answers first, so the current one's outline is drawn over its neighbours.
+  const isPast = (s: MapShape) => highlights[s.id]?.startsWith('past-') ?? false;
+  const highlighted = shapes
+    .filter((s) => highlights[s.id])
+    .sort((a, b) => Number(isPast(b)) - Number(isPast(a)));
   const markers = shapes.filter((s) => clickableIds.has(s.id) && s.area < MARKER_MAX_AREA);
   const rings = shapes.filter((s) => ringIds.includes(s.id));
   // The cursor is an outline on the shape, plus a ring while the shape is small.

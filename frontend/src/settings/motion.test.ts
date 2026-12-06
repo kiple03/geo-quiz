@@ -29,9 +29,15 @@ function fakeDevice(reduce: boolean) {
   };
 }
 
+let stop: (() => void) | undefined;
+
 afterEach(() => {
+  stop?.();
+  stop = undefined;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  // Back to the default, also the module's memory of a failed save.
+  saveMotionChoice('device');
 });
 
 describe('the animation setting', () => {
@@ -84,6 +90,23 @@ describe('the animation setting', () => {
     expect(motionEnabled()).toBe(true);
   });
 
+  it('follows another tab again after a save here failed', () => {
+    fakeDevice(false);
+    stop = startMotionSetting();
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    saveMotionChoice('off');
+    expect(readMotionChoice()).toBe('off');
+
+    // Another tab stores "on" and this one hears of it.
+    setItem.mockRestore();
+    localStorage.setItem('geoquiz.motion', 'on');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'geoquiz.motion', newValue: 'on' }));
+    expect(readMotionChoice()).toBe('on');
+    expect(document.documentElement.dataset.motion).toBe('on');
+  });
+
   it('ignores a stored value it does not know', () => {
     localStorage.setItem('geoquiz.motion', 'sometimes');
     expect(readMotionChoice()).toBe('device');
@@ -91,7 +114,7 @@ describe('the animation setting', () => {
 
   it('marks <html> for CSS and follows the device when its preference changes', () => {
     const device = fakeDevice(false);
-    startMotionSetting();
+    stop = startMotionSetting();
     expect(document.documentElement.dataset.motion).toBe('on');
 
     device.setReduce(true);

@@ -78,21 +78,26 @@ export function saveMotionChoice(choice: MotionChoice) {
 }
 
 function onStorage(event: StorageEvent) {
-  if (event.key === STORAGE_KEY || event.key === null) notify();
+  if (event.key !== STORAGE_KEY && event.key !== null) return;
+  // Another tab could write it, so storage holds the newest choice again.
+  storageFailed = false;
+  notify();
 }
-
-let started = false;
 
 /**
  * Sets `data-motion` on <html> and keeps it current: when the setting changes (also in
- * another tab) or the device's preference does. Call once at startup.
+ * another tab) or the device's preference does. Call once at startup; the returned
+ * function stops listening (for tests).
  */
-export function startMotionSetting() {
+export function startMotionSetting(): () => void {
   applyToDocument();
-  if (started) return;
-  started = true;
-  reduceQuery()?.addEventListener('change', notify);
+  const query = reduceQuery();
+  query?.addEventListener('change', notify);
   window.addEventListener('storage', onStorage);
+  return () => {
+    query?.removeEventListener('change', notify);
+    window.removeEventListener('storage', onStorage);
+  };
 }
 
 function subscribe(listener: () => void) {

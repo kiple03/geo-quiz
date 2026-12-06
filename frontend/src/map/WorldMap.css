@@ -68,7 +68,11 @@
   cursor: pointer;
 }
 
-.world-map__shape--clickable:hover {
+/* Earlier answers stay clickable, but keep their colour under the pointer. */
+.world-map__shape--clickable:not(
+    .world-map__shape--past-correct,
+    .world-map__shape--past-wrong
+  ):hover {
   fill: color-mix(in srgb, var(--color-paper) 88%, var(--color-ink));
 }
 
