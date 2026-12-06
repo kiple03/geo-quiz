@@ -6,6 +6,10 @@ import './motifs.css';
 const WIDTH = COLUMNS * SCALE;
 const HEIGHT = ROWS * SCALE;
 
+/** After a failed load, try again this much later, like the player's island. */
+const RETRY_MS = 30_000;
+const MAX_ATTEMPTS = 4;
+
 /** Worked out once: the land is always the same. */
 let loaded: EdgeShape | null = null;
 
@@ -22,21 +26,30 @@ const lineStyle = (longest: number, delay = 0) =>
 export function Edge() {
   // An object, not a function, so it can be kept in state as it is.
   const [shape, setShape] = useState<EdgeShape | null>(loaded);
+  // Bumped to load again after a failed load.
+  const [attempt, setAttempt] = useState(1);
   useEffect(() => {
     if (loaded) return;
     let current = true;
-    // A failed load leaves only the unknown: hatching and the lettering.
+    let retry: ReturnType<typeof setTimeout> | undefined;
     loadContours().then(
       (contours) => {
         loaded ??= edgeShape(contours);
         if (current) setShape(loaded);
       },
-      () => {},
+      () => {
+        // The chunk didn't load (e.g. a deploy since the page opened): only the unknown,
+        // hatching and the lettering, for now, and another try later.
+        if (current && attempt < MAX_ATTEMPTS) {
+          retry = setTimeout(() => setAttempt((n) => n + 1), RETRY_MS);
+        }
+      },
     );
     return () => {
       current = false;
+      clearTimeout(retry);
     };
-  }, []);
+  }, [attempt]);
 
   const id = useId().replace(/[^\w-]/g, '');
   const charted = `edge-charted${id}`;

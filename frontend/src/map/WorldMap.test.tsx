@@ -225,6 +225,23 @@ describe('WorldMap', () => {
     );
   });
 
+  it('labels a miss without a line when it has no edge to draw to', () => {
+    const { container } = render(
+      <WorldMap
+        world={world}
+        clickableIds={countryIds}
+        answer={{ point: [500, 200], correct: false, miss: { label: '1 100 km off' } }}
+      />,
+    );
+    const mark = container.querySelector('.world-map__answer')!;
+    expect(mark.querySelector('.world-map__miss')).toBeNull();
+    expect(mark.querySelector('.world-map__miss-label')).toHaveTextContent('1 100 km off');
+    expect(mark.querySelector('.world-map__miss-label')).toHaveAttribute(
+      'transform',
+      'translate(500 200) scale(1)',
+    );
+  });
+
   it('keeps the answer mark the same size on screen when the map zooms', async () => {
     const user = userEvent.setup();
     const { container } = render(

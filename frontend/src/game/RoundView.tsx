@@ -118,8 +118,13 @@ function ActiveRound({
     const lost = !active || active === document.body;
     if (!lost && !round.contains(active)) return;
     const target = round.querySelector<HTMLElement | SVGElement>('[data-autofocus]') ?? round;
-    // No scrolling: on a phone the tall map would push the prompt off screen.
+    // No scrolling to the target: on a phone the tall map would push the prompt off
+    // screen. Instead bring the top of the round back, if "Next" (under the map) had
+    // scrolled it away, so the player sees what to find.
     target.focus({ preventScroll: true });
+    round
+      .querySelector('.round-progress')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [questionIndex]);
 
   // A correct answer moves on by itself after a short pause; a wrong one waits for

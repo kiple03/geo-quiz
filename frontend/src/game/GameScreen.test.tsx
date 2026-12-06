@@ -235,6 +235,25 @@ describe('Map-click game', () => {
     expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
   });
 
+  it('brings the top of the round back into view for the next question', async () => {
+    // "Next" sits under the map and scrolls the page to it; the next question's prompt
+    // must not stay above the screen. jsdom has no scrollIntoView: stand one in.
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      const user = await startGame();
+      scrolled.length = 0;
+      await user.click(shape(currentTargets().target));
+      await waitForAutoAdvance();
+      expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
+      expect(scrolled.map((el) => el.className)).toContain('round-progress');
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
   it('leaves focus alone if the player moved it out of the round', async () => {
     const user = await startGame();
     await user.click(shape(currentTargets().target));

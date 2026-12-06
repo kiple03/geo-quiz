@@ -1,7 +1,7 @@
 import worldRaw from '../../public/data/world.topo.json?raw';
 import { parseWorld } from '../data/validate';
 import { fixtureWorld } from '../test/fixtures';
-import { compassDirection, formatKm, missDistance } from './distance';
+import { compassDirection, crossesAntimeridian, formatKm, missDistance } from './distance';
 import { getMapGeometry, toMapPoint } from './geometry';
 
 /** A lon/lat as a viewBox point on the fixture map. */
@@ -18,6 +18,15 @@ describe('compassDirection', () => {
   });
 });
 
+describe('crossesAntimeridian', () => {
+  it('is true only when the short way runs over 180°', () => {
+    expect(crossesAntimeridian([178, 0], [-172, 0])).toBe(true);
+    expect(crossesAntimeridian([-170, 0], [170, 10])).toBe(true);
+    expect(crossesAntimeridian([10, 0], [-10, 0])).toBe(false);
+    expect(crossesAntimeridian([-100, 0], [70, 0])).toBe(false);
+  });
+});
+
 describe('missDistance', () => {
   it('measures along the globe to the nearest edge, not to a corner', () => {
     // From 25°E 5°N to AAA (0–10°E, 0–10°N): the nearest point is in the middle of
@@ -29,8 +38,18 @@ describe('missDistance', () => {
     // The line ends on the edge, near 10°E 5°N (a little north: on the globe, the
     // shortest way to a meridian bends towards the pole).
     const [x, y] = at(10, 5);
-    expect(miss.edge[0]).toBeCloseTo(x, 0);
-    expect(Math.abs(miss.edge[1] - y)).toBeLessThan(2);
+    expect(miss.edge![0]).toBeCloseTo(x, 0);
+    expect(Math.abs(miss.edge![1] - y)).toBeLessThan(2);
+  });
+
+  it('gives no line to draw when the short way crosses the 180° meridian', () => {
+    const world = parseWorld(JSON.parse(worldRaw));
+    // From Fiji's main island (178°E) to Samoa (172°W): near on the globe, but at
+    // opposite ends of the map.
+    const miss = missDistance(world, 'WSM', toMapPoint(world, [178, -17.8])!)!;
+    expect(miss.km).toBeLessThan(1500);
+    expect(miss.direction).toMatch(/east/);
+    expect(miss.edge).toBeNull();
   });
 
   it('is never under 1 km', () => {

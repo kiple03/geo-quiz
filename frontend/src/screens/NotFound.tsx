@@ -28,7 +28,7 @@ function NotFound({ children }: NotFoundProps) {
       <DegreeFrame className="not-found-plate">
         <Edge />
       </DegreeFrame>
-      <Link to="/" className="button button--primary not-found-back">
+      <Link to="/" className="button not-found-back">
         <span aria-hidden="true">←&nbsp;</span>Back to the atlas
       </Link>
     </section>

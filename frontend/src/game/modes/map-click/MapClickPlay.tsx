@@ -77,7 +77,7 @@ function MapClickPlay({ data, config, question, history, feedback, onAnswer }: P
         answer = {
           point,
           correct: false,
-          miss: miss ? { edge: miss.edge, label: `${km} km off` } : undefined,
+          miss: miss ? { edge: miss.edge ?? undefined, label: `${km} km off` } : undefined,
         };
       }
     }

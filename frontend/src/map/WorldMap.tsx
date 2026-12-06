@@ -57,12 +57,13 @@ export type MapPoint = [number, number];
 /**
  * Where the player answered, marked on the map (ADR 0018, Quiz page): a pin, and for a
  * miss a dashed line to the right country's nearest edge with a label ("140 km off").
- * They keep their size on screen at any zoom.
+ * They keep their size on screen at any zoom. A miss without `edge` has only the label
+ * (e.g. when the short way there crosses the edge of the map).
  */
 export interface AnswerMark {
   point: MapPoint;
   correct: boolean;
-  miss?: { edge: MapPoint; label: string };
+  miss?: { edge?: MapPoint; label: string };
 }
 
 /** Answer mark sizes, in screen px. */
@@ -139,6 +140,20 @@ interface WorldMapProps {
 const num = (el: Element, name: string) => Number(el.getAttribute(name));
 
 /**
+ * The part of the map the player sees, in screen px from the viewBox's corner. The SVG
+ * keeps its aspect ratio ("meet", centred), so a box of another shape (a phone held
+ * upright) also shows map beyond the viewBox, above and below or left and right.
+ */
+function visibleArea(svg: SVGSVGElement, pixelsPerUnit: number) {
+  const width = svg.viewBox.baseVal.width * pixelsPerUnit;
+  const height = svg.viewBox.baseVal.height * pixelsPerUnit;
+  const box = svg.getBoundingClientRect();
+  const extraX = Math.max(0, (box.width - width) / 2);
+  const extraY = Math.max(0, (box.height - height) / 2);
+  return { minX: -extraX, maxX: width + extraX, minY: -extraY, maxY: height + extraY };
+}
+
+/**
  * Puts the answer mark (pin, miss line, label) where the current zoom shows its points,
  * at the same size on screen at any zoom: drawn in px, scaled by 1 / `pixelsPerUnit`
  * into viewBox units, outside the zoomed layer. The mark's points are in its `data-*`.
@@ -153,21 +168,27 @@ function placeAnswerMark(svg: SVGSVGElement, pixelsPerUnit: number) {
     .querySelector('.world-map__pin')
     ?.setAttribute('transform', `translate(${x} ${y}) ${unscale}`);
 
-  const miss = mark.querySelector('.world-map__miss');
   const label = mark.querySelector<SVGTextElement>('.world-map__miss-label');
-  if (!miss || !label) return;
-  const [ex, ey] = t.apply([num(mark, 'data-edge-x'), num(mark, 'data-edge-y')]);
-  // In screen px from the pin.
-  const dx = (ex - x) * pixelsPerUnit;
-  const dy = (ey - y) * pixelsPerUnit;
+  if (!label) return;
+  // The line to the edge, in screen px from the pin; none (length 0) without an edge.
+  let dx = 0;
+  let dy = 0;
+  const miss = mark.querySelector('.world-map__miss');
+  if (miss) {
+    const [ex, ey] = t.apply([num(mark, 'data-edge-x'), num(mark, 'data-edge-y')]);
+    dx = (ex - x) * pixelsPerUnit;
+    dy = (ey - y) * pixelsPerUnit;
+  }
   const length = Math.hypot(dx, dy);
-  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-  miss.setAttribute('transform', `translate(${x} ${y}) rotate(${angle}) ${unscale}`);
-  miss.querySelector('.world-map__miss-line')?.setAttribute('x2', String(length));
-  miss.querySelector('.world-map__miss-end')?.setAttribute('cx', String(length));
-  // The mask's area and the rect that grows in it reach past the end dot.
-  miss.querySelector('.world-map__miss-reveal')?.setAttribute('width', String(length + 20));
-  miss.querySelector('mask')?.setAttribute('width', String(length + 40));
+  if (miss) {
+    const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+    miss.setAttribute('transform', `translate(${x} ${y}) rotate(${angle}) ${unscale}`);
+    miss.querySelector('.world-map__miss-line')?.setAttribute('x2', String(length));
+    miss.querySelector('.world-map__miss-end')?.setAttribute('cx', String(length));
+    // The mask's area and the rect that grows in it reach past the end dot.
+    miss.querySelector('.world-map__miss-reveal')?.setAttribute('width', String(length + 20));
+    miss.querySelector('mask')?.setAttribute('width', String(length + 40));
+  }
 
   // The label sits behind the pin, away from the line; where that runs off the map, it
   // goes above (or below) the pin instead. Then it is kept inside the map, as long as
@@ -178,22 +199,21 @@ function placeAnswerMark(svg: SVGSVGElement, pixelsPerUnit: number) {
     typeof label.getComputedTextLength === 'function' ? label.getComputedTextLength() : 0;
   const pinX = x * pixelsPerUnit;
   const pinY = y * pixelsPerUnit;
-  const mapWidth = svg.viewBox.baseVal.width * pixelsPerUnit;
-  const mapHeight = svg.viewBox.baseVal.height * pixelsPerUnit;
+  const { minX, maxX, minY, maxY } = visibleArea(svg, pixelsPerUnit);
   let left = -ux * LABEL_GAP - (ux > 0 ? width : 0);
   let baseline = -uy * LABEL_GAP + 5;
   const fits = (l: number) =>
-    pinX + l >= LABEL_MARGIN && pinX + l + width <= mapWidth - LABEL_MARGIN;
-  const pinInView = pinX >= 0 && pinX <= mapWidth && pinY >= 0 && pinY <= mapHeight;
+    pinX + l >= minX + LABEL_MARGIN && pinX + l + width <= maxX - LABEL_MARGIN;
+  const pinInView = pinX >= minX && pinX <= maxX && pinY >= minY && pinY <= maxY;
   if (pinInView && !fits(left)) {
     left = -width / 2;
-    baseline = pinY - LABEL_GAP - 14 > LABEL_MARGIN ? -LABEL_GAP : LABEL_GAP + 12;
+    baseline = pinY - LABEL_GAP - 14 > minY + LABEL_MARGIN ? -LABEL_GAP : LABEL_GAP + 12;
   }
   if (pinInView) {
-    left = Math.min(Math.max(left, LABEL_MARGIN - pinX), mapWidth - LABEL_MARGIN - width - pinX);
+    left = Math.min(Math.max(left, minX + LABEL_MARGIN - pinX), maxX - LABEL_MARGIN - width - pinX);
     baseline = Math.min(
-      Math.max(baseline, LABEL_MARGIN + 12 - pinY),
-      mapHeight - LABEL_MARGIN - pinY,
+      Math.max(baseline, minY + LABEL_MARGIN + 12 - pinY),
+      maxY - LABEL_MARGIN - pinY,
     );
   }
   label.setAttribute('x', String(left));
@@ -567,22 +587,24 @@ function WorldMap({
             className={`world-map__answer world-map__answer--${answer.correct ? 'right' : 'wrong'}`}
             data-x={answer.point[0]}
             data-y={answer.point[1]}
-            data-edge-x={answer.miss?.edge[0]}
-            data-edge-y={answer.miss?.edge[1]}
+            data-edge-x={answer.miss?.edge?.[0]}
+            data-edge-y={answer.miss?.edge?.[1]}
             aria-hidden="true"
           >
             {answer.miss && (
               <>
-                <g className="world-map__miss">
-                  {/* The line draws out from the pin: a mask that grows along it. */}
-                  <mask id={missMaskId} maskUnits="userSpaceOnUse" x="-20" y="-20" height="40">
-                    <rect className="world-map__miss-reveal" x="-10" y="-10" height="20" />
-                  </mask>
-                  <g mask={`url(#${missMaskId})`}>
-                    <line className="world-map__miss-line" x1="0" y1="0" y2="0" />
-                    <circle className="world-map__miss-end" cy="0" r="4" />
+                {answer.miss.edge && (
+                  <g className="world-map__miss">
+                    {/* The line draws out from the pin: a mask that grows along it. */}
+                    <mask id={missMaskId} maskUnits="userSpaceOnUse" x="-20" y="-20" height="40">
+                      <rect className="world-map__miss-reveal" x="-10" y="-10" height="20" />
+                    </mask>
+                    <g mask={`url(#${missMaskId})`}>
+                      <line className="world-map__miss-line" x1="0" y1="0" y2="0" />
+                      <circle className="world-map__miss-end" cy="0" r="4" />
+                    </g>
                   </g>
-                </g>
+                )}
                 <text className="world-map__miss-label">{answer.miss.label}</text>
               </>
             )}

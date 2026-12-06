@@ -28,8 +28,17 @@ export interface Miss {
   km: number;
   /** Which way that edge lies from the answer. */
   direction: Direction;
-  /** The nearest edge, as a viewBox point: where the distance line ends. */
-  edge: [number, number];
+  /**
+   * The nearest edge, as a viewBox point: where the distance line ends. Null when the
+   * short way there crosses the 180° meridian: on the map, the two points are at
+   * opposite sides, and a straight line between them would cross the whole world.
+   */
+  edge: [number, number] | null;
+}
+
+/** Whether the short way on the globe between two lon/lat points crosses the 180° meridian. */
+export function crossesAntimeridian(from: Position, to: Position): boolean {
+  return Math.abs(to[0] - from[0]) > 180;
 }
 
 /** The compass point nearest the initial bearing from `from` to `to` (both lon/lat). */
@@ -91,7 +100,7 @@ export function missDistance(
   return {
     km: Math.max(1, Math.round(found.d * EARTH_RADIUS_KM)),
     direction: compassDirection(start, nearest),
-    edge,
+    edge: crossesAntimeridian(start, nearest) ? null : edge,
   };
 }
 

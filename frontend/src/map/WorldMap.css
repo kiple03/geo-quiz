@@ -157,10 +157,16 @@
  * The answer's country: its border inks in (a dash the outline's length, pathLength 1)
  * as the fill and hatching wash in. After a miss it waits for the distance line. Fill
  * mode backwards: once done, the border is a plain solid line again at any zoom. Off
- * with the animation setting.
+ * with the animation setting. A tiny country's marker (a circle, no pathLength) only
+ * washes in: the ink's dash of 1 would break its outline into dots.
  */
 .world-map__shape--correct,
 .world-map__shape--reveal {
+  animation: world-map-wash 0.5s ease-out backwards;
+}
+
+path.world-map__shape--correct,
+path.world-map__shape--reveal {
   animation:
     world-map-ink 1s ease-out backwards,
     world-map-wash 0.5s ease-out backwards;
@@ -171,8 +177,9 @@
   animation: world-map-wash 0.6s ease-out backwards;
 }
 
-.world-map__shape--reveal,
-.world-map__hatching--reveal {
+/* Over the shorthands above (path.… is more specific than one class). */
+.world-map__svg .world-map__shape--reveal,
+.world-map__svg .world-map__hatching--reveal {
   animation-delay: 0.6s;
 }
 
