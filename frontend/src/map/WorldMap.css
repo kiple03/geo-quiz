@@ -5,7 +5,7 @@
 
   position: relative;
   overflow: hidden;
-  background: var(--color-page);
+  background: var(--color-water);
 }
 
 .world-map__svg {
@@ -24,7 +24,7 @@
 }
 
 .world-map__svg:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-red);
   outline-offset: -2px;
 }
 
@@ -48,7 +48,7 @@
 }
 
 .world-map__shape {
-  stroke: var(--color-border);
+  stroke: var(--color-muted);
   stroke-width: 0.5;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -56,19 +56,24 @@
 }
 
 .world-map__shape--country {
-  fill: var(--color-land);
+  fill: var(--color-paper);
 }
 
+/* Land that is never asked about: quieter than the countries in play, day and night. */
 .world-map__shape--neutral {
-  fill: var(--color-land-neutral);
+  fill: var(--color-land-quiet);
 }
 
 .world-map__shape--clickable {
   cursor: pointer;
 }
 
-.world-map__shape--clickable:hover {
-  fill: var(--color-land-hover);
+/* Earlier answers stay clickable, but keep their colour under the pointer. */
+.world-map__shape--clickable:not(
+    .world-map__shape--past-correct,
+    .world-map__shape--past-wrong
+  ):hover {
+  fill: color-mix(in srgb, var(--color-paper) 88%, var(--color-ink));
 }
 
 /* A dot on top of a country too small to click; WorldMap.tsx sets its radius and
@@ -89,33 +94,41 @@
 
 .world-map__ring--correct,
 .world-map__ring--reveal {
-  stroke: var(--color-correct);
+  stroke: var(--color-ok);
 }
 
 .world-map__ring--wrong {
-  stroke: var(--color-wrong);
+  stroke: var(--color-red);
 }
 
 .world-map__ring--cursor {
-  stroke: var(--color-accent);
+  stroke: var(--color-red);
   stroke-dasharray: 4 3;
+}
+
+/*
+ * Right is found (sage), wrong a red tint with a dashed outline. The question being
+ * answered stands out from earlier ones: a deeper colour and a heavy ink outline.
+ * The SVG hatch patterns (HatchPatterns.tsx) are drawn in map units, so they would
+ * thicken as the map zooms; the map round's own look (issue #50) scales them.
+ */
+.world-map__shape--past-correct {
+  fill: var(--color-found);
 }
 
 .world-map__shape--correct,
 .world-map__shape--reveal {
-  fill: var(--color-correct);
-}
-
-.world-map__shape--wrong {
-  fill: var(--color-wrong);
-}
-
-.world-map__shape--past-correct {
-  fill: var(--color-correct-soft);
+  fill: color-mix(in srgb, var(--color-found) 55%, var(--color-ok));
+  stroke: var(--color-ink);
+  stroke-width: 2;
 }
 
 .world-map__shape--past-wrong {
-  fill: var(--color-wrong-soft);
+  fill: color-mix(in srgb, var(--color-red) 25%, var(--color-paper));
+}
+
+.world-map__shape--wrong {
+  fill: color-mix(in srgb, var(--color-red) 55%, var(--color-paper));
 }
 
 /* Not by colour alone: wrong answers also get a dashed outline (ADR 0005). */
@@ -126,13 +139,17 @@
   stroke-dasharray: 4 2;
 }
 
+.world-map__shape--wrong {
+  stroke-width: 2;
+}
+
 /*
  * The keyboard cursor (ADR 0005): an outline drawn over the shape. It keeps a wrong
  * answer's dashes, so that cue stays while the cursor is on it.
  */
 .world-map__cursor {
   fill: none;
-  stroke: var(--color-accent);
+  stroke: var(--color-red);
   stroke-width: 2.5;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -154,9 +171,9 @@
   flex-direction: column;
   gap: 1px;
   overflow: hidden;
-  border: 1px solid var(--color-rule);
+  border: 1.5px solid var(--color-frame);
   border-radius: var(--radius);
-  background: var(--color-rule);
+  background: var(--color-frame);
 }
 
 .world-map__control {
@@ -166,17 +183,17 @@
   height: 2.25rem;
   padding: 0;
   border: 0;
-  background: var(--color-surface);
+  background: var(--color-paper);
   color: var(--color-ink);
   cursor: pointer;
 }
 
 .world-map__control:hover {
-  background: var(--color-land-hover);
+  background: color-mix(in srgb, var(--color-paper) 80%, var(--color-ink));
 }
 
 .world-map__control:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-red);
   outline-offset: -2px;
 }
 

@@ -62,6 +62,20 @@ describe('WorldMap', () => {
     expect(order).toEqual(['NEU', 'AAA', 'BBB']);
   });
 
+  it('draws the current answer over earlier ones, so its outline is not covered', () => {
+    const { container } = render(
+      <WorldMap
+        world={world}
+        clickableIds={countryIds}
+        highlights={{ AAA: 'reveal', BBB: 'past-correct' }}
+      />,
+    );
+    const order = [...container.querySelectorAll('[data-id]')].map((el) =>
+      el.getAttribute('data-id'),
+    );
+    expect(order).toEqual(['NEU', 'BBB', 'AAA']);
+  });
+
   it('puts a clickable marker on countries too small to click, and only on those', async () => {
     const user = userEvent.setup();
     const realWorld = parseWorld(JSON.parse(worldRaw));

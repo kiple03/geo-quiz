@@ -38,6 +38,12 @@ export const LOOK_ALIKE_FLAGS: readonly (readonly [string, string])[] = [
 /** Whether the country has a flag image to show next to its name. */
 export const hasFlagImage = (id: string) => !NO_FLAG.has(id);
 
+/**
+ * Flags that are not rectangles (Nepal's two pennants): the rest of their 4:3 image is
+ * transparent, so they are shown with no frame or ground, which would draw the box.
+ */
+export const SHAPED_FLAGS: ReadonlySet<string> = new Set(['NPL']);
+
 /** Whether the country's flag is its own, so a flag round can ask about it. */
 export const hasOwnFlag = (id: string) => hasFlagImage(id) && !(id in SHARED_FLAGS);
 

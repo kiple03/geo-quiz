@@ -12,15 +12,19 @@
 .scores-table th,
 .scores-table td {
   padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--color-rule);
+  border-bottom: 1px dotted var(--color-line);
   text-align: left;
   white-space: nowrap;
 }
 
 .scores-table th {
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  border-top: 2px solid var(--color-frame);
+  border-bottom: 1px solid var(--color-frame);
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .scores-table th:first-child,
@@ -30,7 +34,7 @@
 
 .scores-table .scores-number {
   text-align: right;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .scores-table strong {

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fixtureCountries } from '../test/fixtures';
 import { renderApp } from '../test/renderApp';
@@ -51,7 +51,8 @@ describe('App routing', () => {
 
   it('keeps several regions from a link, with no single one checked', () => {
     renderApp('/?region=africa&region=asia');
-    for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
+    const regions = screen.getByRole('group', { name: 'Region' });
+    for (const radio of within(regions).getAllByRole('radio')) expect(radio).not.toBeChecked();
     expect(screen.getByRole('link', { name: /find the country/i })).toHaveAttribute(
       'href',
       '/play/map-click?region=africa&region=asia',
@@ -109,5 +110,19 @@ describe('Game screen data loading', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('application', { name: 'World map' })).toBeInTheDocument();
     expect(countries).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the animation setting in the footer', () => {
+  it('is on every page, also for players who are not logged in, and keeps the choice', async () => {
+    const user = userEvent.setup();
+    renderApp('/leaderboard/map-click');
+    const setting = screen.getByRole('group', { name: 'Animations' });
+    expect(within(setting).getByRole('radio', { name: 'Device setting' })).toBeChecked();
+
+    await user.click(within(setting).getByRole('radio', { name: 'On' }));
+    expect(within(setting).getByRole('radio', { name: 'On' })).toBeChecked();
+    expect(localStorage.getItem('geoquiz.motion')).toBe('on');
+    expect(document.documentElement.dataset.motion).toBe('on');
   });
 });

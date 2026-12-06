@@ -3,6 +3,7 @@ import 'd3-transition'; // adds selection.transition(), used for animated zooms
 import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import type { MapBounds } from './geometry';
+import { motionEnabled } from '../settings/motion';
 
 /**
  * How far in the map can be zoomed on a desktop-sized map, as a multiple of the
@@ -126,12 +127,6 @@ function clampView(behavior: Behavior, view: ZoomTransform, extent: MapBounds): 
   return behavior.constrain()(centeredOn(middle, k, width, height), extent, extent);
 }
 
-function prefersReducedMotion(): boolean {
-  // jsdom has no matchMedia; skipping the animation there keeps tests synchronous.
-  if (typeof window.matchMedia !== 'function') return true;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 /**
  * Zoom and pan for an SVG map (wheel, drag, pinch, plus the returned controls), using
  * d3-zoom (ADR 0004). The transform is written straight to `layerRef`'s `transform`
@@ -236,7 +231,7 @@ export function useMapZoom(
       if (!target) return;
       const constrained = clampView(behavior, target, extent);
       const selection = select(svg);
-      if (prefersReducedMotion()) {
+      if (!motionEnabled()) {
         pendingRef.current = null;
         behavior.transform(selection, constrained);
         return;

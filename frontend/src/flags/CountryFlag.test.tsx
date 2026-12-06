@@ -24,6 +24,14 @@ describe('CountryFlag', () => {
     expect(getByRole('img', { name: 'The flag to name' })).toHaveClass('flag--large');
   });
 
+  it('draws no frame or ground round a flag that is not a rectangle (Nepal)', () => {
+    const { container } = render(<FlagImage id="NPL" size="large" />);
+    expect(container.querySelector('img')).toHaveClass('flag', 'flag--large', 'flag--shaped');
+    expect(render(<FlagImage id="NOR" />).container.querySelector('img')).not.toHaveClass(
+      'flag--shaped',
+    );
+  });
+
   it('renders nothing for a country without a flag, or an id that is not a country', () => {
     expect(render(<CountryFlag data={data} id="ATA" />).container).toBeEmptyDOMElement();
     expect(render(<CountryFlag data={data} id="US-CA" />).container).toBeEmptyDOMElement();

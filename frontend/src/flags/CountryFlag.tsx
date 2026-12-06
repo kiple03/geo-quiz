@@ -1,5 +1,5 @@
 import { flagUrl, type GameData } from '../data/load';
-import { hasFlagImage } from '../data/flags';
+import { hasFlagImage, SHAPED_FLAGS } from '../data/flags';
 import './CountryFlag.css';
 
 interface FlagImageProps {
@@ -22,7 +22,7 @@ export function FlagImage({ id, alt = '', size = 'inline' }: FlagImageProps) {
   if (!hasFlagImage(id)) return null;
   return (
     <img
-      className={`flag flag--${size}`}
+      className={`flag flag--${size}${SHAPED_FLAGS.has(id) ? ' flag--shaped' : ''}`}
       src={flagUrl(id)}
       alt={alt}
       // The 4:3 shape, reserved before the image loads.

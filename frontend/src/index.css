@@ -1,44 +1,61 @@
 /*
- * Design tokens: the one place colours, type and spacing are defined. Components use
- * these variables, never raw values. Look: a nautical chart (pale water, buff land,
- * chart-magenta for what matters, starboard green / port red for right and wrong).
- * light-dark() follows the OS theme; dark mode is a "night chart".
+ * Design tokens (ADR 0018, "an atlas page"): the one place colours, type, texture and
+ * spacing are defined. Components use these variables, never raw values.
+ * light-dark() follows the device's colour scheme: day is buff paper and sepia ink,
+ * night the same sheet under a lamp.
  */
 :root {
   color-scheme: light dark;
 
-  /* Surfaces and text */
-  --color-page: light-dark(#e9f0f0, #0f1e29);
-  --color-surface: light-dark(#f6f9f9, #152836);
-  --color-ink: light-dark(#1b2a35, #dce7ea);
-  --color-ink-muted: light-dark(#4e5f6a, #93a7b0);
-  --color-rule: light-dark(#c3d0d4, #2a4150);
+  /*
+   * Colour. Each has one meaning: ok only for right, red only for wrong (and errors,
+   * focus, the start button's frame), you (ochre) only for the player's own things.
+   * Text colours reach 4.5:1 on paper and on sheet in both themes; line (2.5:1) is
+   * decoration only, never text or the only edge of a control.
+   */
+  --color-paper: light-dark(#ebe1c8, #2b271e);
+  /* A lighter sheet for fields and boxes that sit on the paper. */
+  --color-sheet: light-dark(#f3ecd9, #332e24);
+  --color-ink: light-dark(#2e2218, #ece2cc);
+  --color-muted: light-dark(#5c5446, #b3a98f);
+  --color-line: light-dark(#a28b62, #6f6247);
+  /* Frames and control edges: ink by day, a softer ink at night. */
+  --color-frame: light-dark(#2e2218, #c2b493);
+  --color-red: light-dark(#a3301c, #e48a74);
+  --color-ok: light-dark(#4f6b33, #a7c987);
+  --color-found: light-dark(#bccd95, #4c6038);
+  --color-you: light-dark(#dfbd4c, #b3913a);
+  /* Text on the ochre: light ink on night ochre is only 2.3:1, so night uses paper. */
+  --color-on-you: light-dark(#2e2218, #2b271e);
+  --color-water: light-dark(#c6d2cf, #25323a);
+  --color-coast: light-dark(#6f8a8c, #6f8f99);
+  /* Land on a map that is never asked about: greyer by day, darker at night. */
+  --color-land-quiet: light-dark(#d9ccae, #201d17);
 
-  /* Map */
-  --color-water: light-dark(#cfe2e8, #17313f);
-  --color-land: light-dark(#f5edd6, #3e4c52);
-  --color-land-hover: light-dark(#e8d9ad, #566870);
-  --color-land-neutral: light-dark(#ddd6c2, #2c383e);
-  --color-border: light-dark(#9a9180, #0f1e29);
+  /* Country tints, as neighbours on a political map: never two alike side by side. */
+  --tint-rose: light-dark(#e3b9a6, #6f4a3e);
+  --tint-ochre: light-dark(#e4cd8c, #6e5f33);
+  --tint-sage: light-dark(#bccd95, #4d5a36);
+  --tint-lilac: light-dark(#c9b8d6, #574a62);
 
-  /* Meaning */
-  --color-accent: light-dark(#a3236f, #e25daf);
-  --color-on-accent: light-dark(#ffffff, #1b0f17);
-  --color-correct: light-dark(#23845a, #4cc38a);
-  --color-wrong: light-dark(#c4313b, #f0646c);
-  /* Earlier answers that stay on the map: same hues, mixed toward the land colour. */
-  --color-correct-soft: color-mix(in srgb, var(--color-correct) 50%, var(--color-land));
-  --color-wrong-soft: color-mix(in srgb, var(--color-wrong) 50%, var(--color-land));
+  /*
+   * Type. Roboto Serif letters names and titles in wide spaced capitals, as old atlases
+   * do, and its italic sets notes and hints. Archivo sets running text, forms, tables
+   * and the big figures.
+   */
+  --font-text: 'Archivo Variable', system-ui, 'Segoe UI', sans-serif;
+  --font-letter: 'Roboto Serif Variable', Georgia, 'Times New Roman', serif;
+  --letter-stretch: 135%;
+  --letter-weight: 700;
+  --letter-spacing: 0.1em;
+  --figure-stretch: 125%;
+  --figure-weight: 850;
 
-  /* Type */
-  --font: 'Archivo Variable', system-ui, 'Segoe UI', sans-serif;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.25rem;
   --text-xl: 1.75rem;
   --text-display: clamp(2rem, 5vw, 3.25rem);
-  /* Wide, heavy setting used for names on the map and other key labels. */
-  --stretch-wide: 125%;
 
   /* Space and shape */
   --space-1: 0.25rem;
@@ -47,25 +64,80 @@
   --space-4: 1rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
-  --radius: 0.375rem;
+  --radius: 2px;
   --content-width: 72rem;
 
-  font-family: var(--font);
+  /* Paper grain: fine noise in the ink's colour by day, the paper's light at night. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .18 0 0 0 0 .13 0 0 0 0 .08 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-blot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='700'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .15 0 0 0 .9 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  --grain-opacity: 0.4;
+  --grain-blend: multiply;
+
+  font-family: var(--font-text);
   font-size: var(--text-base);
   line-height: 1.5;
   color: var(--color-ink);
-  background: var(--color-page);
+  background: var(--color-paper);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .9 0 0 0 0 .8 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --grain-blot: none;
+    --grain-opacity: 0.2;
+    --grain-blend: screen;
+  }
+}
+
+/*
+ * Hatching: right and wrong are never shown by colour alone. Declared on every element
+ * (not only :root), so the stripes take the colours set where they are used.
+ */
+*,
+*::before,
+*::after {
+  --hatch-ok: repeating-linear-gradient(-45deg, var(--color-ok) 0 2px, transparent 2px 5px);
+  --hatch-wrong: repeating-linear-gradient(-45deg, var(--color-red) 0 2px, transparent 2px 5px);
 }
 
 body {
   margin: 0;
 }
 
+/*
+ * The grain lies on the paper, under everything else: maps and flags keep their own
+ * colours. Boxes that should show it keep their background see-through.
+ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--grain), var(--grain-blot);
+  background-size:
+    220px 220px,
+    700px 700px;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
+}
+
+/* Lettering: wide spaced capitals, for names and titles. */
+h1,
+h2,
+.lettering {
+  font-family: var(--font-letter);
+  font-stretch: var(--letter-stretch);
+  font-weight: var(--letter-weight);
+  letter-spacing: var(--letter-spacing);
+  text-transform: uppercase;
+}
+
 h1,
 h2 {
   margin: 0 0 var(--space-4);
   line-height: 1.15;
-  font-weight: 700;
+  text-wrap: balance;
 }
 
 h1 {
@@ -76,16 +148,42 @@ h2 {
   font-size: var(--text-lg);
 }
 
+/* Notes, hints and captions: the lettering face's italic, as on seas and rivers. */
+.note {
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-weight: 400;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The big figures (score, time): wide, heavy, and digits that line up. */
+.figure {
+  font-family: var(--font-text);
+  font-stretch: var(--figure-stretch);
+  font-weight: var(--figure-weight);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
 p {
   margin: 0 0 var(--space-4);
 }
 
 a {
-  color: var(--color-accent);
+  color: var(--color-ink);
+  text-decoration-color: var(--color-line);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
 }
 
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Survey red, 2px, everywhere. */
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-red);
   outline-offset: 2px;
 }
 
@@ -106,9 +204,10 @@ a {
 .button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 2.5rem;
   padding: 0 var(--space-4);
-  border: 1.5px solid var(--color-rule);
+  border: 1.5px solid var(--color-frame);
   border-radius: var(--radius);
   background: transparent;
   color: var(--color-ink);
@@ -119,23 +218,47 @@ a {
 }
 
 .button:hover {
-  border-color: var(--color-ink-muted);
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
 
+/* Solid ink in wide capitals: the form button. */
 .button--primary {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-stretch: var(--figure-stretch);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  letter-spacing: var(--letter-spacing);
+  text-transform: uppercase;
 }
 
 .button--primary:hover {
-  border-color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 85%, var(--color-paper));
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0s !important;
-  }
+/* Removing and deleting: a red outline. */
+.button--danger {
+  border-color: var(--color-red);
+  color: var(--color-red);
+}
+
+.button--danger:hover {
+  background: color-mix(in srgb, var(--color-red) 10%, transparent);
+}
+
+/*
+ * The animation setting (settings/motion.ts) sets data-motion on <html>. Off shows
+ * every end state at once: CSS animations must keep their end state (fill-mode
+ * forwards or both) to look right with no time to run.
+ */
+:root[data-motion='off'] *,
+:root[data-motion='off'] *::before,
+:root[data-motion='off'] *::after {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
 }
