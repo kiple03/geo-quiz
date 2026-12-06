@@ -1,12 +1,36 @@
-import { Link } from 'react-router';
+import type { ReactNode } from 'react';
+import { Link, useLocation } from 'react-router';
+import DegreeFrame from '../ui/DegreeFrame';
+import { Edge } from './motifs/Edge';
+import './NotFound.css';
 
-function NotFound() {
+interface NotFoundProps {
+  /** What isn't there; by default, the page at the current path. */
+  children?: ReactNode;
+}
+
+/**
+ * A page that doesn't exist (ADR 0018, "A motif per page"): off the map, where the
+ * charted land runs out, with the way back to the atlas.
+ */
+function NotFound({ children }: NotFoundProps) {
+  const { pathname } = useLocation();
   return (
-    <section>
-      <h1>Page not found</h1>
-      <p>
-        <Link to="/">Back to the menu</Link>
+    <section className="not-found">
+      <h1>Off the map</h1>
+      <p className="not-found-where note">
+        {children ?? (
+          <>
+            There is no page at <span className="not-found-path">{pathname}</span>.
+          </>
+        )}
       </p>
+      <DegreeFrame className="not-found-plate">
+        <Edge />
+      </DegreeFrame>
+      <Link to="/" className="button button--primary not-found-back">
+        <span aria-hidden="true">←&nbsp;</span>Back to the atlas
+      </Link>
     </section>
   );
 }

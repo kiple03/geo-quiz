@@ -1,6 +1,7 @@
 /*
- * Page motifs on the account cards (ADR 0018, "A motif per page"): the compass (Log in),
- * the message in a bottle (Forgot password) and the envelope (Confirm email). All are
+ * Page motifs (ADR 0018, "A motif per page"): on the account cards the compass (Log in),
+ * the message in a bottle (Forgot password) and the envelope (Confirm email); off the map
+ * on the not found page (Edge). All are
  * decoration, hidden from screen readers; with animations off they show their end state.
  */
 
@@ -242,4 +243,89 @@
 .postmark-text--word {
   font-size: 7.5px;
   letter-spacing: 1.5px;
+}
+
+/* ---------- Off the map (not found): charted land running out into the unknown. ---------- */
+.edge {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.edge path {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.edge .edge-coast {
+  fill: var(--tint-ochre);
+  stroke: var(--color-ink);
+  stroke-width: 1.4;
+}
+
+.edge-level {
+  stroke: var(--color-ink);
+  stroke-width: 0.6;
+  opacity: 0.45;
+}
+
+.edge-dotted-coast {
+  stroke: var(--color-ink);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 6;
+}
+
+.edge-hatch-line {
+  stroke: var(--color-line);
+  stroke-width: 1.2;
+}
+
+.edge-unknown {
+  opacity: 0.6;
+}
+
+/*
+ * Inks in when the page first shows: each line's dash is its longest ring (it starts
+ * again on every ring), the coast's tint washes in, then the lettering. The animation
+ * setting shows it at once.
+ */
+.edge-line {
+  stroke-dasharray: calc(var(--edge-length) * 1px);
+  animation: edge-ink 1.1s ease-out both;
+}
+
+.edge .edge-coast {
+  animation:
+    edge-ink 1.1s ease-out both,
+    edge-wash 0.8s ease-out both;
+}
+
+@keyframes edge-ink {
+  from {
+    stroke-dashoffset: calc(var(--edge-length) * 1px);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes edge-wash {
+  from {
+    fill-opacity: 0;
+  }
+}
+
+.edge-lettering {
+  fill: var(--color-ink);
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-size: 30px;
+  letter-spacing: 6px;
+  animation: edge-letter 0.8s 0.7s ease-out both;
+}
+
+@keyframes edge-letter {
+  from {
+    opacity: 0;
+  }
 }

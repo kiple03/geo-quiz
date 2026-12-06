@@ -10,6 +10,10 @@ import WorldMap from './WorldMap';
 const world = fixtureWorld;
 const countryIds = new Set(['AAA', 'BBB']);
 
+/** Where a keyboard answer is placed: the middle of the country's main part. */
+const labelPointOf = (id: string) =>
+  getMapGeometry(world).shapes.find((s) => s.id === id)!.labelPoint;
+
 function shape(container: HTMLElement, id: string) {
   const el = container.querySelector(`[data-id="${id}"]`);
   if (!el) throw new Error(`no shape ${id}`);
@@ -35,7 +39,7 @@ describe('WorldMap', () => {
     await user.click(shape(container, 'NEU'));
 
     expect(onCountryClick).toHaveBeenCalledTimes(1);
-    expect(onCountryClick).toHaveBeenCalledWith('BBB');
+    expect(onCountryClick).toHaveBeenCalledWith('BBB', expect.any(Array));
     expect(shape(container, 'NEU')).toHaveClass('world-map__shape--neutral');
     expect(shape(container, 'BBB')).toHaveClass('world-map__shape--clickable');
   });
@@ -89,7 +93,7 @@ describe('WorldMap', () => {
     expect(markers.map((m) => m.getAttribute('data-id')).sort()).toEqual(['MCO', 'VAT']);
 
     await user.click(markers.find((m) => m.getAttribute('data-id') === 'VAT')!);
-    expect(onCountryClick).toHaveBeenCalledWith('VAT');
+    expect(onCountryClick).toHaveBeenCalledWith('VAT', expect.any(Array));
   });
 
   it('shrinks markers as the map zooms in, so they keep their size on screen', async () => {
@@ -135,6 +139,117 @@ describe('WorldMap', () => {
     expect(ring('RUS')).toHaveAttribute('display', 'none');
     // Rings are decoration, not extra click targets.
     expect(ring('LUX')).not.toHaveAttribute('data-id');
+  });
+
+  it('hatches found countries green and missed ones red, over their fill', () => {
+    const { container } = render(
+      <WorldMap
+        world={world}
+        clickableIds={countryIds}
+        highlights={{ AAA: 'past-correct', BBB: 'past-wrong' }}
+      />,
+    );
+    const hatching = (id: string) =>
+      [...container.querySelectorAll('.world-map__hatching')].find(
+        (el) => el.getAttribute('d') === shape(container, id).getAttribute('d'),
+      )!;
+    const pattern = (id: string) =>
+      container.querySelector(
+        `pattern${/url\((#[^)]+)\)/.exec(hatching(id).getAttribute('fill')!)![1]}`,
+      )!;
+    expect(pattern('AAA').querySelector('.world-map__hatch-line--ok')).not.toBeNull();
+    expect(pattern('BBB').querySelector('.world-map__hatch-line--wrong')).not.toBeNull();
+    // Decoration over the shape: never a click target of its own.
+    expect(hatching('AAA')).not.toHaveAttribute('data-id');
+  });
+
+  it('thins the hatching as the map zooms in, so it keeps its size on screen', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <WorldMap world={world} clickableIds={countryIds} highlights={{ AAA: 'past-correct' }} />,
+    );
+    const transform = () =>
+      container.querySelector('.world-map__hatch')!.getAttribute('patternTransform');
+    expect(transform()).toBe('rotate(45) scale(1)');
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(transform()).toBe('rotate(45) scale(0.5)');
+  });
+
+  it('inks in the border of the answer just given, not of earlier ones', () => {
+    const { container } = render(
+      <WorldMap
+        world={world}
+        clickableIds={countryIds}
+        highlights={{ AAA: 'reveal', BBB: 'past-correct' }}
+      />,
+    );
+    expect(shape(container, 'AAA')).toHaveAttribute('pathLength', '1');
+    expect(shape(container, 'BBB')).not.toHaveAttribute('pathLength');
+  });
+
+  it('marks a right answer with a pin, hidden from screen readers', () => {
+    const { container } = render(
+      <WorldMap
+        world={world}
+        clickableIds={countryIds}
+        answer={{ point: [500, 200], correct: true }}
+      />,
+    );
+    const mark = container.querySelector('.world-map__answer')!;
+    expect(mark).toHaveClass('world-map__answer--right');
+    expect(mark).toHaveAttribute('aria-hidden', 'true');
+    expect(mark.querySelector('.world-map__pin')).not.toBeNull();
+    expect(mark.querySelector('.world-map__miss')).toBeNull();
+  });
+
+  it('marks a miss with a pin, a line to the right country and how far off it was', () => {
+    const { container } = render(
+      <WorldMap
+        world={world}
+        clickableIds={countryIds}
+        answer={{
+          point: [500, 200],
+          correct: false,
+          miss: { edge: [540, 200], label: '140 km off' },
+        }}
+      />,
+    );
+    const mark = container.querySelector('.world-map__answer')!;
+    expect(mark).toHaveClass('world-map__answer--wrong');
+    expect(mark.querySelector('.world-map__miss-label')).toHaveTextContent('140 km off');
+    // Drawn in screen px from the pin (one map unit is one px in jsdom), along the line.
+    expect(mark.querySelector('.world-map__miss-line')).toHaveAttribute('x2', '40');
+    expect(mark.querySelector('.world-map__miss')).toHaveAttribute(
+      'transform',
+      'translate(500 200) rotate(0) scale(1)',
+    );
+  });
+
+  it('keeps the answer mark the same size on screen when the map zooms', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <WorldMap
+        world={world}
+        clickableIds={countryIds}
+        answer={{ point: [500, 200], correct: true }}
+      />,
+    );
+    const pin = container.querySelector('.world-map__pin')!;
+    expect(pin).toHaveAttribute('transform', 'translate(500 200) scale(1)');
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+    // The point moves with the zoom; the pin's scale stays.
+    expect(pin.getAttribute('transform')).toMatch(/^translate\([\d.]+ [\d.]+\) scale\(1\)$/);
+    expect(pin.getAttribute('transform')).not.toBe('translate(500 200) scale(1)');
+  });
+
+  it('shows the pointing hand only while a question waits for an answer', () => {
+    const { rerender } = render(
+      <WorldMap world={world} clickableIds={countryIds} onCountryClick={() => {}} />,
+    );
+    const map = screen.getByRole('application', { name: 'World map' });
+    expect(map).toHaveClass('world-map__svg--answering');
+    rerender(<WorldMap world={world} clickableIds={countryIds} />);
+    expect(map).not.toHaveClass('world-map__svg--answering');
   });
 });
 
@@ -363,7 +478,7 @@ describe('WorldMap keyboard play', () => {
     expect(cursorIds(container)).toEqual(['BBB']);
 
     await user.keyboard('{ArrowLeft}{Enter}');
-    expect(onCountryClick).toHaveBeenCalledExactlyOnceWith('AAA');
+    expect(onCountryClick).toHaveBeenCalledExactlyOnceWith('AAA', labelPointOf('AAA'));
   });
 
   it('lets the cursor move on a read-only map, but Enter does nothing', async () => {
@@ -385,7 +500,7 @@ describe('WorldMap keyboard play', () => {
     await user.keyboard('{Enter>3}');
     expect(onCountryClick).not.toHaveBeenCalled();
     await user.keyboard('{/Enter}');
-    expect(onCountryClick).toHaveBeenCalledExactlyOnceWith('AAA');
+    expect(onCountryClick).toHaveBeenCalledExactlyOnceWith('AAA', labelPointOf('AAA'));
 
     // A release whose press happened elsewhere (e.g. on "Next question") is ignored.
     fireEvent.keyUp(map(), { key: 'Enter' });

@@ -7,28 +7,80 @@
   color: var(--color-ink);
 }
 
-/* Round bar: the scale bar of progress, score, Next */
+/*
+ * The round card (ADR 0018, Texture: "Game pages keep their background calm"): a double
+ * frame on the paper, the faint corner globe behind the round, clipped by the card.
+ */
+.round-card {
+  position: relative;
+  overflow: clip;
+  border: 1.5px solid var(--color-frame);
+  outline: 1px solid var(--color-frame);
+  outline-offset: 3px;
+  margin: 4px;
+}
 
-.round-bar {
-  display: flex;
-  flex-wrap: wrap;
+.round-card-body {
+  position: relative;
+  z-index: 1;
+  padding: clamp(var(--space-3), 2.5vw, var(--space-6));
+}
+
+/*
+ * The round: progress, the mode's question, Next. Next sits beside the map's feedback
+ * sentence (the map mode's parts join this grid, MapClickPlay.css); in other modes it
+ * goes on its own line at the end.
+ */
+.round {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-3) var(--space-6);
+  column-gap: var(--space-4);
+}
+
+.round > * {
+  grid-column: 1 / -1;
+}
+
+.round-next {
+  display: flex;
+  justify-content: flex-end;
   min-height: 2.5rem;
 }
 
-.round-bar .button {
-  margin-left: auto;
+/* Progress: the scale bar across the card, the question count in italic beside it. */
+.round-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
-.round-count,
-.round-score {
-  font-size: var(--text-sm);
+.round-scale {
+  flex: 1 1 16rem;
+}
+
+.round-scale-bar .scale-bar-segment {
+  flex: 1 1 0;
+  height: 0.875rem;
+}
+
+.round-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
   color: var(--color-muted);
 }
 
-.round-score strong {
-  color: var(--color-ink);
+.round-count {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--color-muted);
+  white-space: nowrap;
 }
 
 /* Focused only as a fallback for modes without a `data-autofocus` element. */
@@ -39,7 +91,7 @@
 /* Prompt: the country name is set like a label on a map. */
 
 .game-prompt {
-  margin: var(--space-6) 0 var(--space-1);
+  margin: var(--space-2) 0 var(--space-1);
   font-family: var(--font-letter);
   font-style: italic;
   font-size: var(--text-lg);
@@ -93,13 +145,6 @@
 
 .game-feedback[data-correct='false'] {
   color: var(--color-red);
-}
-
-/* The map's frame: a double rule (degree bars come with the map round's own look). */
-.map-click .world-map {
-  border: 1.5px solid var(--color-frame);
-  outline: 1px solid var(--color-frame);
-  outline-offset: 3px;
 }
 
 /* Results */

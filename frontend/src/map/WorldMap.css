@@ -16,10 +16,15 @@
   /* d3-zoom handles touch: one finger pans the map, two fingers zoom it. */
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
-  cursor: grab;
 }
 
-.world-map__svg:active {
+/* The system's pointing hand while a question waits for an answer (ADR 0018, Quiz
+   page); the grabbing hand only while the map is being dragged (useMapZoom). */
+.world-map__svg--answering {
+  cursor: pointer;
+}
+
+.world-map__svg[data-panning] {
   cursor: grabbing;
 }
 
@@ -64,10 +69,6 @@
   fill: var(--color-land-quiet);
 }
 
-.world-map__shape--clickable {
-  cursor: pointer;
-}
-
 /* Earlier answers stay clickable, but keep their colour under the pointer. */
 .world-map__shape--clickable:not(
     .world-map__shape--past-correct,
@@ -107,40 +108,177 @@
 }
 
 /*
- * Right is found (sage), wrong a red tint with a dashed outline. The question being
- * answered stands out from earlier ones: a deeper colour and a heavy ink outline.
- * The SVG hatch patterns (HatchPatterns.tsx) are drawn in map units, so they would
- * thicken as the map zooms; the map round's own look (issue #50) scales them.
+ * Answers (ADR 0018, Quiz page). A found country is sage with green hatching and a green
+ * border; the asked country after a miss is shown the same way while the answer is on
+ * screen, then keeps red hatching until the round ends. The country clicked by mistake
+ * gets a dashed red outline. Never by colour alone: hatching and dashes (ADR 0005).
  */
+.world-map__shape--correct,
+.world-map__shape--reveal,
 .world-map__shape--past-correct {
   fill: var(--color-found);
+  stroke: var(--color-ok);
+  stroke-width: 1.2;
 }
 
 .world-map__shape--correct,
 .world-map__shape--reveal {
-  fill: color-mix(in srgb, var(--color-found) 55%, var(--color-ok));
-  stroke: var(--color-ink);
-  stroke-width: 2;
+  stroke-width: 1.8;
 }
 
 .world-map__shape--past-wrong {
-  fill: color-mix(in srgb, var(--color-red) 25%, var(--color-paper));
+  stroke: var(--color-red);
+  stroke-width: 1.2;
 }
 
 .world-map__shape--wrong {
-  fill: color-mix(in srgb, var(--color-red) 55%, var(--color-paper));
+  stroke: var(--color-red);
+  stroke-width: 1.8;
+  stroke-dasharray: 5 4;
 }
 
-/* Not by colour alone: wrong answers also get a dashed outline (ADR 0005). */
-.world-map__shape--wrong,
-.world-map__shape--past-wrong {
-  stroke: var(--color-ink);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 2;
+/* Hatching over found and missed countries: lines only, spaced in screen px. */
+.world-map__hatching {
+  stroke: none;
+  pointer-events: none;
 }
 
-.world-map__shape--wrong {
+.world-map__hatch-line--ok {
+  fill: var(--color-ok);
+  fill-opacity: 0.55;
+}
+
+.world-map__hatch-line--wrong {
+  fill: var(--color-red);
+  fill-opacity: 0.6;
+}
+
+/*
+ * The answer's country: its border inks in (a dash the outline's length, pathLength 1)
+ * as the fill and hatching wash in. After a miss it waits for the distance line. Fill
+ * mode backwards: once done, the border is a plain solid line again at any zoom. Off
+ * with the animation setting.
+ */
+.world-map__shape--correct,
+.world-map__shape--reveal {
+  animation:
+    world-map-ink 1s ease-out backwards,
+    world-map-wash 0.5s ease-out backwards;
+}
+
+.world-map__hatching--correct,
+.world-map__hatching--reveal {
+  animation: world-map-wash 0.6s ease-out backwards;
+}
+
+.world-map__shape--reveal,
+.world-map__hatching--reveal {
+  animation-delay: 0.6s;
+}
+
+@keyframes world-map-ink {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes world-map-wash {
+  from {
+    fill-opacity: 0;
+  }
+}
+
+/*
+ * The answer mark (WorldMap.tsx placeAnswerMark): drawn in screen px, so it keeps its
+ * size at any zoom. A pin where the player answered; after a miss, a dashed line to the
+ * right country's nearest edge, and how far that was.
+ */
+.world-map__answer {
+  pointer-events: none;
+  --mark: var(--color-ok);
+}
+
+.world-map__answer--wrong {
+  --mark: var(--color-red);
+}
+
+.world-map__pin-shadow {
+  fill: var(--color-frame);
+  opacity: 0.18;
+}
+
+.world-map__pin-ring {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 2.2;
+}
+
+.world-map__pin-dot {
+  fill: var(--mark);
+}
+
+/* The pin drops in with a little bounce. */
+.world-map__pin-drop {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: world-map-drop 0.38s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes world-map-drop {
+  from {
+    transform: translateY(-22px);
+    opacity: 0;
+  }
+}
+
+.world-map__miss-line {
+  stroke: var(--color-red);
   stroke-width: 2;
+  stroke-dasharray: 7 5;
+  stroke-linecap: round;
+}
+
+.world-map__miss-end {
+  fill: var(--color-paper);
+  stroke: var(--color-red);
+  stroke-width: 2;
+}
+
+/* The mask's rect: grows from the pin to the edge, drawing the line out. */
+.world-map__miss-reveal {
+  fill: #fff;
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: world-map-reveal 0.6s ease-out both;
+}
+
+@keyframes world-map-reveal {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.world-map__miss-label {
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-size: 15px;
+  fill: var(--color-ink);
+  paint-order: stroke;
+  stroke: var(--color-paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  animation: world-map-fade 0.3s 0.6s ease-out both;
+}
+
+@keyframes world-map-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 /*

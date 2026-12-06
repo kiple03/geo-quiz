@@ -1,0 +1,93 @@
+/*
+ * The map round (ADR 0018, Quiz page). Its parts join the round's grid (game.css), so the
+ * feedback sentence and RoundView's Next share the line under the map.
+ */
+.map-click {
+  display: contents;
+}
+
+.map-click > * {
+  grid-column: 1 / -1;
+}
+
+/* "FIND" in small capitals, the country in wide lettering after its flag. */
+.map-click-verb {
+  display: block;
+  font-family: var(--font-text);
+  font-style: normal;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.game-prompt.map-click-prompt strong {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.game-prompt.map-click-prompt .flag {
+  height: 0.75em;
+  margin: 0;
+}
+
+.map-click-frame {
+  margin-block: var(--space-4);
+}
+
+.map-click-feedback {
+  grid-column: 1;
+  margin: 0;
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-size: var(--text-lg);
+  font-weight: 400;
+  color: var(--color-ink);
+}
+
+/* Colour only on the mark: the sentence stays ink, readable in both themes. */
+.game-feedback.map-click-feedback[data-correct] {
+  color: var(--color-ink);
+}
+
+.map-click-feedback .map-click-mark {
+  font-family: var(--font-text);
+  font-style: normal;
+  font-weight: 800;
+}
+
+.map-click-feedback[data-correct='true'] .map-click-mark {
+  color: var(--color-ok);
+}
+
+.map-click-feedback[data-correct='false'] .map-click-mark {
+  color: var(--color-red);
+}
+
+.map-click-feedback strong {
+  font-family: var(--font-text);
+  font-style: normal;
+  font-stretch: 115%;
+}
+
+.map-click-feedback .flag {
+  margin-inline: 0.15em 0.35em;
+}
+
+.round:has(.map-click) .round-next {
+  grid-column: 2;
+}
+
+/* On a phone, Next goes under the sentence. */
+@media (max-width: 30em) {
+  .map-click-feedback,
+  .round:has(.map-click) .round-next {
+    grid-column: 1 / -1;
+  }
+
+  .round:has(.map-click) .round-next {
+    margin-top: var(--space-2);
+  }
+}

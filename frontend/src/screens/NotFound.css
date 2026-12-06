@@ -1,0 +1,25 @@
+/* Off the map (NotFound.tsx): the title, where the player is, the edge of the map, the way back. */
+.not-found {
+  max-width: 48rem;
+}
+
+.not-found-where {
+  font-size: var(--text-lg);
+}
+
+/* Not italic: it is what the player typed or followed. Long paths wrap anywhere. */
+.not-found-path {
+  font-family: var(--font-text);
+  font-style: normal;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.not-found-plate {
+  margin-block: var(--space-6) var(--space-8);
+}
+
+/* A plate of its own: sea under the motif, not the page's contour lines. */
+.not-found .edge {
+  background: var(--color-water);
+}

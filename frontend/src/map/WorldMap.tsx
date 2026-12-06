@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
 } from 'react';
 import type { WorldTopology } from '../data/types';
 import { getMapGeometry, projectBox, type GeoBox, type MapBounds, type MapShape } from './geometry';
@@ -50,6 +51,38 @@ const RING_SCALE = 2.5;
 /** A ring is hidden once its shape is this wide on screen (px): easy to spot by itself. */
 const RING_HIDE_SIZE = 24;
 
+/** A point in the map's viewBox units. */
+export type MapPoint = [number, number];
+
+/**
+ * Where the player answered, marked on the map (ADR 0018, Quiz page): a pin, and for a
+ * miss a dashed line to the right country's nearest edge with a label ("140 km off").
+ * They keep their size on screen at any zoom.
+ */
+export interface AnswerMark {
+  point: MapPoint;
+  correct: boolean;
+  miss?: { edge: MapPoint; label: string };
+}
+
+/** Answer mark sizes, in screen px. */
+const PIN_RADIUS = 8;
+const LABEL_GAP = 16;
+/** Kept between the miss label and the map's edge, px. */
+const LABEL_MARGIN = 6;
+
+/** Highlights that show a found country (green, hatched) or a missed one (red hatching). */
+const HATCHED: Partial<Record<MapHighlight, 'ok' | 'wrong'>> = {
+  correct: 'ok',
+  reveal: 'ok',
+  'past-correct': 'ok',
+  'past-wrong': 'wrong',
+};
+
+/** Hatching: one line this wide every this many px, at any zoom. */
+const HATCH_SPACING = 5;
+const HATCH_LINE = 1.2;
+
 /** Read out by screen readers after the map's name (ADR 0005). */
 const KEYBOARD_HELP =
   'Use the arrow keys to move between countries and Enter to choose one. Plus and minus zoom.';
@@ -65,8 +98,13 @@ interface WorldMapProps {
   /** Shapes the player can click. All others are drawn as neutral land. */
   clickableIds: ReadonlySet<string>;
   highlights?: Readonly<Partial<Record<string, MapHighlight>>>;
-  /** Omit to make the whole map read-only (e.g. while feedback is shown). */
-  onCountryClick?: (id: string) => void;
+  /**
+   * Omit to make the whole map read-only (e.g. while feedback is shown). `point` is
+   * where the player clicked, or the country's `labelPoint` when chosen with the keyboard.
+   */
+  onCountryClick?: (id: string, point: MapPoint) => void;
+  /** The pin, and for a miss the distance line, of the answer just given. */
+  answer?: AnswerMark;
   /**
    * Shapes to bring into view, e.g. the right answer after a wrong click. The map pans,
    * and zooms out if needed, whenever this list changes.
@@ -98,6 +136,71 @@ interface WorldMapProps {
   focusTarget?: boolean;
 }
 
+const num = (el: Element, name: string) => Number(el.getAttribute(name));
+
+/**
+ * Puts the answer mark (pin, miss line, label) where the current zoom shows its points,
+ * at the same size on screen at any zoom: drawn in px, scaled by 1 / `pixelsPerUnit`
+ * into viewBox units, outside the zoomed layer. The mark's points are in its `data-*`.
+ */
+function placeAnswerMark(svg: SVGSVGElement, pixelsPerUnit: number) {
+  const mark = svg.querySelector('.world-map__answer');
+  if (!mark) return;
+  const t = zoomTransform(svg);
+  const [x, y] = t.apply([num(mark, 'data-x'), num(mark, 'data-y')]);
+  const unscale = `scale(${1 / pixelsPerUnit})`;
+  mark
+    .querySelector('.world-map__pin')
+    ?.setAttribute('transform', `translate(${x} ${y}) ${unscale}`);
+
+  const miss = mark.querySelector('.world-map__miss');
+  const label = mark.querySelector<SVGTextElement>('.world-map__miss-label');
+  if (!miss || !label) return;
+  const [ex, ey] = t.apply([num(mark, 'data-edge-x'), num(mark, 'data-edge-y')]);
+  // In screen px from the pin.
+  const dx = (ex - x) * pixelsPerUnit;
+  const dy = (ey - y) * pixelsPerUnit;
+  const length = Math.hypot(dx, dy);
+  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  miss.setAttribute('transform', `translate(${x} ${y}) rotate(${angle}) ${unscale}`);
+  miss.querySelector('.world-map__miss-line')?.setAttribute('x2', String(length));
+  miss.querySelector('.world-map__miss-end')?.setAttribute('cx', String(length));
+  // The mask's area and the rect that grows in it reach past the end dot.
+  miss.querySelector('.world-map__miss-reveal')?.setAttribute('width', String(length + 20));
+  miss.querySelector('mask')?.setAttribute('width', String(length + 40));
+
+  // The label sits behind the pin, away from the line; where that runs off the map, it
+  // goes above (or below) the pin instead. Then it is kept inside the map, as long as
+  // the pin is in view: zoomed away from the pin, the label goes with it.
+  const ux = length ? dx / length : 1;
+  const uy = length ? dy / length : 0;
+  const width =
+    typeof label.getComputedTextLength === 'function' ? label.getComputedTextLength() : 0;
+  const pinX = x * pixelsPerUnit;
+  const pinY = y * pixelsPerUnit;
+  const mapWidth = svg.viewBox.baseVal.width * pixelsPerUnit;
+  const mapHeight = svg.viewBox.baseVal.height * pixelsPerUnit;
+  let left = -ux * LABEL_GAP - (ux > 0 ? width : 0);
+  let baseline = -uy * LABEL_GAP + 5;
+  const fits = (l: number) =>
+    pinX + l >= LABEL_MARGIN && pinX + l + width <= mapWidth - LABEL_MARGIN;
+  const pinInView = pinX >= 0 && pinX <= mapWidth && pinY >= 0 && pinY <= mapHeight;
+  if (pinInView && !fits(left)) {
+    left = -width / 2;
+    baseline = pinY - LABEL_GAP - 14 > LABEL_MARGIN ? -LABEL_GAP : LABEL_GAP + 12;
+  }
+  if (pinInView) {
+    left = Math.min(Math.max(left, LABEL_MARGIN - pinX), mapWidth - LABEL_MARGIN - width - pinX);
+    baseline = Math.min(
+      Math.max(baseline, LABEL_MARGIN + 12 - pinY),
+      mapHeight - LABEL_MARGIN - pinY,
+    );
+  }
+  label.setAttribute('x', String(left));
+  label.setAttribute('y', String(baseline));
+  label.setAttribute('transform', `translate(${x} ${y}) ${unscale}`);
+}
+
 /** The smallest bounds that contain all the given shapes, or null if there are none. */
 function unionBounds(shapes: readonly MapShape[]): MapBounds | null {
   if (shapes.length === 0) return null;
@@ -119,6 +222,7 @@ function WorldMap({
   clickableIds,
   highlights = {},
   onCountryClick,
+  answer,
   revealIds,
   ringIds = [],
   initialView = 'home',
@@ -131,6 +235,10 @@ function WorldMap({
   const svgRef = useRef<SVGSVGElement>(null);
   const layerRef = useRef<SVGGElement>(null);
   const descriptionId = useId();
+  // For url(#...): only letters, digits, - and _.
+  const defsId = `world-map${useId().replace(/[^\w-]/g, '')}`;
+  const hatchId = (kind: 'ok' | 'wrong') => `${defsId}-hatch-${kind}`;
+  const missMaskId = `${defsId}-miss`;
 
   const shapeById = useMemo(() => new Map(shapes.map((s) => [s.id, s])), [shapes]);
 
@@ -184,6 +292,12 @@ function WorldMap({
           else el.removeAttribute('display');
         }
       }
+
+      // Hatching is drawn in map units: shrink it as the map zooms, so it stays fine.
+      for (const pattern of svg.querySelectorAll('.world-map__hatch')) {
+        pattern.setAttribute('patternTransform', `rotate(45) scale(${1 / scale})`);
+      }
+      placeAnswerMark(svg, pixelsPerUnit || 1);
     },
     [shapeById],
   );
@@ -274,7 +388,8 @@ function WorldMap({
     // focus back to the map before the key is released, and must not answer.
     if (event.key !== answerKeyRef.current) return;
     answerKeyRef.current = null;
-    if (cursorId && clickableIds.has(cursorId)) onCountryClick?.(cursorId);
+    const shape = cursorId ? shapeById.get(cursorId) : undefined;
+    if (shape && clickableIds.has(shape.id)) onCountryClick?.(shape.id, shape.labelPoint);
   };
 
   // Highlighted shapes go last, so their outline is drawn on top of their neighbours'.
@@ -312,24 +427,49 @@ function WorldMap({
     },
   ];
 
-  const clickHandler = (id: string) =>
-    clickableIds.has(id) && onCountryClick ? () => onCountryClick(id) : undefined;
+  /** Where on the map a click landed, in viewBox units; the shape's label point if unknown. */
+  const clickPoint = (event: MouseEvent<SVGElement>, id: string): MapPoint => {
+    const matrix = layerRef.current?.getScreenCTM?.();
+    if (matrix) {
+      const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+      return [x, y];
+    }
+    return shapeById.get(id)?.labelPoint ?? [0, 0];
+  };
 
-  const renderShape = ({ id, d }: MapShape) => (
-    <path
-      key={id}
-      d={d}
-      data-id={id}
-      className={classesFor(id, 'world-map__shape')}
-      onClick={clickHandler(id)}
-    />
-  );
+  const clickHandler = (id: string) =>
+    clickableIds.has(id) && onCountryClick
+      ? (event: MouseEvent<SVGElement>) => onCountryClick(id, clickPoint(event, id))
+      : undefined;
+
+  const renderShape = ({ id, d }: MapShape) => {
+    const highlight = highlights[id];
+    // The answer's country inks its border in: a dash as long as the whole outline.
+    const inks = highlight === 'correct' || highlight === 'reveal';
+    return (
+      <path
+        key={id}
+        d={d}
+        data-id={id}
+        className={classesFor(id, 'world-map__shape')}
+        pathLength={inks ? 1 : undefined}
+        onClick={clickHandler(id)}
+      />
+    );
+  };
+
+  // Hatching over found and missed countries: their own paths, never clicked.
+  const hatched = highlighted.flatMap((shape) => {
+    const highlight = highlights[shape.id];
+    const kind = highlight && HATCHED[highlight];
+    return kind ? [{ shape, kind, highlight }] : [];
+  });
 
   return (
     <div className="world-map">
       <svg
         ref={svgRef}
-        className="world-map__svg"
+        className={`world-map__svg${onCountryClick ? ' world-map__svg--answering' : ''}`}
         viewBox={`0 0 ${width} ${height}`}
         // An "application": screen readers pass the arrow keys to it (ADR 0005).
         role="application"
@@ -341,11 +481,39 @@ function WorldMap({
         onBlur={() => (answerKeyRef.current = null)}
         data-autofocus={focusTarget || undefined}
       >
+        <defs>
+          {(['ok', 'wrong'] as const).map((kind) => (
+            // Scaled with the zoom in updateOverlays.
+            <pattern
+              key={kind}
+              id={hatchId(kind)}
+              className="world-map__hatch"
+              patternUnits="userSpaceOnUse"
+              width={HATCH_SPACING}
+              height={HATCH_SPACING}
+              patternTransform="rotate(45)"
+            >
+              <rect
+                className={`world-map__hatch-line world-map__hatch-line--${kind}`}
+                width={HATCH_LINE}
+                height={HATCH_SPACING}
+              />
+            </pattern>
+          ))}
+        </defs>
         {/* d3-zoom sets this group's transform; React never does. */}
         <g ref={layerRef}>
           <path className="world-map__ocean" d={sphere} />
           {plain.map(renderShape)}
           {highlighted.map(renderShape)}
+          {hatched.map(({ shape, kind, highlight }) => (
+            <path
+              key={`hatch-${shape.id}`}
+              d={shape.d}
+              className={`world-map__hatching world-map__hatching--${highlight}`}
+              fill={`url(#${hatchId(kind)})`}
+            />
+          ))}
           {markers.map(({ id, centroid: [cx, cy] }) => (
             <circle
               key={id}
@@ -391,6 +559,42 @@ function WorldMap({
             />
           )}
         </g>
+        {answer && (
+          // Outside the zoomed layer, placed by placeAnswerMark. A new key per answer
+          // drops the pin (and draws the line) again.
+          <g
+            key={answer.point.join(',')}
+            className={`world-map__answer world-map__answer--${answer.correct ? 'right' : 'wrong'}`}
+            data-x={answer.point[0]}
+            data-y={answer.point[1]}
+            data-edge-x={answer.miss?.edge[0]}
+            data-edge-y={answer.miss?.edge[1]}
+            aria-hidden="true"
+          >
+            {answer.miss && (
+              <>
+                <g className="world-map__miss">
+                  {/* The line draws out from the pin: a mask that grows along it. */}
+                  <mask id={missMaskId} maskUnits="userSpaceOnUse" x="-20" y="-20" height="40">
+                    <rect className="world-map__miss-reveal" x="-10" y="-10" height="20" />
+                  </mask>
+                  <g mask={`url(#${missMaskId})`}>
+                    <line className="world-map__miss-line" x1="0" y1="0" y2="0" />
+                    <circle className="world-map__miss-end" cy="0" r="4" />
+                  </g>
+                </g>
+                <text className="world-map__miss-label">{answer.miss.label}</text>
+              </>
+            )}
+            <g className="world-map__pin">
+              <ellipse className="world-map__pin-shadow" rx="6" ry="2.2" cy="1" />
+              <g className="world-map__pin-drop">
+                <circle className="world-map__pin-ring" r={PIN_RADIUS} />
+                <circle className="world-map__pin-dot" r="3" />
+              </g>
+            </g>
+          </g>
+        )}
       </svg>
       <p id={descriptionId} className="visually-hidden">
         {description ? `${description}. ` : ''}

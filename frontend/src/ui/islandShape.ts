@@ -74,7 +74,7 @@ export function islandField(name: string): IslandField {
 }
 
 /** A d3-contour MultiPolygon's coordinates. */
-type Coordinates = number[][][][];
+export type Coordinates = number[][][][];
 
 /** One level as an SVG path, and its longest ring's length (for drawing it in). */
 export interface IslandPath {
@@ -97,7 +97,8 @@ export interface IslandShape {
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
-function pathOf(coordinates: Coordinates, scale: number): IslandPath {
+/** A level's SVG path at scale units per grid cell, and its longest ring's length. */
+export function pathOf(coordinates: Coordinates, scale: number): IslandPath {
   let d = '';
   let longest = 0;
   for (const polygon of coordinates) {

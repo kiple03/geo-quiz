@@ -1,0 +1,40 @@
+/*
+ * Degree bars round a map (DegreeFrame.tsx). The frame is drawn outside the content, in
+ * the margin kept here (FRAME_WIDTH, 11px), on the paper's colour.
+ */
+.degree-frame {
+  position: relative;
+  margin: 11px;
+}
+
+.degree-frame-bars {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.degree-frame > :not(.degree-frame-bars) {
+  position: relative;
+  z-index: 1;
+}
+
+.degree-frame-ground {
+  fill: var(--color-paper);
+}
+
+.degree-frame-bar {
+  fill: var(--color-frame);
+}
+
+.degree-frame-rule {
+  fill: none;
+  stroke: var(--color-frame);
+  stroke-width: 1;
+}
+
+.degree-frame-rule--outer {
+  stroke-width: 1.5;
+}

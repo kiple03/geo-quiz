@@ -56,6 +56,8 @@ function steps(a: number, b: number, step: number): number[] {
 interface Cached {
   geometry: MapGeometry;
   projection: GeoProjection;
+  /** Each shape in degrees, by id (for distances on the globe). */
+  features: Map<string, Feature>;
 }
 
 const cache = new WeakMap<WorldTopology, Cached>();
@@ -113,6 +115,24 @@ export function projectBox(
   ];
 }
 
+/** A shape in degrees (GeoJSON), e.g. to measure a distance on the globe. */
+export function geoShapeOf(world: WorldTopology, id: string): Feature | undefined {
+  return compute(world).features.get(id);
+}
+
+/** A viewBox point as `[longitude, latitude]`, or null off the globe. */
+export function toLonLat(world: WorldTopology, [x, y]: [number, number]): [number, number] | null {
+  return compute(world).projection.invert?.([x, y]) ?? null;
+}
+
+/** A `[longitude, latitude]` as a viewBox point, or null if it can't be placed. */
+export function toMapPoint(
+  world: WorldTopology,
+  lonLat: [number, number],
+): [number, number] | null {
+  return compute(world).projection(lonLat);
+}
+
 function compute(world: WorldTopology): Cached {
   const cached = cache.get(world);
   if (cached) return cached;
@@ -141,7 +161,8 @@ function compute(world: WorldTopology): Cached {
       };
     }),
   };
-  const result = { geometry, projection };
+  const features = new Map(collection.features.map((f) => [String(f.id), f]));
+  const result = { geometry, projection, features };
   cache.set(world, result);
   return result;
 }

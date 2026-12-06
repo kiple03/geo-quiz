@@ -22,9 +22,16 @@ function shape(id: string): Element {
   return el;
 }
 
+/** The map prompt, "Find Alphaland": the verb and the name are elements of their own. */
+function prompt(): Element {
+  const el = document.querySelector('.map-click-prompt');
+  if (!el) throw new Error('no prompt');
+  return el;
+}
+
 /** The id of the country the prompt asks for, and the id of the other one. */
 function currentTargets() {
-  const name = screen.getByText(/^Click on/).querySelector('strong')?.textContent ?? '';
+  const name = prompt().querySelector('strong')?.textContent ?? '';
   const target = idByName.get(name);
   if (!target) throw new Error(`unexpected prompt: ${name}`);
   return { target, other: target === 'AAA' ? 'BBB' : 'AAA' };
@@ -61,7 +68,7 @@ describe('Map-click game', () => {
     expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
     const first = currentTargets();
     await user.click(shape(first.target));
-    expect(screen.getByRole('status')).toHaveTextContent(/^Correct!/);
+    expect(screen.getByRole('status')).toHaveTextContent(/^✓ Right, that’s /);
     expect(shape(first.target)).toHaveClass('world-map__shape--correct');
     expect(screen.getByText(/^Score:/)).toHaveTextContent('Score: 1');
 
@@ -79,12 +86,12 @@ describe('Map-click game', () => {
     const second = currentTargets();
     expect(second.target).toBe(first.other);
     await user.click(shape(second.other));
-    expect(screen.getByRole('status')).toHaveTextContent(/^Not quite/);
+    expect(screen.getByRole('status')).toHaveTextContent(/^✗ That’s /);
     expect(shape(second.other)).toHaveClass('world-map__shape--wrong');
     expect(shape(second.target)).toHaveClass('world-map__shape--reveal');
 
     await waitForAutoAdvance();
-    expect(screen.getByRole('status')).toHaveTextContent(/^Not quite/);
+    expect(screen.getByRole('status')).toHaveTextContent(/^✗ That’s /);
 
     // Results.
     await user.click(screen.getByRole('button', { name: 'See results' }));
@@ -112,6 +119,47 @@ describe('Map-click game', () => {
     // The missed country is marked; the wrongly clicked one is back to normal.
     expect(shape(first.target)).toHaveClass('world-map__shape--past-wrong');
     expect(shape(first.other)).not.toHaveClass('world-map__shape--wrong');
+  });
+
+  it('says how far off a miss was and which way, and marks it on the map', async () => {
+    const user = await startGame();
+    const { target, other } = currentTargets();
+    await user.click(shape(other));
+
+    // jsdom can't tell where in a shape a click landed, so the answer is placed at the
+    // clicked country's middle: 25°E or 5°E, 5°N. The other square's nearest edge is
+    // 15° of longitude away, about 1 660 km.
+    const way = target === 'AAA' ? 'west' : 'east';
+    const name = (id: string) => fixtureCountries.find((c) => c.id === id)!.name;
+    expect(screen.getByRole('status')).toHaveTextContent(
+      new RegExp(`^✗ That’s ${name(other)}\\. ${name(target)} is 1\\s6\\d\\d km to the ${way}\\.$`),
+    );
+    const mark = document.querySelector('.world-map__answer--wrong')!;
+    expect(mark).toHaveAttribute('aria-hidden', 'true');
+    expect(mark.querySelector('.world-map__miss-label')).toHaveTextContent(/^1\s6\d\d km off$/);
+
+    // The mark is for this answer only.
+    await user.click(screen.getByRole('button', { name: 'Next question' }));
+    expect(document.querySelector('.world-map__answer')).toBeNull();
+  });
+
+  it('pins a right answer, and says it in words', async () => {
+    const user = await startGame();
+    const { target } = currentTargets();
+    await user.click(shape(target));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      `✓ Right, that’s ${fixtureCountries.find((c) => c.id === target)!.name}.`,
+    );
+    expect(document.querySelector('.world-map__answer--right .world-map__pin')).not.toBeNull();
+    expect(document.querySelector('.world-map__miss')).toBeNull();
+  });
+
+  it('puts the round in a card with a decorative globe, the score in text', async () => {
+    await startGame();
+    const card = document.querySelector('.round-card')!;
+    expect(card.querySelector('.corner-globe')).toHaveAttribute('aria-hidden', 'true');
+    // The scale bar shows the score; screen readers get it as text.
+    expect(screen.getByText(/^Score:/)).toHaveTextContent('Score: 0');
   });
 
   it('moves on at once when "Next" is clicked during the pause', async () => {
@@ -162,7 +210,7 @@ describe('Map-click game', () => {
 
     await user.keyboard('{ArrowRight}');
     await answerByKeyboard(currentTargets().target);
-    expect(screen.getByRole('status')).toHaveTextContent(/^Correct!/);
+    expect(screen.getByRole('status')).toHaveTextContent(/^✓ Right, that’s /);
 
     // Auto-advance removes the focused "Next" button; focus goes back to the map.
     await waitForAutoAdvance();
@@ -182,7 +230,7 @@ describe('Map-click game', () => {
     // Held long enough to auto-repeat, then released. The repeats must not reach the
     // "Next question" button that gets focus after the answer.
     await user.keyboard('{Enter>4/}');
-    expect(screen.getByRole('status')).toHaveTextContent(/^Not quite/);
+    expect(screen.getByRole('status')).toHaveTextContent(/^✗ That’s /);
     expect(screen.getByRole('button', { name: 'Next question' })).toHaveFocus();
     expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
   });
@@ -230,7 +278,7 @@ describe('Map-click game in a region', () => {
       'Find the country · Europe',
     );
     expect(screen.getByText('Question 1 of 1')).toBeInTheDocument();
-    expect(screen.getByText(/^Click on/)).toHaveTextContent('Click on Alphaland');
+    expect(prompt()).toHaveTextContent('Find Alphaland');
 
     // The map starts zoomed in on Europe.
     expect(zoomLevel()).toBeGreaterThan(1);
@@ -287,22 +335,22 @@ describe('Map-click game in a region', () => {
     );
     await screen.findByRole('application', { name: 'World map' });
     const heading = screen.getByRole('heading', { level: 1 });
-    expect(screen.getByText(/^Click on/)).toHaveTextContent('Click on Betaland');
+    expect(prompt()).toHaveTextContent('Find Betaland');
 
     await user.click(screen.getByRole('button', { name: 'To Europe' }));
     // The same screen (not remounted), with a fresh round for the new region.
     expect(screen.getByRole('heading', { level: 1 })).toBe(heading);
     expect(heading).toHaveTextContent('Find the country · Europe');
-    expect(screen.getByText(/^Click on/)).toHaveTextContent('Click on Alphaland');
+    expect(prompt()).toHaveTextContent('Find Alphaland');
   });
 
   it('starts a new round when the region in the URL changes', async () => {
     const user = await startGame('/play/map-click?region=africa');
-    expect(screen.getByText(/^Click on/)).toHaveTextContent('Click on Betaland');
+    expect(prompt()).toHaveTextContent('Find Betaland');
     await user.click(screen.getByRole('link', { name: 'Geo Quiz' }));
     await user.click(screen.getByRole('radio', { name: 'Europe' }));
     await user.click(screen.getByRole('link', { name: /find the country/i }));
-    expect(screen.getByText(/^Click on/)).toHaveTextContent('Click on Alphaland');
+    expect(prompt()).toHaveTextContent('Find Alphaland');
     expect(screen.getByText('Question 1 of 1')).toBeInTheDocument();
   });
 });

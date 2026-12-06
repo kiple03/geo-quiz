@@ -159,32 +159,27 @@ function ActiveRound({
 
   return (
     <div className="round" ref={roundRef} tabIndex={-1}>
-      <div className="round-bar">
-        {/* One segment per question: answered ones show right/wrong, the current one is
-            outlined. "Question N of M" says the same in text. */}
-        <ScaleBar
-          segments={state.questions.map((_, i): ScaleSegment => {
-            const answered = state.answers[i];
-            if (answered) return answered.correct ? 'right' : 'wrong';
-            return i === state.current ? 'current' : 'upcoming';
-          })}
-        />
-        <span className="round-count">
+      <div className="round-progress">
+        <div className="round-scale">
+          {/* One segment per question: answered ones show right/wrong, the current one
+              is outlined. "Question N of M" and the score say the same in text. */}
+          <ScaleBar
+            className="round-scale-bar"
+            segments={state.questions.map((_, i): ScaleSegment => {
+              const answered = state.answers[i];
+              if (answered) return answered.correct ? 'right' : 'wrong';
+              return i === state.current ? 'current' : 'upcoming';
+            })}
+          />
+          <ScaleLabels count={state.questions.length} />
+        </div>
+        <p className="round-count note">
           Question {state.current + 1} of {state.questions.length}
-        </span>
-        <span className="round-score">
-          Score: <strong>{score(state)}</strong>
-        </span>
-        {feedback && (
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={() => dispatch({ type: 'next', now: Date.now() })}
-            autoFocus
-          >
-            {isLast ? 'See results' : 'Next question'}
-          </button>
-        )}
+          <span className="round-score visually-hidden">
+            {' '}
+            Score: <strong>{score(state)}</strong>
+          </span>
+        </p>
       </div>
       <Play
         // A fresh instance per question, so state inside a mode (typed text, a chosen
@@ -197,6 +192,31 @@ function ActiveRound({
         feedback={feedback}
         onAnswer={answer}
       />
+      {/* Under the question, beside the map's feedback (game.css). */}
+      <div className="round-next">
+        {feedback && (
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={() => dispatch({ type: 'next', now: Date.now() })}
+            autoFocus
+          >
+            {isLast ? 'See results' : 'Next question'}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A scale bar's figures: 0, the middle (when it is whole) and the end. Decoration. */
+function ScaleLabels({ count }: { count: number }) {
+  const marks = count % 2 === 0 && count > 2 ? [0, count / 2, count] : [0, count];
+  return (
+    <div className="round-scale-labels" aria-hidden="true">
+      {marks.map((n) => (
+        <span key={n}>{n}</span>
+      ))}
     </div>
   );
 }
