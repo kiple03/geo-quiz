@@ -29,16 +29,14 @@
   --color-on-you: light-dark(#2e2218, #2b271e);
   --color-water: light-dark(#c6d2cf, #25323a);
   --color-coast: light-dark(#6f8a8c, #6f8f99);
+  /* Land on a map that is never asked about: greyer by day, darker at night. */
+  --color-land-quiet: light-dark(#d9ccae, #201d17);
 
   /* Country tints, as neighbours on a political map: never two alike side by side. */
   --tint-rose: light-dark(#e3b9a6, #6f4a3e);
   --tint-ochre: light-dark(#e4cd8c, #6e5f33);
   --tint-sage: light-dark(#bccd95, #4d5a36);
   --tint-lilac: light-dark(#c9b8d6, #574a62);
-
-  /* Hatching: right and wrong are never shown by colour alone. */
-  --hatch-ok: repeating-linear-gradient(-45deg, var(--color-ok) 0 2px, transparent 2px 5px);
-  --hatch-wrong: repeating-linear-gradient(-45deg, var(--color-red) 0 2px, transparent 2px 5px);
 
   /*
    * Type. Roboto Serif letters names and titles in wide spaced capitals, as old atlases
@@ -89,6 +87,17 @@
     --grain-opacity: 0.2;
     --grain-blend: screen;
   }
+}
+
+/*
+ * Hatching: right and wrong are never shown by colour alone. Declared on every element
+ * (not only :root), so the stripes take the colours set where they are used.
+ */
+*,
+*::before,
+*::after {
+  --hatch-ok: repeating-linear-gradient(-45deg, var(--color-ok) 0 2px, transparent 2px 5px);
+  --hatch-wrong: repeating-linear-gradient(-45deg, var(--color-red) 0 2px, transparent 2px 5px);
 }
 
 body {

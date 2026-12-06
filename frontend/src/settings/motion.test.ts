@@ -31,6 +31,7 @@ function fakeDevice(reduce: boolean) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('the animation setting', () => {
@@ -59,6 +60,27 @@ describe('the animation setting', () => {
 
     saveMotionChoice('device');
     expect(localStorage.getItem('geoquiz.motion')).toBeNull();
+    expect(motionEnabled()).toBe(true);
+  });
+
+  it('keeps the choice for the visit where storage is blocked', () => {
+    fakeDevice(false);
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError');
+    });
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError');
+    });
+
+    saveMotionChoice('off');
+    expect(readMotionChoice()).toBe('off');
+    expect(motionEnabled()).toBe(false);
+
+    saveMotionChoice('device');
+    expect(readMotionChoice()).toBe('device');
     expect(motionEnabled()).toBe(true);
   });
 

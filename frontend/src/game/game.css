@@ -82,14 +82,16 @@
   display: block;
   font-family: var(--font-letter);
   font-style: normal;
-  font-size: var(--text-display);
+  /* 6vw keeps the longest one-word names (Liechtenstein, Yamoussoukro) on one line
+     beside the flag on a 320px phone. */
+  font-size: clamp(1.125rem, 6vw, 3.25rem);
   font-stretch: var(--letter-stretch);
   font-weight: var(--letter-weight);
   letter-spacing: var(--letter-spacing);
   text-transform: uppercase;
   line-height: 1.1;
   color: var(--color-ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .game-feedback {

@@ -1,4 +1,7 @@
-/* Flags (ADR 0008): 4:3, with a thin rule so white flags (Japan) keep their edge. */
+/*
+ * Flags (ADR 0008): 4:3, with a thin rule so white flags (Japan) keep their edge, on a
+ * plain ground. Flags that aren't rectangles (Nepal) get neither: only the flag shows.
+ */
 
 .flag {
   display: inline-block;
@@ -6,6 +9,7 @@
   border-radius: 2px;
   outline: 1px solid color-mix(in srgb, var(--color-frame) 45%, transparent);
   outline-offset: -1px;
+  background: var(--color-sheet);
 }
 
 .flag--inline {
@@ -27,4 +31,11 @@
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* After the sizes, so it also drops the large flag's shadow. */
+.flag--shaped {
+  outline: none;
+  background: none;
+  box-shadow: none;
 }

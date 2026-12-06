@@ -1,6 +1,7 @@
 # 0018. Design system: an atlas page
 
-- **Status:** Accepted
+- **Status:** Accepted. Roboto Serif is loaded without its optical-size axis
+  ([ADR 0019](0019-roboto-serif-without-optical-size.md)).
 - **Date:** 2026-12-06
 
 ## Context

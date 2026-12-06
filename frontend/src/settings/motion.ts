@@ -3,7 +3,8 @@ import { useSyncExternalStore } from 'react';
 /**
  * The animation setting (ADR 0018, Motion): the one place that says whether to
  * animate. `device` (the default) follows the device's reduced-motion preference.
- * Kept in this browser's localStorage, so it works without an account.
+ * Kept in this browser's localStorage, so it works without an account; where storage is
+ * blocked, it is kept for the rest of the visit only.
  *
  * CSS reads it from `data-motion="on|off"` on <html>; d3 code asks `motionEnabled()`;
  * React components use `useMotion()`.
@@ -17,17 +18,23 @@ const REDUCE_QUERY = '(prefers-reduced-motion: reduce)';
 
 const listeners = new Set<() => void>();
 
+// The last choice made in this visit, for when localStorage can't be used (blocked, or
+// full: then it may still hold an older choice).
+let choiceThisVisit: MotionChoice = 'device';
+let storageFailed = false;
+
 function isChoice(value: unknown): value is MotionChoice {
   return MOTION_CHOICES.includes(value as MotionChoice);
 }
 
 export function readMotionChoice(): MotionChoice {
+  if (storageFailed) return choiceThisVisit;
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     return isChoice(stored) ? stored : 'device';
   } catch {
-    // Storage blocked (e.g. a privacy setting): the default still works.
-    return 'device';
+    // Storage blocked (e.g. site data turned off): the choice made in this visit.
+    return choiceThisVisit;
   }
 }
 
@@ -58,11 +65,14 @@ function notify() {
 }
 
 export function saveMotionChoice(choice: MotionChoice) {
+  choiceThisVisit = choice;
   try {
     if (choice === 'device') localStorage.removeItem(STORAGE_KEY);
     else localStorage.setItem(STORAGE_KEY, choice);
+    storageFailed = false;
   } catch {
-    // Not kept, but the rest of the visit can't follow it either: nothing to do.
+    // readMotionChoice now gives choiceThisVisit.
+    storageFailed = true;
   }
   notify();
 }

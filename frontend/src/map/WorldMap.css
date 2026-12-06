@@ -59,9 +59,9 @@
   fill: var(--color-paper);
 }
 
-/* Land that is never asked about: the paper, greyed. */
+/* Land that is never asked about: quieter than the countries in play, day and night. */
 .world-map__shape--neutral {
-  fill: color-mix(in srgb, var(--color-paper) 75%, var(--color-line));
+  fill: var(--color-land-quiet);
 }
 
 .world-map__shape--clickable {
@@ -103,19 +103,28 @@
 }
 
 /*
- * Right is found (sage), wrong a red tint with a dashed outline. The SVG hatch patterns
- * (HatchPatterns.tsx) are drawn in map units, so they would thicken as the map zooms;
- * the map round's own look (issue #50) scales them with the zoom.
+ * Right is found (sage), wrong a red tint with a dashed outline. The question being
+ * answered stands out from earlier ones: a deeper colour and a heavy ink outline.
+ * The SVG hatch patterns (HatchPatterns.tsx) are drawn in map units, so they would
+ * thicken as the map zooms; the map round's own look (issue #50) scales them.
  */
-.world-map__shape--correct,
-.world-map__shape--reveal,
 .world-map__shape--past-correct {
   fill: var(--color-found);
 }
 
-.world-map__shape--wrong,
+.world-map__shape--correct,
+.world-map__shape--reveal {
+  fill: color-mix(in srgb, var(--color-found) 55%, var(--color-ok));
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+
 .world-map__shape--past-wrong {
-  fill: color-mix(in srgb, var(--color-red) 35%, var(--color-paper));
+  fill: color-mix(in srgb, var(--color-red) 25%, var(--color-paper));
+}
+
+.world-map__shape--wrong {
+  fill: color-mix(in srgb, var(--color-red) 55%, var(--color-paper));
 }
 
 /* Not by colour alone: wrong answers also get a dashed outline (ADR 0005). */
@@ -124,6 +133,10 @@
   stroke: var(--color-ink);
   stroke-width: 1.5;
   stroke-dasharray: 4 2;
+}
+
+.world-map__shape--wrong {
+  stroke-width: 2;
 }
 
 /*
