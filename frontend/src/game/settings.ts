@@ -1,4 +1,5 @@
-import { defaultRoundConfig, type RoundConfig } from './engine/types';
+import { defaultRoundConfig, type AnswerMethod, type RoundConfig } from './engine/types';
+import { findGameMode } from './modes/registry';
 import { findRegionByName, findRegionBySlug, REGIONS } from './regions';
 
 /**
@@ -14,13 +15,21 @@ const REGION_PARAM = 'region';
  * values are ignored, so a broken link still starts a round (on the whole world).
  */
 export function roundConfigFromSearch(modeId: string, params: URLSearchParams): RoundConfig {
-  const config = defaultRoundConfig(modeId);
+  const config = defaultRoundConfig(modeId, defaultAnswerMethod(modeId));
   const chosen = new Set(
     params.getAll(REGION_PARAM).flatMap((slug) => findRegionBySlug(slug)?.name ?? []),
   );
   // In menu order, so `?region=asia&region=africa` is the same round as the reverse.
   const regions = REGIONS.map((region) => region.name).filter((name) => chosen.has(name));
   return { ...config, regions };
+}
+
+/**
+ * A mode's default answer method (ADR 0022), the first it offers. An unknown mode (no
+ * round is played) gets picking.
+ */
+export function defaultAnswerMethod(modeId: string): AnswerMethod {
+  return findGameMode(modeId)?.answerMethods[0] ?? 'pick';
 }
 
 /**

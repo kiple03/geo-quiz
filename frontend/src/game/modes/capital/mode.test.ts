@@ -52,7 +52,7 @@ describe('capital mode', () => {
   });
 
   describe('questions from the real data', () => {
-    const config = defaultRoundConfig('capital');
+    const config = defaultRoundConfig('capital', 'pick');
 
     it('has four options with four different capitals in every question', () => {
       for (let seed = 0; seed < 30; seed++) {

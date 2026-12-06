@@ -12,8 +12,10 @@ import io.github.kiple03.geoquiz.account.AccountUser;
 import io.github.kiple03.geoquiz.account.User;
 import io.github.kiple03.geoquiz.ratelimit.RateLimit;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
+import io.github.kiple03.geoquiz.round.RoundRequests.RoundSummary;
 import io.github.kiple03.geoquiz.round.RoundRequests.SaveRoundRequest;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,20 +30,33 @@ class RoundRateLimitTests {
   private final RoundService rounds = mock(RoundService.class);
   private final RateLimits limits = mock(RateLimits.class);
   private final RateLimit savingRounds = mock(RateLimit.class);
-  private final RoundController controller = new RoundController(rounds, limits);
+  private final BoardPlaces places = mock(BoardPlaces.class);
+  private final RoundController controller = new RoundController(rounds, places, limits);
   private final AccountUser ann = AccountUser.of(new User(7L, "Ann", "x", Instant.now(), null, 0));
   private final SaveRoundRequest body = mock(SaveRoundRequest.class);
+  private final RoundSummary summary =
+      new RoundSummary(
+          UUID.randomUUID(),
+          "map-click",
+          "click",
+          List.of(),
+          1,
+          1,
+          Instant.EPOCH,
+          Instant.EPOCH.plusSeconds(5),
+          Instant.EPOCH.plusSeconds(6));
 
   @BeforeEach
   void limits() {
     when(limits.savingRounds()).thenReturn(savingRounds);
     when(body.id()).thenReturn(UUID.randomUUID());
     when(rounds.saved(anyLong(), any())).thenReturn(Optional.empty());
+    when(places.placeOf(any())).thenReturn(Optional.empty());
   }
 
   @Test
   void aRoundSavedMeanwhileGivesItsTokenBack() {
-    when(rounds.save(7L, body)).thenReturn(new RoundService.Saved(null, false));
+    when(rounds.save(7L, body)).thenReturn(new RoundService.Saved(summary, false));
 
     controller.save(ann, body);
 
@@ -51,7 +66,7 @@ class RoundRateLimitTests {
 
   @Test
   void aNewRoundKeepsItsToken() {
-    when(rounds.save(7L, body)).thenReturn(new RoundService.Saved(null, true));
+    when(rounds.save(7L, body)).thenReturn(new RoundService.Saved(summary, true));
 
     controller.save(ann, body);
 

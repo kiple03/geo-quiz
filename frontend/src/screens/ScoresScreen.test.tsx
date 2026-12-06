@@ -1,7 +1,7 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../data/api';
-import type { ModeBest, RoundsApi, RoundsPage, SavedRound } from '../data/rounds';
+import type { RoundsApi, RoundsPage, SavedRound, SettingsBest } from '../data/rounds';
 import { logOutFromHeader } from '../test/accountMenu';
 import { renderApp } from '../test/renderApp';
 
@@ -12,6 +12,7 @@ const T0 = Date.parse('2026-12-03T10:00:00Z');
 const round = (overrides: Partial<SavedRound>): SavedRound => ({
   id: 'r1',
   modeId: 'map-click',
+  method: 'click',
   regions: [],
   score: 7,
   total: 10,
@@ -173,14 +174,29 @@ describe('ScoresScreen', () => {
   });
 
   it("shows each mode's best round in menu order, with how many rounds were played", async () => {
-    const bests: ModeBest[] = [
-      { modeId: 'old-mode', played: 1, best: round({ id: 'b3', score: 1, total: 10 }) },
-      {
-        modeId: 'capital',
-        played: 12,
-        best: round({ id: 'b2', regions: ['Asia'], score: 9, finishedAt: T0 + 65_000 }),
-      },
-      { modeId: 'map-click', played: 3, best: round({ id: 'b1', score: 10 }) },
+    const best = (played: number, saved: SavedRound): SettingsBest => ({
+      modeId: saved.modeId,
+      method: saved.method,
+      regions: saved.regions,
+      played,
+      perfect: 0,
+      best: saved,
+    });
+    const bests: SettingsBest[] = [
+      best(1, round({ id: 'b3', modeId: 'old-mode', score: 1, total: 10 })),
+      best(5, round({ id: 'b4', modeId: 'capital', method: 'type', score: 5 })),
+      best(
+        7,
+        round({
+          id: 'b2',
+          modeId: 'capital',
+          method: 'pick',
+          regions: ['Asia'],
+          score: 9,
+          finishedAt: T0 + 65_000,
+        }),
+      ),
+      best(3, round({ id: 'b1', score: 10 })),
     ];
     renderApp('/scores', {
       auth: loggedIn,
@@ -240,7 +256,7 @@ describe('ScoresScreen', () => {
     await user.click(await screen.findByRole('button', { name: 'Show more' }));
 
     await screen.findByText('old-mode');
-    expect(listMine).toHaveBeenLastCalledWith('r2');
+    expect(listMine).toHaveBeenLastCalledWith({ before: 'r2' });
     expect(rowTexts().map(([, game]) => game)).toEqual([
       'Find the country',
       'Name the capital',
@@ -285,7 +301,7 @@ describe('ScoresScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Show more' }));
     await screen.findByText('Name the capital');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(listMine).toHaveBeenLastCalledWith('r1');
+    expect(listMine).toHaveBeenLastCalledWith({ before: 'r1' });
   });
 
   it('shows the player as logged out when the next page gets a 401', async () => {

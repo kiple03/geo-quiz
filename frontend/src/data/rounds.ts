@@ -1,14 +1,16 @@
-import type { RoundResult } from '../game/engine/types';
+import { isAnswerMethod, type AnswerMethod, type RoundResult } from '../game/engine/types';
 import { apiFetch, unreachable } from './api';
 
 /**
- * A saved round as the API summarizes it (ADR 0012), with times as epoch milliseconds
- * like the rest of the frontend. `id` is the round id the client chose; `score` was
- * computed by the server.
+ * A saved round as the API summarizes it (ADR 0012, 0022), with times as epoch
+ * milliseconds like the rest of the frontend. `id` is the round id the client chose;
+ * `score` was computed by the server.
  */
 export interface SavedRound {
   id: string;
   modeId: string;
+  method: AnswerMethod;
+  /** `Country.region` values, sorted; empty for the whole world. */
   regions: string[];
   score: number;
   total: number;
@@ -26,35 +28,84 @@ export interface RoundsPage {
   next: string | null;
 }
 
-/** A player's best round in one mode, and how many rounds they saved in it. */
-export interface ModeBest {
-  modeId: string;
-  played: number;
-  /**
-   * Highest share right, then most questions, then shortest time, then first saved
-   * (the server decides).
-   */
-  best: SavedRound;
+/**
+ * Where the player stands on the board a round they just saved could be on (ADR 0022):
+ * "That puts you 4th on the Europe leaderboard".
+ */
+export interface BoardPlace {
+  /** A `Country.region` value; null for the whole world. */
+  region: string | null;
+  /** Shared by players with the same score and time, as on the board. */
+  rank: number;
+  /** How many players are on the board, the player included. */
+  players: number;
+  /** Whether the round just saved is the player's entry (else an earlier one is). */
+  thisRound: boolean;
+}
+
+/** A saved round, and its player's place on its board (null: the round is on none). */
+export interface SaveResult {
+  round: SavedRound;
+  place: BoardPlace | null;
 }
 
 /**
- * The saved-rounds endpoints (ADR 0012). An interface so tests can pass their own (like
- * `AuthApi`); the app uses `roundsApi`. Every call needs a login, and rejects with an
- * `ApiError` (401 when logged out).
+ * A player's best round for one set of settings: a mode, an answer method and regions
+ * (ADR 0022). Best as the boards rank: the highest score, then the shortest time in
+ * tenths of a second, then the first saved (the server decides).
+ */
+export interface SettingsBest {
+  modeId: string;
+  method: AnswerMethod;
+  /** Sorted; empty for the whole world. */
+  regions: string[];
+  /** How many rounds the player saved with these settings. */
+  played: number;
+  /** How many of them were all right. */
+  perfect: number;
+  best: SavedRound;
+}
+
+/** A player's best round in one mode, whatever the settings, and their rounds in it. */
+export interface ModeBest {
+  modeId: string;
+  played: number;
+  /** Highest share right, then most questions, then shortest time, then first saved. */
+  best: SavedRound;
+}
+
+/** A player's totals over all their saved rounds. */
+export interface RoundTotals {
+  rounds: number;
+  /** How many games (modes) they saved a round in. */
+  games: number;
+  /** Rounds with every answer right. */
+  perfect: number;
+}
+
+/**
+ * The saved-rounds endpoints (ADR 0012, 0013, 0022). An interface so tests can pass their
+ * own (like `AuthApi`); the app uses `roundsApi`. Every call needs a login, and rejects
+ * with an `ApiError` (401 when logged out).
  */
 export interface RoundsApi {
   /**
-   * Saves a finished round under `roundId` (a UUID made once per round). Saving the same
-   * id again is safe: the server keeps the first one and returns it.
+   * Saves a finished round under `roundId` (a UUID made once per round), and tells the
+   * player's place on its board. Saving the same id again is safe: the server keeps the
+   * first one and returns it, with the place as it is now.
    */
-  save(roundId: string, result: RoundResult): Promise<SavedRound>;
+  save(roundId: string, result: RoundResult): Promise<SaveResult>;
   /**
    * A page of the player's rounds (20 at most), newest saved first: the first page, or
-   * the one after `before` (the previous page's `next`).
+   * the one after `before` (the previous page's `next`). With `modeId`, only that game's
+   * rounds.
    */
-  listMine(before?: string): Promise<RoundsPage>;
-  /** The player's best round for each mode they played, in no particular order. */
-  bests(): Promise<ModeBest[]>;
+  listMine(options?: { before?: string; modeId?: string }): Promise<RoundsPage>;
+  /**
+   * The player's best round for each mode, answer method and regions they played,
+   * ordered by mode id, method and regions. `bestsPerMode` and `roundTotals` sum it up.
+   */
+  bests(): Promise<SettingsBest[]>;
 }
 
 export const roundsApi: RoundsApi = {
@@ -63,10 +114,17 @@ export const roundsApi: RoundsApi = {
       method: 'POST',
       body: toSaveRequest(roundId, result),
     });
-    return parseSavedRound(body);
+    if (typeof body !== 'object' || body === null || !('place' in body)) throw unreachable(200);
+    return {
+      round: parseSavedRound(body),
+      place: body.place === null ? null : parsePlace(body.place),
+    };
   },
-  async listMine(before) {
-    const query = before === undefined ? '' : `?before=${encodeURIComponent(before)}`;
+  async listMine({ before, modeId } = {}) {
+    const params = new URLSearchParams();
+    if (modeId !== undefined) params.set('mode', modeId);
+    if (before !== undefined) params.set('before', before);
+    const query = params.toString() === '' ? '' : `?${params.toString()}`;
     const body = await apiFetch(`/rounds/mine${query}`);
     if (typeof body === 'object' && body !== null && 'rounds' in body && 'next' in body) {
       const { rounds, next } = body;
@@ -79,26 +137,83 @@ export const roundsApi: RoundsApi = {
   async bests() {
     const body = await apiFetch('/rounds/mine/bests');
     if (typeof body === 'object' && body !== null && 'bests' in body) {
-      if (Array.isArray(body.bests)) return body.bests.map(parseModeBest);
+      if (Array.isArray(body.bests)) return body.bests.map(parseSettingsBest);
     }
     throw unreachable(200);
   },
 };
 
 /**
+ * Each mode's best round over all its settings, with the number of rounds in it (ADR
+ * 0013's rule: highest share right, then most questions, then shortest time, then first
+ * saved), in no particular order.
+ */
+export function bestsPerMode(bests: readonly SettingsBest[]): ModeBest[] {
+  const perMode = new Map<string, ModeBest>();
+  for (const { modeId, played, best } of bests) {
+    const known = perMode.get(modeId);
+    perMode.set(modeId, {
+      modeId,
+      played: (known?.played ?? 0) + played,
+      best: known && !isBetterOverall(best, known.best) ? known.best : best,
+    });
+  }
+  return [...perMode.values()];
+}
+
+function isBetterOverall(a: SavedRound, b: SavedRound): boolean {
+  const share = a.score * b.total - b.score * a.total;
+  if (share !== 0) return share > 0;
+  if (a.total !== b.total) return a.total > b.total;
+  const time = a.finishedAt - a.startedAt - (b.finishedAt - b.startedAt);
+  if (time !== 0) return time < 0;
+  return a.savedAt < b.savedAt;
+}
+
+/** Rounds played, games tried and perfect rounds, from a player's bests. */
+export function roundTotals(bests: readonly SettingsBest[]): RoundTotals {
+  return {
+    rounds: bests.reduce((sum, best) => sum + best.played, 0),
+    games: new Set(bests.map((best) => best.modeId)).size,
+    perfect: bests.reduce((sum, best) => sum + best.perfect, 0),
+  };
+}
+
+/**
+ * The best for exactly these settings (a start screen's, or a finished round's for "New
+ * best"), if the player has played them. `regions` in any order.
+ */
+export function bestFor(
+  bests: readonly SettingsBest[],
+  settings: { modeId: string; answerMethod: AnswerMethod; regions: readonly string[] },
+): SettingsBest | undefined {
+  const regions = [...settings.regions].sort().join('\n');
+  return bests.find(
+    (best) =>
+      best.modeId === settings.modeId &&
+      best.method === settings.answerMethod &&
+      best.regions.join('\n') === regions,
+  );
+}
+
+/**
  * The `POST /api/rounds` body for a result: ISO times, and no score or right/wrong,
- * which the server works out itself.
+ * which the server works out itself. A typed answer that named no country ('') is sent
+ * as null, with the text (ADR 0022).
  */
 export function toSaveRequest(roundId: string, result: RoundResult) {
+  const typing = result.config.answerMethod === 'type';
   return {
     id: roundId,
     modeId: result.config.modeId,
+    method: result.config.answerMethod,
     regions: [...result.config.regions],
     startedAt: iso(result.startedAt),
     finishedAt: iso(result.finishedAt),
-    answers: result.answers.map(({ question, answer, answeredAt }) => ({
+    answers: result.answers.map(({ question, answer, typed, answeredAt }) => ({
       targetId: question.targetId,
-      answer,
+      answer: typing && answer === '' ? null : answer,
+      ...(typing ? { typed: typed ?? '' } : {}),
       answeredAt: iso(answeredAt),
     })),
   };
@@ -109,14 +224,13 @@ const iso = (epochMs: number) => new Date(epochMs).toISOString();
 /** A round summary from the API. Anything in another shape didn't come from the API. */
 function parseSavedRound(value: unknown): SavedRound {
   if (typeof value !== 'object' || value === null) throw unreachable(200);
-  const { id, modeId, regions, score, total, startedAt, finishedAt, savedAt } = value as Record<
-    string,
-    unknown
-  >;
+  const { id, modeId, method, regions, score, total, startedAt, finishedAt, savedAt } =
+    value as Record<string, unknown>;
   const times = [startedAt, finishedAt, savedAt].map(epochMs);
   if (
     typeof id !== 'string' ||
     typeof modeId !== 'string' ||
+    !isAnswerMethod(method) ||
     !Array.isArray(regions) ||
     !regions.every((region) => typeof region === 'string') ||
     typeof score !== 'number' ||
@@ -129,6 +243,7 @@ function parseSavedRound(value: unknown): SavedRound {
   return {
     id,
     modeId,
+    method,
     regions: regions as string[],
     score,
     total,
@@ -138,11 +253,34 @@ function parseSavedRound(value: unknown): SavedRound {
   };
 }
 
-function parseModeBest(value: unknown): ModeBest {
+function parseSettingsBest(value: unknown): SettingsBest {
   if (typeof value !== 'object' || value === null) throw unreachable(200);
-  const { modeId, played, best } = value as Record<string, unknown>;
-  if (typeof modeId !== 'string' || typeof played !== 'number') throw unreachable(200);
-  return { modeId, played, best: parseSavedRound(best) };
+  const { played, perfect, best } = value as Record<string, unknown>;
+  if (typeof played !== 'number' || typeof perfect !== 'number') throw unreachable(200);
+  // The settings are the best round's own.
+  const round = parseSavedRound(best);
+  return {
+    modeId: round.modeId,
+    method: round.method,
+    regions: round.regions,
+    played,
+    perfect,
+    best: round,
+  };
+}
+
+function parsePlace(value: unknown): BoardPlace {
+  if (typeof value !== 'object' || value === null) throw unreachable(200);
+  const { region, rank, players, thisRound } = value as Record<string, unknown>;
+  if (
+    (region !== null && typeof region !== 'string') ||
+    typeof rank !== 'number' ||
+    typeof players !== 'number' ||
+    typeof thisRound !== 'boolean'
+  ) {
+    throw unreachable(200);
+  }
+  return { region, rank, players, thisRound };
 }
 
 /** An ISO-8601 string as epoch milliseconds, or undefined if it isn't one. */

@@ -7,9 +7,24 @@
 export const DEFAULT_QUESTION_COUNT = 10;
 export const DEFAULT_AUTO_ADVANCE_MS = 1000;
 
+/**
+ * How the player answers (ADR 0022): clicking the map, picking from four, or typing the
+ * name. A round setting, not a mode: each method has its own leaderboards and bests. A
+ * mode lists the ones it offers in `GameModeInfo.answerMethods`.
+ */
+export type AnswerMethod = 'click' | 'pick' | 'type';
+
+const ANSWER_METHODS: readonly unknown[] = ['click', 'pick', 'type'] satisfies AnswerMethod[];
+
+/** Whether `value` (e.g. read from storage or the API) is an answer method. */
+export function isAnswerMethod(value: unknown): value is AnswerMethod {
+  return ANSWER_METHODS.includes(value);
+}
+
 /** How a round is set up. New options (time limit, ...) are added here. */
 export interface RoundConfig {
   modeId: string;
+  answerMethod: AnswerMethod;
   questionCount: number;
   /** Pause before moving on after a correct answer; null = always wait for "Next". */
   autoAdvanceMs: number | null;
@@ -20,10 +35,14 @@ export interface RoundConfig {
   regions: readonly string[];
 }
 
-/** The settings a round uses unless the player (or later the URL) changes them. */
-export function defaultRoundConfig(modeId: string): RoundConfig {
+/**
+ * The settings a round uses unless the player (or the URL) changes them. `answerMethod`
+ * is the mode's default, the first of its `answerMethods`.
+ */
+export function defaultRoundConfig(modeId: string, answerMethod: AnswerMethod): RoundConfig {
   return {
     modeId,
+    answerMethod,
     questionCount: DEFAULT_QUESTION_COUNT,
     autoAdvanceMs: DEFAULT_AUTO_ADVANCE_MS,
     regions: [],
@@ -40,8 +59,13 @@ export interface Question {
 
 export interface AnswerRecord {
   question: Question;
-  /** What the player answered, e.g. the id of the clicked country. */
+  /**
+   * What the player answered, e.g. the id of the clicked country. In a round answered by
+   * typing, the country the text names, or '' when it names none (ADR 0022).
+   */
   answer: string;
+  /** In a round answered by typing: the text as typed. */
+  typed?: string;
   correct: boolean;
   /** Epoch milliseconds. */
   answeredAt: number;

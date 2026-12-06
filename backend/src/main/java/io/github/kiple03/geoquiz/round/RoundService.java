@@ -99,9 +99,14 @@ public class RoundService {
    * rounds saved before the round {@code before}. Paging by round rather than by row count, so a
    * round saved meanwhile doesn't push a round onto the next page twice.
    *
-   * @throws InvalidRoundException if {@code before} is not one of the player's rounds
+   * @param modeId only this game's rounds (ADR 0022); null for all
+   * @throws InvalidRoundException if {@code modeId} is not a game mode, or {@code before} is not
+   *     one of the player's rounds
    */
-  Page rounds(long userId, UUID before) {
+  Page rounds(long userId, String modeId, UUID before) {
+    if (modeId != null && !GameModes.IDS.contains(modeId)) {
+      throw new InvalidRoundException(Map.of("mode", "is not a known game mode"));
+    }
     // Every round is before this one when there is no cursor.
     OffsetDateTime cursorSavedAt = OffsetDateTime.MAX;
     long cursorId = Long.MAX_VALUE;
@@ -125,14 +130,16 @@ public class RoundService {
     List<RoundSummary> found =
         jdbc.sql(
                 """
-                SELECT client_round_id, mode_id, regions, score, total,
+                SELECT client_round_id, mode_id, answer_method, regions, score, total,
                        started_at, finished_at, saved_at
                 FROM rounds
                 WHERE user_id = :userId AND (saved_at, id) < (:savedAt, :id)
+                  AND (CAST(:modeId AS text) IS NULL OR mode_id = :modeId)
                 ORDER BY saved_at DESC, id DESC
                 LIMIT :limit
                 """)
             .param("userId", userId)
+            .param("modeId", modeId)
             .param("savedAt", cursorSavedAt)
             .param("id", cursorId)
             // One more than a page: whether there is a next page.
@@ -148,28 +155,52 @@ public class RoundService {
 
   private record Cursor(OffsetDateTime savedAt, long id) {}
 
-  /** A mode's best round, and how many rounds the player saved for it. */
-  record ModeBest(String modeId, int played, RoundSummary best) {}
+  /**
+   * The best round for one set of settings: a mode, an answer method and regions (ADR 0022).
+   *
+   * @param regions sorted; empty for the whole world
+   * @param played how many rounds the player saved with these settings
+   * @param perfect how many of them were all right
+   */
+  record SettingsBest(
+      String modeId,
+      String method,
+      List<String> regions,
+      int played,
+      int perfect,
+      RoundSummary best) {}
 
   /**
-   * The player's best round for each mode they played, by mode id. Best: the highest share right,
-   * then the most questions, then the shortest time, then the first saved (a tie keeps the round
-   * that reached it first).
+   * The player's best round for each set of settings they played, by mode, method and regions.
+   * Best, as the boards rank (ADR 0022): the highest score (share right, then the most questions,
+   * for settings that give rounds of different lengths), then the shortest time in tenths of a
+   * second (as shown), then the first saved (a tie keeps the round that reached it first).
    */
-  List<ModeBest> bests(long userId) {
+  List<SettingsBest> bests(long userId) {
     return jdbc.sql(
             """
-            SELECT DISTINCT ON (mode_id)
-                   client_round_id, mode_id, regions, score, total,
+            SELECT DISTINCT ON (mode_id, answer_method, regions)
+                   client_round_id, mode_id, answer_method, regions, score, total,
                    started_at, finished_at, saved_at,
-                   count(*) OVER (PARTITION BY mode_id) AS played
+                   count(*) OVER settings AS played,
+                   count(*) FILTER (WHERE score = total) OVER settings AS perfect
             FROM rounds
             WHERE user_id = :userId
-            ORDER BY mode_id, score::numeric / total DESC, total DESC,
-                     finished_at - started_at, saved_at, id
+            WINDOW settings AS (PARTITION BY mode_id, answer_method, regions)
+            ORDER BY mode_id, answer_method, regions, score::numeric / total DESC, total DESC,
+                     round(extract(epoch FROM finished_at - started_at) * 10), saved_at, id
             """)
         .param("userId", userId)
-        .query((rs, row) -> new ModeBest(rs.getString("mode_id"), rs.getInt("played"), summary(rs)))
+        .query((rs, row) -> {
+          RoundSummary best = summary(rs);
+          return new SettingsBest(
+              best.modeId(),
+              best.method(),
+              best.regions(),
+              rs.getInt("played"),
+              rs.getInt("perfect"),
+              best);
+        })
         .list();
   }
 
@@ -182,7 +213,11 @@ public class RoundService {
         request.answers().stream()
             .map(a ->
                 new Round.Answer(
-                    a.targetId(), a.answer(), RoundRules.isCorrect(a), stored(a.answeredAt())))
+                    a.targetId(),
+                    a.answer(),
+                    a.typed(),
+                    RoundRules.isCorrect(a),
+                    stored(a.answeredAt())))
             .toList();
     int score = (int) request.answers().stream().filter(RoundRules::isCorrect).count();
     return new Round(
@@ -190,6 +225,7 @@ public class RoundService {
         userId,
         request.id(),
         request.modeId(),
+        request.method(),
         request.regions().stream().sorted().toList(),
         score,
         answers.size(),
@@ -209,6 +245,7 @@ public class RoundService {
       return new RoundSummary(
           rs.getObject("client_round_id", UUID.class),
           rs.getString("mode_id"),
+          rs.getString("answer_method"),
           Arrays.asList((String[]) regions.getArray()),
           rs.getInt("score"),
           rs.getInt("total"),

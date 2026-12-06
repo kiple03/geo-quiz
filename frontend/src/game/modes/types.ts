@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { ExtraDatasetId, GameData } from '../../data/load';
 import type { Country } from '../../data/types';
 import type { Rng } from '../engine/random';
-import type { AnswerRecord, Question, RoundConfig } from '../engine/types';
+import type { AnswerMethod, AnswerRecord, Question, RoundConfig } from '../engine/types';
 
 /**
  * A game mode is a plugin: the menu lists every registered mode and the game screen
@@ -17,6 +17,11 @@ export interface GameModeInfo {
   id: string;
   title: string;
   description: string;
+  /**
+   * How the player can answer (ADR 0022), the default first. Kept in step with the
+   * backend's `round/GameModes`, or rounds with a missing method can't be saved.
+   */
+  answerMethods: readonly [AnswerMethod, ...AnswerMethod[]];
   /** Optional: country ids whose flags decorate the mode's menu card (ADR 0008). */
   previewFlags?: readonly string[];
 }

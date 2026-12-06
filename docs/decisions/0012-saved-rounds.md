@@ -2,6 +2,8 @@
 
 - **Status:** Accepted. Listing a player's rounds (`GET /api/rounds/mine`, the last 50)
   is superseded by [ADR 0013](0013-paged-rounds-and-bests.md): pages of 20, and bests.
+  A round is also saved with its answer method, and a typed answer is matched to a
+  country by the client, not the server ([ADR 0022](0022-answer-methods.md)).
 - **Date:** 2026-12-03
 
 ## Context

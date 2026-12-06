@@ -197,10 +197,11 @@ class RateLimitApiTests {
   @Test
   void leaderboardRequestsArePerAddress() {
     BrowserClient browser = new BrowserClient(port);
-    assertThat(browser.get("/api/leaderboards/map-click").status()).isEqualTo(200);
-    assertThat(browser.get("/api/leaderboards/map-click?region=Europe").status()).isEqualTo(200);
+    assertThat(browser.get("/api/leaderboards/map-click?method=click").status()).isEqualTo(200);
+    assertThat(browser.get("/api/leaderboards/map-click?method=click&region=Europe").status())
+        .isEqualTo(200);
 
-    assertRefused(new BrowserClient(port).get("/api/leaderboards/flag-pick"));
+    assertRefused(new BrowserClient(port).get("/api/leaderboards/flag-pick?method=pick"));
   }
 
   private static Map<String, Object> round(String id) {
@@ -212,6 +213,7 @@ class RateLimitApiTests {
     return Map.of(
         "id", id,
         "modeId", modeId,
+        "method", modeId.equals("map-click") ? "click" : "pick",
         "regions", List.of("Europe"),
         "startedAt", start.toString(),
         "finishedAt", start.plusSeconds(60).toString(),

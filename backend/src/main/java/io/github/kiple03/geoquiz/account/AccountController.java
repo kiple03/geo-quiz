@@ -77,7 +77,10 @@ class AccountController {
             });
   }
 
-  /** {@code email}: the confirmed address; {@code pendingEmail}: one waiting for its link. */
+  /**
+   * {@code email}: the confirmed address; {@code pendingEmail}: one waiting for its link; {@code
+   * createdAt} and {@code roundsSaved} for "playing since ... · N rounds saved" (ADR 0022).
+   */
   @GetMapping("/account")
   AccountView account(@AuthenticationPrincipal AccountUser player) {
     return accounts.view(player);

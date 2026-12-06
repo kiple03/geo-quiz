@@ -1,3 +1,4 @@
+import { isAnswerMethod, type AnswerMethod } from '../game/engine/types';
 import { apiFetch, unreachable } from './api';
 
 /** A player's place on a board: their best round on it (ADR 0014). */
@@ -13,9 +14,10 @@ export interface LeaderboardEntry {
   savedAt: number;
 }
 
-/** A board: one mode, on the whole world or one region. */
+/** A board: one mode and answer method, on the whole world or one region (ADR 0022). */
 export interface Leaderboard {
   modeId: string;
+  method: AnswerMethod;
   /** A `Country.region` value; null for the whole world. */
   region: string | null;
   /** The top of the board (20 at most), best first. */
@@ -25,28 +27,32 @@ export interface Leaderboard {
 }
 
 /**
- * The leaderboard endpoint (ADR 0014). An interface so tests can pass their own (like
+ * The leaderboard endpoint (ADR 0014, 0022). An interface so tests can pass their own (like
  * `RoundsApi`); the app uses `leaderboardsApi`. Public: no login needed. Rejects with an
  * `ApiError` (400 for an unknown mode or region).
  */
 export interface LeaderboardsApi {
-  /** The board for `modeId` on `region` (null: the whole world). */
-  board(modeId: string, region: string | null): Promise<Leaderboard>;
+  /** The board for `modeId` answered by `method`, on `region` (null: the whole world). */
+  board(modeId: string, method: AnswerMethod, region: string | null): Promise<Leaderboard>;
 }
 
 export const leaderboardsApi: LeaderboardsApi = {
-  async board(modeId, region) {
-    const query = region === null ? '' : `?region=${encodeURIComponent(region)}`;
-    return parseLeaderboard(await apiFetch(`/leaderboards/${encodeURIComponent(modeId)}${query}`));
+  async board(modeId, method, region) {
+    const params = new URLSearchParams({ method });
+    if (region !== null) params.set('region', region);
+    return parseLeaderboard(
+      await apiFetch(`/leaderboards/${encodeURIComponent(modeId)}?${params.toString()}`),
+    );
   },
 };
 
 /** A board from the API. Anything in another shape didn't come from the API. */
 function parseLeaderboard(value: unknown): Leaderboard {
   if (typeof value !== 'object' || value === null) throw unreachable(200);
-  const { modeId, region, entries, you } = value as Record<string, unknown>;
+  const { modeId, method, region, entries, you } = value as Record<string, unknown>;
   if (
     typeof modeId !== 'string' ||
+    !isAnswerMethod(method) ||
     (region !== null && typeof region !== 'string') ||
     !Array.isArray(entries)
   ) {
@@ -54,6 +60,7 @@ function parseLeaderboard(value: unknown): Leaderboard {
   }
   return {
     modeId,
+    method,
     region,
     entries: entries.map(parseEntry),
     you: you === null || you === undefined ? null : parseEntry(you),

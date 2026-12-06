@@ -13,6 +13,7 @@ import RoundView from './RoundView';
 
 const config: RoundConfig = {
   modeId: 'test',
+  answerMethod: 'pick',
   questionCount: 2,
   autoAdvanceMs: null,
   regions: [],

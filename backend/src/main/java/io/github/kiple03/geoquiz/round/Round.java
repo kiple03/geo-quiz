@@ -12,6 +12,7 @@ import org.springframework.data.relational.core.mapping.Table;
  *
  * @param id null until saved; the database generates it. Never shown to clients.
  * @param clientRoundId the id the client chose, shown to clients as the round's id
+ * @param answerMethod how the player answered (ADR 0022), one of {@link GameModes}' methods
  * @param regions sorted; empty for the whole world
  * @param startedAt client clock
  * @param finishedAt client clock
@@ -23,6 +24,7 @@ record Round(
     long userId,
     UUID clientRoundId,
     String modeId,
+    String answerMethod,
     List<String> regions,
     int score,
     int total,
@@ -31,7 +33,13 @@ record Round(
     Instant savedAt,
     @MappedCollection(idColumn = "round_id", keyColumn = "position") List<Answer> answers) {
 
-  /** One question of the round, in order, a row of {@code round_answers}. */
+  /**
+   * One question of the round, in order, a row of {@code round_answers}.
+   *
+   * @param answer a country id; null for typed text that named no country (ADR 0022)
+   * @param typed the text as typed, in a type round only
+   */
   @Table("round_answers")
-  record Answer(String targetId, String answer, boolean correct, Instant answeredAt) {}
+  record Answer(
+      String targetId, String answer, String typed, boolean correct, Instant answeredAt) {}
 }

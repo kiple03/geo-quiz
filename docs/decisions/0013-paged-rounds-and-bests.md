@@ -1,6 +1,7 @@
 # 0013. A player's rounds: paged by round, and a best round per mode
 
-- **Status:** Accepted
+- **Status:** Accepted. One best per mode is superseded by one per mode, answer method
+  and regions, ranked by score then time ([ADR 0022](0022-answer-methods.md)).
 - **Date:** 2026-12-03
 
 ## Context

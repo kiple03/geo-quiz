@@ -15,6 +15,7 @@ import type { RoundConfig } from './types';
 
 const config: RoundConfig = {
   modeId: 'test',
+  answerMethod: 'pick',
   questionCount: 2,
   autoAdvanceMs: null,
   regions: [],

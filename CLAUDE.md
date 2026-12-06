@@ -111,7 +111,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 - `game/setup.ts`: shared round filters (`RoundConfig.regions`, ...) applied to every
   mode's pool. Put new cross-mode filters here, not in a mode.
 - `game/settings.ts`: round settings in the URL (`/play/map-click?region=europe`),
-  parsed on top of `defaultRoundConfig()`; `game/regions.ts`: the regions the menu
+  parsed on top of `defaultRoundConfig(modeId, answerMethod)`; `game/regions.ts`: the regions the menu
   offers, with their map frames (ADR 0006). Modes get the config via `PlayProps.config`.
 - `game/choice/`: shared multiple-choice parts (ADR 0007): `buildChoiceQuestions`
   (options are country ids, wrong ones from the same region, no repeated labels, optional
@@ -157,16 +157,25 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   account rules (also the email format); links to
   `/login` and `/register` carry `authLinkState(location)` so the form returns the
   player there. `AccountForm` is the small form the ADR 0017 screens share.
-- Email and password (ADR 0017): `data/account.ts` has `AccountApi` (account details,
+- Email and password (ADR 0017): `data/account.ts` has `AccountApi` (account details
+  with `createdAt` and `roundsSaved`,
   set/remove the address, change the password, and the public reset and confirm calls),
   got with `useAccountApi()`; tests pass `renderApp(path, { account })` (default
   `fakeAccountApi()`: Ann, no address, everything works). Mail links carry the token
   in the fragment (`/reset-password#token=...`); `screens/linkToken.ts` reads it once
   and takes it out of the address bar. A reset doesn't log in: it goes to `/login` with
   the username filled in (`passwordResetState`).
-- Saved rounds (ADR 0012): `data/rounds.ts` has `RoundsApi` (`save(roundId, result)`,
-  `listMine(before?)` for a page of rounds plus `next`, `bests()`); it converts a
-  `RoundResult` to the API body (ISO times, no score) and back. Screens get it with
+- Answer methods (ADR 0022): `RoundConfig.answerMethod` (`click`, `pick`, `type`), each
+  mode's `answerMethods` (default first; `defaultAnswerMethod(modeId)` in
+  `game/settings.ts`), kept in step with the backend's `round/GameModes` by
+  `GameModesTests`. Each method has its own boards and bests. A typed answer is matched
+  to a country by the client: `AnswerRecord.answer` is the country, or '' when the text
+  named none, with the text in `typed`.
+- Saved rounds (ADRs 0012, 0022): `data/rounds.ts` has `RoundsApi` (`save(roundId,
+result)` → `{ round, place }`, the player's `BoardPlace` on the round's board or null;
+  `listMine({ before, modeId })` for a page of rounds plus `next`; `bests()`, one
+  `SettingsBest` per mode, method and regions, which `bestsPerMode`, `roundTotals` and
+  `bestFor` sum up); it converts a `RoundResult` to the API body (ISO times, no score) and back. Screens get it with
   `useRoundsApi()` (`data/roundsContext.ts`, the real API by default); tests pass
   `renderApp(path, { rounds })` (default `fakeRoundsApi()`: saving works). `RoundView` makes the round id once (`randomUuid()`, also on plain HTTP), so
   a retry or StrictMode never saves twice; `game/RoundSaveNote` on the results screen
@@ -175,12 +184,12 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   A logged-out player's round is kept in `sessionStorage` (`game/pendingRound.ts`, one
   slot); one whose save got a 401 is kept for that player only. `CredentialsForm`
   returns with `BACK_FROM_AUTH` router state; then `GameScreen` shows the kept round
-  again (same mode and regions) instead of a new round, and the note saves it under its
+  again (same mode, method and regions) instead of a new round, and the note saves it under its
   own id. It is dropped once saved or rejected (400), on "Play again", and whenever a
   new round starts (so a reload gives a new round). `setupTests.ts` clears
   `sessionStorage`.
-- Leaderboards (ADR 0014): `data/leaderboards.ts` has `LeaderboardsApi`
-  (`board(modeId, region)`, region null for the world), got with `useLeaderboardsApi()`;
+- Leaderboards (ADRs 0014, 0022): `data/leaderboards.ts` has `LeaderboardsApi`
+  (`board(modeId, method, region)`, region null for the world), got with `useLeaderboardsApi()`;
   tests pass `renderApp(path, { leaderboards })` (default `fakeLeaderboardsApi()`: every
   board empty). `LeaderboardScreen` takes the region from the URL like `/play`
   (`game/settings.ts`, `leaderboardLink(modeId, regions)`: undefined for several
@@ -309,16 +318,23 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   with invalid fields under `errors`. Cookie and CSRF behaviour is tested over real HTTP
   (`auth/BrowserClient`), not MockMvc.
 - The frontend reaches the API only through `frontend/src/data/`.
-- Saved rounds (ADRs 0012, 0013): `round/`, `POST /api/rounds`, `GET /api/rounds/mine`
-  and `GET /api/rounds/mine/bests`. `mine` pages by round, not by offset: 20 per page,
+- Saved rounds (ADRs 0012, 0013, 0022): `round/`, `POST /api/rounds`, `GET /api/rounds/mine`
+  and `GET /api/rounds/mine/bests`. A round has a `method` (`rounds.answer_method`);
+  in a `type` round an answer may be null (no country) and carries `typed`, which no
+  other round may. `mine` pages by round, not by offset: 20 per page,
   `?before=<roundId>` (the previous page's `next`), ordered by `(saved_at, id)`, so a round
-  saved meanwhile never repeats one. `bests` gives one round per mode: highest share
-  right, then most questions, then shortest time, then first saved. The server scores a
+  saved meanwhile never repeats one; `?mode=` gives one game's. `bests` gives one round
+  per mode, method and regions, with `played` and `perfect`: highest share right, then
+  most questions, then time in tenths, then first saved. The POST's answer adds `place`
+  (`BoardPlaces`, implemented by `LeaderboardService`; null when the round is on no
+  board; a hidden player gets the place they would have). The server scores a
   round itself (right = the answer is the asked country's id) and checks it against
   `countries.json`, which the Maven build copies from `frontend/public/data/`. A new
-  game mode must also add its id to `round/GameModes`, or its rounds can't be saved.
-- Leaderboards (ADR 0014): `leaderboard/`, `GET /api/leaderboards/{modeId}?region=`
-  (public). A board is a mode on the whole world or one region; each player's best round
+  game mode must also add its id and methods to `round/GameModes`, or its rounds can't be
+  saved. `GET /api/account` adds `createdAt` and `roundsSaved`.
+- Leaderboards (ADRs 0014, 0022): `leaderboard/`,
+  `GET /api/leaderboards/{modeId}?method=&region=` (public; `method` required). A board
+  is a mode and method on the whole world or one region; each player's best round
   of `LeaderboardService.QUESTIONS` (10, tested against the frontend's
   `DEFAULT_QUESTION_COUNT`) taking at least 0.5 s per question: score, then time in
   tenths of a second (as shown; ties share a rank), then first saved; top 20 plus the

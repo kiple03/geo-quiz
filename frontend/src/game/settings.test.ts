@@ -5,7 +5,7 @@ const parse = (search: string) => roundConfigFromSearch('map-click', new URLSear
 
 describe('roundConfigFromSearch', () => {
   it('gives the defaults without search params', () => {
-    expect(parse('')).toEqual(defaultRoundConfig('map-click'));
+    expect(parse('')).toEqual(defaultRoundConfig('map-click', 'click'));
   });
 
   it('reads a region by its slug, ignoring case and spaces', () => {
@@ -18,7 +18,7 @@ describe('roundConfigFromSearch', () => {
   });
 
   it('ignores unknown regions and other params, so a bad link still plays the world', () => {
-    expect(parse('region=atlantis&foo=bar')).toEqual(defaultRoundConfig('map-click'));
+    expect(parse('region=atlantis&foo=bar')).toEqual(defaultRoundConfig('map-click', 'click'));
     expect(parse('region=atlantis&region=oceania').regions).toEqual(['Oceania']);
     // Not offered as a region (ADR 0006), though it is a `Country.region` value.
     expect(parse('region=antarctic').regions).toEqual([]);
@@ -27,7 +27,7 @@ describe('roundConfigFromSearch', () => {
 
 describe('roundSearchFor', () => {
   it('writes nothing for the defaults', () => {
-    expect(roundSearchFor(defaultRoundConfig('map-click'))).toBe('');
+    expect(roundSearchFor(defaultRoundConfig('map-click', 'click'))).toBe('');
   });
 
   it('round-trips through the parser', () => {
