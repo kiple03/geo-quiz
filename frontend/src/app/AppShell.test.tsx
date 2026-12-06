@@ -44,16 +44,23 @@ describe('AppShell error handling', () => {
 });
 
 describe('AppShell contour paper', () => {
-  it.each(['/', '/scores', '/leaderboard/map-click', '/account', '/login', '/no-such-page'])(
-    'lies behind %s',
-    (path) => {
-      const { container } = renderApp(path);
-      expect(container.querySelector('.app-sheet > .contour-paper')).toHaveAttribute(
-        'aria-hidden',
-        'true',
-      );
-    },
-  );
+  it.each([
+    '/',
+    '/scores',
+    '/leaderboard/map-click',
+    '/account',
+    '/login',
+    '/no-such-page',
+    // Not found too: only /play/<mode> is a game.
+    '/play',
+    '/play/map-click/extra',
+  ])('lies behind %s', (path) => {
+    const { container } = renderApp(path);
+    expect(container.querySelector('.app-sheet > .contour-paper')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+  });
 
   it('never lies behind a game page', () => {
     const { container } = renderApp('/play/map-click');

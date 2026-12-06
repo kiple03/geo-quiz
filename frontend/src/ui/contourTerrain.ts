@@ -53,18 +53,24 @@ export interface Field {
   rows: number;
 }
 
+/** The paper is built in tiles this tall (a multiple of CELL), each its own SVG. */
+export const TILE = 1024;
+
 /**
- * The heights for a box `width` × `height` pixels, one per CELL, with one more cell
- * round the edge: d3-contour closes every line along the field's border, and that
- * closing stroke then falls outside the box (draw the field shifted by -CELL).
+ * The heights for a strip of the page `width` pixels wide, from `top` down, `height`
+ * pixels tall, one per CELL, with one more cell round the edge: d3-contour closes every
+ * line along the field's border, and that closing stroke then falls outside the strip
+ * (draw the field shifted by -CELL). Strips of one page meet without a seam: every
+ * point's height depends only on its place on the page.
  */
-export function terrainField(seed: number, width: number, height: number): Field {
+export function terrainField(seed: number, width: number, top: number, height: number): Field {
   const noise = valueNoise(seed);
   const columns = Math.ceil(width / CELL) + 3;
   const rows = Math.ceil(height / CELL) + 3;
+  const first = top / CELL;
   const values = new Float64Array(columns * rows);
   for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < columns; x++) values[y * columns + x] = noise(x / 14, y / 14);
+    for (let x = 0; x < columns; x++) values[y * columns + x] = noise(x / 14, (first + y) / 14);
   }
   return { values, columns, rows };
 }
@@ -84,26 +90,31 @@ export interface Lane {
 /** A spot height needs this much room across: the mark and four figures. */
 export const SPOT_WIDTH = 48;
 
+/** One spot height per band of this many pixels down the page. */
+export const SPOT_BAND = 400;
+
 /**
- * About one spot height per 600 pixels of page, at least three, each in one of the
- * `lanes` (the margins beside the content: a spot height on a see-through table would
- * write over its text). None where no lane has room for one.
+ * One spot height per SPOT_BAND pixels down the page, each in one of the `lanes` (the
+ * margins beside the content: a spot height on a see-through table would write over its
+ * text); none where no lane has room. Each band's spot depends only on its place, so a
+ * page that grows keeps the ones it has and gets more below them.
  */
 export function spotHeights(seed: number, height: number, lanes: readonly Lane[]): SpotHeight[] {
   const room = lanes.filter((lane) => lane.to - lane.from >= SPOT_WIDTH);
   if (room.length === 0) return [];
   const random = valueNoise(seed + 7);
-  const count = Math.max(3, Math.round(height / 600));
-  return Array.from({ length: count }, (_, i) => {
+  const spots: SpotHeight[] = [];
+  for (let i = 0; i * SPOT_BAND < height; i++) {
     const lane = room[Math.floor(random(i * 1.7, 4) * 997) % room.length];
-    // Each one in its own band down the page, so they spread over a tall one.
-    const band = height / count;
-    return {
+    const y = Math.round((i + random(1, i * 2.7) * 0.8 + 0.1) * SPOT_BAND);
+    if (y >= height) break;
+    spots.push({
       x: Math.round(lane.from + 8 + random(i * 3.1, 1) * (lane.to - lane.from - SPOT_WIDTH)),
-      y: Math.round(i * band + (random(1, i * 2.7) * 0.8 + 0.1) * band),
+      y,
       metres: 200 + Math.round(random(i, i) * 1500),
-    };
-  });
+    });
+  }
+  return spots;
 }
 
 export interface GridLabels {
@@ -130,16 +141,27 @@ export function gridLabels(width: number, height: number): GridLabels {
   };
 }
 
+export interface ContourLine {
+  /** The SVG path: every ring of one level. */
+  d: string;
+  /** The longest ring's length in pixels, for drawing the rings in. */
+  longest: number;
+}
+
 /** A d3-contour MultiPolygon as an SVG path, scaled by CELL and shifted by -CELL. */
-export function contourPath(coordinates: number[][][][]): string {
+export function contourPath(coordinates: number[][][][]): ContourLine {
   let d = '';
+  let longest = 0;
   for (const polygon of coordinates) {
     for (const ring of polygon) {
+      let length = 0;
       ring.forEach(([x, y], i) => {
         d += `${i === 0 ? 'M' : 'L'}${Math.round((x - 1) * CELL)} ${Math.round((y - 1) * CELL)}`;
+        if (i > 0) length += Math.hypot(x - ring[i - 1][0], y - ring[i - 1][1]) * CELL;
       });
       d += 'Z';
+      longest = Math.max(longest, length);
     }
   }
-  return d;
+  return { d, longest: Math.ceil(longest) };
 }

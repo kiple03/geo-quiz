@@ -20,7 +20,8 @@ function AppShell() {
   const menuSearch = roundSearchFor(
     roundConfigFromSearch('', new URLSearchParams(location.search)),
   );
-  const inGame = matchPath('/play/*', location.pathname) !== null;
+  // Only the game itself: /play and /play/a/b are "not found", which has paper.
+  const inGame = matchPath('/play/:modeId', location.pathname) !== null;
   return (
     <div className="app-shell">
       <header className="app-header">

@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RoughGenerator } from 'roughjs/bin/generator';
 import './Highlighter.css';
+import { loadOnce } from './lazy';
 
 /** Rough.js loads on first use, in its own chunk: the game never waits for it. */
-let generatorPromise: Promise<RoughGenerator> | null = null;
-function loadGenerator() {
-  generatorPromise ??= import('roughjs/bin/generator').then((m) => new m.RoughGenerator());
-  return generatorPromise;
-}
+const loadGenerator = loadOnce(() =>
+  import('roughjs/bin/generator').then((m) => new m.RoughGenerator()),
+);
 
 interface Box {
   width: number;
@@ -30,9 +29,13 @@ function Highlighter({ row }: { row: HTMLElement }) {
 
   useEffect(() => {
     let current = true;
-    void loadGenerator().then((loaded) => {
-      if (current) setGenerator(loaded);
-    });
+    loadGenerator().then(
+      (loaded) => {
+        if (current) setGenerator(loaded);
+      },
+      // The chunk didn't load: no stroke (the row still says "(you)"); the next row tries again.
+      () => {},
+    );
     return () => {
       current = false;
     };

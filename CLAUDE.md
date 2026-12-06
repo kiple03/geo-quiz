@@ -61,9 +61,13 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   in a positioned box; inks in once with CSS, so it follows the animation setting),
   `ContourPaper` (contour lines, spot heights and a lettered grid from seeded noise,
   `contourTerrain.ts`, with d3-contour lazy-loaded in its own chunk; terrain from the
-  page's path; built again only on a size change, debounced; draws in only the first
-  time a page shows with animations on; spot heights and row numbers only in the
-  margins beside the content, so none on a phone).
+  page's path; lines in 1024px strips, each its own SVG, so only those in view are
+  painted; a page that grows gets new strips (debounced), a new width builds them all;
+  draws in when a page first shows with animations on, still drawing in if the page
+  grows meanwhile; the dash is each level's longest ring, because it starts again on
+  every ring; spot heights and row numbers only in the margins beside the content, so
+  none on a phone). Lazy chunks load with `ui/lazy.ts` `loadOnce` (a failed load is
+  tried again on the next call).
 - `game/modes/`: one folder per game mode, listed in `registry.ts`. The menu and game
   screen read the registry, so a new mode never needs changes there.
   A mode marks its main answer input with `data-autofocus`; `RoundView` moves focus

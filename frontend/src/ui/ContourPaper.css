@@ -7,7 +7,11 @@
   pointer-events: none;
 }
 
+/* Strips of lines down the page, and the spot heights and grid over them. */
 .contour-paper svg {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: block;
 }
 
@@ -24,15 +28,19 @@
   opacity: 0.6;
 }
 
-/* Drawn in once when a page opens, level by level; the animation setting shows it at once. */
-.contour-paper-draw > path {
-  stroke-dasharray: 1;
+/*
+ * Drawn in once when a page opens, level by level; the animation setting shows it at
+ * once. --contour-length is the level's longest ring: the dash starts again on every
+ * ring, so each ring inks in at the same pace.
+ */
+.contour-paper-draw .contour-tile > path {
+  stroke-dasharray: calc(var(--contour-length) * 1px);
   animation: contour-ink 1.2s ease-out both;
 }
 
 @keyframes contour-ink {
   from {
-    stroke-dashoffset: 1;
+    stroke-dashoffset: calc(var(--contour-length) * 1px);
   }
   to {
     stroke-dashoffset: 0;
