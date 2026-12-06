@@ -15,9 +15,11 @@ import { authLinkState } from './returnTo';
 const MENU_PAGES = ['/scores', '/scores/*', '/account'];
 
 /**
- * Swallows the click that follows a pointerdown on the page, so the click that closes the
- * menu doesn't also act there (e.g. answer a question on the map). Removed by that click,
- * or at the next pointerdown if none came (a drag).
+ * Swallows the click that ends this pointer gesture on the page, so the click that closes
+ * the menu doesn't also act there (e.g. answer a question on the map). Only that gesture's:
+ * a browser sends the click in the same task as the pointerup, so the swallower goes right
+ * after the pointerup, or at a pointercancel (a touch that became a scroll). A drag ends
+ * with no click, and a later click (e.g. Enter on a button) must still work.
  */
 function swallowNextClick() {
   const swallow = (event: Event) => {
@@ -25,11 +27,18 @@ function swallowNextClick() {
     event.stopPropagation();
     stop();
   };
+  const stopSoon = () => setTimeout(stop, 0);
   const stop = () => {
     document.removeEventListener('click', swallow, true);
+    document.removeEventListener('pointerup', stopSoon, true);
+    document.removeEventListener('pointercancel', stop, true);
     document.removeEventListener('pointerdown', stop, true);
   };
   document.addEventListener('click', swallow, true);
+  document.addEventListener('pointerup', stopSoon, true);
+  document.addEventListener('pointercancel', stop, true);
+  // A release outside the window sends no pointerup: the next gesture ends it then.
+  // (Added while this pointerdown is in its bubble phase, so it doesn't see this one.)
   document.addEventListener('pointerdown', stop, true);
 }
 
@@ -172,8 +181,9 @@ export function AccountNav() {
       </span>
       {state.status === 'user' ? (
         <div className="account-menu" ref={menu} onBlur={handleMenuBlur}>
-          {/* Named from the visible text first, so voice control finds it. The title
-              shows a name cut short ("…") in full. */}
+          {/* Named from the visible text first, so voice control finds it. The name's
+              title shows it in full when cut short ("…"); on the span, not the button,
+              so screen readers don't hear it again as a description. */}
           <button
             ref={nameButton}
             type="button"
@@ -181,11 +191,12 @@ export function AccountNav() {
             aria-expanded={open}
             aria-controls={listId}
             aria-label={`${state.user.username}, account menu`}
-            title={state.user.username}
             onClick={toggle}
           >
             <span className="you-mark" aria-hidden="true" />
-            <span className="account-menu-name">{state.user.username}</span>
+            <span className="account-menu-name" title={state.user.username}>
+              {state.user.username}
+            </span>
             <span className="account-menu-caret" aria-hidden="true" />
           </button>
           {/* Hidden when closed. The fold back still shows it for a moment

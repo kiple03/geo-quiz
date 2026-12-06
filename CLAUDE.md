@@ -110,15 +110,19 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   the game never needs the API. `AccountNav` (ADR 0018): logged out, "Log in" and an
   outlined "Register"; logged in, the name (ochre `you-mark` diamond) is a disclosure
   button, not an ARIA menu, opening My scores, Account, Log out. Escape (listened for on
-  `document`: Safari doesn't focus a clicked button) and a plain click on a page close it
-  and focus the name; a click outside, Tab out or any navigation close it (it is open for
-  one `location.key`, and only while logged in). The click that closes it from `main` is
-  swallowed, so it never answers a question; a failed logout opens it again to show the
-  error; if the session ends with focus in it, focus goes to "Log in". Closed it is `hidden` and `inert`; the fold back still
-  shows thanks to `transition: display … allow-discrete` and `@starting-style`
-  (`app/AppHeader.css`), so no timers. Tests open it with `test/accountMenu.ts`
-  (`openAccountMenu`, `logOutFromHeader`). `CredentialsForm` is the shared login/register
-  form; `rules.ts` mirrors the server's account rules (also the email format); links to
+  `document`: Safari doesn't focus a clicked button) and picking a page from it (a plain
+  click, not one that opens a new tab) close it and put focus on the name; a click outside
+  it, Tab out or any navigation close it and leave focus alone (it is open for one
+  `location.key`, and only while logged in). A click outside that lands in `main` only
+  closes it, so it never answers a question: the click of that pointer gesture is
+  swallowed, and nothing after it (the swallower goes right after the pointerup, at a
+  pointercancel, or at the next pointerdown); a failed logout opens it again to show the
+  error; if the session ends with focus in it, focus goes to "Log in". Closed it is
+  `hidden` and `inert`; the fold back still shows thanks to `display` with
+  `allow-discrete` and `@starting-style` (`app/AppHeader.css`), so no timers. Tests
+  open it with `test/accountMenu.ts` (`openAccountMenu`, `logOutFromHeader`).
+  `CredentialsForm` is the shared login/register form; `rules.ts` mirrors the server's
+  account rules (also the email format); links to
   `/login` and `/register` carry `authLinkState(location)` so the form returns the
   player there. `AccountForm` is the small form the ADR 0017 screens share.
 - Email and password (ADR 0017): `data/account.ts` has `AccountApi` (account details,

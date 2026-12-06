@@ -245,10 +245,36 @@ describe('AccountNav', () => {
     renderApp('/', {
       auth: { getSession: () => Promise.resolve({ username: 'a_very_long_name_20' }) },
     });
-    expect(await findAccountMenuButton('a_very_long_name_20')).toHaveAttribute(
+    const name = await findAccountMenuButton('a_very_long_name_20');
+    expect(within(name).getByText('a_very_long_name_20')).toHaveAttribute(
       'title',
       'a_very_long_name_20',
     );
+    // Not on the button: screen readers would hear the name again as its description.
+    expect(name).not.toHaveAttribute('title');
+    expect(name).toHaveAccessibleDescription('');
+  });
+
+  it.each([
+    ['a drag that ends elsewhere', (main: Element) => fireEvent.pointerUp(main.parentElement!)],
+    ['a touch that becomes a scroll', (main: Element) => fireEvent.pointerCancel(main)],
+  ])('lets a later keyboard click work after %s closed the menu', async (_, end) => {
+    const user = userEvent.setup();
+    renderApp('/', { auth: { getSession: loggedIn } });
+    const name = await openAccountMenu(user);
+    const main = screen.getByRole('main');
+
+    // The gesture closes the menu but ends with no click.
+    await act(async () => {
+      fireEvent.pointerDown(main);
+      end(main);
+    });
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    screen.getByRole('link', { name: /find the country/i }).focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('heading', { name: /find the country/i })).toBeInTheDocument();
   });
 
   it('focuses "Log in" when the session ends while focus is in the menu', async () => {
