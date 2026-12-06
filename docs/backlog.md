@@ -44,7 +44,7 @@ The remaining items keep their numbers, since code comments refer to them.
 ## 8. Capital positions in the dataset
 
 - **Needed for:** Find the capital (a planned map mode) and the capital marks on the
-  Capitals start screen's globe ([design-stage.md](design-stage.md)).
+  Capitals start screen's globe and the inset map's capital mark ([ADR 0018](decisions/0018-design-system-atlas-page.md)).
 - **Today:** `countries.json` has each country's capital names, but no coordinates.
 - **Approach:** add `[lon, lat]` per capital in `data/build.ts`. Natural Earth
   `ne_50m_populated_places_simple` (same pinned version as the map) matches 210 of 234
@@ -74,10 +74,10 @@ The remaining items keep their numbers, since code comments refer to them.
 
 - **Needed for:** a reward system, planned for later (said in the design stage).
 - **Today:** a round ends with its score and time, "New best" and the player's place on
-  the leaderboard ([design-stage.md](design-stage.md), results screen).
+  the leaderboard ([ADR 0018](decisions/0018-design-system-atlas-page.md), results).
 - **Approach:** to be designed. Since many players will get 10 of 10, rewards should
   depend on time as well as score (e.g. medals for times per mode and region). Leave
   room for it on the results screen and on My scores. The user also wants My scores to
   become more engaging over time, with progress rewards (e.g. regions and games
-  completed). Its contents and game pages (design-stage.md, Tables) are where medals
+  completed). Its contents and game pages ([ADR 0018](decisions/0018-design-system-atlas-page.md), My scores) are where medals
   and progress would show: on a game's line and in its record sheet's cells.

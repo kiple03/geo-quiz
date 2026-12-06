@@ -244,5 +244,5 @@ is also said in text (the score, "N km off", "(you)", the hint under a password 
   (backlog item 10).
 - **Texts to fix with the restyle:** the register screen still says a forgotten password
   "can't be reset yet" (ADR 0017 made that possible once an address is added).
-- The design notes (`docs/design-stage.md`) are split into the build issues and then
-  removed; this ADR keeps the decisions.
+- The working notes of the design stage were split into the build issues; this ADR
+  keeps the decisions.
