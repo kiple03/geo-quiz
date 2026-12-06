@@ -6,6 +6,7 @@ import ErrorBoundary from './ErrorBoundary';
 import HatchPatterns from './HatchPatterns';
 import LeaderboardNavLink from './LeaderboardNavLink';
 import MotionSetting from './MotionSetting';
+import ThemeSetting from './ThemeSetting';
 
 /**
  * Layout shared by every screen: header (with the account links), the page, and a
@@ -39,6 +40,7 @@ function AppShell() {
       </main>
       <footer className="app-footer">
         <div className="app-footer-inner">
+          <ThemeSetting />
           <MotionSetting />
         </div>
       </footer>

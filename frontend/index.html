@@ -5,6 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Geo Quiz</title>
+    <script>
+      // The theme setting (settings/theme.ts), set before the first paint so a night
+      // player never sees a flash of day. Same key and values as theme.ts.
+      try {
+        const theme = localStorage.getItem('geoquiz.theme');
+        if (theme === 'night' || theme === 'device') document.documentElement.dataset.theme = theme;
+      } catch {
+        // Storage blocked: day, the default.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

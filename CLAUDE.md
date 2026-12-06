@@ -141,6 +141,13 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   for "Play again"; `.button--primary` (solid ink) for forms; `.button--danger` (red
   outline) for removing and deleting. Forms are ruled cards (`auth/auth.css`): fields on
   a rule; screens with one form add `auth-screen--card`, the account page has none.
+- Theme setting (ADR 0020): day by default; `settings/theme.ts`, `day` / `night` /
+  `device` in `localStorage` (like the animation setting), chosen in the footer
+  (`app/ThemeSetting`). `data-theme` on `<html>` sets `color-scheme` in `index.css`, so
+  the `light-dark()` tokens follow it; an inline script in `index.html` sets it before
+  the first paint (same key and values). Night-only CSS goes under
+  `[data-theme='night']` and under `[data-theme='device']` in
+  `@media (prefers-color-scheme: dark)`; never read `prefers-color-scheme` alone.
 - Animation setting (ADR 0018, Motion): `settings/motion.ts`, `device` (default:
   reduced-motion preference) / `on` / `off` in `localStorage`, chosen in the footer
   (`app/MotionSetting`). CSS reads `data-motion="on|off"` on `<html>` (off zeroes every

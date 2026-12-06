@@ -28,8 +28,12 @@
 }
 
 /* Night: a little fainter, so the light ink on it stays easy to read. */
+:root[data-theme='night'] .highlighter path {
+  opacity: 0.5;
+}
+
 @media (prefers-color-scheme: dark) {
-  .highlighter path {
+  :root[data-theme='device'] .highlighter path {
     opacity: 0.5;
   }
 }

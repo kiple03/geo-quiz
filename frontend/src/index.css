@@ -1,11 +1,12 @@
 /*
  * Design tokens (ADR 0018, "an atlas page"): the one place colours, type, texture and
  * spacing are defined. Components use these variables, never raw values.
- * light-dark() follows the device's colour scheme: day is buff paper and sepia ink,
- * night the same sheet under a lamp.
+ * light-dark() follows color-scheme: day (buff paper and sepia ink) is the default;
+ * night, the same sheet under a lamp, is the player's choice (ADR 0020, the theme
+ * setting: data-theme on <html>).
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   /*
    * Colour. Each has one meaning: ok only for right, red only for wrong (and errors,
@@ -70,6 +71,8 @@
   /* Paper grain: fine noise in the ink's colour by day, the paper's light at night. */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .18 0 0 0 0 .13 0 0 0 0 .08 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --grain-blot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='700'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .15 0 0 0 .9 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  /* The night grain: the paper's light, for the night theme. */
+  --grain-night: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .9 0 0 0 0 .8 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --grain-opacity: 0.4;
   --grain-blend: multiply;
 
@@ -80,9 +83,22 @@
   background: var(--color-paper);
 }
 
+/* Night, picked by the player or followed from the device: the grain lightens the paper. */
+:root[data-theme='night'] {
+  color-scheme: dark;
+  --grain: var(--grain-night);
+  --grain-blot: none;
+  --grain-opacity: 0.2;
+  --grain-blend: screen;
+}
+
+:root[data-theme='device'] {
+  color-scheme: light dark;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .9 0 0 0 0 .8 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  :root[data-theme='device'] {
+    --grain: var(--grain-night);
     --grain-blot: none;
     --grain-opacity: 0.2;
     --grain-blend: screen;
