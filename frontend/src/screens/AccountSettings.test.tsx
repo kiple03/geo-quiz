@@ -225,7 +225,7 @@ describe('the password section', () => {
     expect(section.getByLabelText('New password')).toHaveAttribute('autocomplete', 'new-password');
     expect(section.getByLabelText('Current password')).toHaveValue('');
     // Still logged in.
-    expect(screen.getByRole('link', { name: 'Ann, your account' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ann, account menu' })).toBeInTheDocument();
   });
 
   it('shows that a new password cancelled the address waiting for confirmation', async () => {

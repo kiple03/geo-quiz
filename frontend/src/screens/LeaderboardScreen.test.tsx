@@ -2,6 +2,7 @@ import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError, unreachable } from '../data/api';
 import type { Leaderboard, LeaderboardEntry, LeaderboardsApi } from '../data/leaderboards';
+import { logOutFromHeader } from '../test/accountMenu';
 import { renderApp } from '../test/renderApp';
 
 const loggedIn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
@@ -156,7 +157,7 @@ describe('LeaderboardScreen', () => {
     renderApp('/leaderboard/map-click', { auth: loggedIn, leaderboards: { board } });
     await vi.waitFor(() => expect(board).toHaveBeenCalledOnce());
 
-    await user.click(await screen.findByRole('button', { name: 'Log out' }));
+    await logOutFromHeader(user);
     await vi.waitFor(() => expect(board).toHaveBeenCalledTimes(2));
     const top = [entry({ username: 'Bo' })];
     await act(async () => {
@@ -250,7 +251,7 @@ describe('LeaderboardScreen', () => {
     board.mockImplementation((modeId, region) =>
       Promise.resolve({ modeId, region, entries: entries.slice(0, 1), you: null }),
     );
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await logOutFromHeader(user);
 
     // Once the new request is made the old board is gone ("Loading…"), so the table
     // found next is the new board's.

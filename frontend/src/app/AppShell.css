@@ -4,12 +4,6 @@
   min-height: 100vh;
 }
 
-/* A double rule under the header, as under a map's title. */
-.app-header {
-  border-bottom: 3px double var(--color-frame);
-}
-
-.app-header-inner,
 .app-footer-inner {
   display: flex;
   flex-wrap: wrap;
@@ -19,29 +13,6 @@
   max-width: var(--content-width);
   margin: 0 auto;
   padding: var(--space-3) var(--space-4);
-}
-
-.app-brand {
-  font-family: var(--font-letter);
-  font-stretch: var(--letter-stretch);
-  font-weight: 800;
-  font-size: var(--text-lg);
-  letter-spacing: var(--letter-spacing);
-  text-transform: uppercase;
-  color: var(--color-ink);
-  text-decoration: none;
-}
-
-.app-brand:hover {
-  text-decoration: underline;
-  text-decoration-color: var(--color-line);
-}
-
-.app-header-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-6);
 }
 
 /* The band between header and footer, full width: the contour paper lies on it. */

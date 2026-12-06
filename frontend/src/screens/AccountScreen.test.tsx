@@ -4,6 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { ApiError } from '../data/api';
 import { keepPendingRound } from '../game/pendingRound';
 import type { RoundResult } from '../game/engine/types';
+import { openAccountMenu } from '../test/accountMenu';
 import { renderApp } from '../test/renderApp';
 import { ACCOUNT_DELETED } from './accountDeleted';
 import MainMenu from './MainMenu';
@@ -38,7 +39,8 @@ describe('AccountScreen', () => {
     const user = userEvent.setup();
     renderApp('/', { auth: { getSession: loggedIn } });
 
-    await user.click(await screen.findByRole('link', { name: 'Ann, your account' }));
+    await openAccountMenu(user);
+    await user.click(screen.getByRole('link', { name: 'Account' }));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
     expect(screen.getByText(/You are logged in as/)).toHaveTextContent('Ann');
@@ -148,7 +150,9 @@ describe('AccountScreen', () => {
     expect(screen.getByRole('button', { name: 'Delete my account' })).not.toHaveAttribute(
       'aria-disabled',
     );
-    expect(within(account()).getByRole('link', { name: 'Ann, your account' })).toBeInTheDocument();
+    expect(
+      within(account()).getByRole('button', { name: 'Ann, account menu' }),
+    ).toBeInTheDocument();
   });
 
   it('shows a rate limit above the form and moves focus there', async () => {

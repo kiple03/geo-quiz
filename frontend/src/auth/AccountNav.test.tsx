@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../data/api';
+import { findAccountMenuButton, logOutFromHeader, openAccountMenu } from '../test/accountMenu';
 import { renderApp } from '../test/renderApp';
 
 const loggedIn = () => Promise.resolve({ username: 'Ann' });
@@ -23,16 +24,98 @@ describe('AccountNav', () => {
     expect(within(nav).queryByRole('link', { name: 'My scores' })).not.toBeInTheDocument();
   });
 
-  it('shows the username, linking to the account, and "Log out" to a logged-in player', async () => {
+  it('marks "Log in" or "Register" as the current page', async () => {
+    renderApp('/register');
+    const nav = await account();
+    expect(within(nav).getByRole('link', { name: 'Register' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(nav).getByRole('link', { name: 'Log in' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('shows a logged-in player their name, which opens a menu', async () => {
+    const user = userEvent.setup();
     renderApp('/', { auth: { getSession: loggedIn } });
     const nav = await account();
-    expect(within(nav).getByRole('link', { name: 'Ann, your account' })).toHaveAttribute(
-      'href',
-      '/account',
-    );
-    expect(within(nav).getByRole('link', { name: 'My scores' })).toHaveAttribute('href', '/scores');
-    expect(within(nav).getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    const name = within(nav).getByRole('button', { name: 'Ann, account menu' });
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+    expect(within(nav).queryByRole('link', { name: 'My scores' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
+
+    await user.click(name);
+    expect(name).toHaveAttribute('aria-expanded', 'true');
+    expect(name).toHaveFocus();
+    const list = document.getElementById(name.getAttribute('aria-controls')!)!;
+    expect(list).toBeVisible();
+    expect(within(list).getByRole('link', { name: 'My scores' })).toHaveAttribute(
+      'href',
+      '/scores',
+    );
+    expect(within(list).getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
+    expect(within(list).getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+
+    await user.click(name);
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+    expect(list).not.toBeVisible();
+  });
+
+  it('closes the menu with Escape and puts focus back on the name', async () => {
+    const user = userEvent.setup();
+    renderApp('/', { auth: { getSession: loggedIn } });
+    const name = await openAccountMenu(user);
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'My scores' })).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+    expect(name).toHaveFocus();
+    expect(screen.queryByRole('link', { name: 'My scores' })).not.toBeInTheDocument();
+  });
+
+  it('goes to a page picked in the menu, closes it and keeps focus on the name', async () => {
+    const user = userEvent.setup();
+    renderApp('/', { auth: { getSession: loggedIn } });
+    const name = await openAccountMenu(user);
+    await user.click(screen.getByRole('link', { name: 'My scores' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'My scores' })).toBeInTheDocument();
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+    expect(name).toHaveFocus();
+  });
+
+  it('closes the menu at a click outside it', async () => {
+    const user = userEvent.setup();
+    renderApp('/', { auth: { getSession: loggedIn } });
+    const name = await openAccountMenu(user);
+    await user.click(screen.getByRole('main'));
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('closes the menu when focus moves out of it', async () => {
+    const user = userEvent.setup();
+    renderApp('/', { auth: { getSession: loggedIn } });
+    const name = await openAccountMenu(user);
+    await user.tab(); // My scores
+    await user.tab(); // Account
+    await user.tab(); // Log out
+    expect(name).toHaveAttribute('aria-expanded', 'true');
+    await user.tab(); // out of the header
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it.each(['/scores', '/account'])('marks the name and the menu item on %s', async (path) => {
+    const user = userEvent.setup();
+    renderApp(path, { auth: { getSession: loggedIn } });
+    const name = await openAccountMenu(user);
+    expect(name).toHaveClass('is-current');
+    const item = screen.getByRole('link', { name: path === '/scores' ? 'My scores' : 'Account' });
+    expect(item).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('does not mark the name on other pages', async () => {
+    renderApp('/', { auth: { getSession: loggedIn } });
+    expect(await findAccountMenuButton()).not.toHaveClass('is-current');
   });
 
   it('hides the account links when the API cannot be reached, and the game still works', async () => {
@@ -76,7 +159,7 @@ describe('AccountNav', () => {
   it('says it is busy while logging out', async () => {
     const user = userEvent.setup();
     renderApp('/', { auth: { getSession: loggedIn, logout: () => new Promise(() => {}) } });
-    await user.click(within(await account()).getByRole('button', { name: 'Log out' }));
+    await logOutFromHeader(user);
 
     expect(screen.getByRole('button', { name: 'Logging out…' })).toHaveAttribute(
       'aria-disabled',
@@ -90,7 +173,7 @@ describe('AccountNav', () => {
     const user = userEvent.setup();
     renderApp('/', { auth: { getSession: loggedIn, logout } });
 
-    await user.click(within(await account()).getByRole('button', { name: 'Log out' }));
+    await logOutFromHeader(user);
     expect(logout).toHaveBeenCalledOnce();
     expect(await screen.findByRole('link', { name: 'Log in' })).toHaveFocus();
   });
@@ -100,8 +183,8 @@ describe('AccountNav', () => {
     const user = userEvent.setup();
     renderApp('/', { auth: { getSession: loggedIn, logout: () => Promise.reject(down) } });
 
-    await user.click(within(await account()).getByRole('button', { name: 'Log out' }));
+    await logOutFromHeader(user);
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not log out');
-    expect(await account()).toHaveTextContent('Ann');
+    expect(await findAccountMenuButton()).toBeInTheDocument();
   });
 });
