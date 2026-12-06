@@ -1,0 +1,39 @@
+import { Link, useLocation } from 'react-router';
+import { AccountNav } from '../auth/AccountNav';
+import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
+import GlobeMark from '../ui/GlobeMark';
+import './AppHeader.css';
+import LeaderboardNavLink from './LeaderboardNavLink';
+
+/**
+ * The header, an atlas page's running head (ADR 0018, Components): "Geo Quiz" with a
+ * small globe, then Leaderboard and the account links (the player's name opens a menu).
+ * The home page's own title carries the name, so there the header has only the links.
+ * One line, also on a phone.
+ */
+function AppHeader() {
+  const location = useLocation();
+  // Back to the menu with the same round settings (e.g. the region) chosen (ADR 0006).
+  const menuSearch = roundSearchFor(
+    roundConfigFromSearch('', new URLSearchParams(location.search)),
+  );
+  const home = location.pathname === '/';
+  return (
+    <header className="app-header">
+      <div className="app-header-inner">
+        {!home && (
+          <Link to={{ pathname: '/', search: menuSearch }} className="app-brand">
+            <GlobeMark className="app-brand-globe" />
+            <span className="app-brand-name">Geo Quiz</span>
+          </Link>
+        )}
+        <div className="app-header-links">
+          <LeaderboardNavLink />
+          <AccountNav />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export default AppHeader;

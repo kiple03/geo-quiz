@@ -41,7 +41,10 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
 
 Keep it modular; new features should be additive. In `frontend/src/`:
 
-- `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`). The router is
+- `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`, with `AppHeader`:
+  "Geo Quiz" with `ui/GlobeMark` (left out on `/`, whose title has the name), then
+  `LeaderboardNavLink` and `auth/AccountNav`; always one line, the brand shrinks to the
+  globe below 400px and the player's name is cut with "…"). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error
   boundary clears a shown error on every navigation (`resetKey={location.key}`) but
   doesn't remount the screen: a remount on `setSearchParams` would drop the focus from a
@@ -103,9 +106,23 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `state` (`loading` / `unavailable` / `anonymous` / `user`) and `login`, `register`,
   `logout`, `deleteAccount(password)`, and `sessionExpired()` for a 401 from a call that
   needs a login (the session ended on the server: show the player as logged out).
-  `unavailable` (API unreachable) hides the account links (`AccountNav` in the header;
-  the username links to `/account`); the game never needs the API. `CredentialsForm` is the shared login/register
-  form; `rules.ts` mirrors the server's account rules (also the email format); links to
+  `unavailable` (API unreachable) hides the account links (`AccountNav` in the header);
+  the game never needs the API. `AccountNav` (ADR 0018): logged out, "Log in" and an
+  outlined "Register"; logged in, the name (ochre `you-mark` diamond) is a disclosure
+  button, not an ARIA menu, opening My scores, Account, Log out. Escape (listened for on
+  `document`: Safari doesn't focus a clicked button) and picking a page from it (a plain
+  click, not one that opens a new tab) close it and put focus on the name; a click outside
+  it, Tab out or any navigation close it and leave focus alone (it is open for one
+  `location.key`, and only while logged in). A click outside that lands in `main` only
+  closes it, so it never answers a question: the click of that pointer gesture is
+  swallowed, and nothing after it (the swallower goes right after the pointerup, at a
+  pointercancel, or at the next pointerdown); a failed logout opens it again to show the
+  error; if the session ends with focus in it, focus goes to "Log in". Closed it is
+  `hidden` and `inert`; the fold back still shows thanks to `display` with
+  `allow-discrete` and `@starting-style` (`app/AppHeader.css`), so no timers. Tests
+  open it with `test/accountMenu.ts` (`openAccountMenu`, `logOutFromHeader`).
+  `CredentialsForm` is the shared login/register form; `rules.ts` mirrors the server's
+  account rules (also the email format); links to
   `/login` and `/register` carry `authLinkState(location)` so the form returns the
   player there. `AccountForm` is the small form the ADR 0017 screens share.
 - Email and password (ADR 0017): `data/account.ts` has `AccountApi` (account details,

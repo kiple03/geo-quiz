@@ -1,4 +1,4 @@
-import { Link, matchPath, useLocation } from 'react-router';
+import { NavLink, matchPath, useLocation } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { findGameMode, gameModes } from '../game/modes/registry';
 import { leaderboardLink, roundConfigFromSearch } from '../game/settings';
@@ -22,9 +22,10 @@ function LeaderboardNavLink() {
   const to = leaderboardLink(mode.id, regions) ?? leaderboardLink(mode.id, [])!;
   return (
     <nav aria-label="Main">
-      <Link to={to} className="account-link">
+      {/* Underlined on any board: the link goes to the board being shown. */}
+      <NavLink to={to} className="header-link">
         Leaderboard
-      </Link>
+      </NavLink>
     </nav>
   );
 }

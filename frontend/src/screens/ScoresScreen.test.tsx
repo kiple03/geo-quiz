@@ -2,6 +2,7 @@ import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../data/api';
 import type { ModeBest, RoundsApi, RoundsPage, SavedRound } from '../data/rounds';
+import { logOutFromHeader } from '../test/accountMenu';
 import { renderApp } from '../test/renderApp';
 
 const loggedIn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
@@ -157,7 +158,7 @@ describe('ScoresScreen', () => {
     renderApp('/scores', { auth: loggedIn, rounds: { listMine: onePage(rounds) } });
     await screen.findByRole('table', { name: 'All rounds' });
 
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await logOutFromHeader(user);
     expect(await screen.findByText(/to see your saved scores/)).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
@@ -303,7 +304,7 @@ describe('ScoresScreen', () => {
   describe('a "Show more" answer from before logging out and in again', () => {
     /** Logs out and back in as the same player, so the screen's request is the same. */
     async function logOutAndIn(user: ReturnType<typeof userEvent.setup>) {
-      await user.click(screen.getByRole('button', { name: 'Log out' }));
+      await logOutFromHeader(user);
       await user.click(
         await within(screen.getByRole('main')).findByRole('link', { name: 'Log in' }),
       );
@@ -328,7 +329,8 @@ describe('ScoresScreen', () => {
         rejectPage(new ApiError('Log in first.', { status: 401, reachedApi: true }));
       });
 
-      expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+      // Still logged in.
+      expect(screen.getByRole('button', { name: 'Ann, account menu' })).toBeInTheDocument();
       expect(rowTexts()).toHaveLength(3);
     });
 
