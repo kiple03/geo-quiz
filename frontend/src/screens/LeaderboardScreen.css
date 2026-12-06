@@ -19,18 +19,23 @@
   margin-top: var(--space-8);
 }
 
-/* The player's own row: marked by "(you)" in text, and in ochre. */
+/* The player's own row: "(you)" in text, the highlighter behind it. */
 .leaderboard-row--you td {
-  background: var(--color-you);
-  color: var(--color-on-you);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .leaderboard-you-label {
+  color: var(--color-muted);
+  font-family: var(--font-letter);
+  font-style: italic;
   font-weight: 400;
 }
 
-/* The player's place below the top, set apart from it. */
-.leaderboard-you td {
-  border-top: 3px double var(--color-frame);
+/* The player's place below the top: after a "⋯" gap. */
+.scores-table .leaderboard-gap td {
+  padding: 0.125rem;
+  color: var(--color-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  text-align: center;
 }

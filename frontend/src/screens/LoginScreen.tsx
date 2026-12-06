@@ -30,7 +30,7 @@ function LoginScreen() {
   }, []);
 
   return (
-    <section className="auth-screen">
+    <section className="auth-screen auth-screen--card">
       <h1>Log in</h1>
       {state.status === 'user' ? (
         <SignedInNote username={state.user.username} />

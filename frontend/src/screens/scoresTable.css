@@ -1,42 +1,245 @@
-/* The tables of rounds on "My scores" and the leaderboards. */
+/*
+ * The tables of rounds on "My scores" and the leaderboards: a gazetteer index (ADR 0018).
+ * No rule under each row; dotted leaders run from the name to the figures; a double rule
+ * above the heads, a single one under them. Fixed column widths (a colgroup), so nothing
+ * moves when rows load or a name is long.
+ */
 
+/* Holds the table and the player's highlighter behind it. */
 .scores-table-wrap {
-  overflow-x: auto;
+  position: relative;
 }
 
 .scores-table {
+  position: relative;
+  z-index: 1;
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .scores-table th,
 .scores-table td {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px dotted var(--color-line);
+  padding: 0.375rem 0.625rem;
   text-align: left;
-  white-space: nowrap;
+  vertical-align: baseline;
 }
 
 .scores-table th {
-  border-top: 2px solid var(--color-frame);
+  /* The double rule above (2px, a gap, 1px), as under the headings. */
+  padding-top: calc(0.375rem + 5px);
   border-bottom: 1px solid var(--color-frame);
+  background: linear-gradient(
+      var(--color-frame) 0 2px,
+      transparent 2px 4px,
+      var(--color-frame) 4px 5px,
+      transparent 5px
+    )
+    top / 100% 5px no-repeat;
   color: var(--color-muted);
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.scores-table th:first-child,
-.scores-table td:first-child {
-  padding-left: 0;
+/* Column widths. The name column takes what is left. */
+.scores-col-rank {
+  width: 4.25rem;
+}
+
+.scores-col-score {
+  width: 5.75rem;
+}
+
+.scores-col-time {
+  width: 6.5rem;
+}
+
+.scores-col-date {
+  width: 8rem;
+}
+
+.scores-col-when {
+  width: 11rem;
+}
+
+.scores-col-game {
+  width: 11rem;
+}
+
+.scores-col-count {
+  width: 6.5rem;
+}
+
+/* Text cells: one line, long names cut with "…". */
+.scores-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .scores-table .scores-number {
   text-align: right;
-  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* The leader: dots from the text to the figures. */
+.scores-table td.scores-lead {
+  overflow: visible;
+}
+
+.scores-lead-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.scores-lead-line::after {
+  content: '';
+  flex: 1;
+  min-width: 0.75rem;
+  border-bottom: 2px dotted color-mix(in srgb, var(--color-line) 85%, transparent);
+  transform: translateY(-0.25em);
+}
+
+/* A leader on phones only, where the column after it is hidden. */
+.scores-lead--narrow .scores-lead-line::after {
+  display: none;
+}
+
+.scores-lead-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A second line under a name: the regions on phones, "(you)". */
+.scores-sub,
+.scores-behind {
+  display: block;
+  color: var(--color-muted);
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.scores-rank {
+  font-stretch: var(--figure-stretch);
+  font-weight: 800;
+}
+
+.scores-rank--top {
+  font-size: 1.25rem;
 }
 
 .scores-table strong {
-  font-weight: 800;
+  font-weight: 850;
+}
+
+.scores-time {
+  font-weight: 700;
+}
+
+/* How far a perfect round is behind the best one: "+1.4 s". */
+.scores-behind {
+  font-size: 0.875rem;
+}
+
+/*
+ * The focus ring on a row: survey red, inside the row on all four sides. Rows are only
+ * focused by the app (tabindex -1, after "Show more"), so it shows on :focus.
+ */
+.scores-table tr[tabindex]:focus {
+  outline: none;
+}
+
+.scores-table tr[tabindex]:focus > td {
+  box-shadow:
+    inset 0 2px 0 var(--color-red),
+    inset 0 -2px 0 var(--color-red);
+}
+
+.scores-table tr[tabindex]:focus > td:first-child {
+  box-shadow:
+    inset 0 2px 0 var(--color-red),
+    inset 0 -2px 0 var(--color-red),
+    inset 2px 0 0 var(--color-red);
+}
+
+.scores-table tr[tabindex]:focus > td:last-child {
+  box-shadow:
+    inset 0 2px 0 var(--color-red),
+    inset 0 -2px 0 var(--color-red),
+    inset -2px 0 0 var(--color-red);
+}
+
+/* Shown only on phones, in place of a hidden column. */
+.scores-narrow {
+  display: none;
+}
+
+/* Phones: narrower columns, and the columns marked wide go. */
+@media (max-width: 37.5em) {
+  .scores-table th,
+  .scores-table td {
+    padding-inline: 0.3125rem;
+  }
+
+  .scores-table th {
+    font-size: 0.625rem;
+    letter-spacing: 0.06em;
+  }
+
+  /* Measured at 320px: "20", "10 / 10" and "10:00.0" in bold just fit. */
+  .scores-col-rank {
+    width: 2.25rem;
+  }
+
+  .scores-col-score {
+    width: 3.875rem;
+  }
+
+  .scores-col-time {
+    width: 4.25rem;
+  }
+
+  .scores-col-game {
+    width: auto;
+  }
+
+  .scores-rank--top {
+    font-size: 1.0625rem;
+  }
+
+  .scores-wide {
+    display: none;
+  }
+
+  .scores-narrow {
+    display: block;
+  }
+
+  .scores-lead--narrow .scores-lead-line::after {
+    display: block;
+  }
+
+  /* With the first column hidden, the ring's left edge goes on the first shown cell. */
+  .scores-table tr[tabindex]:focus > td.scores-wide:first-child + td {
+    box-shadow:
+      inset 0 2px 0 var(--color-red),
+      inset 0 -2px 0 var(--color-red),
+      inset 2px 0 0 var(--color-red);
+  }
+
+  /* With the last column hidden, the ring's right edge goes on the last shown cell. */
+  .scores-table tr[tabindex]:focus > td:has(+ td.scores-wide:last-child) {
+    box-shadow:
+      inset 0 2px 0 var(--color-red),
+      inset 0 -2px 0 var(--color-red),
+      inset -2px 0 0 var(--color-red);
+  }
 }

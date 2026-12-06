@@ -1,0 +1,35 @@
+/* The hand-drawn ochre stroke behind the player's row (Highlighter). */
+.highlighter {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.highlighter path {
+  fill: none;
+  stroke: var(--color-you);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  opacity: 0.55;
+  /* Inks in once from left to right; the animation setting shows it drawn at once. */
+  animation: highlighter-ink 0.7s ease-out 0.2s both;
+}
+
+@keyframes highlighter-ink {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Night: a little fainter, so the light ink on it stays easy to read. */
+@media (prefers-color-scheme: dark) {
+  .highlighter path {
+    opacity: 0.5;
+  }
+}

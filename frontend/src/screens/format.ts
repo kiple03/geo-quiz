@@ -13,22 +13,35 @@ export const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
 export const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
 /**
- * How long a round took: "42 s", "3 min 05 s", "2 h 10 min". With `tenths`, under an
- * hour shows tenths of a second ("23.4 s", "1 min 05.2 s"), for boards where time
- * decides the rank and ties are shared at that precision (ADR 0014).
+ * A round's time as a clock shows it, for the tables: "0:42", "3:05", "2:10:00"; with
+ * `tenths`, "0:23.4" and "1:05.2" (to match the ranking, ADR 0014). Narrow, so the name
+ * column keeps its room on phones.
  */
-export function formatDuration(ms: number, { tenths = false } = {}): string {
+export function formatClock(ms: number, { tenths = false } = {}): string {
   const clamped = Math.max(0, ms);
-  if (tenths) {
-    const inTenths = Math.round(clamped / 100);
-    const seconds = (inTenths % 600) / 10;
-    const minutes = Math.floor(inTenths / 600);
-    if (minutes === 0) return `${seconds.toFixed(1)} s`;
-    if (minutes < 60) return `${minutes} min ${seconds.toFixed(1).padStart(4, '0')} s`;
-  }
-  const seconds = Math.round(clamped / 1000);
-  if (seconds < 60) return `${seconds} s`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} min ${String(seconds % 60).padStart(2, '0')} s`;
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
+  const steps = tenths ? Math.round(clamped / 100) : Math.round(clamped / 1000);
+  const totalSeconds = tenths ? Math.floor(steps / 10) : steps;
+  const fraction = tenths ? `.${steps % 10}` : '';
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  const minutes = Math.floor(totalSeconds / 60);
+  if (minutes < 60) return `${minutes}:${seconds}${fraction}`;
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}:${seconds}${fraction}`;
+}
+
+/** The same time for `<time dateTime>`: an ISO 8601 duration ("PT23.4S"). */
+export function isoDuration(ms: number, { tenths = false } = {}): string {
+  const clamped = Math.max(0, ms);
+  const seconds = tenths ? Math.round(clamped / 100) / 10 : Math.round(clamped / 1000);
+  return `PT${seconds}S`;
+}
+
+/**
+ * How far a round is behind a faster one, in the tenths the leaderboards show and rank
+ * by (each time rounded first, so it matches the times shown): "+1.4 s", or "+1:11.6"
+ * from a minute on, to stay as narrow as the times above it.
+ */
+export function formatBehind(ms: number, bestMs: number): string {
+  const tenths = Math.round(ms / 100) - Math.round(bestMs / 100);
+  if (tenths < 600) return `+${(tenths / 10).toFixed(1)} s`;
+  return `+${formatClock(tenths * 100, { tenths: true })}`;
 }

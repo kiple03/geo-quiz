@@ -14,6 +14,7 @@ const FIELDS: readonly FormField<'password'>[] = [
     label: 'New password',
     errorLabel: 'Password',
     hint: passwordHint,
+    passwordScale: true,
     input: { name: 'password', type: 'password', autoComplete: 'new-password' },
   },
 ];
@@ -80,7 +81,7 @@ function ResetPasswordScreen() {
     );
   }
   return (
-    <section className="auth-screen">
+    <section className="auth-screen auth-screen--card">
       <h1>Set a new password</h1>
       {content}
     </section>

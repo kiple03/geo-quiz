@@ -1,15 +1,40 @@
-/* The account screen (ADR 0016, 0017). */
+/* The account screen (ADR 0016, 0017): sections under double-rule headings, no card. */
 
 .account-section {
-  margin-top: var(--space-6);
+  margin-top: var(--space-8);
 }
 
-.account-section h2 {
-  margin-bottom: var(--space-2);
+.account-section > h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.account-section > h2::after {
+  content: '';
+  flex: 1;
+  height: 4px;
+  border-top: 2px solid var(--color-frame);
+  border-bottom: 1px solid var(--color-frame);
 }
 
 .account-section > p {
   margin: 0 0 var(--space-4);
+}
+
+/* Deleting: red heading, the form framed in red. */
+.account-section--danger > h2 {
+  color: var(--color-red);
+}
+
+.account-section--danger > h2::after {
+  border-color: var(--color-red);
+}
+
+.account-section--danger .credentials-form {
+  padding: var(--space-4);
+  border: 2px solid var(--color-red);
 }
 
 .account-subsection {

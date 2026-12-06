@@ -82,7 +82,7 @@ function ConfirmEmailScreen() {
     );
   }
   return (
-    <section className="auth-screen">
+    <section className="auth-screen auth-screen--card">
       <h1>Confirm your email address</h1>
       {content}
     </section>

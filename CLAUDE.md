@@ -49,9 +49,16 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 - `screens/`: non-game screens (main menu, not found, `LoginScreen`, `RegisterScreen`,
   `ScoresScreen` at `/scores`, `LeaderboardScreen` at `/leaderboard/:modeId`,
   `AccountScreen` at `/account`; `ForgotPasswordScreen`, and the mail link pages
-  `ResetPasswordScreen` and `ConfirmEmailScreen`, ADR 0017). Shared:
-  `ChipPicker` (radio chips, e.g. the region choice; options in `regionChoice.ts`),
-  `format.ts` (game titles, dates, `formatDuration`), `scoresTable.css`.
+  `ResetPasswordScreen` and `ConfirmEmailScreen`, ADR 0017). Shared: region options in
+  `regionChoice.ts`, `format.ts` (game titles, dates, `formatClock` for table times
+  "0:23.4", `formatBehind` "+1.4 s"), `scoresTable.css` (the gazetteer tables: a
+  `colgroup` of `scores-col-*`, `scores-wide` columns hidden on phones with
+  `scores-narrow` text in their place, `scores-lead` cells with the dotted leader).
+- `ui/`: shared components used across screens and the game (ADR 0018, Components):
+  `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
+  under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
+  player's row: Rough.js's generator, lazy-loaded in its own chunk, drawn behind a table
+  in a positioned box; inks in once with CSS, so it follows the animation setting).
 - `game/modes/`: one folder per game mode, listed in `registry.ts`. The menu and game
   screen read the registry, so a new mode never needs changes there.
   A mode marks its main answer input with `data-autofocus`; `RoundView` moves focus
@@ -130,6 +137,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   grain is `body::before`, under the content. SVG hatch patterns: `app/HatchPatterns.tsx`
   (`url(#hatch-ok)`), drawn in user units, so they thicken on a zoomed map. The CSS
   hatch tokens are declared on every element, so they take locally set colours.
+  Buttons (`index.css`): `.button--map` (red frame with ticks) only to start a round and
+  for "Play again"; `.button--primary` (solid ink) for forms; `.button--danger` (red
+  outline) for removing and deleting. Forms are ruled cards (`auth/auth.css`): fields on
+  a rule; screens with one form add `auth-screen--card`, the account page has none.
 - Animation setting (ADR 0018, Motion): `settings/motion.ts`, `device` (default:
   reduced-motion preference) / `on` / `off` in `localStorage`, chosen in the footer
   (`app/MotionSetting`). CSS reads `data-motion="on|off"` on `<html>` (off zeroes every

@@ -16,15 +16,15 @@ function RegisterScreen() {
     dropPendingRoundOwnedBy(user.username);
   };
   return (
-    <section className="auth-screen">
+    <section className="auth-screen auth-screen--card">
       <h1>Register</h1>
       {state.status === 'user' ? (
         <SignedInNote username={state.user.username} />
       ) : (
         <>
           <p className="auth-intro">
-            No email needed. That also means a forgotten password can't be reset yet, so keep it
-            somewhere safe.
+            No email needed to start. Add one on your account page later, so a forgotten password
+            can be reset.
           </p>
           <CredentialsForm
             submitLabel="Register"

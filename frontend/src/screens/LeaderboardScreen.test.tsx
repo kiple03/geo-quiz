@@ -54,14 +54,13 @@ describe('LeaderboardScreen', () => {
       rowTexts(table).map(([rank, player, score, time]) => [rank, player, score, time]),
     ).toEqual([
       // Tenths of a second: time decides the rank.
-      ['1', 'Bo', '10 / 10', '23.4 s'],
-      ['1', 'ann', '10 / 10', '23.4 s'],
-      ['3', 'Cy', '9 / 10', '1 min 15.0 s'],
+      ['1', 'Bo', '10 / 10', '0:23.4'],
+      ['1', 'ann', '10 / 10', '0:23.4'],
+      ['3', 'Cy', '9 / 10', '1:15.0'],
     ]);
-    expect(within(table).getAllByRole('row')[1].querySelector('time')).toHaveAttribute(
-      'datetime',
-      '2026-12-03T10:00:00.000Z',
-    );
+    const [time, date] = within(table).getAllByRole('row')[1].querySelectorAll('time');
+    expect(time).toHaveAttribute('datetime', 'PT23.4S');
+    expect(date).toHaveAttribute('datetime', '2026-12-03T10:00:00.000Z');
     expect(screen.getByRole('radio', { name: 'Find the country' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Whole world' })).toBeChecked();
   });
@@ -187,6 +186,42 @@ describe('LeaderboardScreen', () => {
     const rows = within(table).getAllByRole('row');
     expect(rows[2]).toHaveTextContent('ann (you)');
     expect(rows[1]).not.toHaveTextContent('(you)');
+  });
+
+  it('shows under each perfect round but the first how far behind the best it is', async () => {
+    renderApp('/leaderboard/map-click', {
+      leaderboards: {
+        board: boardWith([
+          entry({ username: 'Bo' }),
+          entry({ rank: 2, username: 'Di', durationMs: 24_860 }),
+          entry({ rank: 3, username: 'Cy', score: 9, durationMs: 21_000 }),
+        ]),
+      },
+    });
+
+    const table = await screen.findByRole('table');
+    expect(rowTexts(table).map(([, player, , time]) => [player, time])).toEqual([
+      ['Bo', '0:23.4'],
+      ['Di', '0:24.9+1.5 s'],
+      // Not perfect: ranked behind every perfect round, so no gap is shown.
+      ['Cy', '0:21.0'],
+    ]);
+  });
+
+  it("draws the highlighter behind the player's own row only", async () => {
+    const { unmount } = renderApp('/leaderboard/map-click', {
+      auth: loggedIn,
+      leaderboards: { board: boardWith(entries) },
+    });
+    const table = await screen.findByRole('table');
+    const marks = table.parentElement!.querySelectorAll('svg.highlighter');
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toHaveAttribute('aria-hidden', 'true');
+    unmount();
+
+    renderApp('/leaderboard/map-click', { leaderboards: { board: boardWith(entries) } });
+    const anonymous = await screen.findByRole('table');
+    expect(anonymous.parentElement!.querySelector('svg.highlighter')).toBeNull();
   });
 
   it("shows the player's place below the top when they aren't in it", async () => {

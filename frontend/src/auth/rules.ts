@@ -11,7 +11,7 @@ export type FieldErrors = Partial<Record<Field, string>>;
 
 /** Same as the server's `USERNAME_PATTERN`. */
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]{3,20}$/;
-const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MIN_LENGTH = 8;
 /** bcrypt only uses the first 72 bytes, so the server rejects longer passwords. */
 const PASSWORD_MAX_BYTES = 72;
 

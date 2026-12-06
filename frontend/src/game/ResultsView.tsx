@@ -51,7 +51,7 @@ function ResultsView({ roundId, result, mode, data, onPlayAgain }: ResultsViewPr
         ))}
       </ol>
       <div className="results-actions">
-        <button type="button" className="button button--primary" onClick={onPlayAgain} autoFocus>
+        <button type="button" className="button button--map" onClick={onPlayAgain} autoFocus>
           Play again
         </button>
         {/* Back to the menu with the same region chosen. */}

@@ -1,5 +1,5 @@
 import { findRegionByName, REGIONS } from '../game/regions';
-import type { ChipOption } from './ChipPicker';
+import type { ChipOption } from '../ui/ChipPicker';
 
 /**
  * The region choice of the menu and the leaderboards: the whole world or one region,
