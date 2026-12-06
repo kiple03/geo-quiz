@@ -22,7 +22,7 @@ function MotionSetting() {
       options={OPTIONS}
       checked={choice}
       onChoose={(value) => setChoice(value as MotionChoice)}
-      className="motion-setting"
+      className="footer-setting"
     />
   );
 }
