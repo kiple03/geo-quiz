@@ -6,6 +6,7 @@ import HatchPatterns from './HatchPatterns';
 import MotionSetting from './MotionSetting';
 import ThemeSetting from './ThemeSetting';
 import ContourPaper from '../ui/ContourPaper';
+import { findGameMode } from '../game/modes/registry';
 
 /**
  * Layout shared by every screen: header (`AppHeader`), the page, and a
@@ -14,8 +15,10 @@ import ContourPaper from '../ui/ContourPaper';
  */
 function AppShell() {
   const location = useLocation();
-  // Only the game itself: /play and /play/a/b are "not found", which has paper.
-  const inGame = matchPath('/play/:modeId', location.pathname) !== null;
+  // Only the game itself: /play, /play/a/b and a game that doesn't exist are "not
+  // found", which has paper.
+  const game = matchPath('/play/:modeId', location.pathname);
+  const inGame = game !== null && findGameMode(game.params.modeId) !== undefined;
   return (
     <div className="app-shell">
       <AppHeader />

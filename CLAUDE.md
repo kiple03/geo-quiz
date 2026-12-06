@@ -49,7 +49,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   boundary clears a shown error on every navigation (`resetKey={location.key}`) but
   doesn't remount the screen: a remount on `setSearchParams` would drop the focus from a
   chip the player just picked.
-- `screens/`: non-game screens (main menu, not found, `LoginScreen`, `RegisterScreen`,
+- `screens/`: non-game screens (main menu, `NotFound` (off the map; also an unknown
+  game, with its own sentence), `LoginScreen`, `RegisterScreen`,
   `ScoresScreen` at `/scores`, `LeaderboardScreen` at `/leaderboard/:modeId`,
   `AccountScreen` at `/account`; `ForgotPasswordScreen`, and the mail link pages
   `ResetPasswordScreen` and `ConfirmEmailScreen`, ADR 0017). Shared: region options in
@@ -60,8 +61,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   Page motifs (ADR 0018, 0021) in `screens/motifs/`: `Compass` (Log in: spins and the
   card `shake`s when `CredentialsForm`'s `onRejected` fires), `Bottle` (Forgot password:
   drifts off once sent, whatever the server found), `Envelope` (Confirm email: a postmark
-  inks in, `postmarkDate` "6 XII 26"). Each animates with CSS or the Web Animations API
-  only when `motionEnabled()`, and is `aria-hidden`.
+  inks in, `postmarkDate` "6 XII 26"), `Edge` (Not found: fixed land from `edgeShape.ts`
+  whose coast runs out into a dotted line and hatching under "Terra incognita", in a
+  `DegreeFrame`). Each animates with CSS or the Web Animations API only when
+  `motionEnabled()`, and is `aria-hidden`.
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
@@ -80,13 +83,30 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   it is typed, lettered with the name and highest point; the account page);
   `IslandMark` is the largest piece of land's coast alone, the player's mark in the
   header's menu and on their leaderboard row; shapes are cached by name). d3-contour
-  loads through `ui/loadContours.ts` for both. Lazy chunks load with `ui/lazy.ts`
-  `loadOnce` (a failed load is tried again on the next call).
+  loads through `ui/loadContours.ts` for all of these. Lazy chunks load with `ui/lazy.ts`
+  `loadOnce` (a failed load is tried again on the next call). `CornerGlobe` (the game
+  pages' calm background: a faint orthographic globe, the same everywhere, in the corner
+  of `GameScreen`'s `.round-card`, which clips it) and `DegreeFrame` (a map's degree
+  bars, measured to its content so each side divides evenly; round the round's map and
+  the not found plate).
 - `game/modes/`: one folder per game mode, listed in `registry.ts`. The menu and game
   screen read the registry, so a new mode never needs changes there.
   A mode marks its main answer input with `data-autofocus`; `RoundView` moves focus
   there after each question (ADR 0005). The map is keyboard-playable through
-  `WorldMap` (`description`, `nameOf`, `focusTarget`).
+  `WorldMap` (`description`, `nameOf`, `focusTarget`). `RoundView` shows the progress (a
+  stretched `ScaleBar`, "Question N of M", the score for screen readers only) and puts
+  Next under the question; the map mode's parts join its grid (`display: contents`) so
+  Next sits beside the feedback sentence.
+- The map round (ADR 0018, Quiz page): `onCountryClick(id, point)` gives where the
+  player clicked in viewBox units (a keyboard answer: the country's `labelPoint`); the
+  mode keeps it and passes `WorldMap` an `answer` (pin, and for a miss the dashed line to
+  the nearest edge with "N km off" from `map/distance.ts` `missDistance`: on the globe, to
+  every part of the country, never under 1 km, 8 compass points). The answer mark is
+  drawn outside the zoomed layer in screen px (`placeAnswerMark`), and the map's own
+  hatch patterns are scaled by the zoom, so both keep their size. The answer's border
+  inks in with `pathLength=1` and fill mode `backwards` (solid again once done, at any
+  zoom). Pointing hand while answering; `data-panning` (set by `useMapZoom`, not a class:
+  React owns the SVG's class) gives the grabbing hand only while dragging.
 - `game/engine/`: the mode-agnostic round engine (pure, no React).
 - `game/setup.ts`: shared round filters (`RoundConfig.regions`, ...) applied to every
   mode's pool. Put new cross-mode filters here, not in a mode.
@@ -173,9 +193,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   capitals; h1/h2 get it), `.note` (its italic), `.figure` (Archivo wide, tabular).
   Roboto Serif is loaded without its optical-size axis (ADR 0019). Paper
   grain is `body::before`, under the content. `AppShell` lays contour paper on the
-  full-width `.app-sheet` (between header and footer) on every page but `/play/*`: game
-  pages stay calm. SVG hatch patterns: `app/HatchPatterns.tsx`
-  (`url(#hatch-ok)`), drawn in user units, so they thicken on a zoomed map. The CSS
+  full-width `.app-sheet` (between header and footer) on every page but a game
+  (`/play/<mode>` of a mode that exists): game pages stay calm. SVG hatch patterns:
+  `app/HatchPatterns.tsx` (`url(#hatch-ok)`), drawn in user units, so they would thicken
+  on a zoomed map; `WorldMap` has its own, scaled with the zoom. The CSS
   hatch tokens are declared on every element, so they take locally set colours.
   Buttons (`index.css`): `.button--map` (red frame with ticks) only to start a round and
   for "Play again"; `.button--primary` (solid ink) for forms; `.button--danger` (red
@@ -348,6 +369,10 @@ pending.
   so without it root and `data/` files get Prettier's defaults.
 - Don't write files with PowerShell `Set-Content` or `-replace` round trips: they mangle
   UTF-8 (… ✓ ²) and add a BOM. Use the Edit/Write tools, or Python/Node with UTF-8.
+- Windows file names ignore case: `island.ts` next to `Island.tsx` is one file to the
+  file system, and broke the typecheck. Give a module and a component different names
+  (e.g. `islandShape.ts`). After renaming such a file, restart Vite: its module graph
+  keeps the old name.
 - Stopping a background `npx vite` or `./mvnw spring-boot:run` task leaves the node or
   java process running (and, for the backend, the dev database container). Kill it by
   port (5173, 8080), after checking the process's command line; then

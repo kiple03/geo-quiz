@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router';
+import { useLocation, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { isBackFromAuth } from '../auth/returnTo';
 import { useGameData } from '../data/gameDataContext';
@@ -8,6 +8,8 @@ import { regionsLabel } from './regions';
 import RoundView from './RoundView';
 import { roundConfigFromSearch, roundSearchFor } from './settings';
 import './game.css';
+import CornerGlobe from '../ui/CornerGlobe';
+import NotFound from '../screens/NotFound';
 
 /**
  * Runs one game mode, chosen by the `/play/:modeId` route, with the round settings
@@ -35,12 +37,9 @@ function GameScreen() {
 
   if (!mode) {
     return (
-      <section>
-        <h1>Unknown game mode</h1>
-        <p>
-          There is no game mode called “{modeId}”. <Link to="/">Back to the menu</Link>
-        </p>
-      </section>
+      <NotFound>
+        There is no game called <span className="not-found-path">“{modeId}”</span>.
+      </NotFound>
     );
   }
 
@@ -51,27 +50,33 @@ function GameScreen() {
         {mode.title}
         {regionLabel && <span className="game-region"> · {regionLabel}</span>}
       </h1>
-      {dataState.status === 'loading' && <p role="status">Loading the game…</p>}
-      {dataState.status === 'error' && (
-        <div role="alert">
-          <p>Could not load the game data.</p>
-          <p>{dataState.error.message}</p>
-          <button type="button" className="button" onClick={dataState.retry}>
-            Try again
-          </button>
+      {/* The round card: a calm page, only a faint globe in its corner (ADR 0018). */}
+      <div className="round-card">
+        <CornerGlobe />
+        <div className="round-card-body">
+          {dataState.status === 'loading' && <p role="status">Loading the game…</p>}
+          {dataState.status === 'error' && (
+            <div role="alert">
+              <p>Could not load the game data.</p>
+              <p>{dataState.error.message}</p>
+              <button type="button" className="button" onClick={dataState.retry}>
+                Try again
+              </button>
+            </div>
+          )}
+          {dataState.status === 'ready' && (
+            <RoundView
+              // A new key starts a fresh round, also when the settings change.
+              key={`${mode.id}?${roundSearchFor(config)}#${roundNumber}`}
+              mode={mode}
+              data={dataState.data}
+              config={config}
+              resumeFor={resumeFor}
+              onPlayAgain={() => setRoundNumber((n) => n + 1)}
+            />
+          )}
         </div>
-      )}
-      {dataState.status === 'ready' && (
-        <RoundView
-          // A new key starts a fresh round, also when the settings change.
-          key={`${mode.id}?${roundSearchFor(config)}#${roundNumber}`}
-          mode={mode}
-          data={dataState.data}
-          config={config}
-          resumeFor={resumeFor}
-          onPlayAgain={() => setRoundNumber((n) => n + 1)}
-        />
-      )}
+      </div>
     </section>
   );
 }

@@ -38,6 +38,13 @@ const REVEAL_PADDING = 0.25;
 const ANIMATION_MS = 300;
 
 /**
+ * Set on the SVG while the player drags the map (the grabbing cursor). An attribute, not a
+ * class: React owns the SVG's class.
+ */
+export const PANNING_ATTRIBUTE = 'data-panning';
+const PAN_EVENTS = new Set(['mousemove', 'touchmove']);
+
+/**
  * Where the map was last looking. Modes remount their map for every question, so the
  * view is kept here and restored with `initialView: 'previous'`. Only one map is shown
  * at a time, so one remembered view is enough.
@@ -171,13 +178,21 @@ export function useMapZoom(
       .clickDistance(CLICK_DISTANCE)
       .tapDistance(TAP_DISTANCE)
       .filter(acceptsGesture)
-      .on('zoom', ({ transform }: { transform: ZoomTransform }) => {
-        layer.setAttribute('transform', transform.toString());
-        // During an animation, keep remembering its end view (set in moveTo), so a map
-        // that unmounts halfway (the next question) does not restore an in-between view.
-        if (!pendingRef.current) rememberedView = transform;
-        onZoomRef.current?.({ k: transform.k, pixelsPerUnit });
-      });
+      .on(
+        'zoom',
+        ({ transform, sourceEvent }: { transform: ZoomTransform; sourceEvent: Event | null }) => {
+          // The grabbing hand only while the map is really being dragged (not on a
+          // press, which may be a click, nor on the wheel).
+          if (sourceEvent && PAN_EVENTS.has(sourceEvent.type))
+            svg.setAttribute(PANNING_ATTRIBUTE, '');
+          layer.setAttribute('transform', transform.toString());
+          // During an animation, keep remembering its end view (set in moveTo), so a map
+          // that unmounts halfway (the next question) does not restore an in-between view.
+          if (!pendingRef.current) rememberedView = transform;
+          onZoomRef.current?.({ k: transform.k, pixelsPerUnit });
+        },
+      )
+      .on('end.cursor', () => svg.removeAttribute(PANNING_ATTRIBUTE));
 
     // The SVG keeps its aspect ratio ("meet"), so the smaller of the two scales applies.
     const measure = () => {

@@ -54,6 +54,7 @@ describe('AppShell contour paper', () => {
     // Not found too: only /play/<mode> is a game.
     '/play',
     '/play/map-click/extra',
+    '/play/no-such-game',
   ])('lies behind %s', (path) => {
     const { container } = renderApp(path);
     expect(container.querySelector('.app-sheet > .contour-paper')).toHaveAttribute(

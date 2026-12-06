@@ -1,0 +1,37 @@
+/*
+ * The corner globe (CornerGlobe.tsx): 1.2 times the card's width, its middle a fifth in
+ * from the left, mostly off the bottom-right corner; the card clips it.
+ */
+.corner-globe {
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  z-index: 0;
+  width: 120%;
+  height: auto;
+  aspect-ratio: 1;
+  transform: translateY(38%);
+  pointer-events: none;
+}
+
+.corner-globe path,
+.corner-globe circle {
+  fill: none;
+  stroke: var(--color-line);
+  vector-effect: non-scaling-stroke;
+}
+
+.corner-globe-graticule {
+  stroke-width: 0.7;
+  stroke-opacity: 0.35;
+}
+
+.corner-globe-outline {
+  stroke-width: 1.4;
+  stroke-opacity: 0.5;
+}
+
+.corner-globe-rim {
+  stroke-width: 0.7;
+  stroke-opacity: 0.35;
+}

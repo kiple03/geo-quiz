@@ -78,14 +78,27 @@ describe('App routing', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
   });
 
-  it('shows an error for an unknown game mode', () => {
-    renderApp('/play/does-not-exist');
-    expect(screen.getByRole('heading', { name: 'Unknown game mode' })).toBeInTheDocument();
+  it('shows the off-the-map page for an unknown game, with contour paper', () => {
+    const { container } = renderApp('/play/does-not-exist');
+    expect(screen.getByRole('heading', { level: 1, name: 'Off the map' })).toBeInTheDocument();
+    expect(screen.getByText(/^There is no game called/)).toHaveTextContent(
+      'There is no game called “does-not-exist”.',
+    );
+    expect(container.querySelector('.app-sheet > .contour-paper')).not.toBeNull();
   });
 
-  it('shows a not-found page for unknown paths', () => {
-    renderApp('/some/where');
-    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+  it('shows the off-the-map page for unknown paths, with the way back', async () => {
+    const user = userEvent.setup();
+    const { container } = renderApp('/some/where');
+    expect(screen.getByRole('heading', { level: 1, name: 'Off the map' })).toBeInTheDocument();
+    expect(screen.getByText(/^There is no page at/)).toHaveTextContent(
+      'There is no page at /some/where.',
+    );
+    // The motif is decoration.
+    expect(container.querySelector('.edge')).toHaveAttribute('aria-hidden', 'true');
+
+    await user.click(screen.getByRole('link', { name: 'Back to the atlas' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
   });
 });
 
