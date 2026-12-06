@@ -187,6 +187,9 @@ describe('LeaderboardScreen', () => {
     const rows = within(table).getAllByRole('row');
     expect(rows[2]).toHaveTextContent('ann (you)');
     expect(rows[1]).not.toHaveTextContent('(you)');
+    // Their island marks them, hidden from screen readers ("(you)" says it).
+    expect(rows[2].querySelector('.island-mark')).toHaveAttribute('aria-hidden', 'true');
+    expect(rows[1].querySelector('.island-mark')).toBeNull();
   });
 
   it('shows under each perfect round but the first how far behind the best it is', async () => {

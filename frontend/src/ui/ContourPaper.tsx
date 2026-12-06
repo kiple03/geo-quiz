@@ -15,10 +15,7 @@ import {
   type Lane,
   type SpotHeight,
 } from './contourTerrain';
-import { loadOnce } from './lazy';
-
-/** d3-contour loads on first use, in its own chunk: the game never waits for it. */
-const loadContours = loadOnce(() => import('d3-contour').then((m) => m.contours));
+import { loadContours, type Contours } from './loadContours';
 
 /**
  * The strips left and right of the content beside the paper (its next sibling's
@@ -46,8 +43,6 @@ const RESIZE_DELAY = 150;
 
 /** How long the draw-in runs (CSS: 1.2 s, the last level starting 0.7 s late). */
 const DRAW_IN_MS = 2000;
-
-type Contours = typeof import('d3-contour').contours;
 
 /** One TILE-tall strip of contour lines, `top` pixels down the paper. */
 interface Tile {

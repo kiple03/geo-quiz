@@ -8,6 +8,7 @@ import {
   type MouseEvent,
 } from 'react';
 import { NavLink, matchPath, useLocation } from 'react-router';
+import { IslandMark } from '../ui/Island';
 import { useAuth } from './authContext';
 import { authLinkState } from './returnTo';
 
@@ -49,7 +50,7 @@ function isPlainClick(event: MouseEvent) {
 
 /**
  * The header's account links (ADR 0011, ADR 0018 Components). Logged out: "Log in" and
- * an outlined "Register". Logged in: the player's name, with the ochre "you" mark, opens
+ * an outlined "Register". Logged in: the player's name, with their island as its mark, opens
  * a menu (My scores, Account, Log out) that unfolds like a folded map. It is a
  * disclosure (a button and a list of links), not an ARIA menu: Tab moves through it.
  * Escape closes it and puts focus back on the name; so does picking a page. A click
@@ -193,7 +194,7 @@ export function AccountNav() {
             aria-label={`${state.user.username}, account menu`}
             onClick={toggle}
           >
-            <span className="you-mark" aria-hidden="true" />
+            <IslandMark name={state.user.username} />
             <span className="account-menu-name" title={state.user.username}>
               {state.user.username}
             </span>

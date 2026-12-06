@@ -1,0 +1,245 @@
+/*
+ * Page motifs on the account cards (ADR 0018, "A motif per page"): the compass (Log in),
+ * the message in a bottle (Forgot password) and the envelope (Confirm email). All are
+ * decoration, hidden from screen readers; with animations off they show their end state.
+ */
+
+/* ---------- Compass: in the card's top right corner, over its frame. ---------- */
+.auth-screen--compass {
+  position: relative;
+  margin-top: var(--space-8);
+}
+
+.auth-screen--compass > h1 {
+  padding-right: 5.5rem;
+}
+
+.compass {
+  position: absolute;
+  top: -2.25rem;
+  right: -1.75rem;
+  width: 8.5rem;
+  height: 8.5rem;
+  pointer-events: none;
+}
+
+@media (max-width: 600px) {
+  .compass {
+    top: -1.75rem;
+    right: -0.5rem;
+    width: 6.25rem;
+    height: 6.25rem;
+  }
+
+  .auth-screen--compass > h1 {
+    padding-right: 4.5rem;
+  }
+}
+
+.compass-face {
+  fill: var(--color-sheet);
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+}
+
+.compass-ring {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 0.6;
+}
+
+.compass-tick {
+  stroke: var(--color-ink);
+  stroke-width: 0.6;
+}
+
+.compass-tick--major {
+  stroke-width: 1.4;
+}
+
+.compass-rose {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-width: 0.8;
+}
+
+.compass-north {
+  fill: var(--color-red);
+  font-family: var(--font-text);
+  font-size: 11px;
+  font-weight: 850;
+}
+
+/* Rests pointing off north (Compass's REST); turned by script from then on. */
+.compass-needle {
+  transform: rotate(-38deg);
+  transform-origin: 75px 75px;
+}
+
+.compass-needle-north {
+  fill: var(--color-red);
+}
+
+.compass-needle-south {
+  fill: var(--color-ink);
+}
+
+.compass-pin {
+  fill: var(--color-sheet);
+  stroke: var(--color-ink);
+}
+
+/* ---------- Message in a bottle: on a sea of rolling waves. ---------- */
+.bottle-sea {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: var(--space-2);
+}
+
+.bottle-wave {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-width: 1.2;
+}
+
+.bottle-waves {
+  animation: bottle-waves 6s linear infinite;
+}
+
+@keyframes bottle-waves {
+  to {
+    transform: translateX(-40px);
+  }
+}
+
+.bottle-bob {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bottle-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes bottle-bob {
+  50% {
+    transform: translateY(-4px) rotate(-8deg);
+  }
+}
+
+.bottle-glass {
+  fill: color-mix(in srgb, var(--color-found) 70%, transparent);
+  stroke: var(--color-ink);
+  stroke-width: 1.4;
+}
+
+.bottle-cork {
+  fill: var(--color-ink);
+  opacity: 0.85;
+}
+
+.bottle-note {
+  fill: var(--color-paper);
+  stroke: var(--color-ink);
+  stroke-width: 0.7;
+}
+
+.bottle-writing {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 0.6;
+}
+
+/* ---------- Envelope: the mail the link came in, postmarked once confirmed. ---------- */
+.envelope {
+  display: block;
+  width: 100%;
+  max-width: 26rem;
+  height: auto;
+  margin: 0 auto var(--space-4);
+}
+
+.envelope-paper {
+  fill: var(--color-paper);
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+}
+
+.envelope-flap,
+.envelope-line {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-width: 1;
+}
+
+.envelope-stamp {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+
+.envelope-stamp-globe circle,
+.envelope-stamp-globe path {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 0.6;
+}
+
+.envelope-address {
+  fill: var(--color-ink);
+  font-family: var(--font-text);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.postmark-ink {
+  fill: none;
+  stroke: var(--color-red);
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  animation: postmark-ink 0.7s ease-out both;
+}
+
+.postmark-ink--fine {
+  stroke-width: 1;
+}
+
+.postmark-wave {
+  stroke-width: 2;
+  animation-delay: 0.15s;
+}
+
+@keyframes postmark-ink {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.postmark-text {
+  fill: var(--color-red);
+  font-family: var(--font-text);
+  font-weight: 800;
+  animation: postmark-text 0.5s 0.5s ease-out both;
+}
+
+@keyframes postmark-text {
+  from {
+    opacity: 0;
+  }
+}
+
+.postmark-text--arc {
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+.postmark-text--date {
+  font-size: 10px;
+}
+
+.postmark-text--word {
+  font-size: 7.5px;
+  letter-spacing: 1.5px;
+}

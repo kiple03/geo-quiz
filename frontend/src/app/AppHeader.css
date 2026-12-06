@@ -137,17 +137,6 @@
   min-width: 0;
 }
 
-/* The player's mark, the ochre "you" diamond (as on the leaderboards). */
-.you-mark {
-  flex: none;
-  width: 0.6875rem;
-  height: 0.6875rem;
-  box-sizing: border-box;
-  border: 1.5px solid var(--color-frame);
-  background: var(--color-you);
-  transform: rotate(45deg);
-}
-
 .account-menu-name {
   max-width: 12rem;
   overflow: hidden;

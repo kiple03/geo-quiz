@@ -4,13 +4,16 @@ import { AccountForm } from '../auth/AccountForm';
 import { ApiError } from '../data/api';
 import { useAccountApi } from '../data/accountContext';
 import { useLinkToken } from './linkToken';
+import { Envelope } from './motifs/Envelope';
 
-type Outcome = { kind: 'confirmed'; email: string } | { kind: 'expired' } | { kind: 'taken' };
+type Outcome =
+  { kind: 'confirmed'; email: string; at: Date } | { kind: 'expired' } | { kind: 'taken' };
 
 /**
  * Confirms an email address with the link from its mail (ADR 0017). It takes a button
  * press, so a mail scanner that opens the link can't confirm it. No login needed: the
- * link may be opened on another device.
+ * link may be opened on another device. The card shows the mail as an envelope (ADR
+ * 0018) that gets a postmark once confirmed.
  */
 function ConfirmEmailScreen() {
   const token = useLinkToken();
@@ -68,7 +71,7 @@ function ConfirmEmailScreen() {
           validate={() => ({})}
           submit={async () => {
             const { email } = await api.confirmEmail(token);
-            setOutcome({ kind: 'confirmed', email });
+            setOutcome({ kind: 'confirmed', email, at: new Date() });
           }}
           onError={(error) => {
             if (!(error instanceof ApiError) || !error.reachedApi) return false;
@@ -84,6 +87,13 @@ function ConfirmEmailScreen() {
   return (
     <section className="auth-screen auth-screen--card">
       <h1>Confirm your email address</h1>
+      {token && outcome?.kind !== 'expired' && (
+        <Envelope
+          postmarked={
+            outcome?.kind === 'confirmed' ? { address: outcome.email, date: outcome.at } : null
+          }
+        />
+      )}
       {content}
     </section>
   );

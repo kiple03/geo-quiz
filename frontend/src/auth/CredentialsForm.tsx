@@ -20,6 +20,10 @@ interface CredentialsFormProps {
   /** Checks the input before sending; the server checks it again. */
   validate: (credentials: Credentials) => FieldErrors;
   submit: (credentials: Credentials) => Promise<unknown>;
+  /** As the player types, e.g. to grow their island on Register. */
+  onValuesChange?: (credentials: Credentials) => void;
+  /** The server turned the attempt down (e.g. a wrong password), or couldn't be reached. */
+  onRejected?: () => void;
 }
 
 const LABELS: Record<Field, string> = { username: 'Username', password: 'Password' };
@@ -38,6 +42,8 @@ export function CredentialsForm({
   initialUsername = '',
   validate,
   submit,
+  onValuesChange,
+  onRejected,
 }: CredentialsFormProps) {
   const id = useId();
   const location = useLocation();
@@ -79,6 +85,7 @@ export function CredentialsForm({
       await submit(credentials);
     } catch (error) {
       setPending(false);
+      onRejected?.();
       return fail(formErrorsFrom(error));
     }
     navigate(returnTo(location), { replace: true, state: BACK_FROM_AUTH });
@@ -117,7 +124,11 @@ export function CredentialsForm({
               autoCapitalize={field === 'username' ? 'none' : undefined}
               spellCheck={false}
               value={values[field]}
-              onChange={(event) => setValues((v) => ({ ...v, [field]: event.target.value }))}
+              onChange={(event) => {
+                const next = { ...values, [field]: event.target.value };
+                setValues(next);
+                onValuesChange?.(next);
+              }}
               aria-invalid={error ? true : undefined}
               aria-describedby={describedBy || undefined}
             />

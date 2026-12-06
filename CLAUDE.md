@@ -57,6 +57,11 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   "0:23.4", `formatBehind` "+1.4 s"), `scoresTable.css` (the gazetteer tables: a
   `colgroup` of `scores-col-*`, `scores-wide` columns hidden on phones with
   `scores-narrow` text in their place, `scores-lead` cells with the dotted leader).
+  Page motifs (ADR 0018, 0021) in `screens/motifs/`: `Compass` (Log in: spins and the
+  card `shake`s when `CredentialsForm`'s `onRejected` fires), `Bottle` (Forgot password:
+  drifts off once sent, whatever the server found), `Envelope` (Confirm email: a postmark
+  inks in, `postmarkDate` "6 XII 26"). Each animates with CSS or the Web Animations API
+  only when `motionEnabled()`, and is `aria-hidden`.
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
@@ -69,8 +74,14 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   draws in when a page first shows with animations on, still drawing in if the page
   grows meanwhile; the dash is each level's longest ring, because it starts again on
   every ring; spot heights and row numbers only in the margins beside the content, so
-  none on a phone). Lazy chunks load with `ui/lazy.ts` `loadOnce` (a failed load is
-  tried again on the next call).
+  none on a phone), `Island` and `IslandMark` (the player's island from their name,
+  `islandShape.ts`: seed = lower-cased, trimmed name, one of the four `--tint-*`; the
+  coast never touches the field's edge; `Island` draws in on every new name (Register as
+  it is typed, lettered with the name and highest point; the account page);
+  `IslandMark` is the largest piece of land's coast alone, the player's mark in the
+  header's menu and on their leaderboard row; shapes are cached by name). d3-contour
+  loads through `ui/loadContours.ts` for both. Lazy chunks load with `ui/lazy.ts`
+  `loadOnce` (a failed load is tried again on the next call).
 - `game/modes/`: one folder per game mode, listed in `registry.ts`. The menu and game
   screen read the registry, so a new mode never needs changes there.
   A mode marks its main answer input with `data-autofocus`; `RoundView` moves focus
@@ -108,7 +119,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   needs a login (the session ended on the server: show the player as logged out).
   `unavailable` (API unreachable) hides the account links (`AccountNav` in the header);
   the game never needs the API. `AccountNav` (ADR 0018): logged out, "Log in" and an
-  outlined "Register"; logged in, the name (ochre `you-mark` diamond) is a disclosure
+  outlined "Register"; logged in, the name (with their `IslandMark`) is a disclosure
   button, not an ARIA menu, opening My scores, Account, Log out. Escape (listened for on
   `document`: Safari doesn't focus a clicked button) and picking a page from it (a plain
   click, not one that opens a new tab) close it and put focus on the name; a click outside
@@ -121,7 +132,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `hidden` and `inert`; the fold back still shows thanks to `display` with
   `allow-discrete` and `@starting-style` (`app/AppHeader.css`), so no timers. Tests
   open it with `test/accountMenu.ts` (`openAccountMenu`, `logOutFromHeader`).
-  `CredentialsForm` is the shared login/register form; `rules.ts` mirrors the server's
+  `CredentialsForm` is the shared login/register form (`onValuesChange` grows the
+  Register island, `onRejected` turns the Log in compass); `rules.ts` mirrors the server's
   account rules (also the email format); links to
   `/login` and `/register` carry `authLinkState(location)` so the form returns the
   player there. `AccountForm` is the small form the ADR 0017 screens share.

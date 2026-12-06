@@ -299,10 +299,15 @@ a:hover {
   background: color-mix(in srgb, var(--color-red) 10%, transparent);
 }
 
-/* Removing and deleting: a red outline. */
+/* Removing and deleting: a red outline, in the form button's capitals. */
 .button--danger {
   border-color: var(--color-red);
   color: var(--color-red);
+  font-stretch: var(--figure-stretch);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  letter-spacing: var(--letter-spacing);
+  text-transform: uppercase;
 }
 
 .button--danger:hover {

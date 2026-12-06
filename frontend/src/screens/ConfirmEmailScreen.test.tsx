@@ -2,6 +2,7 @@ import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../data/api';
 import { renderApp } from '../test/renderApp';
+import { postmarkDate } from './motifs/postmarkDate';
 
 const TOKEN = 'b'.repeat(43);
 
@@ -29,6 +30,23 @@ describe('ConfirmEmailScreen', () => {
     expect(confirmEmail).toHaveBeenCalledWith(TOKEN);
   });
 
+  it('postmarks the envelope with the date once confirmed', async () => {
+    renderApp(`/confirm-email#token=${TOKEN}`, {
+      account: { confirmEmail: () => Promise.resolve({ email: 'ann@example.org' }) },
+    });
+
+    await screen.findByRole('button', { name: 'Confirm email address' });
+    const envelope = document.querySelector('.envelope');
+    expect(envelope).toHaveAttribute('aria-hidden', 'true');
+    expect(envelope?.querySelector('.postmark')).toBeNull();
+    await confirm();
+
+    await screen.findByText(/is now your account’s email address/);
+    const postmark = envelope?.querySelector('.postmark');
+    expect(postmark).toHaveTextContent(postmarkDate(new Date()));
+    expect(envelope).toHaveTextContent('ann@example.org');
+  });
+
   it('says when the link has expired or was used', async () => {
     renderApp(`/confirm-email#token=${TOKEN}`, {
       account: {
@@ -40,6 +58,7 @@ describe('ConfirmEmailScreen', () => {
     await confirm();
 
     expect(await screen.findByText(/This link has expired or was already used/)).toHaveFocus();
+    expect(document.querySelector('.envelope')).toBeNull();
   });
 
   it('says when another account has the address, and lets the player try again', async () => {

@@ -25,6 +25,12 @@
   line-height: 1.45;
 }
 
+/* Register: the player's island, growing from the username as it is typed. */
+.register-island {
+  max-width: 22rem;
+  margin: 0 auto var(--space-4);
+}
+
 .auth-switch {
   margin: var(--space-4) 0 0;
   text-align: center;

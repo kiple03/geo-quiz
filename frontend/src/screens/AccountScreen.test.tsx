@@ -43,7 +43,10 @@ describe('AccountScreen', () => {
     await user.click(screen.getByRole('link', { name: 'Account' }));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
-    expect(screen.getByText(/You are logged in as/)).toHaveTextContent('Ann');
+    // Shown as the name with the player's mark; read as a sentence.
+    expect(screen.getByText(/You are logged in as/).closest('p')).toHaveTextContent(
+      'You are logged in as Ann',
+    );
     expect(screen.getByRole('region', { name: 'Delete account' })).toHaveTextContent(
       /can’t be undone/,
     );

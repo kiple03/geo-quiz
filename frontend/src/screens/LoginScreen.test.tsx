@@ -24,6 +24,23 @@ describe('LoginScreen', () => {
     expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'current-password');
   });
 
+  // Password managers fill both fields in one go, with no render between the two.
+  it('keeps both fields when they are filled in one task', async () => {
+    const login = vi.fn(() => Promise.resolve({ username: 'Ann' }));
+    renderApp('/login', { auth: { login } });
+    const fill = (input: HTMLElement, value: string) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      setter.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    fill(screen.getByLabelText('Username'), 'ann');
+    fill(screen.getByLabelText('Password'), 'secret12');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Log in' }));
+
+    expect(login).toHaveBeenCalledWith({ username: 'ann', password: 'secret12' });
+  });
+
   it('logs in and goes back to the page the player came from', async () => {
     const login = vi.fn(() => Promise.resolve({ username: 'Ann' }));
     const user = userEvent.setup();
@@ -69,6 +86,31 @@ describe('LoginScreen', () => {
     expect(error).toHaveFocus();
     expect(screen.getByLabelText('Password')).toHaveValue('wrong-pass');
     expect(within(account()).getByRole('link', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it('turns the compass needle when a login is turned down', async () => {
+    renderApp('/login', {
+      auth: { login: () => Promise.reject(apiError(401, 'Wrong username or password.')) },
+    });
+    const compass = document.querySelector('.compass');
+    expect(compass).toHaveAttribute('aria-hidden', 'true');
+    const needle = document.querySelector<SVGGElement>('.compass-needle');
+    expect(needle?.style.transform).toBe('');
+
+    await fillIn('ann', 'wrong-pass');
+    await screen.findByText('Wrong username or password.');
+    // Animations are off in jsdom: the needle points where the spin ends.
+    expect(needle?.style.transform).toBe('rotate(162deg)');
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Log in' }));
+    await vi.waitFor(() => expect(needle?.style.transform).toBe('rotate(362deg)'));
+  });
+
+  it('leaves the compass alone when the form is only incomplete', async () => {
+    renderApp('/login');
+    await fillIn('ann', '');
+    expect(screen.getByLabelText('Password')).toHaveFocus();
+    expect(document.querySelector<SVGGElement>('.compass-needle')?.style.transform).toBe('');
   });
 
   it.each([

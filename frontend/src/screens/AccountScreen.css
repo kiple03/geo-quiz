@@ -1,4 +1,30 @@
-/* The account screen (ADR 0016, 0017): sections under double-rule headings, no card. */
+/*
+ * The account screen (ADR 0016, 0017, 0018): several forms, so no card. The player's
+ * island and name, then sections under double-rule headings; deleting in a red box.
+ */
+
+.account-screen {
+  max-width: 37.5rem;
+  margin-inline: auto;
+}
+
+.account-player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.account-island {
+  flex: none;
+  width: 10rem;
+}
+
+.account-player-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 
 .account-section {
   margin-top: var(--space-8);
@@ -14,16 +40,41 @@
 .account-section > h2::after {
   content: '';
   flex: 1;
+  min-width: var(--space-6);
   height: 4px;
   border-top: 2px solid var(--color-frame);
   border-bottom: 1px solid var(--color-frame);
 }
 
-.account-section > p {
+.account-section > p,
+.account-section [aria-live] > p {
   margin: 0 0 var(--space-4);
 }
 
-/* Deleting: red heading, the form framed in red. */
+/* Removing the address: behind a disclosure, under the form to add one. */
+.account-more {
+  margin-top: var(--space-6);
+}
+
+.account-more > summary {
+  width: fit-content;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.account-more > summary:hover {
+  text-decoration-color: var(--color-red);
+}
+
+.account-more[open] > summary {
+  margin-bottom: var(--space-4);
+}
+
+/* Deleting: a red heading, the text and the form framed in red. */
 .account-section--danger > h2 {
   color: var(--color-red);
 }
@@ -32,16 +83,13 @@
   border-color: var(--color-red);
 }
 
-.account-section--danger .credentials-form {
+.account-danger-box {
+  display: grid;
+  gap: var(--space-4);
   padding: var(--space-4);
   border: 2px solid var(--color-red);
 }
 
-.account-subsection {
-  margin-top: var(--space-6);
-}
-
-.account-subsection h3 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-base);
+.account-danger-box > p {
+  margin: 0;
 }
