@@ -1,0 +1,67 @@
+/* Contour paper (ContourPaper): fills its positioned box, behind the content. */
+.contour-paper {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Strips of lines down the page, and the spot heights and grid over them. */
+.contour-paper svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+}
+
+.contour-paper path {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  opacity: 0.45;
+}
+
+.contour-paper path.contour-index {
+  stroke-width: 1.4;
+  opacity: 0.6;
+}
+
+/*
+ * Drawn in once when a page opens, level by level; the animation setting shows it at
+ * once. --contour-length is the level's longest ring: the dash starts again on every
+ * ring, so each ring inks in at the same pace.
+ */
+.contour-paper-draw .contour-tile > path {
+  stroke-dasharray: calc(var(--contour-length) * 1px);
+  animation: contour-ink 1.2s ease-out both;
+}
+
+@keyframes contour-ink {
+  from {
+    stroke-dashoffset: calc(var(--contour-length) * 1px);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.contour-paper text {
+  font-family: var(--font-text);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--color-muted);
+}
+
+.contour-paper .contour-spot path {
+  fill: var(--color-muted);
+  stroke: none;
+  opacity: 1;
+}
+
+.contour-paper text.contour-grid {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}

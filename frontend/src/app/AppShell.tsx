@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, Outlet, matchPath, useLocation } from 'react-router';
 import { AccountNav } from '../auth/AccountNav';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import './AppShell.css';
@@ -7,10 +7,12 @@ import HatchPatterns from './HatchPatterns';
 import LeaderboardNavLink from './LeaderboardNavLink';
 import MotionSetting from './MotionSetting';
 import ThemeSetting from './ThemeSetting';
+import ContourPaper from '../ui/ContourPaper';
 
 /**
  * Layout shared by every screen: header (with the account links), the page, and a
- * footer with the animation setting.
+ * footer with the theme and animation settings. Every page but the game's has contour
+ * paper behind it, with terrain of its own (ADR 0018: game pages stay calm).
  */
 function AppShell() {
   const location = useLocation();
@@ -18,6 +20,8 @@ function AppShell() {
   const menuSearch = roundSearchFor(
     roundConfigFromSearch('', new URLSearchParams(location.search)),
   );
+  // Only the game itself: /play and /play/a/b are "not found", which has paper.
+  const inGame = matchPath('/play/:modeId', location.pathname) !== null;
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -31,13 +35,16 @@ function AppShell() {
           </div>
         </div>
       </header>
-      <main className="app-main">
-        {/* location.key changes on every navigation (also to the same path, e.g. "Back
-            to menu" from a crashed menu), which clears the error. */}
-        <ErrorBoundary resetKey={location.key}>
-          <Outlet />
-        </ErrorBoundary>
-      </main>
+      <div className="app-sheet">
+        {!inGame && <ContourPaper name={location.pathname} />}
+        <main className="app-main">
+          {/* location.key changes on every navigation (also to the same path, e.g. "Back
+              to menu" from a crashed menu), which clears the error. */}
+          <ErrorBoundary resetKey={location.key}>
+            <Outlet />
+          </ErrorBoundary>
+        </main>
+      </div>
       <footer className="app-footer">
         <div className="app-footer-inner">
           <ThemeSetting />

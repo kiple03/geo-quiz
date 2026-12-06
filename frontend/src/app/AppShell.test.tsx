@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { AuthProvider } from '../auth/AuthProvider';
 import { fakeAuthApi } from '../test/fixtures';
+import { renderApp } from '../test/renderApp';
 import AppShell from './AppShell';
 
 let crash = false;
@@ -39,5 +40,30 @@ describe('AppShell error handling', () => {
     crash = false;
     await user.click(screen.getByRole('link', { name: 'Back to menu' }));
     expect(screen.getByRole('heading', { name: 'Home works' })).toBeInTheDocument();
+  });
+});
+
+describe('AppShell contour paper', () => {
+  it.each([
+    '/',
+    '/scores',
+    '/leaderboard/map-click',
+    '/account',
+    '/login',
+    '/no-such-page',
+    // Not found too: only /play/<mode> is a game.
+    '/play',
+    '/play/map-click/extra',
+  ])('lies behind %s', (path) => {
+    const { container } = renderApp(path);
+    expect(container.querySelector('.app-sheet > .contour-paper')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+  });
+
+  it('never lies behind a game page', () => {
+    const { container } = renderApp('/play/map-click');
+    expect(container.querySelector('.contour-paper')).toBeNull();
   });
 });

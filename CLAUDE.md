@@ -58,7 +58,16 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
   player's row: Rough.js's generator, lazy-loaded in its own chunk, drawn behind a table
-  in a positioned box; inks in once with CSS, so it follows the animation setting).
+  in a positioned box; inks in once with CSS, so it follows the animation setting),
+  `ContourPaper` (contour lines, spot heights and a lettered grid from seeded noise,
+  `contourTerrain.ts`, with d3-contour lazy-loaded in its own chunk; terrain from the
+  page's path; lines in 1024px strips, each its own SVG, so only those in view are
+  painted; a page that grows gets new strips (debounced), a new width builds them all;
+  draws in when a page first shows with animations on, still drawing in if the page
+  grows meanwhile; the dash is each level's longest ring, because it starts again on
+  every ring; spot heights and row numbers only in the margins beside the content, so
+  none on a phone). Lazy chunks load with `ui/lazy.ts` `loadOnce` (a failed load is
+  tried again on the next call).
 - `game/modes/`: one folder per game mode, listed in `registry.ts`. The menu and game
   screen read the registry, so a new mode never needs changes there.
   A mode marks its main answer input with `data-autofocus`; `RoundView` moves focus
@@ -134,7 +143,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `--tint-*`, `--hatch-ok`/`--hatch-wrong`); `.lettering` (Roboto Serif, wide spaced
   capitals; h1/h2 get it), `.note` (its italic), `.figure` (Archivo wide, tabular).
   Roboto Serif is loaded without its optical-size axis (ADR 0019). Paper
-  grain is `body::before`, under the content. SVG hatch patterns: `app/HatchPatterns.tsx`
+  grain is `body::before`, under the content. `AppShell` lays contour paper on the
+  full-width `.app-sheet` (between header and footer) on every page but `/play/*`: game
+  pages stay calm. SVG hatch patterns: `app/HatchPatterns.tsx`
   (`url(#hatch-ok)`), drawn in user units, so they thicken on a zoomed map. The CSS
   hatch tokens are declared on every element, so they take locally set colours.
   Buttons (`index.css`): `.button--map` (red frame with ticks) only to start a round and
