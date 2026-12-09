@@ -170,6 +170,21 @@ function isBetterOverall(a: SavedRound, b: SavedRound): boolean {
   return a.savedAt < b.savedAt;
 }
 
+/**
+ * The best round among the bests `include` keeps (e.g. a home tile's: its modes, any
+ * method, one region), by the rule of `bestsPerMode`; undefined if it keeps none.
+ */
+export function bestAmong(
+  bests: readonly SettingsBest[],
+  include: (best: SettingsBest) => boolean,
+): SavedRound | undefined {
+  let found: SavedRound | undefined;
+  for (const entry of bests) {
+    if (include(entry) && (!found || isBetterOverall(entry.best, found))) found = entry.best;
+  }
+  return found;
+}
+
 /** Rounds played, games tried and perfect rounds, from a player's bests. */
 export function roundTotals(bests: readonly SettingsBest[]): RoundTotals {
   return {

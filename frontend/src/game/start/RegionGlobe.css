@@ -1,0 +1,71 @@
+/*
+ * The start screen's globe (RegionGlobe.tsx): faint, in the sheet's corner beside the
+ * choices (below them on narrow screens), the sheet clipping it like the round card's
+ * corner globe.
+ */
+.region-globe {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: -8%;
+  width: clamp(22rem, 52%, 40rem);
+  height: auto;
+  aspect-ratio: 1;
+  transform: translateY(-46%);
+  pointer-events: none;
+}
+
+@media (max-width: 51.25rem) {
+  .region-globe {
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: 50%;
+    width: min(92%, 26rem);
+    transform: translate(-50%, 42%);
+  }
+}
+
+.region-globe path {
+  vector-effect: non-scaling-stroke;
+}
+
+.region-globe-sea {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-opacity: 0.55;
+  stroke-width: 1.4;
+}
+
+.region-globe-graticule {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-opacity: 0.35;
+  stroke-width: 0.7;
+}
+
+.region-globe-plain {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-opacity: 0.4;
+  stroke-width: 0.5;
+}
+
+.region-globe-tinted {
+  fill: var(--start-tint);
+  fill-opacity: 0.75;
+  stroke: var(--color-line);
+  stroke-opacity: 0.7;
+  stroke-width: 0.6;
+}
+
+.region-globe-ring {
+  fill: var(--color-paper);
+  stroke: var(--color-ink);
+  stroke-opacity: 0.8;
+  stroke-width: 1;
+}
+
+.region-globe-dot {
+  fill: var(--color-red);
+}

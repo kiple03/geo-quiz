@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router';
 import GameScreen from '../game/GameScreen';
+import StartScreen from '../game/start/StartScreen';
 import AccountScreen from '../screens/AccountScreen';
 import ConfirmEmailScreen from '../screens/ConfirmEmailScreen';
 import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
@@ -21,6 +22,7 @@ function App() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<MainMenu />} />
+        <Route path="games/:modeId" element={<StartScreen />} />
         <Route path="play/:modeId" element={<GameScreen />} />
         <Route path="login" element={<LoginScreen />} />
         <Route path="register" element={<RegisterScreen />} />

@@ -10,20 +10,22 @@ import { findGameMode } from '../game/modes/registry';
 
 /**
  * Layout shared by every screen: header (`AppHeader`), the page, and a
- * footer with the theme and animation settings. Every page but the game's has contour
- * paper behind it, with terrain of its own (ADR 0018: game pages stay calm).
+ * footer with the theme and animation settings. Every page but a game's (its start
+ * screen and its round) has contour paper behind it, with terrain of its own (ADR 0018: game pages stay calm).
  */
 function AppShell() {
   const location = useLocation();
-  // Only the game itself: /play, /play/a/b and a game that doesn't exist are "not
-  // found", which has paper.
-  const game = matchPath('/play/:modeId', location.pathname);
+  // Only a game's pages, its start screen and its round: /play, /play/a/b and a game
+  // that doesn't exist are "not found", which has paper.
+  const game =
+    matchPath('/games/:modeId', location.pathname) ?? matchPath('/play/:modeId', location.pathname);
   const inGame = game !== null && findGameMode(game.params.modeId) !== undefined;
   return (
     <div className="app-shell">
       <AppHeader />
       <div className="app-sheet">
-        {!inGame && <ContourPaper name={location.pathname} />}
+        {/* The home page is an atlas sheet, with sea and lakes too. */}
+        {!inGame && <ContourPaper name={location.pathname} water={location.pathname === '/'} />}
         <main className="app-main">
           {/* location.key changes on every navigation (also to the same path, e.g. "Back
               to menu" from a crashed menu), which clears the error. */}

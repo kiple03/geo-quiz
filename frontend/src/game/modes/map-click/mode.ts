@@ -7,8 +7,11 @@ import MapClickPlay from './MapClickPlay';
 export const mapClickMode: GameMode = {
   id: 'map-click',
   title: 'Find the country',
-  description: 'A country is named. Click it on the world map.',
   answerMethods: ['click', 'type'],
+  descriptions: {
+    click: 'A country is named. Click it on the map.',
+    type: 'A country is marked on the map. Type its name.',
+  },
   datasets: ['world'],
 
   // Every country can be asked: small ones are found by zooming in, and the tiniest

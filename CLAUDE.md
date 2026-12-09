@@ -52,7 +52,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   boundary clears a shown error on every navigation (`resetKey={location.key}`) but
   doesn't remount the screen: a remount on `setSearchParams` would drop the focus from a
   chip the player just picked.
-- `screens/`: non-game screens (main menu, `NotFound` (off the map; also an unknown
+- `screens/`: non-game screens (`MainMenu`, the home page (ADR 0024): title card with
+  the region chips and a scale bar, `home/HomeLegend` (hidden on phones), then
+  `tileGroups()` as tinted tiles (`home/TilePicture`, `ui/RoughBorder`, the best in the
+  chosen region via `bestAmong`); `NotFound` (off the map; also an unknown
   game, with its own sentence), `LoginScreen`, `RegisterScreen`,
   `ScoresScreen` at `/scores`, `LeaderboardScreen` at `/leaderboard/:modeId`,
   `AccountScreen` at `/account`; `ForgotPasswordScreen`, and the mail link pages
@@ -71,7 +74,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
-  player's row: Rough.js's generator, lazy-loaded in its own chunk, drawn behind a table
+  player's row: Rough.js's generator (`ui/loadRough.ts`, shared with `RoughBorder`, the
+  home tiles' hand-drawn dash-dot border and hatching), lazy-loaded in its own chunk, drawn behind a table
   in a positioned box; inks in once with CSS, so it follows the animation setting),
   `ContourPaper` (contour lines, spot heights and a lettered grid from seeded noise,
   `contourTerrain.ts`, with d3-contour lazy-loaded in its own chunk; terrain from the
@@ -80,7 +84,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   draws in when a page first shows with animations on, still drawing in if the page
   grows meanwhile; the dash is each level's longest ring, because it starts again on
   every ring; spot heights and row numbers only in the margins beside the content, so
-  none on a phone), `Island` and `IslandMark` (the player's island from their name,
+  none on a phone; `water` (the home page only) fills the ground below `SEA_LEVEL` as
+  sea and lakes, a fixed height so strips meet), `Island` and `IslandMark` (the player's island from their name,
   `islandShape.ts`: seed = lower-cased, trimmed name, one of the four `--tint-*`; the
   coast never touches the field's edge; `Island` draws in on every new name (Register as
   it is typed, lettered with the name and highest point; the account page);
@@ -92,8 +97,20 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   of `GameScreen`'s `.round-card`, which clips it) and `DegreeFrame` (a map's degree
   bars, measured to its content so each side divides evenly; round the round's map and
   the not found plate).
-- `game/modes/`: one folder per game mode, listed in `registry.ts`. The menu and game
-  screen read the registry, so a new mode never needs changes there.
+- `game/modes/`: one folder per game mode, listed in `registry.ts`; each mode has a
+  `description` per answer method (`descriptions`). `tiles.ts` (ADR 0024) puts every mode
+  on one home tile (reverse pairs share one): group, tint (neighbours differ), picture,
+  start layout. A new mode needs a registry entry and a tile, nothing in the screens.
+- Start screens (ADR 0024), `game/start/`: `StartScreen` at `/games/:modeId` (a tile opens
+  its first mode's): rows Question (a tile's modes; keeps the method where offered),
+  Answer by, Region, all in the URL; the best for exactly these settings
+  (`usePlayerBests` + `bestFor`, logged in only); "Start the round" links to
+  `/play/:modeId` with the same search. `RegionGlobe` turns (rAF, 0.9 s, only with
+  `motionEnabled()`) to the region's `Region.centre`, tinting its countries or marking
+  capitals; shapes thinned to a point per degree in `globeDrawing.ts` (a ring that
+  thinning turns round is rewound, else it fills the sphere). `Specimen` (flag games)
+  renders the mode's own `Play`, `inert` and `aria-hidden`, with a question built by the
+  mode from a seed per region: a `Play` must never add global listeners or take focus.
   A mode marks its main answer input with `data-autofocus`; `RoundView` moves focus
   there after each question (ADR 0005). The map is keyboard-playable through
   `WorldMap` (`description`, `nameOf`, `focusTarget`). `RoundView` shows the progress (a
@@ -115,7 +132,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   mode's pool. Put new cross-mode filters here, not in a mode.
 - `game/settings.ts`: round settings in the URL (`/play/map-click?region=europe`),
   parsed on top of `defaultRoundConfig(modeId, answerMethod)`; `game/regions.ts`: the regions the menu
-  offers, with their map frames (ADR 0006). Modes get the config via `PlayProps.config`.
+  offers, with their map frames (ADR 0006) and globe centres. Modes get the config via `PlayProps.config`.
 - `game/choice/`: shared multiple-choice parts (ADR 0007): `buildChoiceQuestions`
   (options are country ids, wrong ones from the same region, no repeated labels, optional
   `conflicts`) and the `MultipleChoice` component (options can show `content`, e.g. a
@@ -212,8 +229,8 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   capitals; h1/h2 get it), `.note` (its italic), `.figure` (Archivo wide, tabular).
   Roboto Serif is loaded without its optical-size axis (ADR 0019). Paper
   grain is `body::before`, under the content. `AppShell` lays contour paper on the
-  full-width `.app-sheet` (between header and footer) on every page but a game
-  (`/play/<mode>` of a mode that exists): game pages stay calm. SVG hatch patterns:
+  full-width `.app-sheet` (between header and footer) on every page but a game's
+  (`/play/<mode>` or `/games/<mode>` of a mode that exists): game pages stay calm. SVG hatch patterns:
   `app/HatchPatterns.tsx` (`url(#hatch-ok)`), drawn in user units, so they would thicken
   on a zoomed map; `WorldMap` has its own, scaled with the zoom. The CSS
   hatch tokens are declared on every element, so they take locally set colours.

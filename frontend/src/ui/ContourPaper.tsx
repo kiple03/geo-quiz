@@ -3,6 +3,7 @@ import { motionEnabled } from '../settings/motion';
 import './ContourPaper.css';
 import {
   CELL,
+  SEA_LEVEL,
   THRESHOLDS,
   TILE,
   contourPath,
@@ -48,19 +49,34 @@ const DRAW_IN_MS = 2000;
 interface Tile {
   top: number;
   lines: ContourLine[];
+  /** The ground below SEA_LEVEL, with water on; else null. */
+  water: string | null;
 }
 
-function buildTile(contours: Contours, seed: number, width: number, top: number): Tile {
+function buildTile(
+  contours: Contours,
+  seed: number,
+  width: number,
+  top: number,
+  water: boolean,
+): Tile {
   const field = terrainField(seed, width, top, TILE);
+  const values = Array.from(field.values);
   const lines = contours()
     .size([field.columns, field.rows])
-    .thresholds([...THRESHOLDS])(Array.from(field.values))
+    .thresholds(water ? THRESHOLDS.filter((level) => level > SEA_LEVEL) : [...THRESHOLDS])(values)
     .map((c) => contourPath(c.coordinates));
-  return { top, lines };
+  // d3-contour finds ground above a level: below the sea level is above it, upside down.
+  const sea = water
+    ? contours().size([field.columns, field.rows]).thresholds([-SEA_LEVEL])(
+        values.map((value) => -value),
+      )[0]
+    : undefined;
+  return { top, lines, water: sea ? contourPath(sea.coordinates).d || null : null };
 }
 
 interface Paper {
-  /** The terrain it shows. */
+  /** The terrain it shows (its name, and whether it has water). */
   name: string;
   width: number;
   /** Whole tiles: at least as tall as the box (the rest is clipped). */
@@ -80,9 +96,10 @@ interface Paper {
  * its own SVG, so the browser paints only the ones in view (also while they draw in),
  * and a page that grows only gets new strips; a new width builds them all again. Spot
  * heights and row numbers go only in the margins beside the content (none where there
- * are none, e.g. on a phone). Decoration only: hidden from screen readers.
+ * are none, e.g. on a phone). With `water` (the home page, an atlas sheet), the lowest
+ * ground is sea and lakes with a coastline. Decoration only: hidden from screen readers.
  */
-function ContourPaper({ name }: { name: string }) {
+function ContourPaper({ name, water = false }: { name: string; water?: boolean }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [paper, setPaper] = useState<Paper | null>(null);
   // The terrain last built and when it began drawing in: a new build while it still
@@ -90,6 +107,8 @@ function ContourPaper({ name }: { name: string }) {
   // resize) doesn't start again.
   const builtRef = useRef<{ name: string; drawInFrom: number | null } | null>(null);
 
+  // One key for the terrain: the same name with and without water are different papers.
+  const terrain = water ? `${name} water` : name;
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
@@ -124,7 +143,7 @@ function ContourPaper({ name }: { name: string }) {
       const seed = hashSeed(name);
       const tiles = [...built.tiles];
       for (let i = tiles.length; i < count; i++)
-        tiles.push(buildTile(contours, seed, width, i * TILE));
+        tiles.push(buildTile(contours, seed, width, i * TILE, water));
       built = { width, tiles };
       pending = 0;
       const height = tiles.length * TILE;
@@ -136,12 +155,12 @@ function ContourPaper({ name }: { name: string }) {
       const now = performance.now();
       const last = builtRef.current;
       let drawInFrom: number | null;
-      if (last?.name !== name) drawInFrom = motionEnabled() ? now : null;
+      if (last?.name !== terrain) drawInFrom = motionEnabled() ? now : null;
       else
         drawInFrom =
           last.drawInFrom !== null && now - last.drawInFrom < DRAW_IN_MS ? last.drawInFrom : null;
-      builtRef.current = { name, drawInFrom };
-      setPaper({ name, width, height, tiles, spots, grid, drawIn: drawInFrom !== null });
+      builtRef.current = { name: terrain, drawInFrom };
+      setPaper({ name: terrain, width, height, tiles, spots, grid, drawIn: drawInFrom !== null });
     };
 
     void build();
@@ -156,10 +175,10 @@ function ContourPaper({ name }: { name: string }) {
       clearTimeout(timer);
       observer.disconnect();
     };
-  }, [name]);
+  }, [name, water, terrain]);
 
   // Another page's paper never shows while this one's is built.
-  const shown = paper?.name === name ? paper : null;
+  const shown = paper?.name === terrain ? paper : null;
   return (
     <div
       ref={boxRef}
@@ -168,7 +187,7 @@ function ContourPaper({ name }: { name: string }) {
     >
       {shown && (
         <>
-          {shown.tiles.map(({ top, lines }) => (
+          {shown.tiles.map(({ top, lines, water: sea }) => (
             <svg
               key={`${shown.name} ${shown.width} ${top}`}
               className="contour-tile"
@@ -176,6 +195,7 @@ function ContourPaper({ name }: { name: string }) {
               height={TILE}
               style={{ top }}
             >
+              {sea && <path className="contour-water" d={sea} />}
               {lines.map(({ d, longest }, i) => (
                 <path
                   key={i}

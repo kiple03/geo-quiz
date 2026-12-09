@@ -6,9 +6,11 @@ import FlagNamePlay from './FlagNamePlay';
 export const flagNameMode = flagMode({
   id: 'flag-name',
   title: 'Name the flag',
-  description: 'A flag is shown. Pick the country it belongs to from four options.',
   answerMethods: ['pick', 'type'],
-  previewFlags: ['JPN', 'BRA', 'KEN'],
+  descriptions: {
+    pick: 'A flag is shown. Pick its country from four.',
+    type: "A flag is shown. Type the country's name.",
+  },
   // Options are names: only the asked flags are preloaded.
   flagOptions: false,
   matchTyped: matchTypedCountry,

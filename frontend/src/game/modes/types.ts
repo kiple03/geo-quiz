@@ -15,15 +15,18 @@ export interface GameModeInfo {
    * adds it to the backend's `round/GameModes`, or its rounds can't be saved (ADR 0012).
    */
   id: string;
+  /** The game's name, also its choice in a start screen's "Question" row. */
   title: string;
-  description: string;
   /**
    * How the player can answer (ADR 0022), the default first. Kept in step with the
    * backend's `round/GameModes`, or rounds with a missing method can't be saved.
    */
   answerMethods: readonly [AnswerMethod, ...AnswerMethod[]];
-  /** Optional: country ids whose flags decorate the mode's menu card (ADR 0008). */
-  previewFlags?: readonly string[];
+  /**
+   * What a round is like with each answer method the mode offers, for its start screen,
+   * e.g. "A country is named. Click it on the map." (one per method, tested).
+   */
+  descriptions: Readonly<Partial<Record<AnswerMethod, string>>>;
 }
 
 /** What the game screen passes to a mode's `Play` component for one question. */

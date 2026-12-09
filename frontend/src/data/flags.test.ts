@@ -1,5 +1,5 @@
 import countriesRaw from '../../public/data/countries.json?raw';
-import { gameModes } from '../game/modes/registry';
+import { gameTiles } from '../game/modes/tiles';
 import {
   flagsLookAlike,
   hasFlagImage,
@@ -55,9 +55,10 @@ describe('flags', () => {
     expect(flagUrl('NOR')).toMatch(/\/data\/flags\/NOR\.svg$/);
   });
 
-  it('decorates menu cards with flags that exist', () => {
-    for (const mode of gameModes) {
-      for (const id of mode.previewFlags ?? []) expect(flagFiles, id).toContain(id);
+  it('decorates home tiles with flags that exist', () => {
+    for (const { picture } of gameTiles) {
+      if (picture.kind !== 'flags') continue;
+      for (const id of picture.ids) expect(flagFiles, id).toContain(id);
     }
   });
 });

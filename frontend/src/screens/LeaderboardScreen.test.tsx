@@ -337,7 +337,7 @@ describe('LeaderboardScreen', () => {
     expect(await screen.findByText(/No ranked rounds yet/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Play Name the flag' })).toHaveAttribute(
       'href',
-      '/play/flag-name?region=asia',
+      '/games/flag-name?region=asia',
     );
   });
 

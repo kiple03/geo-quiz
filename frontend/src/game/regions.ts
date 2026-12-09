@@ -14,6 +14,11 @@ export interface Region {
    * parts, and Oceania crosses the antimeridian.
    */
   frame: GeoBox;
+  /**
+   * `[longitude, latitude]` a start screen's globe turns to (ADR 0018, Screens), picked
+   * by hand so the region shows whole: not the frame's middle (the Americas').
+   */
+  centre: [number, number];
 }
 
 /**
@@ -26,6 +31,7 @@ export const REGIONS: readonly Region[] = [
     name: 'Africa',
     slug: 'africa',
     label: 'Africa',
+    centre: [18, 2],
     frame: [
       [-26, -36],
       [75, 38],
@@ -35,6 +41,7 @@ export const REGIONS: readonly Region[] = [
     name: 'Americas',
     slug: 'americas',
     label: 'Americas',
+    centre: [-78, 8],
     frame: [
       [-170, -56],
       [-30, 84],
@@ -44,6 +51,7 @@ export const REGIONS: readonly Region[] = [
     name: 'Asia',
     slug: 'asia',
     label: 'Asia',
+    centre: [92, 32],
     frame: [
       [25, -11],
       [150, 56],
@@ -54,6 +62,7 @@ export const REGIONS: readonly Region[] = [
     name: 'Europe',
     slug: 'europe',
     label: 'Europe',
+    centre: [14, 52],
     frame: [
       [-25, 34],
       [50, 72],
@@ -65,12 +74,16 @@ export const REGIONS: readonly Region[] = [
     name: 'Oceania',
     slug: 'oceania',
     label: 'Oceania',
+    centre: [148, -22],
     frame: [
       [110, -48],
       [180, 22],
     ],
   },
 ];
+
+/** Where the globe turns for the whole world: the Atlantic side, Africa and Europe in the middle. */
+export const WORLD_CENTRE: [number, number] = [10, 20];
 
 export function findRegionBySlug(slug: string): Region | undefined {
   const wanted = slug.trim().toLowerCase();

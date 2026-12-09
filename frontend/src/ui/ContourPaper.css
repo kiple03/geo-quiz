@@ -33,9 +33,30 @@
  * once. --contour-length is the level's longest ring: the dash starts again on every
  * ring, so each ring inks in at the same pace.
  */
-.contour-paper-draw .contour-tile > path {
+.contour-paper-draw .contour-tile > path:not(.contour-water) {
   stroke-dasharray: calc(var(--contour-length) * 1px);
   animation: contour-ink 1.2s ease-out both;
+}
+
+/*
+ * Water (the home page): the lowest ground, sea and lakes, with a coastline in the map's
+ * water colour, darkened. It fades in with the lines.
+ */
+.contour-paper path.contour-water {
+  fill: var(--color-water);
+  stroke: color-mix(in srgb, var(--color-water) 55%, var(--color-ink));
+  stroke-width: 1.4;
+  opacity: 1;
+}
+
+.contour-paper-draw .contour-water {
+  animation: contour-flood 1.2s ease-out both;
+}
+
+@keyframes contour-flood {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes contour-ink {
