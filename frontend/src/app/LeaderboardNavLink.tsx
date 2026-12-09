@@ -5,8 +5,9 @@ import { leaderboardLink, roundConfigFromSearch } from '../game/settings';
 
 /**
  * The header's link to the leaderboards (ADR 0014): the board of the game being played
- * or viewed (else the first game), on the chosen region if there is one. Hidden while
- * the session loads and when the API can't be reached, like the account links.
+ * or viewed (else the first game), answered the same way, on the chosen region if there
+ * is one. Hidden while the session loads and when the API can't be reached, like the
+ * account links.
  */
 function LeaderboardNavLink() {
   const { state } = useAuth();
@@ -17,9 +18,13 @@ function LeaderboardNavLink() {
     matchPath('/play/:modeId', location.pathname) ??
     matchPath('/leaderboard/:modeId', location.pathname);
   const mode = findGameMode(shown?.params.modeId) ?? gameModes[0];
-  const { regions } = roundConfigFromSearch(mode.id, new URLSearchParams(location.search));
+  const { regions, answerMethod } = roundConfigFromSearch(
+    mode.id,
+    new URLSearchParams(location.search),
+  );
   // Several regions are on no board: then the whole world's.
-  const to = leaderboardLink(mode.id, regions) ?? leaderboardLink(mode.id, [])!;
+  const to =
+    leaderboardLink(mode.id, answerMethod, regions) ?? leaderboardLink(mode.id, answerMethod, [])!;
   return (
     <nav aria-label="Main">
       {/* Underlined on any board: the link goes to the board being shown. */}

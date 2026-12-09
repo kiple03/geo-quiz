@@ -38,6 +38,11 @@ export interface PlayProps {
   feedback: AnswerRecord | undefined;
   /** Call once with the player's answer. Later calls are ignored by the engine. */
   onAnswer: (answer: string) => void;
+  /**
+   * In a round answered by typing (`config.answerMethod === 'type'`): call once with the
+   * text as typed. The mode's `matchTyped` turns it into the answer.
+   */
+  onTypedAnswer: (text: string) => void;
 }
 
 /**
@@ -74,6 +79,12 @@ export interface GameMode extends GameModeInfo {
    */
   preload?(questions: readonly Question[], data: GameData): void;
   isCorrect(question: Question, answer: string, data: GameData): boolean;
+  /**
+   * Required when `answerMethods` has `type`: the country (id) a typed text names for
+   * this question, or '' when it names none (ADRs 0022, 0023). The spelling rule is
+   * `typing/typedKey.ts`; this only says which names count, e.g. capitals.
+   */
+  matchTyped?(text: string, question: Question, data: GameData): string;
   /** How a question reads in the results list, e.g. the country or capital asked for. */
   describeQuestion(question: Question, data: GameData): string;
   /** How an answer reads in the results list, e.g. a country name. */

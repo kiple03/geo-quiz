@@ -1,6 +1,7 @@
 import { countryName } from '../../../data/load';
 import { buildChoiceQuestions, isTargetAnswer } from '../../choice/choices';
 import { describeCapitalQuestion, hasCapital, sharesCapital } from '../capital/capitals';
+import { matchTypedCountry } from '../../typing/matchCountry';
 import type { GameMode } from '../types';
 import CapitalCountryPlay from './CapitalCountryPlay';
 
@@ -28,6 +29,8 @@ export const capitalCountryMode: GameMode = {
     }),
 
   isCorrect: isTargetAnswer,
+
+  matchTyped: matchTypedCountry,
 
   // As in capital mode, so the results read the same.
   describeQuestion: describeCapitalQuestion,

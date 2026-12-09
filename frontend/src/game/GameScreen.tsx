@@ -6,7 +6,7 @@ import { useGameData } from '../data/gameDataContext';
 import { findGameMode } from './modes/registry';
 import { regionsLabel } from './regions';
 import RoundView from './RoundView';
-import { roundConfigFromSearch, roundSearchFor } from './settings';
+import { defaultAnswerMethod, roundConfigFromSearch, roundSearchFor } from './settings';
 import './game.css';
 import CornerGlobe from '../ui/CornerGlobe';
 import NotFound from '../screens/NotFound';
@@ -44,11 +44,15 @@ function GameScreen() {
   }
 
   const regionLabel = regionsLabel(config.regions);
+  // Only an answer method other than the game's own: "Find the country · typing".
+  const typing =
+    config.answerMethod === 'type' && defaultAnswerMethod(mode.id) !== 'type' ? 'typing' : null;
   return (
     <section className="game-screen">
       <h1>
         {mode.title}
         {regionLabel && <span className="game-region"> · {regionLabel}</span>}
+        {typing && <span className="game-region"> · {typing}</span>}
       </h1>
       {/* The round card: a calm page, only a faint globe in its corner (ADR 0018). */}
       <div className="round-card">

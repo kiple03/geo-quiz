@@ -285,6 +285,75 @@ describe('Map-click game', () => {
 });
 
 // The fixture's Alphaland (AAA) is in Europe, Betaland (BBB) in Africa (ADR 0006).
+describe('Map game, answered by typing (ADR 0023)', () => {
+  async function startTyping(path = '/play/map-click?answer=type') {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp(path);
+    const field = await screen.findByRole('textbox', { name: 'Name of the marked country' });
+    await waitFor(() => expect(field).toHaveFocus());
+    return { user, field };
+  }
+  /** The country the map marks, and the other one. */
+  function marked() {
+    const asked = document.querySelector('.world-map__shape--asked');
+    const target = asked?.getAttribute('data-id');
+    if (!target) throw new Error('no marked country');
+    return { target, other: target === 'AAA' ? 'BBB' : 'AAA' };
+  }
+  const nameOf = (id: string) => fixtureCountries.find((c) => c.id === id)!.name;
+
+  it('marks a country to name, without giving its name or flag away', async () => {
+    await startTyping();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Find the country · typing',
+    );
+    expect(prompt()).toHaveTextContent('Name the marked country');
+    const { target } = marked();
+    expect(document.querySelector(`[data-ring-for="${target}"]`)).toBeInTheDocument();
+    expect(screen.queryByText(nameOf(target))).not.toBeInTheDocument();
+    expect(document.querySelector('.game-screen img')).not.toBeInTheDocument();
+    // The map can't be answered by clicking.
+    await userEvent.click(shape(target));
+    expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('');
+  });
+
+  it('plays a round: a right name, then the other country’s', async () => {
+    const { user, field } = await startTyping();
+    const first = marked();
+    await user.type(field, `${nameOf(first.target).toUpperCase()}{Enter}`);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      `✓ Right, that’s ${nameOf(first.target)}.`,
+    );
+    expect(shape(first.target)).toHaveClass('world-map__shape--correct');
+    await waitForAutoAdvance();
+
+    const second = marked();
+    const secondField = screen.getByRole('textbox', { name: 'Name of the marked country' });
+    await waitFor(() => expect(secondField).toHaveFocus());
+    await user.type(secondField, `${nameOf(second.other)}{Enter}`);
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent(
+      `✗ That’s ${nameOf(second.target)}; ${nameOf(second.other)} is`,
+    );
+    expect(status).toHaveTextContent(/km away\.$/);
+    expect(shape(second.other)).toHaveClass('world-map__shape--wrong');
+    expect(shape(second.target)).toHaveClass('world-map__shape--reveal');
+    expect(document.querySelector('.typed-answer-fix')).toHaveTextContent(
+      `✓ ${nameOf(second.target)}`,
+    );
+  });
+
+  it('shows the answer for a name that is no country', async () => {
+    const { user, field } = await startTyping();
+    const { target } = marked();
+    await user.type(field, 'Atlantis{Enter}');
+    expect(screen.getByRole('status')).toHaveTextContent(`✗ That’s ${nameOf(target)}.`);
+    expect(shape(target)).toHaveClass('world-map__shape--reveal');
+    expect(screen.getByRole('button', { name: 'Next question' })).toHaveFocus();
+  });
+});
+
 describe('Map-click game in a region', () => {
   const zoomLevel = () => {
     const transform = document.querySelector('.world-map__svg > g')?.getAttribute('transform');

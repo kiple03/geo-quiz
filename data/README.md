@@ -23,7 +23,7 @@ download them again. Commit the regenerated files in `frontend/public/data/`.
 
 | File              | Contents                                                                     |
 | ----------------- | ---------------------------------------------------------------------------- |
-| `countries.json`  | One entry per country on the map: id, names, capitals, region, area, …       |
+| `countries.json`  | One entry per country on the map: id, names, capitals and where they are, …  |
 | `world.topo.json` | TopoJSON, object `world`. Each geometry's `id` matches a `countries.json` id |
 | `flags/<id>.svg`  | One 4:3 flag per country id (not Antarctica), plus `LICENSE.txt` (ADR 0008)  |
 
@@ -36,6 +36,7 @@ Réunion) are not in the dataset.
 | Source                                                                     | Used for         | License                                                |
 | -------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------ |
 | [Natural Earth](https://www.naturalearthdata.com/) 1:50m admin-0, `v5.1.2` | Country shapes   | Public domain                                          |
+| Natural Earth 1:10m populated places, `v5.1.2`                             | Capital places   | Public domain                                          |
 | [mledoze/countries](https://github.com/mledoze/countries), pinned commit   | Country metadata | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) |
 | [flag-icons](https://github.com/lipis/flag-icons), exact npm version       | Flag SVGs        | MIT                                                    |
 
@@ -50,6 +51,13 @@ codes for the same country) or to `NEUTRAL_LAND` (a shape that should not be ask
 The flag step stops if a country has no flag in flag-icons, or if two flags are identical.
 Fix it in `frontend/src/data/flags.ts`: `NO_FLAG` for a country without a flag,
 `SHARED_FLAGS` for one that flies another country's flag.
+
+Every capital gets a `[longitude, latitude]` in `capitalPositions`: Natural Earth's
+populated place of that name in that country. The capital step stops if a capital has no
+place, or its place lies off the country's shape. Fix it in `build.ts`:
+`CAPITAL_NAMES_IN_NE` when Natural Earth has it under another name (Ulaanbaatar),
+`CAPITAL_POSITIONS` for a capital it doesn't have (small territories, with the position
+by hand), `CAPITALS_OFF_MAP` for a capital on an island the 1:50m map doesn't draw.
 
 Only byte-identical flags are caught. After bumping flag-icons, look over the flags of
 new or changed territories: one drawn differently but looking the same as another

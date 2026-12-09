@@ -21,7 +21,7 @@ import './WorldMap.css';
  * `reveal` = the right answer, shown after a wrong click. `past-correct` and
  * `past-wrong` are softer versions for earlier answers that stay on the map.
  */
-export type MapHighlight = 'correct' | 'wrong' | 'reveal' | 'past-correct' | 'past-wrong';
+export type MapHighlight = 'asked' | 'correct' | 'wrong' | 'reveal' | 'past-correct' | 'past-wrong';
 
 /** Smallest shape (viewBox units², about px² on a desktop screen) that is easy to hit. */
 const MIN_CLICKABLE_AREA = 5;
@@ -111,6 +111,11 @@ interface WorldMapProps {
    * and zooms out if needed, whenever this list changes.
    */
   revealIds?: readonly string[];
+  /**
+   * Reveal only each shape's main part (its label's area), e.g. to show the country
+   * asked about: revealing all of France would zoom out to French Guiana.
+   */
+  revealMain?: boolean;
   /**
    * Shapes to circle, so they can be found even when tiny (e.g. the right answer after a
    * wrong click). A ring is hidden while its shape is big enough on screen to see.
@@ -222,14 +227,14 @@ function placeAnswerMark(svg: SVGSVGElement, pixelsPerUnit: number) {
 }
 
 /** The smallest bounds that contain all the given shapes, or null if there are none. */
-function unionBounds(shapes: readonly MapShape[]): MapBounds | null {
-  if (shapes.length === 0) return null;
-  return shapes.reduce<MapBounds>(
-    ([[x0, y0], [x1, y1]], { bounds: [[a0, b0], [a1, b1]] }) => [
+function unionBounds(boxes: readonly MapBounds[]): MapBounds | null {
+  if (boxes.length === 0) return null;
+  return boxes.reduce<MapBounds>(
+    ([[x0, y0], [x1, y1]], [[a0, b0], [a1, b1]]) => [
       [Math.min(x0, a0), Math.min(y0, b0)],
       [Math.max(x1, a1), Math.max(y1, b1)],
     ],
-    shapes[0].bounds,
+    boxes[0],
   );
 }
 
@@ -244,6 +249,7 @@ function WorldMap({
   onCountryClick,
   answer,
   revealIds,
+  revealMain = false,
   ringIds = [],
   initialView = 'home',
   homeArea,
@@ -337,9 +343,11 @@ function WorldMap({
   useEffect(() => {
     if (!revealKey) return;
     const ids = new Set(revealKey.split(','));
-    const bounds = unionBounds(shapes.filter((s) => ids.has(s.id)));
+    const bounds = unionBounds(
+      shapes.filter((s) => ids.has(s.id)).map((s) => (revealMain ? s.labelBounds : s.bounds)),
+    );
     if (bounds) zoom.reveal(bounds);
-  }, [revealKey, shapes, zoom]);
+  }, [revealKey, revealMain, shapes, zoom]);
 
   // Countries the cursor can visit: every clickable shape, at its label point.
   const navPoints = useMemo(

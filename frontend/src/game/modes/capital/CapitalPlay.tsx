@@ -2,11 +2,15 @@ import type { ReactNode } from 'react';
 import { countryName } from '../../../data/load';
 import CountryFlag from '../../../flags/CountryFlag';
 import MultipleChoice from '../../choice/MultipleChoice';
+import TypedAnswer from '../../typing/TypedAnswer';
 import type { PlayProps } from '../types';
 import { capitalOf, capitalsText } from './capitals';
 
-/** One capital question: "What is the capital of <country>?" with four options. */
-function CapitalPlay({ data, question, feedback, onAnswer }: PlayProps) {
+/**
+ * One capital question: "What is the capital of <country>?", with four options or a
+ * field to type it in.
+ */
+function CapitalPlay({ data, config, question, feedback, onAnswer, onTypedAnswer }: PlayProps) {
   const name = countryName(data, question.targetId);
   const target = data.countriesById.get(question.targetId);
   const capitals = target ? capitalsText(target) : '';
@@ -16,6 +20,9 @@ function CapitalPlay({ data, question, feedback, onAnswer }: PlayProps) {
   let message: ReactNode = '';
   if (feedback?.correct) {
     message = `Correct! The capital of ${name} is ${capitals}.`;
+  } else if (feedback?.answer === '') {
+    // Typed text that is no country's capital.
+    message = `Not quite: the capital of ${name} is ${capitals}.`;
   } else if (feedback) {
     const picked = capitalOf(data, feedback.answer);
     const pickedCountry = countryName(data, feedback.answer);
@@ -40,13 +47,22 @@ function CapitalPlay({ data, question, feedback, onAnswer }: PlayProps) {
       <p className="game-feedback" role="status" data-correct={feedback?.correct}>
         {message}
       </p>
-      <MultipleChoice
-        label={`Capital of ${name}`}
-        options={options}
-        correctId={question.targetId}
-        chosenId={feedback?.answer}
-        onChoose={onAnswer}
-      />
+      {config.answerMethod === 'type' ? (
+        <TypedAnswer
+          label={`Capital of ${name}`}
+          feedback={feedback}
+          rightAnswer={capitalOf(data, question.targetId)}
+          onAnswer={onTypedAnswer}
+        />
+      ) : (
+        <MultipleChoice
+          label={`Capital of ${name}`}
+          options={options}
+          correctId={question.targetId}
+          chosenId={feedback?.answer}
+          onChoose={onAnswer}
+        />
+      )}
     </div>
   );
 }

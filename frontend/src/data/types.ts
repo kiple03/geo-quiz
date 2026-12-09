@@ -13,6 +13,12 @@ export interface Country {
   officialName: string;
   /** Some countries have several capitals, a few have none. */
   capitals: string[];
+  /**
+   * Where each capital is, in the order of `capitals`: [longitude, latitude], the order
+   * d3-geo takes (unlike `latlng`). From Natural Earth's populated places, or a short
+   * hand-kept list in data/build.ts.
+   */
+  capitalPositions: [number, number][];
   region: string;
   /** Empty string when the source has no subregion. */
   subregion: string;

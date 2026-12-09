@@ -37,6 +37,15 @@
   margin-block: var(--space-4);
 }
 
+/* Typing: the field sits between the prompt and the map, its correction under it. */
+.map-click .typed-answer {
+  margin-top: var(--space-2);
+}
+
+.map-click .typed-answer-below {
+  min-height: 3.25rem;
+}
+
 .map-click-feedback {
   grid-column: 1;
   margin: 0;

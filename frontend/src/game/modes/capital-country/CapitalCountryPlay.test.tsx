@@ -131,6 +131,7 @@ describe('Whose capital? game', () => {
           history={[]}
           feedback={{ question, answer, correct: answer === targetId, answeredAt: 0 }}
           onAnswer={() => {}}
+          onTypedAnswer={() => {}}
         />,
       );
     const all = 'Delta Port (also Delta Hill and Delta Bay)';

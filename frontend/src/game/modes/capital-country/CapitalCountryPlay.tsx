@@ -2,11 +2,22 @@ import type { ReactNode } from 'react';
 import { countryName } from '../../../data/load';
 import CountryFlag from '../../../flags/CountryFlag';
 import MultipleChoice from '../../choice/MultipleChoice';
+import TypedAnswer from '../../typing/TypedAnswer';
 import { capitalOf, capitalsText } from '../capital/capitals';
 import type { PlayProps } from '../types';
 
-/** One question: "Which country has the capital <capital>?" with four country names. */
-function CapitalCountryPlay({ data, question, feedback, onAnswer }: PlayProps) {
+/**
+ * One question: "Which country has the capital <capital>?", with four country names or
+ * a field to type one in.
+ */
+function CapitalCountryPlay({
+  data,
+  config,
+  question,
+  feedback,
+  onAnswer,
+  onTypedAnswer,
+}: PlayProps) {
   // The main capital: South Africa is asked as Pretoria (ADR 0009).
   const capital = capitalOf(data, question.targetId);
   const name = countryName(data, question.targetId);
@@ -32,6 +43,13 @@ function CapitalCountryPlay({ data, question, feedback, onAnswer }: PlayProps) {
         Correct! The capital of {asked} is {capitals}.
       </>
     );
+  } else if (feedback?.answer === '') {
+    // Typed text that names no country.
+    message = (
+      <>
+        Not quite: {capital} is the capital of {asked}.
+      </>
+    );
   } else if (feedback) {
     message = (
       <>
@@ -51,13 +69,22 @@ function CapitalCountryPlay({ data, question, feedback, onAnswer }: PlayProps) {
       <p className="game-feedback" role="status" data-correct={feedback?.correct}>
         {message}
       </p>
-      <MultipleChoice
-        label={`Country with the capital ${capital}`}
-        options={options}
-        correctId={question.targetId}
-        chosenId={feedback?.answer}
-        onChoose={onAnswer}
-      />
+      {config.answerMethod === 'type' ? (
+        <TypedAnswer
+          label={`Country with the capital ${capital}`}
+          feedback={feedback}
+          rightAnswer={name}
+          onAnswer={onTypedAnswer}
+        />
+      ) : (
+        <MultipleChoice
+          label={`Country with the capital ${capital}`}
+          options={options}
+          correctId={question.targetId}
+          chosenId={feedback?.answer}
+          onChoose={onAnswer}
+        />
+      )}
     </div>
   );
 }

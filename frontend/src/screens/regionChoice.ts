@@ -20,6 +20,13 @@ export function regionChoice(regions: readonly string[]): string | null {
   return findRegionByName(regions[0])?.slug ?? null;
 }
 
+/** The regions a chosen option stands for: none for the world. */
+export function regionsForChoice(value: string): string[] {
+  if (value === WORLD) return [];
+  const region = REGIONS.find((r) => r.slug === value);
+  return region ? [region.name] : [];
+}
+
 /** The search params for a chosen option. */
 export const searchForRegionChoice = (value: string): Record<string, string> =>
   value === WORLD ? {} : { region: value };

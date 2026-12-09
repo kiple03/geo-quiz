@@ -10,7 +10,8 @@ Zoom and pan, and the view-aware size threshold (items 3 and 4 in ADR 0003's lis
 were done in [ADR 0004](decisions/0004-map-zoom-and-markers.md); accessibility of the
 map game (item 6) in [ADR 0005](decisions/0005-map-keyboard-and-screen-reader-play.md);
 round settings from the URL (item 1 here) in [ADR 0006](decisions/0006-region-quizzes.md);
-per-mode datasets (item 3 here) in [ADR 0007](decisions/0007-multiple-choice-and-datasets-per-mode.md).
+per-mode datasets (item 3 here) in [ADR 0007](decisions/0007-multiple-choice-and-datasets-per-mode.md);
+capital positions (item 8 here) in `data/build.ts` (`capitalPositions`, see `data/README.md`).
 The remaining items keep their numbers, since code comments refer to them.
 
 ## 2. Map geometry for any layer and projection
@@ -41,16 +42,6 @@ The remaining items keep their numbers, since code comments refer to them.
   label for each direction), so the menu shows one card with a direction switch. The
   modes and their ids stay as they are, so URLs and saved results don't change.
 
-## 8. Capital positions in the dataset
-
-- **Needed for:** Find the capital (a planned map mode) and the capital marks on the
-  Capitals start screen's globe and the inset map's capital mark ([ADR 0018](decisions/0018-design-system-atlas-page.md)).
-- **Today:** `countries.json` has each country's capital names, but no coordinates.
-- **Approach:** add `[lon, lat]` per capital in `data/build.ts`. Natural Earth
-  `ne_50m_populated_places_simple` (same pinned version as the map) matches 210 of 234
-  capitals by name and country; the small territories it misses (The Valley, Tórshavn,
-  Saint Helier, Yaren, Alofi, ...) need another source or no position.
-
 ## 9. Typed answers: spelling help and other names
 
 - **Needed for:** the typing answer method, after its first version.
@@ -60,6 +51,12 @@ The remaining items keep their numbers, since code comments refer to them.
   accepted names: short forms like "UK", "USA", "DR Congo", and spellings without
   special characters like "Cote d'Ivoire". The other names belong in the dataset, made
   by `data/build.ts`, so the frontend and the backend's scoring use the same list.
+- **Since the first version** ([ADR 0023](decisions/0023-typed-answers.md)): the rule is
+  `game/typing/typedKey.ts`, the names that count are each mode's `matchTyped`. Curly
+  apostrophes already count as straight ones. Open: letters that look alike but differ
+  (Chișinău with a comma below, as in the data, or a cedilla, as many keyboards type
+  it), and a look-alike flag's country (Chad for Romania) in "Name the flag", which the
+  server's rule would also need to accept.
 
 ## 10. Which countries the map games ask about
 

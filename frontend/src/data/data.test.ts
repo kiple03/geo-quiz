@@ -26,6 +26,20 @@ describe('countries.json', () => {
       unMember: true,
     });
   });
+
+  it('places every capital (backlog item 8), [longitude, latitude]', () => {
+    const at = (id: string) => countries.find((c) => c.id === id)?.capitalPositions;
+    const [[lon, lat]] = at('NOR')!;
+    expect(lon).toBeCloseTo(10.75, 1);
+    expect(lat).toBeCloseTo(59.92, 1);
+    // One per capital, in order: Pretoria, Bloemfontein, Cape Town.
+    const southAfrica = at('ZAF')!;
+    expect(southAfrica).toHaveLength(3);
+    expect(southAfrica[2][0]).toBeCloseTo(18.4, 0);
+    expect(southAfrica[2][1]).toBeCloseTo(-33.9, 0);
+    // A small territory from the hand-kept list.
+    expect(at('NRU')![0][0]).toBeCloseTo(166.92, 1);
+  });
 });
 
 describe('world.topo.json', () => {
@@ -59,6 +73,23 @@ describe('parseCountries', () => {
       /NOR: invalid latlng/,
     );
     expect(() => parseCountries([{ ...norway, latlng: [62, 200] }])).toThrow(/NOR: invalid latlng/);
+  });
+
+  it('rejects capital positions that are missing, out of range or not one per capital', () => {
+    const norway = countries.find((c) => c.id === 'NOR');
+    for (const capitalPositions of [
+      undefined,
+      [],
+      [[10, 95]],
+      [
+        [10, 60],
+        [11, 60],
+      ],
+    ]) {
+      expect(() => parseCountries([{ ...norway, capitalPositions }])).toThrow(
+        /NOR: invalid capitalPositions/,
+      );
+    }
   });
 });
 

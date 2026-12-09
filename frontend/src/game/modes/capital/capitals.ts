@@ -2,6 +2,7 @@ import { countryName, type GameData } from '../../../data/load';
 import type { Country } from '../../../data/types';
 import { labelKey } from '../../choice/choices';
 import type { Question } from '../../engine/types';
+import { matchName } from '../../typing/typedKey';
 
 /**
  * Countries that can be asked about: those with a capital. Not Antarctica, Heard Island
@@ -49,4 +50,15 @@ export function capitalsText(country: Country): string {
 export function capitalOf(data: GameData, id: string): string {
   const country = data.countriesById.get(id);
   return country ? mainCapital(country) : id;
+}
+
+/**
+ * The country a typed capital names (ADR 0023): the asked country when it is any of
+ * its capitals (Bloemfontein counts for South Africa, Kingston for Norfolk Island),
+ * else the first country it is a capital of, else '' (no country).
+ */
+export function matchTypedCapital(text: string, question: Question, data: GameData): string {
+  const capitalsOf = (id: string) => data.countriesById.get(id)?.capitals ?? [];
+  const ids = [question.targetId, ...data.countries.map((country) => country.id)];
+  return matchName(text, ids, capitalsOf);
 }

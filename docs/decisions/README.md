@@ -29,3 +29,4 @@ supersede it with a new one.
 | [0020](0020-day-theme-by-default.md)                  | Day by default, night as a choice                             | Accepted                              |
 | [0021](0021-compass-without-swing-north.md)           | The login compass doesn't swing north                         | Accepted                              |
 | [0022](0022-answer-methods.md)                        | Answer methods: saved with rounds, own boards and bests       | Accepted                              |
+| [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Accepted                              |

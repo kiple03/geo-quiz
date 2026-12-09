@@ -76,6 +76,37 @@ describe('LeaderboardScreen', () => {
     expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked();
   });
 
+  it('shows the board of the answer method, and keeps it across games where it can (ADR 0022)', async () => {
+    const user = userEvent.setup();
+    const board = boardWith(entries);
+    renderApp('/leaderboard/capital?region=europe&answer=type', { leaderboards: { board } });
+
+    await screen.findByRole('table', { name: 'Name the capital, typing: Europe' });
+    expect(board).toHaveBeenCalledWith('capital', 'type', 'Europe');
+    expect(screen.getByRole('radio', { name: 'Typing' })).toBeChecked();
+
+    // The region keeps the method.
+    await user.click(screen.getByRole('radio', { name: 'Whole world' }));
+    await screen.findByRole('table', { name: 'Name the capital, typing: Whole world' });
+    expect(board).toHaveBeenLastCalledWith('capital', 'type', null);
+
+    // "Name the flag" can be typed too; "Pick the flag" only picked, with no method chips.
+    await user.click(screen.getByRole('radio', { name: 'Name the flag' }));
+    await screen.findByRole('table', { name: 'Name the flag, typing: Whole world' });
+    await user.click(screen.getByRole('radio', { name: 'Pick the flag' }));
+    await screen.findByRole('table', { name: 'Pick the flag: Whole world' });
+    expect(board).toHaveBeenLastCalledWith('flag-pick', 'pick', null);
+    expect(screen.queryByRole('group', { name: 'Answer by' })).not.toBeInTheDocument();
+
+    // Back to a game with methods: its default, then the player picks typing.
+    await user.click(screen.getByRole('radio', { name: 'Find the country' }));
+    await screen.findByRole('table', { name: 'Find the country: Whole world' });
+    expect(screen.getByRole('radio', { name: 'Clicking the map' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Typing' }));
+    await screen.findByRole('table', { name: 'Find the country, typing: Whole world' });
+    expect(board).toHaveBeenLastCalledWith('map-click', 'type', null);
+  });
+
   it('loads another board when the player picks another game or region', async () => {
     const board = boardWith(entries);
     const user = userEvent.setup();

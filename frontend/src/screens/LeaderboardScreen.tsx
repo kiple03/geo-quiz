@@ -8,14 +8,20 @@ import { useLeaderboardsApi } from '../data/leaderboardsContext';
 import { DEFAULT_QUESTION_COUNT } from '../game/engine/types';
 import { findGameMode, gameModes } from '../game/modes/registry';
 import { regionsLabel } from '../game/regions';
-import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
+import {
+  ANSWER_METHOD_LABELS,
+  defaultAnswerMethod,
+  roundConfigFromSearch,
+  roundSearchFor,
+} from '../game/settings';
+import type { AnswerMethod } from '../game/engine/types';
 import ChipPicker from '../ui/ChipPicker';
 import Highlighter from '../ui/Highlighter';
 import { IslandMark } from '../ui/Island';
 import { dateFormat, formatBehind, formatClock, isoDuration } from './format';
 import './LeaderboardScreen.css';
 import './scoresTable.css';
-import { REGION_OPTIONS, regionChoice, searchForRegionChoice } from './regionChoice';
+import { REGION_OPTIONS, regionChoice, regionsForChoice } from './regionChoice';
 
 /** The answer to one request for a board. */
 type Loaded =
@@ -84,11 +90,34 @@ function LeaderboardScreen() {
     );
   }
 
-  const search = roundSearchFor({ regions });
-  const chooseGame = (id: string) =>
-    navigate({ pathname: `/leaderboard/${id}`, search }, { replace: true });
+  const search = roundSearchFor({ modeId: mode.id, answerMethod, regions });
+  // Another game keeps the answer method when it offers it: "Type the name" on capitals
+  // goes to typing on flags, but "Pick the flag" can only be picked.
+  const chooseGame = (id: string) => {
+    const offered = findGameMode(id)?.answerMethods.includes(answerMethod);
+    const method = offered ? answerMethod : defaultAnswerMethod(id);
+    navigate(
+      {
+        pathname: `/leaderboard/${id}`,
+        search: roundSearchFor({ modeId: id, answerMethod: method, regions }),
+      },
+      { replace: true },
+    );
+  };
+  const chooseMethod = (value: string) =>
+    setSearchParams(
+      roundSearchFor({ modeId: mode.id, answerMethod: value as AnswerMethod, regions }),
+      { replace: true },
+    );
   const chooseRegion = (value: string) =>
-    setSearchParams(searchForRegionChoice(value), { replace: true });
+    setSearchParams(
+      roundSearchFor({ modeId: mode.id, answerMethod, regions: regionsForChoice(value) }),
+      { replace: true },
+    );
+  const methodOptions = mode.answerMethods.map((method) => ({
+    value: method,
+    label: ANSWER_METHOD_LABELS[method],
+  }));
 
   function retry() {
     // "Try again" is about to disappear: keep focus on the screen instead of the page.
@@ -96,7 +125,12 @@ function LeaderboardScreen() {
     setAttempt((n) => n + 1);
   }
 
-  const boardTitle = `${mode.title}: ${regionsLabel(regions) ?? 'Whole world'}`;
+  // The method only when it isn't the game's own: "Name the capital, typing: Europe".
+  const methodLabel =
+    answerMethod === defaultAnswerMethod(mode.id)
+      ? ''
+      : `, ${ANSWER_METHOD_LABELS[answerMethod].toLowerCase()}`;
+  const boardTitle = `${mode.title}${methodLabel}: ${regionsLabel(regions) ?? 'Whole world'}`;
 
   let content;
   if (region === undefined) {
@@ -155,6 +189,15 @@ function LeaderboardScreen() {
         checked={mode.id}
         onChoose={chooseGame}
       />
+      {methodOptions.length > 1 && (
+        <ChipPicker
+          legend="Answer by"
+          name="answer"
+          options={methodOptions}
+          checked={answerMethod}
+          onChoose={chooseMethod}
+        />
+      )}
       <ChipPicker
         legend="Region"
         name="region"

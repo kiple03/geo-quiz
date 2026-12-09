@@ -25,7 +25,9 @@ function ResultsView({ roundId, result, mode, data, onPlayAgain }: ResultsViewPr
   // The round's board (ADR 0014), unless it's on none (several regions) or the API
   // can't be reached.
   const apiReachable = state.status === 'anonymous' || state.status === 'user';
-  const board = apiReachable ? leaderboardLink(mode.id, result.config.regions) : undefined;
+  const board = apiReachable
+    ? leaderboardLink(mode.id, result.config.answerMethod, result.config.regions)
+    : undefined;
   return (
     <section className="results" aria-labelledby="results-heading">
       <h2 id="results-heading">Round complete</h2>
@@ -34,13 +36,17 @@ function ResultsView({ roundId, result, mode, data, onPlayAgain }: ResultsViewPr
       </p>
       <RoundSaveNote roundId={roundId} result={result} />
       <ol className="results-list">
-        {result.answers.map(({ question, answer, correct }, i) => (
+        {result.answers.map(({ question, answer, typed, correct }, i) => (
           <li key={i} className={correct ? 'results-item--correct' : 'results-item--wrong'}>
             <span className="results-mark">{correct ? '✓' : '✗'}</span>{' '}
             {/* The round is over, so flags give nothing away (ADR 0008). */}
             <CountryFlag data={data} id={question.targetId} />
             {mode.describeQuestion(question, data)}
-            {!correct && (
+            {!correct && typed !== undefined && (
+              // What was typed, as typed (ADR 0022): also when it named no country.
+              <span className="results-answer"> (you typed “{typed}”)</span>
+            )}
+            {!correct && typed === undefined && (
               <span className="results-answer">
                 {' '}
                 (you answered <CountryFlag data={data} id={answer} />
@@ -55,7 +61,10 @@ function ResultsView({ roundId, result, mode, data, onPlayAgain }: ResultsViewPr
           Play again
         </button>
         {/* Back to the menu with the same region chosen. */}
-        <Link to={{ pathname: '/', search: roundSearchFor(result.config) }} className="button">
+        <Link
+          to={{ pathname: '/', search: roundSearchFor({ regions: result.config.regions }) }}
+          className="button"
+        >
           Back to menu
         </Link>
         {board && (

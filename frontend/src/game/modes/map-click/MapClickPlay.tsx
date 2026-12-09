@@ -7,16 +7,28 @@ import WorldMap, { type AnswerMark, type MapHighlight, type MapPoint } from '../
 import DegreeFrame from '../../../ui/DegreeFrame';
 import { regionsFrame } from '../../regions';
 import { countryIdsInRound } from '../../setup';
+import TypedAnswer from '../../typing/TypedAnswer';
 import type { PlayProps } from '../types';
 import './MapClickPlay.css';
 
 /**
- * One map-click question: "Find <country>", then the map shows the answer (ADR 0018,
- * Quiz page): a pin where the player clicked; right, the country fills green as its
- * border inks in; wrong, a dashed line to the right country, how far off, and which way.
+ * One map question (ADR 0018, Quiz page). Clicking: "Find <country>", then a pin where
+ * the player clicked; right, the country fills green as its border inks in; wrong, a
+ * dashed line to the right country, how far off, and which way. Typing (ADR 0023): the
+ * map marks a country and the player types its name; the answer is shown the same way,
+ * from the country the text named.
  */
-function MapClickPlay({ data, config, question, history, feedback, onAnswer }: PlayProps) {
+function MapClickPlay({
+  data,
+  config,
+  question,
+  history,
+  feedback,
+  onAnswer,
+  onTypedAnswer,
+}: PlayProps) {
   const world = requireDataset(data, 'world');
+  const typing = config.answerMethod === 'type';
   const targetName = countryName(data, question.targetId);
   // In a region round, only that region's countries can be clicked or reached with the
   // keyboard; the rest of the world is neutral land (ADR 0006).
@@ -31,10 +43,19 @@ function MapClickPlay({ data, config, question, history, feedback, onAnswer }: P
     highlights[q.targetId] = correct ? 'past-correct' : 'past-wrong';
   }
 
+  // The asked country's name, with its flag once the answer is in: while asking by
+  // typing, both are the answer.
+  const target = (
+    <strong>
+      <CountryFlag data={data} id={question.targetId} />
+      {targetName}
+    </strong>
+  );
   let message: ReactNode = '';
   let answer: AnswerMark | undefined;
   if (feedback) {
-    // Where the answer was given; the chosen country's middle if that's not known.
+    // Where the answer was given: the click, else the chosen country's middle. None
+    // for a typed text that named no country.
     const point =
       clickedAt ??
       getMapGeometry(world).shapes.find((s) => s.id === feedback.answer)?.labelPoint ??
@@ -46,31 +67,60 @@ function MapClickPlay({ data, config, question, history, feedback, onAnswer }: P
           <span className="map-click-mark" aria-hidden="true">
             ✓
           </span>{' '}
-          Right, that’s <strong>{targetName}</strong>.
+          Right, that’s {target}.
         </>
       );
       if (point) answer = { point, correct: true };
-    } else {
-      highlights[feedback.answer] = 'wrong';
+    } else if (feedback.answer === '') {
       highlights[question.targetId] = 'reveal';
-      const miss = point && missDistance(world, question.targetId, point);
-      const km = miss && formatKm(miss.km);
       message = (
         <>
           <span className="map-click-mark" aria-hidden="true">
             ✗
           </span>{' '}
-          That’s <CountryFlag data={data} id={feedback.answer} />
-          <strong>{countryName(data, feedback.answer)}</strong>.{' '}
-          {miss ? (
-            <>
-              <strong>{targetName}</strong> is {km} km to the {miss.direction}.
-            </>
-          ) : (
-            <>
-              <strong>{targetName}</strong> is marked on the map.
-            </>
-          )}
+          That’s {target}.
+        </>
+      );
+    } else {
+      highlights[feedback.answer] = 'wrong';
+      highlights[question.targetId] = 'reveal';
+      const miss = point && missDistance(world, question.targetId, point);
+      const km = miss && formatKm(miss.km);
+      const answered = (
+        <>
+          <CountryFlag data={data} id={feedback.answer} />
+          <strong>{countryName(data, feedback.answer)}</strong>
+        </>
+      );
+      let where: ReactNode;
+      if (typing) {
+        // The marked country is the one asked; say how far the named one is from it.
+        where = miss ? (
+          <>
+            That’s {target}; {answered} is {km} km away.
+          </>
+        ) : (
+          <>
+            That’s {target}, not {answered}.
+          </>
+        );
+      } else {
+        where = miss ? (
+          <>
+            That’s {answered}. {target} is {km} km to the {miss.direction}.
+          </>
+        ) : (
+          <>
+            That’s {answered}. {target} is marked on the map.
+          </>
+        );
+      }
+      message = (
+        <>
+          <span className="map-click-mark" aria-hidden="true">
+            ✗
+          </span>{' '}
+          {where}
         </>
       );
       if (point) {
@@ -81,6 +131,8 @@ function MapClickPlay({ data, config, question, history, feedback, onAnswer }: P
         };
       }
     }
+  } else if (typing) {
+    highlights[question.targetId] = 'asked';
   }
 
   const answerAt = (id: string, point: MapPoint) => {
@@ -88,36 +140,59 @@ function MapClickPlay({ data, config, question, history, feedback, onAnswer }: P
     onAnswer(id);
   };
 
+  let revealIds: string[] | undefined;
+  let ringIds: string[] | undefined;
+  if (feedback && !feedback.correct) {
+    // After a miss, make sure both the answer and the right country are on screen, and
+    // circle the right one, in case it is too small to see.
+    revealIds = feedback.answer ? [feedback.answer, question.targetId] : [question.targetId];
+    ringIds = [question.targetId];
+  } else if (typing) {
+    // The country to name: brought into view, and circled while too small to see.
+    revealIds = [question.targetId];
+    ringIds = [question.targetId];
+  }
+
   return (
     <div className="map-click">
       <p className="game-prompt map-click-prompt">
-        <span className="map-click-verb">Find</span>{' '}
-        <strong>
-          <CountryFlag data={data} id={question.targetId} />
-          {targetName}
-        </strong>
+        {typing ? (
+          // No name to show: one short line, so the field above the map stays in view.
+          <span className="map-click-verb">Name the marked country</span>
+        ) : (
+          <>
+            <span className="map-click-verb">Find</span> {target}
+          </>
+        )}
       </p>
+      {typing && (
+        // Above the map, so the player sees what they type on a short screen too.
+        <TypedAnswer
+          label="Name of the marked country"
+          feedback={feedback}
+          rightAnswer={targetName}
+          onAnswer={onTypedAnswer}
+        />
+      )}
       <DegreeFrame className="map-click-frame">
         <WorldMap
           world={world}
           clickableIds={clickableIds}
           highlights={highlights}
-          onCountryClick={feedback ? undefined : answerAt}
+          onCountryClick={feedback || typing ? undefined : answerAt}
           answer={answer}
-          // After a miss, make sure both the click and the right answer are on screen.
-          revealIds={
-            feedback && !feedback.correct ? [feedback.answer, question.targetId] : undefined
-          }
-          // ...and circle the right answer, in case it is too small to see.
-          ringIds={feedback && !feedback.correct ? [question.targetId] : undefined}
+          revealIds={revealIds}
+          // While asking by typing, its main part: not all of France's overseas parts.
+          revealMain={typing && !feedback}
+          ringIds={ringIds}
           // Keep the player's zoom between questions; a new round starts on its region,
           // or the whole world.
           initialView={history.length === 0 ? 'home' : 'previous'}
           homeArea={homeArea}
-          // Keyboard and screen-reader play (ADR 0005).
-          description={`Find ${targetName}`}
+          // Keyboard and screen-reader play (ADR 0005). Typing needs the field instead.
+          description={typing ? 'Name the marked country' : `Find ${targetName}`}
           nameOf={(id) => countryName(data, id)}
-          focusTarget
+          focusTarget={!typing}
         />
       </DegreeFrame>
       {/* Always rendered, so screen readers announce the feedback when it appears. */}
