@@ -7,6 +7,10 @@ export interface AccountDetails {
   email: string | null;
   /** An address waiting for its confirmation link, or null. */
   pendingEmail: string | null;
+  /** When the account was registered, epoch milliseconds (ADR 0022). */
+  createdAt: number;
+  /** How many rounds the player has saved. */
+  roundsSaved: number;
 }
 
 /**
@@ -41,9 +45,18 @@ export const accountApi: AccountApi = {
       isObject(body) &&
       typeof body.username === 'string' &&
       isNullableString(body.email) &&
-      isNullableString(body.pendingEmail)
+      isNullableString(body.pendingEmail) &&
+      typeof body.createdAt === 'string' &&
+      !Number.isNaN(Date.parse(body.createdAt)) &&
+      typeof body.roundsSaved === 'number'
     ) {
-      return { username: body.username, email: body.email, pendingEmail: body.pendingEmail };
+      return {
+        username: body.username,
+        email: body.email,
+        pendingEmail: body.pendingEmail,
+        createdAt: Date.parse(body.createdAt),
+        roundsSaved: body.roundsSaved,
+      };
     }
     throw unreachable(200);
   },

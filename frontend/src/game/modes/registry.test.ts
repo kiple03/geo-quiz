@@ -7,6 +7,13 @@ describe('game mode registry', () => {
     for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
   });
 
+  it('gives every mode at least one answer method, none twice (ADR 0022)', () => {
+    for (const { id, answerMethods } of gameModes) {
+      expect(answerMethods.length, id).toBeGreaterThan(0);
+      expect(new Set(answerMethods).size, id).toBe(answerMethods.length);
+    }
+  });
+
   it('finds a mode by id', () => {
     expect(findGameMode('map-click')?.id).toBe('map-click');
   });

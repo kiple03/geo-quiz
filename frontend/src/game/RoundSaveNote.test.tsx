@@ -14,7 +14,13 @@ import { keepPendingRound, pendingRoundFor } from './pendingRound';
 import RoundSaveNote from './RoundSaveNote';
 
 const result: RoundResult = {
-  config: { modeId: 'map-click', questionCount: 1, autoAdvanceMs: null, regions: [] },
+  config: {
+    modeId: 'map-click',
+    answerMethod: 'click',
+    questionCount: 1,
+    autoAdvanceMs: null,
+    regions: [],
+  },
   answers: [{ question: { targetId: 'AAA' }, answer: 'AAA', correct: true, answeredAt: 2000 }],
   score: 1,
   total: 1,

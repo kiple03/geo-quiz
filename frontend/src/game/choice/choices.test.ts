@@ -134,7 +134,7 @@ describe('pickOptions', () => {
 });
 
 describe('buildChoiceQuestions', () => {
-  const config = { ...defaultRoundConfig('test'), questionCount: 3 };
+  const config = { ...defaultRoundConfig('test', 'pick'), questionCount: 3 };
 
   it('asks about distinct countries from the pool, each with its own options', () => {
     const questions = buildChoiceQuestions(europe, config, seededRng(7), settings);

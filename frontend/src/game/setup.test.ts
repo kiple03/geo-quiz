@@ -7,6 +7,7 @@ import { applyRoundFilters, countryIdsInRound, createRoundQuestions } from './se
 
 const config: RoundConfig = {
   modeId: 'map-click',
+  answerMethod: 'click',
   questionCount: 10,
   autoAdvanceMs: null,
   regions: [],

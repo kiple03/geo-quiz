@@ -26,7 +26,7 @@ describe('flag questions', () => {
 
   for (const mode of [flagNameMode, flagPickMode]) {
     describe(mode.id, () => {
-      const config = defaultRoundConfig(mode.id);
+      const config = defaultRoundConfig(mode.id, 'pick');
 
       it('needs no dataset besides the countries, and checks answers by country', () => {
         expect(mode.datasets ?? []).toEqual([]);

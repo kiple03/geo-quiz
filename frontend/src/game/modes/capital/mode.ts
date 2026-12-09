@@ -8,6 +8,7 @@ export const capitalMode: GameMode = {
   id: 'capital',
   title: 'Name the capital',
   description: 'A country is named. Pick its capital from four options.',
+  answerMethods: ['pick', 'type'],
   // No `datasets`: the countries are all it needs, so the map is never loaded for it.
 
   questionPool: (data) => data.countries.filter(hasCapital),

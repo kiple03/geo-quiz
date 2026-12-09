@@ -1,5 +1,7 @@
 package io.github.kiple03.geoquiz.leaderboard;
 
+import io.github.kiple03.geoquiz.round.BoardPlace;
+import io.github.kiple03.geoquiz.round.BoardPlaces;
 import io.github.kiple03.geoquiz.round.CountryData;
 import io.github.kiple03.geoquiz.round.GameModes;
 import io.github.kiple03.geoquiz.web.InvalidFieldsException;
@@ -9,15 +11,17 @@ import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 /**
- * Leaderboards (ADR 0014): a board per mode and region choice (the whole world or one region), with
- * each player's best round on it.
+ * Leaderboards (ADR 0014, 0022): a board per mode, answer method and region choice (the whole world
+ * or one region), with each player's best round on it.
  */
 @Service
-class LeaderboardService {
+class LeaderboardService implements BoardPlaces {
 
   /** Only rounds of this many questions are ranked; keep in step with DEFAULT_QUESTION_COUNT. */
   static final int QUESTIONS = 10;
@@ -27,6 +31,36 @@ class LeaderboardService {
 
   /** How many entries a board shows. */
   static final int TOP = 20;
+
+  /**
+   * Each player's best round on one board, ranked. {@code :shownAnyway} is an account that is on
+   * the board even if hidden (-1: none), so a hidden player can be told the place they would have.
+   */
+  private static final String RANKED =
+      """
+      WITH best AS (
+        SELECT DISTINCT ON (r.user_id)
+               r.user_id, u.username, r.client_round_id, r.score, r.total,
+               r.started_at, r.finished_at,
+               -- The time as the board shows it: ties are by what players see.
+               round(extract(epoch FROM r.finished_at - r.started_at) * 10) AS tenths,
+               r.saved_at, r.id
+        FROM rounds r JOIN users u ON u.id = r.user_id
+        WHERE r.mode_id = :modeId AND r.answer_method = :method
+          AND r.regions = CAST(:regions AS text[])
+          AND r.total = :questions
+          AND r.finished_at - r.started_at >= :minDuration * interval '1 millisecond'
+          AND (NOT u.hidden_from_leaderboards OR u.id = :shownAnyway)
+        ORDER BY r.user_id, r.score DESC, tenths, r.saved_at, r.id
+      ),
+      ranked AS (
+        SELECT best.*,
+               rank() OVER (ORDER BY score DESC, tenths) AS rank,
+               row_number() OVER (ORDER BY score DESC, tenths, saved_at, id) AS place,
+               count(*) OVER () AS players
+        FROM best
+      )
+      """;
 
   private final CountryData countries;
   private final JdbcClient jdbc;
@@ -51,18 +85,23 @@ class LeaderboardService {
    * @param entries the top {@link #TOP}, best first
    * @param you the logged-in player's entry when they are on the board but not in {@code entries}
    */
-  record Board(String modeId, String region, List<Entry> entries, Entry you) {}
+  record Board(String modeId, String method, String region, List<Entry> entries, Entry you) {}
 
   /**
-   * The board for a mode and region (null: the whole world).
+   * The board for a mode, answer method and region (null: the whole world).
    *
    * @param userId the logged-in player's account id, or null
-   * @throws InvalidFieldsException for an unknown mode, or a region without a board
+   * @throws InvalidFieldsException for an unknown mode, a method the mode doesn't offer (or none),
+   *     or a region without a board
    */
-  Board board(String modeId, String region, Long userId) {
+  Board board(String modeId, String method, String region, Long userId) {
     Map<String, String> problems = new LinkedHashMap<>();
     if (!GameModes.IDS.contains(modeId)) {
       problems.put("modeId", "is not a known game mode");
+    } else if (method == null) {
+      problems.put("method", "is required");
+    } else if (!GameModes.offers(modeId, method)) {
+      problems.put("method", "is not an answer method of this game mode");
     }
     // A region with fewer countries (Antarctic) can't have a round that counts.
     if (region != null && countries.countIn(region) < QUESTIONS) {
@@ -74,38 +113,19 @@ class LeaderboardService {
 
     // Ids are positive, so -1 matches nobody: a logged-out visitor has no "you" entry.
     long me = userId == null ? -1L : userId;
-    String[] regions = region == null ? new String[0] : new String[] {region};
 
     List<Placed> placed =
-        jdbc.sql(
-                """
-                WITH best AS (
-                  SELECT DISTINCT ON (r.user_id)
-                         r.user_id, u.username, r.score, r.total, r.started_at, r.finished_at,
-                         -- The time as the board shows it: ties are by what players see.
-                         round(extract(epoch FROM r.finished_at - r.started_at) * 10) AS tenths,
-                         r.saved_at, r.id
-                  FROM rounds r JOIN users u ON u.id = r.user_id
-                  WHERE r.mode_id = :modeId AND r.regions = CAST(:regions AS text[])
-                    AND r.total = :questions
-                    AND r.finished_at - r.started_at >= :minDuration * interval '1 millisecond'
-                    AND NOT u.hidden_from_leaderboards
-                  ORDER BY r.user_id, r.score DESC, tenths, r.saved_at, r.id
-                ),
-                ranked AS (
-                  SELECT best.*,
-                         rank() OVER (ORDER BY score DESC, tenths) AS rank,
-                         row_number() OVER (ORDER BY score DESC, tenths, saved_at, id) AS place
-                  FROM best
-                )
-                SELECT * FROM ranked
-                WHERE place <= :top OR user_id = :me
-                ORDER BY place
-                """)
-            .param("modeId", modeId)
-            .param("regions", regions)
-            .param("questions", QUESTIONS)
-            .param("minDuration", MIN_TIME_PER_QUESTION.toMillis() * QUESTIONS)
+        ranked(
+                RANKED
+                    + """
+                    SELECT * FROM ranked
+                    WHERE place <= :top OR user_id = :me
+                    ORDER BY place
+                    """,
+                modeId,
+                method,
+                regionsOf(region),
+                -1L)
             .param("top", TOP)
             .param("me", me)
             .query((rs, row) ->
@@ -131,8 +151,51 @@ class LeaderboardService {
             .map(Placed::entry)
             .findFirst()
             .orElse(null);
-    return new Board(modeId, region, entries, you);
+    return new Board(modeId, method, region, entries, you);
   }
 
   private record Placed(long place, long userId, Entry entry) {}
+
+  @Override
+  public boolean couldBeOnABoard(SavedRound round) {
+    return round.regions().size() <= 1
+        && round.total() == QUESTIONS
+        && round.time().compareTo(MIN_TIME_PER_QUESTION.multipliedBy(QUESTIONS)) >= 0
+        && GameModes.offers(round.modeId(), round.method());
+  }
+
+  @Override
+  public Optional<BoardPlace> placeOf(SavedRound round) {
+    if (!couldBeOnABoard(round)) return Optional.empty();
+    String region = round.regions().isEmpty() ? null : round.regions().getFirst();
+    return ranked(
+            RANKED + "SELECT rank, players, client_round_id FROM ranked WHERE user_id = :me",
+            round.modeId(),
+            round.method(),
+            regionsOf(region),
+            round.userId())
+        .param("me", round.userId())
+        .query((rs, row) ->
+            new BoardPlace(
+                region,
+                rs.getInt("rank"),
+                rs.getInt("players"),
+                round.roundId().equals(rs.getObject("client_round_id", UUID.class))))
+        .optional();
+  }
+
+  private static String[] regionsOf(String region) {
+    return region == null ? new String[0] : new String[] {region};
+  }
+
+  private JdbcClient.StatementSpec ranked(
+      String sql, String modeId, String method, String[] regions, long shownAnyway) {
+    return jdbc.sql(sql)
+        .param("modeId", modeId)
+        .param("method", method)
+        .param("regions", regions)
+        .param("questions", QUESTIONS)
+        .param("minDuration", MIN_TIME_PER_QUESTION.toMillis() * QUESTIONS)
+        .param("shownAnyway", shownAnyway);
+  }
 }

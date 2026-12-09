@@ -23,14 +23,22 @@ afterEach(() => {
 });
 
 describe('accountApi', () => {
-  it('reads the account with its addresses', async () => {
+  it('reads the account with its addresses, creation date and round count', async () => {
     fetchMock.mockResolvedValue(
-      json({ username: 'Ann', email: 'ann@example.org', pendingEmail: null }),
+      json({
+        username: 'Ann',
+        email: 'ann@example.org',
+        pendingEmail: null,
+        createdAt: '2026-10-12T09:00:00.123456Z',
+        roundsSaved: 140,
+      }),
     );
     await expect(accountApi.getAccount()).resolves.toEqual({
       username: 'Ann',
       email: 'ann@example.org',
       pendingEmail: null,
+      createdAt: Date.parse('2026-10-12T09:00:00.123Z'),
+      roundsSaved: 140,
     });
     expect(call()[0]).toBe('/api/account');
   });
@@ -39,6 +47,14 @@ describe('accountApi', () => {
     ['no username', { email: null, pendingEmail: null }],
     ['no email field', { username: 'Ann', pendingEmail: null }],
     ['an email that is not a string', { username: 'Ann', email: 3, pendingEmail: null }],
+    [
+      'no creation date',
+      { username: 'Ann', email: null, pendingEmail: null, createdAt: 'then', roundsSaved: 1 },
+    ],
+    [
+      'no round count',
+      { username: 'Ann', email: null, pendingEmail: null, createdAt: '2026-10-12T09:00:00Z' },
+    ],
   ])('rejects an account with %s as unreachable', async (_, body) => {
     fetchMock.mockResolvedValue(json(body));
     await expect(accountApi.getAccount()).rejects.toMatchObject({ reachedApi: false });

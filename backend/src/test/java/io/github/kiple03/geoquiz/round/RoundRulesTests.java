@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** The checks on a round before it is saved (ADR 0012), without Spring or a database. */
+/** The checks on a round before it is saved (ADR 0012, 0022), without Spring or a database. */
 class RoundRulesTests {
 
   private static final Instant NOW = Instant.parse("2026-12-03T12:00:00Z");
@@ -26,12 +26,22 @@ class RoundRulesTests {
           Clock.fixed(NOW, ZoneOffset.UTC));
 
   private static AnswerRequest answer(String target, String answer, int second) {
-    return new AnswerRequest(target, answer, START.plusSeconds(second));
+    return new AnswerRequest(target, answer, null, START.plusSeconds(second));
+  }
+
+  private static AnswerRequest typed(String target, String answer, String typed, int second) {
+    return new AnswerRequest(target, answer, typed, START.plusSeconds(second));
+  }
+
+  /** {@code r} with another mode and method. */
+  private static SaveRoundRequest as(SaveRoundRequest r, String modeId, String method) {
+    return new SaveRoundRequest(
+        r.id(), modeId, method, r.regions(), r.startedAt(), r.finishedAt(), r.answers());
   }
 
   private static SaveRoundRequest round(List<String> regions, List<AnswerRequest> answers) {
     return new SaveRoundRequest(
-        UUID.randomUUID(), "map-click", regions, START, START.plusSeconds(60), answers);
+        UUID.randomUUID(), "map-click", "click", regions, START, START.plusSeconds(60), answers);
   }
 
   private static SaveRoundRequest valid() {
@@ -47,26 +57,56 @@ class RoundRulesTests {
   void anAnswerIsRightExactlyWhenItIsTheCountryAsked() {
     assertThat(RoundRules.isCorrect(answer("FRA", "FRA", 1))).isTrue();
     assertThat(RoundRules.isCorrect(answer("FRA", "DEU", 1))).isFalse();
+    // Typed text that named no country.
+    assertThat(RoundRules.isCorrect(typed("FRA", null, "Frnace", 1))).isFalse();
   }
 
   @Test
   void unknownModesAreRefused() {
-    SaveRoundRequest r = valid();
-    SaveRoundRequest unknown =
-        new SaveRoundRequest(
-            r.id(), "type-the-name", r.regions(), r.startedAt(), r.finishedAt(), r.answers());
-    assertThat(rules.problems(unknown)).containsOnlyKeys("modeId");
+    assertThat(rules.problems(as(valid(), "type-the-name", "type"))).containsOnlyKeys("modeId");
   }
 
   @Test
-  void everyKnownModeIsAccepted() {
-    SaveRoundRequest r = valid();
+  void everyKnownModeIsAcceptedWithItsDefaultMethod() {
     for (String mode : GameModes.IDS) {
-      SaveRoundRequest withMode =
-          new SaveRoundRequest(
-              r.id(), mode, r.regions(), r.startedAt(), r.finishedAt(), r.answers());
-      assertThat(rules.problems(withMode)).as(mode).isEmpty();
+      String method = GameModes.METHODS.get(mode).getFirst();
+      assertThat(rules.problems(as(valid(), mode, method))).as(mode).isEmpty();
     }
+  }
+
+  @Test
+  void theMethodMustBeOneTheModeOffers() {
+    assertThat(rules.problems(as(valid(), "flag-pick", "type")))
+        .containsExactly(Map.entry("method", "is not an answer method of this game mode"));
+    assertThat(rules.problems(as(valid(), "capital", "click"))).containsOnlyKeys("method");
+    assertThat(rules.problems(as(valid(), "map-click", "shout"))).containsOnlyKeys("method");
+  }
+
+  @Test
+  void aTypedRoundMayAnswerNoCountryButKeepsEveryText() {
+    SaveRoundRequest typedRound =
+        as(
+            round(
+                List.of(),
+                List.of(typed("FRA", "FRA", "france ", 10), typed("KEN", null, "Kenia", 20))),
+            "capital-country",
+            "type");
+    assertThat(rules.problems(typedRound)).isEmpty();
+
+    SaveRoundRequest noText =
+        as(round(List.of(), List.of(answer("FRA", "FRA", 10))), "flag-name", "type");
+    assertThat(rules.problems(noText))
+        .containsExactly(Map.entry("answers[0].typed", "is required when typing"));
+  }
+
+  @Test
+  void onlyATypedRoundHasTextOrNoCountry() {
+    SaveRoundRequest r =
+        round(List.of(), List.of(typed("FRA", "FRA", "France", 10), answer("KEN", null, 20)));
+    assertThat(rules.problems(r))
+        .containsOnly(
+            Map.entry("answers[0].typed", "is only for typed answers"),
+            Map.entry("answers[1].answer", "is required"));
   }
 
   @Test
@@ -127,6 +167,7 @@ class RoundRulesTests {
         new SaveRoundRequest(
             UUID.randomUUID(),
             "map-click",
+            "click",
             List.of(),
             START,
             START.plus(RoundRules.MAX_LENGTH).plusSeconds(1),
@@ -138,10 +179,11 @@ class RoundRulesTests {
         new SaveRoundRequest(
             UUID.randomUUID(),
             "map-click",
+            "click",
             List.of(),
             aheadStart,
             aheadStart.plusSeconds(60),
-            List.of(new AnswerRequest("FRA", "FRA", aheadStart.plusSeconds(10))));
+            List.of(new AnswerRequest("FRA", "FRA", null, aheadStart.plusSeconds(10))));
     assertThat(rules.problems(future)).containsExactly(Map.entry("finishedAt", "is in the future"));
   }
 
@@ -153,10 +195,11 @@ class RoundRulesTests {
         new SaveRoundRequest(
             UUID.randomUUID(),
             "map-click",
+            "click",
             List.of(),
             aheadStart,
             aheadStart.plusSeconds(60),
-            List.of(new AnswerRequest("FRA", "FRA", aheadStart.plusSeconds(10))));
+            List.of(new AnswerRequest("FRA", "FRA", null, aheadStart.plusSeconds(10))));
     assertThat(rules.problems(ahead)).isEmpty();
   }
 }

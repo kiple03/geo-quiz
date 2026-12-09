@@ -26,9 +26,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Leaderboards over HTTP (ADR 0014). Boards are shared by every player, so each test starts with no
- * rounds at all; other test classes use fresh players and don't depend on rounds left behind. That
- * needs test classes to run one at a time (the default), as they share one database.
+ * Leaderboards over HTTP (ADR 0014, 0022). Boards are shared by every player, so each test starts
+ * with no rounds at all; other test classes use fresh players and don't depend on rounds left
+ * behind. That needs test classes to run one at a time (the default), as they share one database.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
@@ -58,13 +58,29 @@ class LeaderboardApiTests {
     return browser;
   }
 
+  /** Today's method of a mode: clicking for the map game, picking for the others. */
+  private static String defaultMethod(String modeId) {
+    return modeId.equals("map-click") ? "click" : "pick";
+  }
+
   /**
-   * Saves a round through the API: the first {@code right} of {@code questions} answers are right,
-   * and it takes {@code seconds}.
+   * Saves a round through the API with the mode's default method: the first {@code right} of {@code
+   * questions} answers are right, and it takes {@code seconds}. Returns the 201's body.
    */
-  private static void play(
+  private static JsonNode play(
       BrowserClient browser,
       String modeId,
+      List<String> regions,
+      int questions,
+      int right,
+      long seconds) {
+    return play(browser, modeId, defaultMethod(modeId), regions, questions, right, seconds);
+  }
+
+  private static JsonNode play(
+      BrowserClient browser,
+      String modeId,
+      String method,
       List<String> regions,
       int questions,
       int right,
@@ -72,24 +88,24 @@ class LeaderboardApiTests {
     List<Map<String, Object>> answers = new ArrayList<>();
     for (int i = 0; i < questions; i++) {
       String target = EUROPE.get(i);
-      answers.add(
-          Map.of(
-              "targetId",
-              target,
-              "answer",
-              i < right ? target : "GBR",
-              "answeredAt",
-              START.plusMillis(seconds * 1000 * (i + 1) / questions).toString()));
+      Map<String, Object> answer = new LinkedHashMap<>();
+      answer.put("targetId", target);
+      answer.put("answer", i < right ? target : "GBR");
+      if (method.equals("type")) answer.put("typed", i < right ? target : "Britain");
+      answer.put("answeredAt", START.plusMillis(seconds * 1000 * (i + 1) / questions).toString());
+      answers.add(answer);
     }
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("id", UUID.randomUUID().toString());
     body.put("modeId", modeId);
+    body.put("method", method);
     body.put("regions", regions);
     body.put("startedAt", START.toString());
     body.put("finishedAt", START.plusSeconds(seconds).toString());
     body.put("answers", answers);
     Response response = browser.post("/api/rounds", body);
     assertThat(response.status()).as(response.body()).isEqualTo(201);
+    return response.json();
   }
 
   /** A player added straight to the database: much faster than registering (no bcrypt). */
@@ -106,14 +122,15 @@ class LeaderboardApiTests {
       long userId, String modeId, List<String> regions, int score, int total, Duration time) {
     jdbc.sql(
             """
-            INSERT INTO rounds (user_id, client_round_id, mode_id, regions, score, total,
-                                started_at, finished_at)
-            VALUES (:userId, :id, :modeId, CAST(:regions AS text[]), :score, :total,
+            INSERT INTO rounds (user_id, client_round_id, mode_id, answer_method, regions,
+                                score, total, started_at, finished_at)
+            VALUES (:userId, :id, :modeId, :method, CAST(:regions AS text[]), :score, :total,
                     :startedAt, :finishedAt)
             """)
         .param("userId", userId)
         .param("id", UUID.randomUUID())
         .param("modeId", modeId)
+        .param("method", defaultMethod(modeId))
         .param("regions", regions.toArray(String[]::new))
         .param("score", score)
         .param("total", total)
@@ -149,9 +166,10 @@ class LeaderboardApiTests {
     play(registered(tiedLater), "map-click", List.of(), 10, 10, 20);
     play(registered(nine), "map-click", List.of(), 10, 9, 10);
 
-    JsonNode board = board(new BrowserClient(port), "/api/leaderboards/map-click");
+    JsonNode board = board(new BrowserClient(port), "/api/leaderboards/map-click?method=click");
 
     assertThat(board.get("modeId").asString()).isEqualTo("map-click");
+    assertThat(board.get("method").asString()).isEqualTo("click");
     assertThat(board.get("region").isNull()).isTrue();
     assertThat(board.get("entries").values())
         .extracting(
@@ -175,8 +193,8 @@ class LeaderboardApiTests {
     BrowserClient browser = registered(name);
     play(browser, "map-click", List.of("Europe"), 10, 10, 20);
 
-    JsonNode europe = board(browser, "/api/leaderboards/map-click?region=Europe");
-    JsonNode world = board(browser, "/api/leaderboards/map-click");
+    JsonNode europe = board(browser, "/api/leaderboards/map-click?method=click&region=Europe");
+    JsonNode world = board(browser, "/api/leaderboards/map-click?method=click");
 
     assertThat(europe.get("region").asString()).isEqualTo("Europe");
     assertThat(usernames(europe)).containsExactly(name);
@@ -196,7 +214,7 @@ class LeaderboardApiTests {
     String justFastEnough = uniqueName();
     perfectRound(player(justFastEnough), Duration.ofSeconds(5));
 
-    JsonNode board = board(new BrowserClient(port), "/api/leaderboards/map-click");
+    JsonNode board = board(new BrowserClient(port), "/api/leaderboards/map-click?method=click");
 
     assertThat(usernames(board)).containsExactly(justFastEnough);
   }
@@ -211,7 +229,7 @@ class LeaderboardApiTests {
         .param("username", hidden)
         .update();
 
-    JsonNode board = board(new BrowserClient(port), "/api/leaderboards/map-click");
+    JsonNode board = board(new BrowserClient(port), "/api/leaderboards/map-click?method=click");
 
     assertThat(usernames(board)).containsExactly(shown);
     assertThat(board.get("entries").get(0).get("rank").asInt()).isEqualTo(1);
@@ -226,8 +244,8 @@ class LeaderboardApiTests {
     BrowserClient browser = registered(me);
     play(browser, "map-click", List.of(), 10, 9, 20);
 
-    JsonNode mine = board(browser, "/api/leaderboards/map-click");
-    JsonNode anonymous = board(new BrowserClient(port), "/api/leaderboards/map-click");
+    JsonNode mine = board(browser, "/api/leaderboards/map-click?method=click");
+    JsonNode anonymous = board(new BrowserClient(port), "/api/leaderboards/map-click?method=click");
 
     assertThat(mine.get("entries").size()).isEqualTo(LeaderboardService.TOP);
     assertThat(usernames(mine)).doesNotContain(me);
@@ -244,7 +262,7 @@ class LeaderboardApiTests {
     BrowserClient browser = registered(me);
     play(browser, "map-click", List.of(), 10, 10, 20);
 
-    JsonNode board = board(browser, "/api/leaderboards/map-click");
+    JsonNode board = board(browser, "/api/leaderboards/map-click?method=click");
 
     assertThat(usernames(board)).containsExactly(me);
     assertThat(board.get("you").isNull()).isTrue();
@@ -264,7 +282,8 @@ class LeaderboardApiTests {
   /** Antarctic has 4 countries: no round there has the questions a board needs. */
   @Test
   void aRegionWithTooFewCountriesHasNoBoard() {
-    Response response = new BrowserClient(port).get("/api/leaderboards/map-click?region=Antarctic");
+    Response response =
+        new BrowserClient(port).get("/api/leaderboards/map-click?method=click&region=Antarctic");
 
     assertThat(response.status()).isEqualTo(400);
     assertThat(response.json().get("errors").get("region").asString())
@@ -282,11 +301,132 @@ class LeaderboardApiTests {
     String slower = uniqueName();
     perfectRound(player(slower), Duration.ofMillis(20_060));
 
-    JsonNode board = board(new BrowserClient(port), "/api/leaderboards/map-click");
+    JsonNode board = board(new BrowserClient(port), "/api/leaderboards/map-click?method=click");
 
     assertThat(board.get("entries").values())
         .extracting(e -> e.get("rank").asInt(), e -> e.get("username").asString())
         .containsExactly(tuple(1, savedFirst), tuple(1, fasterSavedLater), tuple(3, slower));
     assertThat(board.get("entries").get(1).get("durationMs").asLong()).isEqualTo(20_010L);
+  }
+
+  @Test
+  void eachAnswerMethodHasItsOwnBoard() {
+    String clicker = uniqueName();
+    play(registered(clicker), "map-click", List.of(), 10, 10, 20);
+    String typist = uniqueName();
+    play(registered(typist), "map-click", "type", List.of(), 10, 10, 30);
+
+    JsonNode clicking = board(new BrowserClient(port), "/api/leaderboards/map-click?method=click");
+    JsonNode typing = board(new BrowserClient(port), "/api/leaderboards/map-click?method=type");
+
+    assertThat(usernames(clicking)).containsExactly(clicker);
+    assertThat(usernames(typing)).containsExactly(typist);
+    assertThat(typing.get("method").asString()).isEqualTo("type");
+  }
+
+  @Test
+  void theMethodIsRequiredAndMustBeTheModes() {
+    BrowserClient browser = new BrowserClient(port);
+    Response none = browser.get("/api/leaderboards/map-click");
+    Response notOffered = browser.get("/api/leaderboards/flag-pick?method=type");
+    Response unknown = browser.get("/api/leaderboards/capital?method=shout");
+
+    assertThat(none.status()).isEqualTo(400);
+    assertThat(none.json().get("errors").get("method").asString()).isEqualTo("is required");
+    for (Response response : List.of(notOffered, unknown)) {
+      assertThat(response.status()).isEqualTo(400);
+      assertThat(response.json().get("errors").get("method").asString())
+          .isEqualTo("is not an answer method of this game mode");
+    }
+  }
+
+  @Test
+  void savingARoundTellsThePlayersPlaceOnItsBoard() {
+    perfectRound(player(uniqueName()), Duration.ofSeconds(10));
+    perfectRound(player(uniqueName()), Duration.ofSeconds(40));
+    BrowserClient browser = registered(uniqueName());
+
+    JsonNode first = play(browser, "map-click", List.of(), 10, 10, 20).get("place");
+    JsonNode slower = play(browser, "map-click", List.of(), 10, 10, 30).get("place");
+
+    assertThat(first.get("region").isNull()).isTrue();
+    assertThat(first.get("rank").asInt()).isEqualTo(2);
+    assertThat(first.get("players").asInt()).isEqualTo(3);
+    assertThat(first.get("thisRound").asBoolean()).isTrue();
+    // Still second, with the earlier round.
+    assertThat(slower.get("rank").asInt()).isEqualTo(2);
+    assertThat(slower.get("thisRound").asBoolean()).isFalse();
+  }
+
+  @Test
+  void aRegionsPlaceNamesTheRegion() {
+    JsonNode place =
+        play(registered(uniqueName()), "map-click", List.of("Europe"), 10, 9, 20).get("place");
+
+    assertThat(place.get("region").asString()).isEqualTo("Europe");
+    assertThat(place.get("rank").asInt()).isEqualTo(1);
+    assertThat(place.get("players").asInt()).isEqualTo(1);
+  }
+
+  @Test
+  void aRoundOnNoBoardHasNoPlace() {
+    BrowserClient browser = registered(uniqueName());
+
+    JsonNode twoRegions = play(browser, "map-click", List.of("Africa", "Europe"), 10, 10, 20);
+    JsonNode nineQuestions = play(browser, "map-click", List.of(), 9, 9, 20);
+    JsonNode tooFast = play(browser, "map-click", List.of(), 10, 10, 4);
+
+    for (JsonNode saved : List.of(twoRegions, nineQuestions, tooFast)) {
+      assertThat(saved.has("place")).isTrue();
+      assertThat(saved.get("place").isNull()).isTrue();
+    }
+  }
+
+  /** A hidden player isn't told (ADR 0014): they get the place they would have. */
+  @Test
+  void aHiddenPlayerIsToldThePlaceTheyWouldHave() {
+    perfectRound(player(uniqueName()), Duration.ofSeconds(10));
+    String hidden = uniqueName();
+    BrowserClient browser = registered(hidden);
+    jdbc.sql("UPDATE users SET hidden_from_leaderboards = true WHERE username = :username")
+        .param("username", hidden)
+        .update();
+
+    JsonNode place = play(browser, "map-click", List.of(), 10, 10, 20).get("place");
+
+    assertThat(place.get("rank").asInt()).isEqualTo(2);
+    assertThat(place.get("players").asInt()).isEqualTo(2);
+    assertThat(usernames(board(browser, "/api/leaderboards/map-click?method=click")))
+        .doesNotContain(hidden);
+  }
+
+  /** A repeat of a saved round (200) also says where the player stands now. */
+  @Test
+  void aRepeatedSaveTellsThePlaceNow() {
+    BrowserClient browser = registered(uniqueName());
+    List<Map<String, Object>> answers = new ArrayList<>();
+    for (int i = 0; i < 10; i++) {
+      answers.add(
+          Map.of(
+              "targetId", EUROPE.get(i),
+              "answer", EUROPE.get(i),
+              "answeredAt", START.plusSeconds(2L * (i + 1)).toString()));
+    }
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("id", UUID.randomUUID().toString());
+    body.put("modeId", "map-click");
+    body.put("method", "click");
+    body.put("regions", List.of());
+    body.put("startedAt", START.toString());
+    body.put("finishedAt", START.plusSeconds(20).toString());
+    body.put("answers", answers);
+    assertThat(browser.post("/api/rounds", body).status()).isEqualTo(201);
+    perfectRound(player(uniqueName()), Duration.ofSeconds(10));
+
+    Response again = browser.post("/api/rounds", body);
+
+    assertThat(again.status()).isEqualTo(200);
+    assertThat(again.json().get("place").get("rank").asInt()).isEqualTo(2);
+    assertThat(again.json().get("place").get("thisRound").asBoolean()).isTrue();
   }
 }

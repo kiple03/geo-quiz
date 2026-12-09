@@ -1,4 +1,9 @@
-import type { AnswerRecord, RoundConfig, RoundResult } from './engine/types';
+import {
+  isAnswerMethod,
+  type AnswerRecord,
+  type RoundConfig,
+  type RoundResult,
+} from './engine/types';
 import { roundSearchFor } from './settings';
 
 /**
@@ -20,7 +25,8 @@ export interface PendingRound {
 }
 
 const KEY = 'geo-quiz.pendingRound';
-const VERSION = 1;
+/** 2: the config has an answer method (ADR 0022); a round kept before is dropped. */
+const VERSION = 2;
 
 /** Keeps a finished round, replacing the one kept before. */
 export function keepPendingRound(roundId: string, result: RoundResult, owner?: string): void {
@@ -33,14 +39,18 @@ export function keepPendingRound(roundId: string, result: RoundResult, owner?: s
 
 /**
  * The kept round for `username` to save, if it was played with these settings (same
- * mode and regions: other settings mean the player moved on), and by them if its
- * player is known. Usernames match regardless of case, like logging in.
+ * mode, answer method and regions: other settings mean the player moved on), and by
+ * them if its player is known. Usernames match regardless of case, like logging in.
  */
 export function pendingRoundFor(config: RoundConfig, username: string): PendingRound | undefined {
   const pending = readPendingRound();
   if (!pending) return undefined;
   const kept = pending.result.config;
-  if (kept.modeId !== config.modeId || roundSearchFor(kept) !== roundSearchFor(config)) {
+  if (
+    kept.modeId !== config.modeId ||
+    kept.answerMethod !== config.answerMethod ||
+    roundSearchFor(kept) !== roundSearchFor(config)
+  ) {
     return undefined;
   }
   if (pending.owner !== undefined && pending.owner.toLowerCase() !== username.toLowerCase()) {
@@ -139,6 +149,7 @@ function isRoundConfig(value: unknown): value is RoundConfig {
   return (
     isObject(value) &&
     typeof value.modeId === 'string' &&
+    isAnswerMethod(value.answerMethod) &&
     isNumber(value.questionCount) &&
     (value.autoAdvanceMs === null || isNumber(value.autoAdvanceMs)) &&
     isStringArray(value.regions)
@@ -152,6 +163,7 @@ function isAnswerRecord(value: unknown): value is AnswerRecord {
     typeof targetId === 'string' &&
     (options === undefined || isStringArray(options)) &&
     typeof value.answer === 'string' &&
+    (value.typed === undefined || typeof value.typed === 'string') &&
     typeof value.correct === 'boolean' &&
     isNumber(value.answeredAt)
   );

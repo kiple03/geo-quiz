@@ -1,5 +1,6 @@
 package io.github.kiple03.geoquiz.round;
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -18,28 +19,41 @@ final class RoundRequests {
   /** More than there are countries, so any honest round fits. */
   static final int MAX_ANSWERS = 300;
 
+  /** The longest typed answer kept; longer than any country or capital name. */
+  static final int MAX_TYPED = 100;
+
   /**
    * A finished round. No score and no right/wrong per answer: the server works those out.
    *
    * @param id chosen by the client (a random UUID per round); sending it again saves nothing new
+   * @param method the answer method (ADR 0022), one the mode offers ({@link GameModes})
    */
   record SaveRoundRequest(
       @NotNull UUID id,
       @NotNull @Size(max = 40) String modeId,
+      @NotNull @Size(max = 20) String method,
       @NotNull @Size(max = 10) List<@NotNull @Size(max = 40) String> regions,
       @NotNull Instant startedAt,
       @NotNull Instant finishedAt,
       @NotNull @Size(min = 1, max = MAX_ANSWERS) List<@NotNull @Valid AnswerRequest> answers) {}
 
+  /**
+   * One answer.
+   *
+   * @param answer a country id; in a type round null when the text named no country (ADR 0022)
+   * @param typed the text as typed: required in a type round, refused in the others
+   */
   record AnswerRequest(
       @NotNull @Size(max = 20) String targetId,
-      @NotNull @Size(max = 20) String answer,
+      @Size(max = 20) String answer,
+      @Size(max = MAX_TYPED) String typed,
       @NotNull Instant answeredAt) {}
 
   /** A saved round without its answers. {@code id} is the client's id. */
   record RoundSummary(
       UUID id,
       String modeId,
+      String method,
       List<String> regions,
       int score,
       int total,
@@ -51,6 +65,7 @@ final class RoundRequests {
       return new RoundSummary(
           round.clientRoundId(),
           round.modeId(),
+          round.answerMethod(),
           round.regions(),
           round.score(),
           round.total(),
@@ -61,12 +76,20 @@ final class RoundRequests {
   }
 
   /**
+   * The answer of {@code POST /api/rounds}: the round's summary, and where the player now stands on
+   * the board it could be on (ADR 0022).
+   *
+   * @param place null when the round is on no board
+   */
+  record SavedRoundResponse(@JsonUnwrapped RoundSummary round, BoardPlace place) {}
+
+  /**
    * A page of rounds.
    *
    * @param next the id to ask for the next page with ({@code ?before=}); null on the last page
    */
   record RoundsPage(List<RoundSummary> rounds, UUID next) {}
 
-  /** The player's best round per mode. */
-  record BestsResponse(List<RoundService.ModeBest> bests) {}
+  /** The player's best round per mode, answer method and regions. */
+  record BestsResponse(List<RoundService.SettingsBest> bests) {}
 }

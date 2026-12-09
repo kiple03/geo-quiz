@@ -10,6 +10,7 @@ import io.github.kiple03.geoquiz.auth.BrowserClient.Credentials;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Response;
 import io.github.kiple03.geoquiz.mail.RecordingMailer;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -197,10 +198,11 @@ class RateLimitApiTests {
   @Test
   void leaderboardRequestsArePerAddress() {
     BrowserClient browser = new BrowserClient(port);
-    assertThat(browser.get("/api/leaderboards/map-click").status()).isEqualTo(200);
-    assertThat(browser.get("/api/leaderboards/map-click?region=Europe").status()).isEqualTo(200);
+    assertThat(browser.get("/api/leaderboards/map-click?method=click").status()).isEqualTo(200);
+    assertThat(browser.get("/api/leaderboards/map-click?method=click&region=Europe").status())
+        .isEqualTo(200);
 
-    assertRefused(new BrowserClient(port).get("/api/leaderboards/flag-pick"));
+    assertRefused(new BrowserClient(port).get("/api/leaderboards/flag-pick?method=pick"));
   }
 
   private static Map<String, Object> round(String id) {
@@ -212,6 +214,7 @@ class RateLimitApiTests {
     return Map.of(
         "id", id,
         "modeId", modeId,
+        "method", modeId.equals("map-click") ? "click" : "pick",
         "regions", List.of("Europe"),
         "startedAt", start.toString(),
         "finishedAt", start.plusSeconds(60).toString(),
@@ -252,6 +255,59 @@ class RateLimitApiTests {
 
     // A retry after a lost answer still gets the saved round.
     assertThat(player.post("/api/rounds", round(first)).status()).isEqualTo(200);
+  }
+
+  /** A round that could be on a board: 10 questions in Europe, 20 seconds. */
+  private static Map<String, Object> boardRound(String id) {
+    Instant start = Instant.parse("2026-12-01T10:00:00Z");
+    List<String> europe =
+        List.of("FRA", "DEU", "ITA", "ESP", "PRT", "NLD", "BEL", "AUT", "CHE", "POL");
+    List<Map<String, Object>> answers = new ArrayList<>();
+    for (int i = 0; i < europe.size(); i++) {
+      answers.add(
+          Map.of(
+              "targetId", europe.get(i),
+              "answer", europe.get(i),
+              "answeredAt", start.plusSeconds(2L * (i + 1)).toString()));
+    }
+    return Map.of(
+        "id",
+        id,
+        "modeId",
+        "map-click",
+        "method",
+        "click",
+        "regions",
+        List.of("Europe"),
+        "startedAt",
+        start.toString(),
+        "finishedAt",
+        start.plusSeconds(20).toString(),
+        "answers",
+        answers);
+  }
+
+  /** A repeat's place is a board query: it costs a leaderboard token (ADR 0022). */
+  @Test
+  void aRepeatsPlaceCostsALeaderboardToken() {
+    BrowserClient player = browser();
+    player.register(uniqueName(), PASSWORD);
+    String id = UUID.randomUUID().toString();
+    Response saved = player.post("/api/rounds", boardRound(id));
+    assertThat(saved.status()).isEqualTo(201);
+    assertThat(saved.json().get("place").isNull()).isFalse();
+
+    for (int i = 0; i < 2; i++) {
+      Response repeat = player.post("/api/rounds", boardRound(id));
+      assertThat(repeat.status()).isEqualTo(200);
+      assertThat(repeat.json().get("place").get("rank").asInt()).isEqualTo(1);
+    }
+    Response noToken = player.post("/api/rounds", boardRound(id));
+
+    assertThat(noToken.status()).isEqualTo(200);
+    assertThat(noToken.json().get("id").asString()).isEqualTo(id);
+    assertThat(noToken.json().get("place").isNull()).isTrue();
+    assertRefused(player.get("/api/leaderboards/map-click?method=click"));
   }
 
   @Test

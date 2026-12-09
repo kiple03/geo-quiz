@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { authLinkState } from '../auth/returnTo';
 import { ApiError } from '../data/api';
-import type { ModeBest, SavedRound } from '../data/rounds';
+import { bestsPerMode, type ModeBest, type SavedRound } from '../data/rounds';
 import { useRoundsApi } from '../data/roundsContext';
 import { gameModes } from '../game/modes/registry';
 import { regionsLabel } from '../game/regions';
@@ -73,7 +73,7 @@ function ScoresScreen() {
         request,
         status: 'ready',
         ...page.value,
-        bests: bests.status === 'fulfilled' ? bests.value : null,
+        bests: bests.status === 'fulfilled' ? bestsPerMode(bests.value) : null,
       });
     });
     return () => {
@@ -99,7 +99,7 @@ function ScoresScreen() {
     const firstNew = result.rounds.length;
     const epoch = loadEpoch.current;
     setMore({ request: forRequest, status: 'loading' });
-    api.listMine(before).then(
+    api.listMine({ before }).then(
       (page) => {
         if (loadEpoch.current !== epoch) return;
         focusRow.current = firstNew;

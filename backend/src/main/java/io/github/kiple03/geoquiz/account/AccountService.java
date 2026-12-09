@@ -1,6 +1,7 @@
 package io.github.kiple03.geoquiz.account;
 
 import io.github.kiple03.geoquiz.account.AccountTokens.Purpose;
+import java.time.Instant;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -193,7 +194,14 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
   }
 
   /** The account screen's view of the player (ADR 0017). */
-  public record AccountView(String username, String email, String pendingEmail) {}
+  /**
+   * The account page's details.
+   *
+   * @param createdAt when the account was registered
+   * @param roundsSaved how many rounds the player has saved (ADR 0022)
+   */
+  public record AccountView(
+      String username, String email, String pendingEmail, Instant createdAt, int roundsSaved) {}
 
   /**
    * The player's account, with the address waiting for confirmation, if any.
@@ -206,8 +214,17 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
             .findById(player.id())
             .filter(u -> isSameAccount(u, player))
             .orElseThrow(() -> new AccountGoneException(player.id()));
+    int rounds =
+        jdbc.sql("SELECT count(*) FROM rounds WHERE user_id = :userId")
+            .param("userId", user.id())
+            .query(Integer.class)
+            .single();
     return new AccountView(
-        user.username(), user.email(), tokens.pendingEmail(user.id()).orElse(null));
+        user.username(),
+        user.email(),
+        tokens.pendingEmail(user.id()).orElse(null),
+        user.createdAt(),
+        rounds);
   }
 
   private static boolean isSameAccount(User user, AccountUser player) {

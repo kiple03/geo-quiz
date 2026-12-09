@@ -36,9 +36,12 @@ class RoundRules {
     this.clock = clock;
   }
 
-  /** The rule of every mode in {@link GameModes}: right exactly when it is the country asked. */
+  /**
+   * The rule of every mode in {@link GameModes}: right exactly when it is the country asked. A
+   * typed answer that named no country (null) is wrong (ADR 0022).
+   */
   static boolean isCorrect(AnswerRequest answer) {
-    return answer.answer().equals(answer.targetId());
+    return answer.targetId().equals(answer.answer());
   }
 
   /**
@@ -50,6 +53,8 @@ class RoundRules {
 
     if (!GameModes.IDS.contains(round.modeId())) {
       problems.put("modeId", "is not a known game mode");
+    } else if (!GameModes.offers(round.modeId(), round.method())) {
+      problems.put("method", "is not an answer method of this game mode");
     }
 
     Set<String> regions = new HashSet<>();
@@ -61,13 +66,26 @@ class RoundRules {
       }
     }
 
-    checkAnswers(round.answers(), regions, problems);
+    // Which answers a method allows is only checked for a method the mode offers: otherwise the
+    // method itself is the problem.
+    Boolean typing =
+        GameModes.offers(round.modeId(), round.method())
+            ? GameModes.TYPE.equals(round.method())
+            : null;
+    checkAnswers(round.answers(), typing, regions, problems);
     checkTimes(round, problems);
     return problems;
   }
 
+  /**
+   * @param typing whether the round was answered by typing; null when its method isn't one its mode
+   *     offers, so the answers aren't checked against it
+   */
   private void checkAnswers(
-      List<AnswerRequest> answers, Set<String> regions, Map<String, String> problems) {
+      List<AnswerRequest> answers,
+      Boolean typing,
+      Set<String> regions,
+      Map<String, String> problems) {
     Set<String> asked = new HashSet<>();
     for (int i = 0; i < answers.size(); i++) {
       AnswerRequest answer = answers.get(i);
@@ -81,8 +99,16 @@ class RoundRules {
           && !regions.contains(countries.regionOf(target).orElseThrow())) {
         problems.put(field + "targetId", "is outside the chosen regions");
       }
-      if (!countries.exists(answer.answer())) {
+      if (answer.answer() == null) {
+        // Typed text that named no country; any other method always answers with a country.
+        if (Boolean.FALSE.equals(typing)) problems.put(field + "answer", "is required");
+      } else if (!countries.exists(answer.answer())) {
         problems.put(field + "answer", "is not a country");
+      }
+      if (Boolean.TRUE.equals(typing) && answer.typed() == null) {
+        problems.put(field + "typed", "is required when typing");
+      } else if (Boolean.FALSE.equals(typing) && answer.typed() != null) {
+        problems.put(field + "typed", "is only for typed answers");
       }
     }
   }

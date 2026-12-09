@@ -1,6 +1,7 @@
 # 0014. Leaderboards: a board per mode and region, client scores accepted with checks
 
-- **Status:** Accepted
+- **Status:** Accepted. A board is also keyed by the answer method (`?method=`,
+  [ADR 0022](0022-answer-methods.md)).
 - **Date:** 2026-12-03
 
 ## Context

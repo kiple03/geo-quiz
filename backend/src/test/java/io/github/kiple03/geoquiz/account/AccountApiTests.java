@@ -57,6 +57,7 @@ class AccountApiTests {
         Map.of(
             "id", UUID.randomUUID().toString(),
             "modeId", "map-click",
+            "method", "click",
             "regions", List.of(),
             "startedAt", start.toString(),
             "finishedAt", start.plusSeconds(60).toString(),

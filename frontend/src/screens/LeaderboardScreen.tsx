@@ -38,7 +38,7 @@ function LeaderboardScreen() {
   const { state } = useAuth();
   const api = useLeaderboardsApi();
   const mode = findGameMode(modeId);
-  const { regions } = roundConfigFromSearch(modeId, searchParams);
+  const { regions, answerMethod } = roundConfigFromSearch(modeId, searchParams);
   // Undefined for several regions: no board stands for them.
   const region = regions.length > 1 ? undefined : (regions[0] ?? null);
   const username = state.status === 'user' ? state.user.username : null;
@@ -52,12 +52,12 @@ function LeaderboardScreen() {
   // session, so a logged-in player's board isn't loaded twice.
   const request =
     mode && region !== undefined && state.status !== 'loading'
-      ? JSON.stringify([mode.id, region, username, attempt])
+      ? JSON.stringify([mode.id, answerMethod, region, username, attempt])
       : null;
   useEffect(() => {
     if (request === null || !mode || region === undefined) return;
     let current = true;
-    api.board(mode.id, region).then(
+    api.board(mode.id, answerMethod, region).then(
       (board) => {
         if (current) setLoaded({ request, status: 'ready', board });
       },
@@ -68,7 +68,7 @@ function LeaderboardScreen() {
     return () => {
       current = false;
     };
-  }, [api, request, mode, region]);
+  }, [api, request, mode, answerMethod, region]);
 
   const result = loaded?.request === request ? loaded : null;
 

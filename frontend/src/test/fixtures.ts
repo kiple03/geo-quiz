@@ -3,7 +3,7 @@ import { ApiError } from '../data/api';
 import type { AuthApi } from '../data/auth';
 import type { LeaderboardsApi } from '../data/leaderboards';
 import { createGameData, type DatasetLoaders } from '../data/load';
-import type { ModeBest, RoundsApi, SavedRound } from '../data/rounds';
+import type { BoardPlace, RoundsApi, SavedRound, SettingsBest } from '../data/rounds';
 import type { Country } from '../data/types';
 import { parseWorld } from '../data/validate';
 
@@ -97,7 +97,14 @@ export function fakeAuthApi(): AuthApi {
  */
 export function fakeAccountApi(): AccountApi {
   return {
-    getAccount: () => Promise.resolve({ username: 'Ann', email: null, pendingEmail: null }),
+    getAccount: () =>
+      Promise.resolve({
+        username: 'Ann',
+        email: null,
+        pendingEmail: null,
+        createdAt: Date.parse('2026-10-12T09:00:00Z'),
+        roundsSaved: 0,
+      }),
     setEmail: () => Promise.resolve(),
     removeEmail: () => Promise.resolve(),
     changePassword: () => Promise.resolve(),
@@ -108,32 +115,48 @@ export function fakeAccountApi(): AccountApi {
 }
 
 /**
- * Saved-rounds calls for tests, for `renderApp(path, { rounds })`: saving works (once
- * per round id, like the server), `listMine` pages what was saved, newest first, and
- * `bests` picks each mode's best like the server.
- * Override single calls to test errors.
+ * Saved-rounds calls for tests, for `renderApp(path, { rounds })`, behaving like the
+ * server (ADR 0022) for one player alone: saving works (once per round id), and tells a
+ * place on the round's board as if no one else were on it; `listMine` pages what was
+ * saved, newest first, optionally one game's; `bests` picks the best per mode, method
+ * and regions. Override single calls to test errors.
  */
 export function fakeRoundsApi(): RoundsApi {
   const saved: SavedRound[] = [];
+  const placeOf = (round: SavedRound): BoardPlace | null => {
+    if (!isOnABoard(round)) return null;
+    const board = saved.filter(
+      (other) =>
+        isOnABoard(other) &&
+        other.modeId === round.modeId &&
+        other.method === round.method &&
+        other.regions.join() === round.regions.join(),
+    );
+    const best = board.reduce((a, b) => (isBetter(b, a) ? b : a));
+    return { region: round.regions[0] ?? null, rank: 1, players: 1, thisRound: best === round };
+  };
   return {
     save: (roundId, result) => {
-      const known = saved.find((round) => round.id === roundId);
-      if (known) return Promise.resolve(known);
-      const round: SavedRound = {
-        id: roundId,
-        modeId: result.config.modeId,
-        regions: [...result.config.regions],
-        score: result.answers.filter((a) => a.answer === a.question.targetId).length,
-        total: result.answers.length,
-        startedAt: result.startedAt,
-        finishedAt: result.finishedAt,
-        savedAt: Date.now(),
-      };
-      saved.unshift(round);
-      return Promise.resolve(round);
+      let round = saved.find((known) => known.id === roundId);
+      if (!round) {
+        round = {
+          id: roundId,
+          modeId: result.config.modeId,
+          method: result.config.answerMethod,
+          regions: [...result.config.regions].sort(),
+          score: result.answers.filter((a) => a.answer === a.question.targetId).length,
+          total: result.answers.length,
+          startedAt: result.startedAt,
+          finishedAt: result.finishedAt,
+          savedAt: Date.now(),
+        };
+        saved.unshift(round);
+      }
+      return Promise.resolve({ round, place: placeOf(round) });
     },
-    listMine: (before) => {
-      const at = before === undefined ? -1 : saved.findIndex((r) => r.id === before);
+    listMine: ({ before, modeId } = {}) => {
+      const list = saved.filter((round) => modeId === undefined || round.modeId === modeId);
+      const at = before === undefined ? -1 : list.findIndex((r) => r.id === before);
       if (before !== undefined && at === -1) {
         // Like the server: a cursor that isn't one of the player's rounds is a 400.
         return Promise.reject(
@@ -145,18 +168,22 @@ export function fakeRoundsApi(): RoundsApi {
         );
       }
       const start = at + 1;
-      const rounds = saved.slice(start, start + FAKE_PAGE_SIZE);
-      const more = saved.length > start + FAKE_PAGE_SIZE;
+      const rounds = list.slice(start, start + FAKE_PAGE_SIZE);
+      const more = list.length > start + FAKE_PAGE_SIZE;
       return Promise.resolve({ rounds, next: more ? rounds[rounds.length - 1].id : null });
     },
     bests: () => {
-      const bests = new Map<string, ModeBest>();
+      const bests = new Map<string, SettingsBest>();
       // Oldest first, so a tie keeps the first round saved.
       for (const round of [...saved].reverse()) {
-        const known = bests.get(round.modeId);
-        bests.set(round.modeId, {
+        const key = [round.modeId, round.method, ...round.regions].join('|');
+        const known = bests.get(key);
+        bests.set(key, {
           modeId: round.modeId,
+          method: round.method,
+          regions: round.regions,
           played: (known?.played ?? 0) + 1,
+          perfect: (known?.perfect ?? 0) + (round.score === round.total ? 1 : 0),
           best: known && !isBetter(round, known.best) ? known.best : round,
         });
       }
@@ -168,12 +195,20 @@ export function fakeRoundsApi(): RoundsApi {
 /** The server's page size. */
 const FAKE_PAGE_SIZE = 20;
 
-/** The server's order for bests: share right, then total, then time. */
+/** The server's rule for a round on a board: one region at most, 10 questions, 5 s. */
+function isOnABoard(round: SavedRound): boolean {
+  return (
+    round.regions.length <= 1 && round.total === 10 && round.finishedAt - round.startedAt >= 5000
+  );
+}
+
+/** The server's order for bests: share right, then total, then time in tenths. */
 function isBetter(a: SavedRound, b: SavedRound): boolean {
   const share = a.score * b.total - b.score * a.total;
   if (share !== 0) return share > 0;
   if (a.total !== b.total) return a.total > b.total;
-  return a.finishedAt - a.startedAt < b.finishedAt - b.startedAt;
+  const tenths = (round: SavedRound) => Math.round((round.finishedAt - round.startedAt) / 100);
+  return tenths(a) < tenths(b);
 }
 
 /**
@@ -182,6 +217,7 @@ function isBetter(a: SavedRound, b: SavedRound): boolean {
  */
 export function fakeLeaderboardsApi(): LeaderboardsApi {
   return {
-    board: (modeId, region) => Promise.resolve({ modeId, region, entries: [], you: null }),
+    board: (modeId, method, region) =>
+      Promise.resolve({ modeId, method, region, entries: [], you: null }),
   };
 }

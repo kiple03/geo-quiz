@@ -46,7 +46,7 @@ describe('capital-country mode', () => {
   });
 
   describe('questions from the real data', () => {
-    const config = defaultRoundConfig('capital-country');
+    const config = defaultRoundConfig('capital-country', 'pick');
 
     it('has four different countries in every question, never two with one capital', () => {
       for (let seed = 0; seed < 30; seed++) {

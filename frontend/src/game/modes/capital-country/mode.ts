@@ -12,6 +12,7 @@ export const capitalCountryMode: GameMode = {
   id: 'capital-country',
   title: 'Whose capital?',
   description: 'A capital is named. Pick the country it belongs to from four options.',
+  answerMethods: ['pick', 'type'],
   // No `datasets`: the countries are all it needs.
 
   questionPool: (data) => data.countries.filter(hasCapital),

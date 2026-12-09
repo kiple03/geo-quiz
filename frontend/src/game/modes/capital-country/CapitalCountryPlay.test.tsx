@@ -126,7 +126,7 @@ describe('Whose capital? game', () => {
       render(
         <CapitalCountryPlay
           data={data}
-          config={defaultRoundConfig('capital-country')}
+          config={defaultRoundConfig('capital-country', 'pick')}
           question={{ ...question, targetId }}
           history={[]}
           feedback={{ question, answer, correct: answer === targetId, answeredAt: 0 }}

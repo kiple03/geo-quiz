@@ -11,7 +11,14 @@ const loggedIn = () => Promise.resolve({ username: 'Ann' });
 const details =
   (patch: Partial<AccountDetails> = {}) =>
   () =>
-    Promise.resolve({ username: 'Ann', email: null, pendingEmail: null, ...patch });
+    Promise.resolve({
+      username: 'Ann',
+      email: null,
+      pendingEmail: null,
+      createdAt: Date.parse('2026-10-12T09:00:00Z'),
+      roundsSaved: 0,
+      ...patch,
+    });
 
 const apiError = (status: number, detail: string, fieldErrors?: Record<string, string>) =>
   new ApiError(detail, { status, reachedApi: true, fieldErrors });

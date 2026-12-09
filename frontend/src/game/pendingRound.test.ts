@@ -1,10 +1,15 @@
-import type { RoundConfig, RoundResult } from './engine/types';
+import type { AnswerMethod, RoundConfig, RoundResult } from './engine/types';
 import { clearPendingRound, keepPendingRound, pendingRoundFor } from './pendingRound';
 
 const KEY = 'geo-quiz.pendingRound';
 
-const config = (modeId: string, regions: string[] = []): RoundConfig => ({
+const config = (
+  modeId: string,
+  regions: string[] = [],
+  answerMethod: AnswerMethod = 'pick',
+): RoundConfig => ({
   modeId,
+  answerMethod,
   questionCount: 10,
   autoAdvanceMs: 1000,
   regions,
@@ -40,9 +45,10 @@ describe('pendingRound', () => {
     });
   });
 
-  it('gives nothing for another mode or other regions', () => {
+  it('gives nothing for another mode, answer method or other regions', () => {
     keepPendingRound('round-1', result);
     expect(pendingRoundFor(config('capital', ['Europe']), 'ann')).toBeUndefined();
+    expect(pendingRoundFor(config('map-click', ['Europe'], 'type'), 'ann')).toBeUndefined();
     expect(pendingRoundFor(config('map-click'), 'ann')).toBeUndefined();
     expect(pendingRoundFor(config('map-click', ['Europe', 'Africa']), 'ann')).toBeUndefined();
     // Still kept for its own settings.
@@ -81,24 +87,33 @@ describe('pendingRound', () => {
 
   it.each([
     ['not JSON', '{oops'],
-    ['another version', JSON.stringify({ version: 2, roundId: 'round-1', result })],
-    ['no round id', JSON.stringify({ version: 1, result })],
+    // Version 1 had no answer method.
+    ['another version', JSON.stringify({ version: 1, roundId: 'round-1', result })],
+    ['no round id', JSON.stringify({ version: 2, result })],
     [
       'an owner that isn’t a name',
-      JSON.stringify({ version: 1, roundId: 'round-1', result, owner: 7 }),
+      JSON.stringify({ version: 2, roundId: 'round-1', result, owner: 7 }),
     ],
     [
       'an answer without a time',
       JSON.stringify({
-        version: 1,
+        version: 2,
         roundId: 'round-1',
         result: { ...result, answers: [{ ...result.answers[0], answeredAt: 'soon' }] },
       }),
     ],
     [
+      'a config without an answer method',
+      JSON.stringify({
+        version: 2,
+        roundId: 'round-1',
+        result: { ...result, config: { ...result.config, answerMethod: 'shout' } },
+      }),
+    ],
+    [
       'a config without regions',
       JSON.stringify({
-        version: 1,
+        version: 2,
         roundId: 'round-1',
         result: { ...result, config: { ...result.config, regions: undefined } },
       }),
