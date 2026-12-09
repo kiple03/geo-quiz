@@ -58,6 +58,21 @@ describe('round engine', () => {
     });
   });
 
+  it('keeps the text of a typed answer with it (ADR 0022)', () => {
+    const state = answerQuestion(startRound(config, questions, 0), '', false, 1, 'Atlantis');
+    expect(lastAnswer(state)).toEqual({
+      question: { targetId: 'AAA' },
+      answer: '',
+      typed: 'Atlantis',
+      correct: false,
+      answeredAt: 1,
+    });
+    // Other answers have no `typed` at all, so saved rounds stay as they were.
+    expect(
+      answerQuestion(startRound(config, questions, 0), 'AAA', true, 1).answers[0],
+    ).not.toHaveProperty('typed');
+  });
+
   it('ignores a second answer while feedback is shown', () => {
     const answered = answerQuestion(startRound(config, questions, 0), 'AAA', true, 1);
     expect(answerQuestion(answered, 'BBB', false, 2)).toBe(answered);

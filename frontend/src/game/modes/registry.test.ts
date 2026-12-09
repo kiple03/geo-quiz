@@ -14,6 +14,12 @@ describe('game mode registry', () => {
     }
   });
 
+  it('can match typed answers in every mode that offers typing (ADR 0023)', () => {
+    for (const mode of gameModes) {
+      expect(mode.matchTyped !== undefined, mode.id).toBe(mode.answerMethods.includes('type'));
+    }
+  });
+
   it('finds a mode by id', () => {
     expect(findGameMode('map-click')?.id).toBe('map-click');
   });

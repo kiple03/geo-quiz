@@ -15,6 +15,7 @@ import { parseWorld } from '../data/validate';
 const baseCountry = {
   officialName: '',
   capitals: [],
+  capitalPositions: [],
   subregion: '',
   unMember: true,
   independent: true,
@@ -29,6 +30,7 @@ export const fixtureCountries: Country[] = [
     name: 'Alphaland',
     region: 'Europe',
     capitals: ['Alpha City'],
+    capitalPositions: [[5, 5]],
     latlng: [5, 5],
   },
   {

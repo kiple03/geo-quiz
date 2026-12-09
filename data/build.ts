@@ -3,6 +3,7 @@
  *
  * Inputs (pinned, downloaded once into .cache/):
  *   - Natural Earth 1:50m admin-0 countries (geometry, public domain)
+ *   - Natural Earth 1:10m populated places (capital positions, public domain)
  *   - mledoze/countries (metadata, ODbL)
  *   - flag-icons, an exact npm devDependency (flag SVGs, MIT; ADR 0008)
  *
@@ -33,6 +34,8 @@ const MLEDOZE_COMMIT = 'fa4f62182d19ff4f8b325cde6387c9cd9d80955a';
 const SOURCES = {
   naturalEarth: `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${NATURAL_EARTH_VERSION}/geojson/ne_50m_admin_0_countries.geojson`,
   mledoze: `https://raw.githubusercontent.com/mledoze/countries/${MLEDOZE_COMMIT}/countries.json`,
+  // 1:10m: it has the capitals of more small territories than 1:50m (Avarua, Alofi, ...).
+  places: `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${NATURAL_EARTH_VERSION}/geojson/ne_10m_populated_places_simple.geojson`,
 };
 
 /** Natural Earth ADM0_A3 codes that differ from mledoze's cca3. */
@@ -51,6 +54,69 @@ const NEUTRAL_LAND = new Set([
   'KAS', // Siachen Glacier
   'IOA', // Indian Ocean Territories
   'ATC', // Ashmore and Cartier Islands
+]);
+
+/**
+ * Capitals Natural Earth's populated places have under another name, by country: the
+ * capital's name in mledoze → the place's name in Natural Earth.
+ */
+const CAPITAL_NAMES_IN_NE: Record<string, Record<string, string>> = {
+  AND: { 'Andorra la Vella': 'Andorra' },
+  DNK: { Copenhagen: 'København' },
+  GRD: { "St. George's": "Saint George's" },
+  GUM: { Hagåtña: 'Agana' },
+  HKG: { 'City of Victoria': 'Hong Kong' },
+  KIR: { 'South Tarawa': 'Tarawa' },
+  MNG: { 'Ulan Bator': 'Ulaanbaatar' },
+  // The seat of government, in Melekeok State.
+  PLW: { Ngerulmud: 'Melekeok' },
+  SMR: { 'City of San Marino': 'San Marino' },
+  // mledoze names the island; Capitol Hill is the seat of government on it.
+  MNP: { Saipan: 'Capitol Hill' },
+  // Cockburn Town is the town on Grand Turk island.
+  TCA: { 'Cockburn Town': 'Grand Turk' },
+  // One settlement on the same cove, a kilometre apart.
+  SGS: { 'King Edward Point': 'Grytviken' },
+};
+
+/**
+ * Capitals Natural Earth's populated places don't have: [longitude, latitude], rounded
+ * to 0.01° (about a kilometre). The build checks each lies on its country's shape.
+ */
+const CAPITAL_POSITIONS: Record<string, Record<string, [number, number]>> = {
+  AIA: { 'The Valley': [-63.05, 18.22] },
+  ATF: { 'Port-aux-Français': [70.22, -49.35] },
+  BLM: { Gustavia: [-62.85, 17.9] },
+  ESH: { 'El Aaiún': [-13.2, 27.15] },
+  GGY: { 'St. Peter Port': [-2.54, 49.46] },
+  // Oyala, the planned capital.
+  GNQ: { 'Ciudad de la Paz': [10.82, 1.58] },
+  IOT: { 'Diego Garcia': [72.41, -7.31] },
+  JEY: { 'Saint Helier': [-2.11, 49.19] },
+  MAF: { Marigot: [-63.08, 18.07] },
+  // Abandoned after the 1997 eruption, still the capital in law.
+  MSR: { Plymouth: [-62.22, 16.71] },
+  NFK: { Kingston: [167.96, -29.06] },
+  NRU: { Yaren: [166.92, -0.55] },
+  PCN: { Adamstown: [-130.1, -25.07] },
+  SHN: { Jamestown: [-5.72, -15.92] },
+  SPM: { 'Saint-Pierre': [-56.18, 46.78] },
+  SXM: { Philipsburg: [-63.05, 18.03] },
+  VGB: { 'Road Town': [-64.62, 18.43] },
+  VIR: { 'Charlotte Amalie': [-64.93, 18.34] },
+  WLF: { 'Mata-Utu': [-176.17, -13.28] },
+};
+
+/** A capital may lie this far (degrees) outside its country's shape's bounding box. */
+const CAPITAL_BOX_MARGIN = 0.1;
+
+/**
+ * Capitals on an island the 1:50m map doesn't draw, so off their country's shape. The
+ * position is right; the map has the country's other islands only.
+ */
+const CAPITALS_OFF_MAP = new Set([
+  'PCN Adamstown', // Pitcairn Island; the shape is Ducie and Oeno
+  'TCA Cockburn Town', // Grand Turk; the shape is the Caicos Islands
 ]);
 
 /**
@@ -81,6 +147,16 @@ interface MledozeCountry {
   unMember: boolean;
   area: number;
   latlng: [number, number];
+}
+
+interface PlaceProperties {
+  name: string;
+  nameascii: string | null;
+  namealt: string | null;
+  adm0_a3: string;
+  featurecla: string;
+  longitude: number;
+  latitude: number;
 }
 
 interface GeoFeature {
@@ -133,6 +209,7 @@ function toCountry(c: MledozeCountry): Country {
     name: c.name.common,
     officialName: c.name.official,
     capitals: c.capital ?? [],
+    capitalPositions: [], // filled in by placeCapitals
     region: c.region,
     subregion: c.subregion ?? '',
     unMember: c.unMember,
@@ -192,6 +269,100 @@ function join(world: FeatureCollection, metadata: MledozeCountry[]) {
   countries.sort((a, b) => a.name.localeCompare(b.name, 'en'));
   const shapesCollection: FeatureCollection = { type: 'FeatureCollection', features: shapes };
   return { countries, shapes: shapesCollection };
+}
+
+/** How place names are compared: without accents, case, spaces or punctuation. */
+const placeKey = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+
+/** Natural Earth's place classes, the most capital-like first, for names found twice. */
+const PLACE_CLASSES = ['Admin-0 capital', 'Admin-0 capital alt', 'Admin-0 region capital'];
+const classRank = (place: PlaceProperties) => {
+  const rank = PLACE_CLASSES.indexOf(place.featurecla);
+  return rank === -1 ? PLACE_CLASSES.length : rank;
+};
+
+/** The [minLon, minLat, maxLon, maxLat] of a GeoJSON geometry's coordinates. */
+function geometryBox(geometry: unknown): [number, number, number, number] {
+  const box: [number, number, number, number] = [180, 90, -180, -90];
+  const visit = (value: unknown): void => {
+    if (!Array.isArray(value)) return;
+    if (typeof value[0] === 'number') {
+      const [lon, lat] = value as number[];
+      box[0] = Math.min(box[0], lon);
+      box[1] = Math.min(box[1], lat);
+      box[2] = Math.max(box[2], lon);
+      box[3] = Math.max(box[3], lat);
+      return;
+    }
+    value.forEach(visit);
+  };
+  visit((geometry as { coordinates?: unknown }).coordinates);
+  return box;
+}
+
+/**
+ * Gives every capital its [lon, lat] (backlog item 8): Natural Earth's populated place
+ * of that name in that country, else `CAPITAL_POSITIONS`. Fails loudly if a capital has
+ * neither, or lies off its country's shape (a typo, or a town of the same name).
+ */
+function placeCapitals(
+  countries: Country[],
+  shapes: FeatureCollection,
+  places: FeatureCollection,
+): void {
+  const placesByCountry = new Map<string, PlaceProperties[]>();
+  for (const { properties } of places.features) {
+    const place = properties as unknown as PlaceProperties;
+    const cca3 = NE_TO_CCA3[place.adm0_a3] ?? place.adm0_a3;
+    placesByCountry.set(cca3, [...(placesByCountry.get(cca3) ?? []), place]);
+  }
+  const boxes = new Map(
+    shapes.features.map((f) => [String(f.properties.id), geometryBox(f.geometry)]),
+  );
+  const round = (n: number) => Math.round(n * 1000) / 1000;
+  const errors: string[] = [];
+
+  for (const country of countries) {
+    country.capitalPositions = country.capitals.flatMap((capital): [number, number][] => {
+      const handKept = CAPITAL_POSITIONS[country.id]?.[capital];
+      const key = placeKey(CAPITAL_NAMES_IN_NE[country.id]?.[capital] ?? capital);
+      const place = (placesByCountry.get(country.id) ?? [])
+        .filter((p) => [p.name, p.nameascii, p.namealt].some((n) => n && placeKey(n) === key))
+        .sort((a, b) => classRank(a) - classRank(b))[0];
+      if (handKept && place) {
+        errors.push(
+          `${country.id} ${capital}: in Natural Earth, remove it from CAPITAL_POSITIONS.`,
+        );
+      }
+      const position: [number, number] | undefined =
+        handKept ?? (place && [round(place.longitude), round(place.latitude)]);
+      if (!position) {
+        errors.push(`${country.id} ${capital}: no position. Add it to CAPITAL_POSITIONS.`);
+        return [];
+      }
+      const [lon, lat] = position;
+      const [minLon, minLat, maxLon, maxLat] = boxes.get(country.id) ?? [0, 0, 0, 0];
+      const m = CAPITAL_BOX_MARGIN;
+      const off = lon < minLon - m || lon > maxLon + m || lat < minLat - m || lat > maxLat + m;
+      if (off !== CAPITALS_OFF_MAP.has(`${country.id} ${capital}`)) {
+        errors.push(
+          off
+            ? `${country.id} ${capital}: [${lon}, ${lat}] is off the country's shape.`
+            : `${country.id} ${capital}: on its shape now, remove it from CAPITALS_OFF_MAP.`,
+        );
+      }
+      return [position];
+    });
+  }
+
+  if (errors.length > 0) {
+    throw new Error(`Capital positions failed:\n  ${errors.join('\n  ')}`);
+  }
 }
 
 /** Simplifies the shapes and returns TopoJSON with each geometry's id at top level only. */
@@ -303,7 +474,13 @@ const metadata = await download<MledozeCountry[]>(
   SOURCES.mledoze,
 );
 
+const places = await download<FeatureCollection>(
+  `ne_10m_populated_places_simple.${NATURAL_EARTH_VERSION}.geojson`,
+  SOURCES.places,
+);
+
 const { countries, shapes } = join(world, metadata);
+placeCapitals(countries, shapes, places);
 parseCountries(countries); // the same check the frontend applies; throws if invalid
 const countriesJson = JSON.stringify(countries, null, 2) + '\n';
 const topoJson = await toTopoJson(shapes);
@@ -322,6 +499,9 @@ console.log(
   `Countries: ${countries.length} (${countries.filter((c) => c.unMember).length} UN members)`,
 );
 console.log(`Neutral land shapes: ${NEUTRAL_LAND.size}`);
+const capitalCount = countries.reduce((n, c) => n + c.capitals.length, 0);
+const handKept = Object.values(CAPITAL_POSITIONS).reduce((n, c) => n + Object.keys(c).length, 0);
+console.log(`Capitals: ${capitalCount}, ${handKept} placed by hand (CAPITAL_POSITIONS)`);
 console.log(sizeReport('countries.json', countriesJson));
 console.log(sizeReport('world.topo.json', topoJson));
 const svgs = [...flags].filter(([name]) => name.endsWith('.svg')).map(([, svg]) => svg);

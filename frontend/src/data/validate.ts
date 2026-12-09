@@ -13,6 +13,10 @@ const isInRange = (v: unknown, limit: number): boolean =>
 const isLatLng = (v: unknown): boolean =>
   Array.isArray(v) && v.length === 2 && isInRange(v[0], 90) && isInRange(v[1], 180);
 
+/** [longitude, latitude], both finite and within ±180 / ±90. */
+const isLonLat = (v: unknown): boolean =>
+  Array.isArray(v) && v.length === 2 && isInRange(v[0], 180) && isInRange(v[1], 90);
+
 /** Returns a list of problems with one country entry; empty when it is valid. */
 function countryProblems(v: unknown): string[] {
   if (!isRecord(v)) return ['not an object'];
@@ -26,6 +30,14 @@ function countryProblems(v: unknown): string[] {
   expect(isString(v.name) && v.name.length > 0, 'name');
   expect(isString(v.officialName), 'officialName');
   expect(Array.isArray(v.capitals) && v.capitals.every(isString), 'capitals');
+  // One position per capital.
+  expect(
+    Array.isArray(v.capitalPositions) &&
+      v.capitalPositions.every(isLonLat) &&
+      Array.isArray(v.capitals) &&
+      v.capitalPositions.length === v.capitals.length,
+    'capitalPositions',
+  );
   expect(isString(v.region) && v.region.length > 0, 'region');
   expect(isString(v.subregion), 'subregion');
   expect(typeof v.unMember === 'boolean', 'unMember');

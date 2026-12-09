@@ -108,6 +108,18 @@
 }
 
 /*
+ * The country to name, in a round answered by typing (ADR 0023): an ink tint and a
+ * thick ink border, ringed while too small to see. Neither right nor wrong, so neither
+ * green nor red.
+ */
+.world-map__shape--asked {
+  fill: color-mix(in srgb, var(--color-ink) 28%, var(--color-paper));
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  animation: world-map-wash 0.5s ease-out backwards;
+}
+
+/*
  * Answers (ADR 0018, Quiz page). A found country is sage with green hatching and a green
  * border; the asked country after a miss is shown the same way while the answer is on
  * screen, then keeps red hatching until the round ends. The country clicked by mistake

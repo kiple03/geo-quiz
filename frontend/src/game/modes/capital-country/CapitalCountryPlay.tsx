@@ -2,11 +2,23 @@ import type { ReactNode } from 'react';
 import { countryName } from '../../../data/load';
 import CountryFlag from '../../../flags/CountryFlag';
 import MultipleChoice from '../../choice/MultipleChoice';
+import { matchTypedCountry } from '../../typing/matchCountry';
+import TypedAnswer from '../../typing/TypedAnswer';
 import { capitalOf, capitalsText } from '../capital/capitals';
 import type { PlayProps } from '../types';
 
-/** One question: "Which country has the capital <capital>?" with four country names. */
-function CapitalCountryPlay({ data, question, feedback, onAnswer }: PlayProps) {
+/**
+ * One question: "Which country has the capital <capital>?", with four country names or
+ * a field to type one in.
+ */
+function CapitalCountryPlay({
+  data,
+  config,
+  question,
+  feedback,
+  onAnswer,
+  onTypedAnswer,
+}: PlayProps) {
   // The main capital: South Africa is asked as Pretoria (ADR 0009).
   const capital = capitalOf(data, question.targetId);
   const name = countryName(data, question.targetId);
@@ -25,11 +37,27 @@ function CapitalCountryPlay({ data, question, feedback, onAnswer }: PlayProps) {
       {name}
     </>
   );
+  // A typed name of the other country with this capital counts (Norfolk Island for
+  // Kingston): say so, since the answer shown is the asked country.
+  const typedOther =
+    feedback?.correct && feedback.typed !== undefined
+      ? data.countriesById.get(matchTypedCountry(feedback.typed, question, data))
+      : undefined;
   let message: ReactNode = '';
   if (feedback?.correct) {
     message = (
       <>
         Correct! The capital of {asked} is {capitals}.
+        {typedOther && typedOther.id !== question.targetId && (
+          <> It is also the capital of {typedOther.name}.</>
+        )}
+      </>
+    );
+  } else if (feedback && !pickedCapitals) {
+    // Typed text that names no country, or one without a capital (Antarctica).
+    message = (
+      <>
+        Not quite: {capital} is the capital of {asked}.
       </>
     );
   } else if (feedback) {
@@ -51,13 +79,22 @@ function CapitalCountryPlay({ data, question, feedback, onAnswer }: PlayProps) {
       <p className="game-feedback" role="status" data-correct={feedback?.correct}>
         {message}
       </p>
-      <MultipleChoice
-        label={`Country with the capital ${capital}`}
-        options={options}
-        correctId={question.targetId}
-        chosenId={feedback?.answer}
-        onChoose={onAnswer}
-      />
+      {config.answerMethod === 'type' ? (
+        <TypedAnswer
+          label={`Country with the capital ${capital}`}
+          feedback={feedback}
+          rightAnswer={name}
+          onAnswer={onTypedAnswer}
+        />
+      ) : (
+        <MultipleChoice
+          label={`Country with the capital ${capital}`}
+          options={options}
+          correctId={question.targetId}
+          chosenId={feedback?.answer}
+          onChoose={onAnswer}
+        />
+      )}
     </div>
   );
 }

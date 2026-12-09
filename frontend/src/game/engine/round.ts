@@ -54,20 +54,22 @@ export function score(state: RoundState): number {
   return state.answers.filter((a) => a.correct).length;
 }
 
-/** Records an answer. Ignored unless a question is being asked (e.g. a double click). */
+/**
+ * Records an answer. Ignored unless a question is being asked (e.g. a double click).
+ * `typed` is the text of a typed answer, kept with it (ADR 0022).
+ */
 export function answerQuestion(
   state: RoundState,
   answer: string,
   correct: boolean,
   now: number,
+  typed?: string,
 ): RoundState {
   const question = currentQuestion(state);
   if (state.phase !== 'asking' || !question) return state;
-  return {
-    ...state,
-    answers: [...state.answers, { question, answer, correct, answeredAt: now }],
-    phase: 'feedback',
-  };
+  const record: AnswerRecord = { question, answer, correct, answeredAt: now };
+  if (typed !== undefined) record.typed = typed;
+  return { ...state, answers: [...state.answers, record], phase: 'feedback' };
 }
 
 /** Moves on from feedback to the next question, or finishes the round. */
@@ -93,13 +95,14 @@ export function roundResult(state: RoundState): RoundResult | undefined {
 }
 
 export type RoundAction =
-  { type: 'answer'; answer: string; correct: boolean; now: number } | { type: 'next'; now: number };
+  | { type: 'answer'; answer: string; typed?: string; correct: boolean; now: number }
+  | { type: 'next'; now: number };
 
 /** The same transitions as a reducer, for `useReducer` (start with `startRound`). */
 export function roundReducer(state: RoundState, action: RoundAction): RoundState {
   switch (action.type) {
     case 'answer':
-      return answerQuestion(state, action.answer, action.correct, action.now);
+      return answerQuestion(state, action.answer, action.correct, action.now, action.typed);
     case 'next':
       return nextQuestion(state, action.now);
   }

@@ -21,7 +21,7 @@ import './WorldMap.css';
  * `reveal` = the right answer, shown after a wrong click. `past-correct` and
  * `past-wrong` are softer versions for earlier answers that stay on the map.
  */
-export type MapHighlight = 'correct' | 'wrong' | 'reveal' | 'past-correct' | 'past-wrong';
+export type MapHighlight = 'asked' | 'correct' | 'wrong' | 'reveal' | 'past-correct' | 'past-wrong';
 
 /** Smallest shape (viewBox units², about px² on a desktop screen) that is easy to hit. */
 const MIN_CLICKABLE_AREA = 5;
@@ -108,7 +108,10 @@ interface WorldMapProps {
   answer?: AnswerMark;
   /**
    * Shapes to bring into view, e.g. the right answer after a wrong click. The map pans,
-   * and zooms out if needed, whenever this list changes.
+   * and zooms out if needed, whenever this list changes. Only each shape's main part
+   * (its label's area): all of France would zoom out to French Guiana. Rings
+   * (`ringIds`) still show the small parts, and the answer's pin and miss line (`answer`)
+   * are kept in view too, as the line may end at a far part.
    */
   revealIds?: readonly string[];
   /**
@@ -222,14 +225,14 @@ function placeAnswerMark(svg: SVGSVGElement, pixelsPerUnit: number) {
 }
 
 /** The smallest bounds that contain all the given shapes, or null if there are none. */
-function unionBounds(shapes: readonly MapShape[]): MapBounds | null {
-  if (shapes.length === 0) return null;
-  return shapes.reduce<MapBounds>(
-    ([[x0, y0], [x1, y1]], { bounds: [[a0, b0], [a1, b1]] }) => [
+function unionBounds(boxes: readonly MapBounds[]): MapBounds | null {
+  if (boxes.length === 0) return null;
+  return boxes.reduce<MapBounds>(
+    ([[x0, y0], [x1, y1]], [[a0, b0], [a1, b1]]) => [
       [Math.min(x0, a0), Math.min(y0, b0)],
       [Math.max(x1, a1), Math.max(y1, b1)],
     ],
-    shapes[0].bounds,
+    boxes[0],
   );
 }
 
@@ -334,12 +337,27 @@ function WorldMap({
 
   // A string, so a new array with the same ids does not move the map again.
   const revealKey = revealIds?.join(',');
+  // The answer's pin and the end of its miss line, as a string for the same reason.
+  const answerPoints = [answer?.point, answer?.miss?.edge].filter((p) => p !== undefined);
+  const answerKey = answerPoints.map((p) => p.join(' ')).join(',');
   useEffect(() => {
     if (!revealKey) return;
     const ids = new Set(revealKey.split(','));
-    const bounds = unionBounds(shapes.filter((s) => ids.has(s.id)));
+    const points: MapBounds[] = answerKey
+      ? answerKey.split(',').map((p) => {
+          const [x, y] = p.split(' ').map(Number);
+          return [
+            [x, y],
+            [x, y],
+          ];
+        })
+      : [];
+    const bounds = unionBounds([
+      ...shapes.filter((s) => ids.has(s.id)).map((s) => s.labelBounds),
+      ...points,
+    ]);
     if (bounds) zoom.reveal(bounds);
-  }, [revealKey, shapes, zoom]);
+  }, [revealKey, answerKey, shapes, zoom]);
 
   // Countries the cursor can visit: every clickable shape, at its label point.
   const navPoints = useMemo(

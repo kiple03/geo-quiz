@@ -1,7 +1,8 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Country } from '../../../data/types';
-import { fixtureCountries, fixtureLoaders } from '../../../test/fixtures';
+import type { RoundResult } from '../../engine/types';
+import { fakeRoundsApi, fixtureCountries, fixtureLoaders } from '../../../test/fixtures';
 import { renderApp } from '../../../test/renderApp';
 import { DEFAULT_AUTO_ADVANCE_MS } from '../../engine/types';
 
@@ -121,5 +122,75 @@ describe('Capital game', () => {
     );
     expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
     expect(['Alphaland', 'Gammaland']).toContain(askedCountry());
+  });
+});
+
+describe('Capital game, answered by typing (ADRs 0022, 0023)', () => {
+  async function startTyping() {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const fake = fakeRoundsApi();
+    const save = vi.fn((id: string, result: RoundResult) => fake.save(id, result));
+    renderApp('/play/capital?answer=type', {
+      loaders: { countries: () => Promise.resolve(countries), world: fixtureLoaders.world },
+      auth: { getSession: () => Promise.resolve({ username: 'Ann' }) },
+      rounds: { save },
+    });
+    const field = await screen.findByRole('textbox', { name: /^Capital of/ });
+    await waitFor(() => expect(field).toHaveFocus());
+    return { user, save };
+  }
+  const field = () => screen.getByRole('textbox', { name: /^Capital of/ });
+
+  it('plays a round by typing, and saves it with the method and the text', async () => {
+    const { user, save } = await startTyping();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Name the capital · typing',
+    );
+    expect(screen.queryByRole('group', { name: /^Capital of/ })).not.toBeInTheDocument();
+
+    // Question 1: misspelt.
+    const first = askedCountry();
+    await user.type(field(), 'Atlantis{Enter}');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      `Not quite: the capital of ${first} is ${capitalOf.get(first)}.`,
+    );
+    expect(document.querySelector('.typed-answer-fix')).toHaveTextContent(
+      `✓ ${capitalOf.get(first)}`,
+    );
+    await user.click(screen.getByRole('button', { name: 'Next question' }));
+
+    // The rest right, in lower case with extra spaces; focus is back in the field.
+    for (let i = 1; i < 5; i++) {
+      await waitFor(() => expect(field()).toHaveFocus());
+      await user.type(field(), `  ${capitalOf.get(askedCountry())!.toLowerCase()} {Enter}`);
+      expect(screen.getByRole('status')).toHaveTextContent(/^Correct!/);
+      await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
+    }
+
+    expect(screen.getByText(/You got/)).toHaveTextContent('You got 4 of 5 right.');
+    expect(screen.getByText(/you typed/)).toHaveTextContent('(you typed “Atlantis”)');
+    await screen.findByText(/^Saved to/);
+    const [, result] = save.mock.calls[0];
+    expect(result.config.answerMethod).toBe('type');
+    expect(result.answers[0]).toMatchObject({ answer: '', typed: 'Atlantis', correct: false });
+    expect(result.answers[1]).toMatchObject({ correct: true });
+    expect(result.answers[1].answer).toBe(result.answers[1].question.targetId);
+    // Its board is the typing one.
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Leaderboard' }),
+    ).toHaveAttribute('href', '/leaderboard/capital?answer=type');
+  });
+
+  it("explains another country's capital", async () => {
+    const { user } = await startTyping();
+    const asked = askedCountry();
+    // Kingston is Betaland's and Epsilonia's: unless one of them is asked, it is wrong.
+    const other = asked === 'Alphaland' ? 'Gamma Town' : 'Alpha City';
+    const owner = other === 'Gamma Town' ? 'Gammaland' : 'Alphaland';
+    await user.type(field(), `${other}{Enter}`);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      `Not quite: ${other} is the capital of ${owner}.`,
+    );
+    expect(field()).toHaveValue(other);
   });
 });

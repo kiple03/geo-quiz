@@ -44,7 +44,7 @@ export function preloadFlags(questions: readonly Question[], withOptions: boolea
   }
 }
 
-interface FlagModeSettings extends GameModeInfo {
+interface FlagModeSettings extends GameModeInfo, Pick<GameMode, 'matchTyped'> {
   /** Whether the options are flags (pick the flag), not names (name the flag). */
   flagOptions: boolean;
   Play: GameMode['Play'];

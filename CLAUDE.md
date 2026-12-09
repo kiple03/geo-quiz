@@ -26,6 +26,9 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
   e.g. to check saved answers.
 - The client downloads the whole dataset, so watch its size (especially map geometry).
 - Never hand-edit `frontend/public/data/`. Change `data/build.ts` and regenerate.
+- Each capital has a `[lon, lat]` in `Country.capitalPositions` (same order as
+  `capitals`; note `latlng` is `[lat, lon]`), from Natural Earth's populated places or
+  `build.ts`'s hand-kept `CAPITAL_POSITIONS`; the build fails on a capital without one.
 - The core game mode is clicking the named country on a world map: Natural Earth 1:50m
   shapes, rendered as SVG with d3-geo (ADR 0002), with zoom and pan via d3-zoom and
   markers for countries too small to click (ADR 0004). Each TopoJSON geometry `id` is a
@@ -165,12 +168,19 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   in the fragment (`/reset-password#token=...`); `screens/linkToken.ts` reads it once
   and takes it out of the address bar. A reset doesn't log in: it goes to `/login` with
   the username filled in (`passwordResetState`).
-- Answer methods (ADR 0022): `RoundConfig.answerMethod` (`click`, `pick`, `type`), each
-  mode's `answerMethods` (default first; `defaultAnswerMethod(modeId)` in
+- Answer methods (ADRs 0022, 0023): `RoundConfig.answerMethod` (`click`, `pick`, `type`),
+  each mode's `answerMethods` (default first; `defaultAnswerMethod(modeId)` in
   `game/settings.ts`), kept in step with the backend's `round/GameModes` by
-  `GameModesTests`. Each method has its own boards and bests. A typed answer is matched
-  to a country by the client: `AnswerRecord.answer` is the country, or '' when the text
-  named none, with the text in `typed`.
+  `GameModesTests`. Each method has its own boards and bests. In the URL as `?answer=type`
+  (only when not the default); `roundSearchFor` writes it only when given `modeId` too,
+  and `leaderboardLink(modeId, method, regions)` keeps it. Typing: `Play` calls
+  `onTypedAnswer(text)`, `RoundView` asks the mode's `matchTyped` (required with `type`)
+  for the country it names; `AnswerRecord.answer` is that country, or '' when it named
+  none, with the text in `typed`. The spelling rule is `game/typing/typedKey.ts` (case,
+  spaces, curly apostrophes and NFC ignored, accents count); the field is
+  `game/typing/TypedAnswer` (Enter answers on release). The typed map game marks the
+  country (`WorldMap` highlight `asked`; `revealIds` brings a main part into view) and
+  the player names it.
 - Saved rounds (ADRs 0012, 0022): `data/rounds.ts` has `RoundsApi` (`save(roundId,
 result)` → `{ round, place }`, the player's `BoardPlace` on the round's board or null;
   `listMine({ before, modeId })` for a page of rounds plus `next`; `bests()`, one
@@ -191,9 +201,9 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
 - Leaderboards (ADRs 0014, 0022): `data/leaderboards.ts` has `LeaderboardsApi`
   (`board(modeId, method, region)`, region null for the world), got with `useLeaderboardsApi()`;
   tests pass `renderApp(path, { leaderboards })` (default `fakeLeaderboardsApi()`: every
-  board empty). `LeaderboardScreen` takes the region from the URL like `/play`
-  (`game/settings.ts`, `leaderboardLink(modeId, regions)`: undefined for several
-  regions, which are on no board). The header's `LeaderboardNavLink` and the results'
+  board empty). `LeaderboardScreen` takes the region and answer method from the URL like
+  `/play` (`game/settings.ts`, `leaderboardLink(modeId, method, regions)`: undefined for
+  several regions, which are on no board), with "Answer by" chips for games with several. The header's `LeaderboardNavLink` and the results'
   "Leaderboard" link are hidden when the API can't be reached.
 
 - Atlas look (ADR 0018): tokens in `index.css` (`--color-paper`, `ink`, `muted`, `line`

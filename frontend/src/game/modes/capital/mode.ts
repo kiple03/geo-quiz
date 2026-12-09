@@ -1,7 +1,13 @@
 import { buildChoiceQuestions, isTargetAnswer } from '../../choice/choices';
 import type { GameMode } from '../types';
 import CapitalPlay from './CapitalPlay';
-import { capitalOf, describeCapitalQuestion, hasCapital, mainCapital } from './capitals';
+import {
+  capitalOf,
+  describeCapitalQuestion,
+  hasCapital,
+  mainCapital,
+  matchTypedCapital,
+} from './capitals';
 
 /** Multiple choice (ADR 0007): the game names a country, the player picks its capital. */
 export const capitalMode: GameMode = {
@@ -23,6 +29,8 @@ export const capitalMode: GameMode = {
 
   // By country, not by name: Kingston is the capital of Jamaica and Norfolk Island.
   isCorrect: isTargetAnswer,
+
+  matchTyped: matchTypedCapital,
 
   describeQuestion: describeCapitalQuestion,
 

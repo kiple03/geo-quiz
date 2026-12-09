@@ -17,6 +17,7 @@ import ResultsView from './ResultsView';
 import { roundSearchFor } from './settings';
 import { createRoundQuestions } from './setup';
 import ScaleBar, { type ScaleSegment } from '../ui/ScaleBar';
+import { clipTyped } from './typing/typedKey';
 
 interface RoundViewProps {
   mode: GameMode;
@@ -79,7 +80,10 @@ function NewRound(props: NewRoundProps) {
     return (
       <div className="round-empty" role="alert">
         <p>No questions match these settings. Try a different region or game.</p>
-        <Link to={{ pathname: '/', search: roundSearchFor(config) }} className="button">
+        <Link
+          to={{ pathname: '/', search: roundSearchFor({ regions: config.regions }) }}
+          className="button"
+        >
           Back to menu
         </Link>
       </div>
@@ -154,13 +158,19 @@ function ActiveRound({
   const isLast = state.current + 1 === state.questions.length;
   const Play = mode.Play;
 
-  const answer = (value: string) =>
+  const answer = (value: string, typed?: string) =>
     dispatch({
       type: 'answer',
       answer: value,
+      typed,
       correct: mode.isCorrect(question, value, data),
       now: Date.now(),
     });
+  // A typed answer is the country the text names, by the mode's rule (ADR 0022).
+  const answerTyped = (text: string) => {
+    const typed = clipTyped(text);
+    answer(mode.matchTyped?.(typed, question, data) ?? '', typed);
+  };
 
   return (
     <div className="round" ref={roundRef} tabIndex={-1}>
@@ -196,6 +206,7 @@ function ActiveRound({
         history={state.answers.slice(0, state.current)}
         feedback={feedback}
         onAnswer={answer}
+        onTypedAnswer={answerTyped}
       />
       {/* Under the question, beside the map's feedback (game.css). */}
       <div className="round-next">

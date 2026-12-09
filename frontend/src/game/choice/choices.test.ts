@@ -10,6 +10,7 @@ function country(id: string, region: string, capital: string): Country {
     name: id,
     officialName: id,
     capitals: [capital],
+    capitalPositions: [[0, 0]],
     region,
     subregion: '',
     unMember: true,

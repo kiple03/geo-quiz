@@ -10,7 +10,8 @@ Zoom and pan, and the view-aware size threshold (items 3 and 4 in ADR 0003's lis
 were done in [ADR 0004](decisions/0004-map-zoom-and-markers.md); accessibility of the
 map game (item 6) in [ADR 0005](decisions/0005-map-keyboard-and-screen-reader-play.md);
 round settings from the URL (item 1 here) in [ADR 0006](decisions/0006-region-quizzes.md);
-per-mode datasets (item 3 here) in [ADR 0007](decisions/0007-multiple-choice-and-datasets-per-mode.md).
+per-mode datasets (item 3 here) in [ADR 0007](decisions/0007-multiple-choice-and-datasets-per-mode.md);
+capital positions (item 8 here) in `data/build.ts` (`capitalPositions`, see `data/README.md`).
 The remaining items keep their numbers, since code comments refer to them.
 
 ## 2. Map geometry for any layer and projection
@@ -41,16 +42,6 @@ The remaining items keep their numbers, since code comments refer to them.
   label for each direction), so the menu shows one card with a direction switch. The
   modes and their ids stay as they are, so URLs and saved results don't change.
 
-## 8. Capital positions in the dataset
-
-- **Needed for:** Find the capital (a planned map mode) and the capital marks on the
-  Capitals start screen's globe and the inset map's capital mark ([ADR 0018](decisions/0018-design-system-atlas-page.md)).
-- **Today:** `countries.json` has each country's capital names, but no coordinates.
-- **Approach:** add `[lon, lat]` per capital in `data/build.ts`. Natural Earth
-  `ne_50m_populated_places_simple` (same pinned version as the map) matches 210 of 234
-  capitals by name and country; the small territories it misses (The Valley, Tórshavn,
-  Saint Helier, Yaren, Alofi, ...) need another source or no position.
-
 ## 9. Typed answers: spelling help and other names
 
 - **Needed for:** the typing answer method, after its first version.
@@ -60,15 +51,30 @@ The remaining items keep their numbers, since code comments refer to them.
   accepted names: short forms like "UK", "USA", "DR Congo", and spellings without
   special characters like "Cote d'Ivoire". The other names belong in the dataset, made
   by `data/build.ts`, so the frontend and the backend's scoring use the same list.
+- **Since the first version** ([ADR 0023](decisions/0023-typed-answers.md)): the rule is
+  `game/typing/typedKey.ts`, the names that count are each mode's `matchTyped`. Curly
+  apostrophes already count as straight ones. Open: letters that look alike but differ
+  (Chișinău with a comma below, as in the data, or a cedilla, as many keyboards type
+  it), and a look-alike flag's country (Chad for Romania) in "Name the flag", which the
+  server's rule would also need to accept.
 
-## 10. Which countries the map games ask about
+## 10. Which countries the games ask about: a setting for the small ones
 
-- **Needed for:** a review of the country list.
+- **Needed for:** before hosting (the user's wish, 2026-12-09).
 - **Today:** the games ask about every country and territory in `countries.json`,
-  including tiny territories that many lists don't count as countries.
-- **Approach:** decide which ones belong in the main games (e.g. by UN membership or
-  independence, both already in the data), and maybe give the rest a game of their own.
-  Saved rounds and leaderboards of old rounds must still make sense after the change.
+  including microstates and tiny islands that many lists don't count as countries.
+- **Wanted:** a round setting, by default the "bigger countries" only, with the player
+  able to include all the small states and islands too. Every game, every method.
+- **Approach:** pick a metric to split on, using data already in the dataset or added
+  by `data/build.ts`: area (`Country.area`), UN membership or independence (`unMember`,
+  `independent`), population (not in the data yet),
+  or a mix (e.g. independent states above a size, territories never). Check the result
+  per region, so no region gets too small (a region needs at least 10 countries for a
+  leaderboard). The setting goes in the URL with the others
+  (`game/settings.ts`, `game/setup.ts` filters the pool) and on the start screens.
+- **Scores:** it is a new board dimension like the answer method (ADR 0022): rounds
+  save it, bests and boards split by it, `round/GameModes`-style checks on the server.
+  Old rounds were played with everything included, so they keep that setting.
 
 ## 11. Medals and other rewards
 

@@ -1,4 +1,5 @@
 import { countryName } from '../../../data/load';
+import { matchTypedCountry } from '../../typing/matchCountry';
 import type { GameMode } from '../types';
 import MapClickPlay from './MapClickPlay';
 
@@ -15,6 +16,9 @@ export const mapClickMode: GameMode = {
   questionPool: (data) => data.countries,
 
   isCorrect: (question, answer) => answer === question.targetId,
+
+  // Typing (ADR 0023): the map marks the country, the player types its name.
+  matchTyped: matchTypedCountry,
 
   describeQuestion: (question, data) => countryName(data, question.targetId),
 
