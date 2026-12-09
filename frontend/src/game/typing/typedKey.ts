@@ -18,6 +18,20 @@ export function typedKey(text: string): string {
 export const TYPED_MAX_LENGTH = 100;
 
 /**
+ * `text` cut to at most `TYPED_MAX_LENGTH` UTF-16 units (as the server counts), never
+ * in the middle of a character: half an emoji would be a lone surrogate.
+ */
+export function clipTyped(text: string): string {
+  if (text.length <= TYPED_MAX_LENGTH) return text;
+  let clipped = '';
+  for (const char of text) {
+    if (clipped.length + char.length > TYPED_MAX_LENGTH) break;
+    clipped += char;
+  }
+  return clipped;
+}
+
+/**
  * The first of `ids` with a name equal to `text` by `typedKey`, or '' when none is:
  * what a typed answer is saved as (ADR 0022).
  */

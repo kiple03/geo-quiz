@@ -108,14 +108,11 @@ interface WorldMapProps {
   answer?: AnswerMark;
   /**
    * Shapes to bring into view, e.g. the right answer after a wrong click. The map pans,
-   * and zooms out if needed, whenever this list changes.
+   * and zooms out if needed, whenever this list changes. Only each shape's main part
+   * (its label's area): all of France would zoom out to French Guiana. Rings
+   * (`ringIds`) still show the small parts.
    */
   revealIds?: readonly string[];
-  /**
-   * Reveal only each shape's main part (its label's area), e.g. to show the country
-   * asked about: revealing all of France would zoom out to French Guiana.
-   */
-  revealMain?: boolean;
   /**
    * Shapes to circle, so they can be found even when tiny (e.g. the right answer after a
    * wrong click). A ring is hidden while its shape is big enough on screen to see.
@@ -249,7 +246,6 @@ function WorldMap({
   onCountryClick,
   answer,
   revealIds,
-  revealMain = false,
   ringIds = [],
   initialView = 'home',
   homeArea,
@@ -343,11 +339,9 @@ function WorldMap({
   useEffect(() => {
     if (!revealKey) return;
     const ids = new Set(revealKey.split(','));
-    const bounds = unionBounds(
-      shapes.filter((s) => ids.has(s.id)).map((s) => (revealMain ? s.labelBounds : s.bounds)),
-    );
+    const bounds = unionBounds(shapes.filter((s) => ids.has(s.id)).map((s) => s.labelBounds));
     if (bounds) zoom.reveal(bounds);
-  }, [revealKey, revealMain, shapes, zoom]);
+  }, [revealKey, shapes, zoom]);
 
   // Countries the cursor can visit: every clickable shape, at its label point.
   const navPoints = useMemo(

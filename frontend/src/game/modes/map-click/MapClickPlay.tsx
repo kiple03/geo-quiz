@@ -183,7 +183,6 @@ function MapClickPlay({
           answer={answer}
           revealIds={revealIds}
           // While asking by typing, its main part: not all of France's overseas parts.
-          revealMain={typing && !feedback}
           ringIds={ringIds}
           // Keep the player's zoom between questions; a new round starts on its region,
           // or the whole world.

@@ -333,6 +333,26 @@ describe('WorldMap zoom', () => {
     expect(view(container).k).toBeLessThanOrEqual(MAX_ZOOM);
   });
 
+  it("reveals a shape's main part only, not its far-off parts", async () => {
+    // France: Europe, not French Guiana, Réunion or the islands of the Pacific.
+    const realWorld = parseWorld(JSON.parse(worldRaw));
+    const geometry = getMapGeometry(realWorld);
+    const fra = geometry.shapes.find((s) => s.id === 'FRA')!;
+    const user = userEvent.setup();
+    const { container, rerender } = render(
+      <WorldMap world={realWorld} clickableIds={new Set(['FRA'])} />,
+    );
+    for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+    rerender(<WorldMap world={realWorld} clickableIds={new Set(['FRA'])} revealIds={['FRA']} />);
+
+    const { x, y, k } = view(container);
+    const [[x0, y0], [x1, y1]] = fra.labelBounds;
+    expect(x0 >= -x / k && y0 >= -y / k).toBe(true);
+    expect(x1 <= (geometry.width - x) / k && y1 <= (geometry.height - y) / k).toBe(true);
+    // Still zoomed in: the whole of France's parts would need the whole map.
+    expect(k).toBeGreaterThan(4);
+  });
+
   it("keeps the last map's view when asked to, e.g. for the next question", async () => {
     const user = userEvent.setup();
     const first = render(<WorldMap world={world} clickableIds={countryIds} />);

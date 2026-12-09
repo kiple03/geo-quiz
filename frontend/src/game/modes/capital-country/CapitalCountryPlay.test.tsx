@@ -6,6 +6,7 @@ import { fixtureCountries, fixtureLoaders } from '../../../test/fixtures';
 import { renderApp } from '../../../test/renderApp';
 import { DEFAULT_AUTO_ADVANCE_MS, defaultRoundConfig } from '../../engine/types';
 import CapitalCountryPlay from './CapitalCountryPlay';
+import { capitalCountryMode } from './mode';
 
 // Two shared Kingstons (like Jamaica and Norfolk Island), one country with three
 // capitals (like South Africa), and one without a capital that is never asked.
@@ -166,5 +167,41 @@ describe('Whose capital? game', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Whose capital? · Europe');
     expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
     expect(['Alpha City', 'Gamma Town']).toContain(askedCapital());
+  });
+
+  // Typing can name any country, also one picking never offers (ADR 0023).
+  describe('typed answers', () => {
+    const data = createGameData(countries);
+    const renderTyped = (targetId: string, typed: string) => {
+      const question = { targetId };
+      const answer = capitalCountryMode.matchTyped!(typed, question, data);
+      render(
+        <CapitalCountryPlay
+          data={data}
+          config={defaultRoundConfig('capital-country', 'type')}
+          question={question}
+          history={[]}
+          feedback={{ question, answer, typed, correct: answer === targetId, answeredAt: 0 }}
+          onAnswer={() => {}}
+          onTypedAnswer={() => {}}
+        />,
+      );
+      return answer;
+    };
+
+    it('counts the other country with the asked capital, and says so', () => {
+      // Kingston is Betaland's and Epsilonia's, as Jamaica's and Norfolk Island's.
+      expect(renderTyped('BBB', 'epsilonia')).toBe('BBB');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Correct! The capital of Betaland is Kingston. It is also the capital of Epsilonia.',
+      );
+    });
+
+    it('explains a country without a capital plainly', () => {
+      expect(renderTyped('AAA', 'No Capital Land')).toBe('NOC');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /^Not quite: Alpha City is the capital of Alphaland\.$/,
+      );
+    });
   });
 });

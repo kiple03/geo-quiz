@@ -3,7 +3,7 @@ import type { Country } from '../../data/types';
 import { fixtureCountries } from '../../test/fixtures';
 import { matchTypedCapital } from '../modes/capital/capitals';
 import { matchTypedCountry } from './matchCountry';
-import { matchName, typedKey } from './typedKey';
+import { clipTyped, matchName, TYPED_MAX_LENGTH, typedKey } from './typedKey';
 
 describe('typedKey (ADR 0023)', () => {
   it('ignores case and extra spaces', () => {
@@ -80,5 +80,18 @@ describe('typed answers per mode', () => {
     expect(ask('South Africa')).toBe('ZAF');
     expect(ask('Côte d’Ivoire')).toBe('');
     expect(ask('Yamoussoukro')).toBe('');
+  });
+});
+
+describe('clipTyped', () => {
+  it('keeps text up to the limit and cuts longer text there', () => {
+    expect(clipTyped('Oslo')).toBe('Oslo');
+    expect(clipTyped('a'.repeat(TYPED_MAX_LENGTH + 5))).toBe('a'.repeat(TYPED_MAX_LENGTH));
+  });
+
+  it('never cuts a character in half', () => {
+    const emoji = String.fromCodePoint(0x1f30d); // two UTF-16 units
+    const clipped = clipTyped('a'.repeat(TYPED_MAX_LENGTH - 1) + emoji);
+    expect(clipped).toBe('a'.repeat(TYPED_MAX_LENGTH - 1));
   });
 });

@@ -17,7 +17,7 @@ import ResultsView from './ResultsView';
 import { roundSearchFor } from './settings';
 import { createRoundQuestions } from './setup';
 import ScaleBar, { type ScaleSegment } from '../ui/ScaleBar';
-import { TYPED_MAX_LENGTH } from './typing/typedKey';
+import { clipTyped } from './typing/typedKey';
 
 interface RoundViewProps {
   mode: GameMode;
@@ -168,7 +168,7 @@ function ActiveRound({
     });
   // A typed answer is the country the text names, by the mode's rule (ADR 0022).
   const answerTyped = (text: string) => {
-    const typed = text.slice(0, TYPED_MAX_LENGTH);
+    const typed = clipTyped(text);
     answer(mode.matchTyped?.(typed, question, data) ?? '', typed);
   };
 

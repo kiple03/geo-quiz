@@ -179,7 +179,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   none, with the text in `typed`. The spelling rule is `game/typing/typedKey.ts` (case,
   spaces, curly apostrophes and NFC ignored, accents count); the field is
   `game/typing/TypedAnswer` (Enter answers on release). The typed map game marks the
-  country (`WorldMap` highlight `asked`, `revealMain`) and the player names it.
+  country (`WorldMap` highlight `asked`; `revealIds` brings a main part into view) and
+  the player names it.
 - Saved rounds (ADRs 0012, 0022): `data/rounds.ts` has `RoundsApi` (`save(roundId,
 result)` → `{ round, place }`, the player's `BoardPlace` on the round's board or null;
   `listMine({ before, modeId })` for a page of rounds plus `next`; `bests()`, one

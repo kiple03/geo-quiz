@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { countryName } from '../../../data/load';
 import CountryFlag from '../../../flags/CountryFlag';
 import MultipleChoice from '../../choice/MultipleChoice';
+import { matchTypedCountry } from '../../typing/matchCountry';
 import TypedAnswer from '../../typing/TypedAnswer';
 import { capitalOf, capitalsText } from '../capital/capitals';
 import type { PlayProps } from '../types';
@@ -36,15 +37,24 @@ function CapitalCountryPlay({
       {name}
     </>
   );
+  // A typed name of the other country with this capital counts (Norfolk Island for
+  // Kingston): say so, since the answer shown is the asked country.
+  const typedOther =
+    feedback?.correct && feedback.typed !== undefined
+      ? data.countriesById.get(matchTypedCountry(feedback.typed, question, data))
+      : undefined;
   let message: ReactNode = '';
   if (feedback?.correct) {
     message = (
       <>
         Correct! The capital of {asked} is {capitals}.
+        {typedOther && typedOther.id !== question.targetId && (
+          <> It is also the capital of {typedOther.name}.</>
+        )}
       </>
     );
-  } else if (feedback?.answer === '') {
-    // Typed text that names no country.
+  } else if (feedback && !pickedCapitals) {
+    // Typed text that names no country, or one without a capital (Antarctica).
     message = (
       <>
         Not quite: {capital} is the capital of {asked}.

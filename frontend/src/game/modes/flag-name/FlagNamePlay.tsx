@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { hasFlagImage } from '../../../data/flags';
 import { countryName } from '../../../data/load';
 import CountryFlag from '../../../flags/CountryFlag';
 import MultipleChoice from '../../choice/MultipleChoice';
@@ -17,8 +18,8 @@ function FlagNamePlay({ data, config, question, feedback, onAnswer, onTypedAnswe
   let message: ReactNode = '';
   if (feedback?.correct) {
     message = `Correct! This is the flag of ${name}.`;
-  } else if (feedback?.answer === '') {
-    // Typed text that names no country.
+  } else if (feedback && (feedback.answer === '' || !hasFlagImage(feedback.answer))) {
+    // Typed text that names no country, or one without a flag (Antarctica).
     message = `Not quite: this is the flag of ${name}.`;
   } else if (feedback) {
     message = (

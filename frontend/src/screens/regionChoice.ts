@@ -1,4 +1,4 @@
-import { findRegionByName, REGIONS } from '../game/regions';
+import { findRegionByName, findRegionBySlug, REGIONS } from '../game/regions';
 import type { ChipOption } from '../ui/ChipPicker';
 
 /**
@@ -22,8 +22,7 @@ export function regionChoice(regions: readonly string[]): string | null {
 
 /** The regions a chosen option stands for: none for the world. */
 export function regionsForChoice(value: string): string[] {
-  if (value === WORLD) return [];
-  const region = REGIONS.find((r) => r.slug === value);
+  const region = value === WORLD ? undefined : findRegionBySlug(value);
   return region ? [region.name] : [];
 }
 

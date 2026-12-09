@@ -96,7 +96,7 @@ function TypedAnswer({ label, feedback, rightAnswer, onAnswer }: TypedAnswerProp
           </p>
         ) : (
           <p id={`${inputId}-hint`} className="typed-answer-hint note">
-            {answered ? '' : 'Spelled in full; capitals don’t matter, accents do.'}
+            {answered ? '' : 'Spelled in full; upper or lower case doesn’t matter, accents do.'}
           </p>
         )}
       </div>

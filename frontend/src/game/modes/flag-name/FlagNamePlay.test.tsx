@@ -1,9 +1,12 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createGameData } from '../../../data/load';
 import type { Country } from '../../../data/types';
 import { fixtureCountries } from '../../../test/fixtures';
 import { renderApp } from '../../../test/renderApp';
-import { DEFAULT_AUTO_ADVANCE_MS } from '../../engine/types';
+import { DEFAULT_AUTO_ADVANCE_MS, defaultRoundConfig } from '../../engine/types';
+import FlagNamePlay from './FlagNamePlay';
+import { flagNameMode } from './mode';
 
 const base = fixtureCountries[0];
 const countries: Country[] = [
@@ -73,5 +76,39 @@ describe('Name the flag game', () => {
     );
     expect(status.querySelector(`img[src$="/${wrong.id}.svg"]`)).not.toBeNull();
     expect(screen.getByRole('img', { name: `Flag of ${asked.name}` })).toBeInTheDocument();
+  });
+});
+
+describe('Flag game, typed answers (ADR 0023)', () => {
+  // Typing can name a country that has no flag at all, which picking never offers.
+  const data = createGameData([...countries, { ...base, id: 'ATA', name: 'Antarctica' }]);
+  const renderTyped = (typed: string) => {
+    const question = { targetId: 'AAA' };
+    const answer = flagNameMode.matchTyped!(typed, question, data);
+    render(
+      <FlagNamePlay
+        data={data}
+        config={defaultRoundConfig('flag-name', 'type')}
+        question={question}
+        history={[]}
+        feedback={{ question, answer, typed, correct: answer === 'AAA', answeredAt: 0 }}
+        onAnswer={() => {}}
+        onTypedAnswer={() => {}}
+      />,
+    );
+  };
+
+  it('shows the flag of another country typed', () => {
+    renderTyped('Betaland');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Not quite: this is the flag of Alphaland. The flag of Betaland looks like this.',
+    );
+  });
+
+  it('says it plainly for a country without a flag, or no country', () => {
+    renderTyped('antarctica');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^Not quite: this is the flag of Alphaland\.$/,
+    );
   });
 });
