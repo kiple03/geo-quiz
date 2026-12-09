@@ -15,12 +15,12 @@ import type { GameMode } from './types';
 /** The atlas tints (`--tint-*` in index.css), like countries on a political map. */
 export type Tint = 'rose' | 'ochre' | 'sage' | 'lilac';
 
-/** What a tile's small drawing shows. */
-export type TilePicture =
-  | { kind: 'map' }
-  | { kind: 'capital' }
-  /** Flags of these countries (they must have flag files; tested). */
-  | { kind: 'flags'; ids: readonly string[] };
+/**
+ * What a tile's small drawing shows, for the region chosen on the home page (the
+ * countries and flags per region are in `screens/home/tileSamples.ts`): a country among
+ * its neighbours, the region's capitals, or three of its flags.
+ */
+export type TilePicture = { kind: 'map' } | { kind: 'capital' } | { kind: 'flags' };
 
 /**
  * The start screen's layout (ADR 0018, Screens): "sheet and globe", the corner globe
@@ -76,7 +76,7 @@ export const gameTiles: readonly GameTile[] = [
     title: 'Flags',
     group: CAPITALS_AND_FLAGS,
     tint: 'ochre',
-    picture: { kind: 'flags', ids: ['JPN', 'SWE', 'ITA'] },
+    picture: { kind: 'flags' },
     start: { kind: 'specimen' },
     modes: [flagNameMode, flagPickMode],
   },

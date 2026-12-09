@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { RoughGenerator } from 'roughjs/bin/generator';
-import { loadRoughGenerator } from './loadRough';
+import { useRoughGenerator } from './useRoughGenerator';
 import './RoughBorder.css';
 
 /** How far the drawing reaches past the box, so the wobbly line isn't clipped. */
@@ -20,21 +19,8 @@ interface Size {
  */
 function RoughBorder({ seed }: { seed: number }) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const [generator, setGenerator] = useState<RoughGenerator | null>(null);
+  const generator = useRoughGenerator();
   const [size, setSize] = useState<Size | null>(null);
-
-  useEffect(() => {
-    let current = true;
-    loadRoughGenerator().then(
-      (loaded) => {
-        if (current) setGenerator(loaded);
-      },
-      () => {},
-    );
-    return () => {
-      current = false;
-    };
-  }, []);
 
   useEffect(() => {
     const parent = svgRef.current?.parentElement;

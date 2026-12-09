@@ -6,7 +6,8 @@ import { ApiError } from '../data/api';
 import { keepPendingRound } from '../game/pendingRound';
 import type { RoundResult } from '../game/engine/types';
 import { openAccountMenu } from '../test/accountMenu';
-import { fakeAuthApi } from '../test/fixtures';
+import { GameDataProvider } from '../data/GameDataProvider';
+import { fakeAuthApi, fixtureLoaders } from '../test/fixtures';
 import { renderApp } from '../test/renderApp';
 import { ACCOUNT_DELETED } from './accountDeleted';
 import MainMenu from './MainMenu';
@@ -218,9 +219,11 @@ describe('MainMenu', () => {
     }
     render(
       <MemoryRouter initialEntries={[{ pathname: '/', state: ACCOUNT_DELETED }]}>
-        {/* The home tiles ask who is logged in, for their bests. */}
+        {/* The home tiles ask who is logged in, for their bests; the region book needs the map. */}
         <AuthProvider api={fakeAuthApi()}>
-          <MainMenu />
+          <GameDataProvider loaders={fixtureLoaders}>
+            <MainMenu />
+          </GameDataProvider>
         </AuthProvider>
         <HistoryState />
       </MemoryRouter>,

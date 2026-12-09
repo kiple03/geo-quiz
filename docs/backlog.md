@@ -86,3 +86,12 @@ The remaining items keep their numbers, since code comments refer to them.
   also has water ([ADR 0024](decisions/0024-start-screens-and-game-tiles.md)).
 - **Wanted:** the user feels the drawn contour lines work on some pages but not on
   others. Look at each page's background again, page by page, with the user.
+
+## 13. Regions: splitting the Americas, and countries in two continents
+
+The Americas are one region of 51 countries, much larger than the others. North and
+South America (with Central America and the Caribbean somewhere) as regions of their own
+would change the region keys that saved rounds and leaderboards use, so it needs a plan
+for old rounds and boards. Countries in two continents stay in one region: Turkey was
+moved to Europe (ADR 0024), Russia stays in Europe; a country in two regions would be
+asked about in both.

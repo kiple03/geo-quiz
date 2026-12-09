@@ -1,6 +1,7 @@
 /*
- * The home page, an atlas sheet (MainMenu.tsx; ADR 0018, Screens): the title card and
- * legend, then the games in groups of tinted tiles, on contour paper with water.
+ * The home page, an atlas sheet (MainMenu.tsx; ADR 0018, Screens; ADR 0024): the title
+ * card and the region book, then the games in groups of tinted tiles, on contour paper
+ * with water.
  */
 .home {
   display: grid;
@@ -9,9 +10,9 @@
 
 .home-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
-  gap: clamp(var(--space-6), 4vw, 3.5rem);
-  align-items: center;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: clamp(var(--space-6), 3vw, 3rem);
+  align-items: end;
 }
 
 /* The title card: a double frame, with graduated ticks along its top and bottom. */
@@ -44,7 +45,8 @@
 
 .home-title {
   margin: 0;
-  font-size: clamp(3rem, 8.5vw, 7rem);
+  /* Beside the book, in the narrower column; larger once the book goes below. */
+  font-size: clamp(3rem, 5.4vw, 5.5rem);
   line-height: 0.95;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -59,6 +61,7 @@
 /* A scale bar: alternate ink and paper segments, with its ratio in italic. */
 .home-scale {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-3);
   margin-top: var(--space-6);
@@ -93,108 +96,6 @@
   border: 1.5px solid var(--color-frame);
   border-left-width: 4px;
   border-radius: var(--radius);
-}
-
-/* The legend: the game's symbols and the paper's, as on an atlas sheet. */
-.home-legend {
-  justify-self: center;
-  width: 100%;
-  max-width: 20rem;
-  padding: var(--space-4) var(--space-6);
-  border: 1.5px solid var(--color-frame);
-  background: var(--color-paper);
-}
-
-.home-legend-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-3);
-}
-
-.home-legend-title {
-  margin: 0;
-  font-size: var(--text-sm);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.home-north {
-  width: 22px;
-  height: 34px;
-}
-
-.home-north-dark {
-  fill: var(--color-ink);
-}
-
-.home-north-light {
-  fill: var(--color-paper);
-  stroke: var(--color-ink);
-}
-
-.home-north text {
-  fill: var(--color-ink);
-  font-family: var(--font-text);
-  font-size: 10px;
-  font-weight: 800;
-}
-
-.home-legend-list {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-family: var(--font-letter);
-  font-style: italic;
-}
-
-.home-legend-list li {
-  display: grid;
-  grid-template-columns: 44px 1fr;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.home-legend-list svg {
-  width: 44px;
-  height: 20px;
-  overflow: visible;
-}
-
-.legend-ring,
-.legend-small {
-  fill: none;
-  stroke: var(--color-ink);
-  stroke-width: 2;
-}
-
-.legend-small {
-  fill: var(--color-paper);
-  stroke-width: 1.5;
-}
-
-.legend-dot,
-.legend-spot {
-  fill: var(--color-ink);
-}
-
-.legend-border {
-  stroke: var(--color-ink);
-  stroke-width: 1.8;
-  stroke-dasharray: 9 3 2 3;
-}
-
-.legend-contour {
-  fill: none;
-  stroke: var(--color-line);
-  stroke-width: 1.3;
-}
-
-.legend-water {
-  fill: var(--color-water);
-  stroke: color-mix(in srgb, var(--color-water) 55%, var(--color-ink));
 }
 
 /* The groups: the map games beside the rest, each under a heading with a double rule. */
@@ -332,7 +233,8 @@
 
 .tile-picture {
   width: 100%;
-  height: 4.6rem;
+  height: 6.5rem;
+  overflow: hidden;
   color: var(--color-ink);
 }
 
@@ -343,19 +245,39 @@
 .tile-picture-border {
   fill: none;
   stroke: currentcolor;
-  stroke-width: 1.6;
-  stroke-opacity: 0.65;
+  stroke-width: 1;
+  stroke-opacity: 0.6;
+  vector-effect: non-scaling-stroke;
 }
 
-.tile-picture-inner {
-  stroke-width: 1.2;
-  stroke-opacity: 0.45;
+/* The asked country: hatched, with a firm border. */
+.tile-picture-asked {
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.tile-hatch-ground {
+  fill: color-mix(in srgb, currentcolor 14%, transparent);
+}
+
+.tile-hatch-line {
+  stroke: currentcolor;
+  stroke-width: 1.1;
+}
+
+.tile-picture-graticule {
+  fill: none;
+  stroke: currentcolor;
+  stroke-opacity: 0.25;
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
 }
 
 .tile-picture-ring {
-  fill: none;
+  fill: var(--tint);
   stroke: currentcolor;
-  stroke-width: 2;
+  stroke-width: 1.6;
 }
 
 .tile-picture-dot {
@@ -367,46 +289,95 @@
   font-family: var(--font-letter);
   font-size: 13px;
   font-style: italic;
+  paint-order: stroke;
+  stroke: var(--tint);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 
-/* Three flags, two up and one below, as if laid on the sheet. */
+/* The pin drops onto the country when the tile is pointed at. */
+.tile-pin {
+  fill: var(--color-red);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.tile-pin circle {
+  fill: var(--tint);
+}
+
+.home-tile:hover .tile-pin,
+.home-tile:focus-visible .tile-pin {
+  animation: tile-pin-drop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes tile-pin-drop {
+  from {
+    transform: translateY(-26px);
+    opacity: 0;
+  }
+}
+
+/* Three flags fanned like cards, spreading when the tile is pointed at. */
 .tile-flags {
-  display: grid;
-  grid-template-columns: repeat(2, 3.2rem);
-  justify-content: center;
-  align-content: center;
-  gap: var(--space-2) var(--space-3);
+  position: relative;
+  display: block;
 }
 
 .tile-flags img {
-  width: 3.2rem;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4.4rem;
   aspect-ratio: 3 / 2;
   object-fit: cover;
   outline: 1px solid color-mix(in srgb, var(--color-frame) 30%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-frame) 40%, transparent);
+  translate: -50% -50%;
+  transition: transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.tile-flags img:nth-child(1) {
+  transform: translate(-1.4rem, 0.25rem) rotate(-11deg);
+}
+
+.tile-flags img:nth-child(2) {
+  z-index: 2;
+  transform: translateY(-0.4rem) rotate(-1deg);
 }
 
 .tile-flags img:nth-child(3) {
-  grid-column: 1 / -1;
-  justify-self: center;
+  z-index: 1;
+  transform: translate(1.4rem, 0.4rem) rotate(10deg);
+}
+
+.home-tile:hover .tile-flags img:nth-child(1),
+.home-tile:focus-visible .tile-flags img:nth-child(1) {
+  transform: translate(-2.9rem, 0.5rem) rotate(-16deg);
+}
+
+.home-tile:hover .tile-flags img:nth-child(3),
+.home-tile:focus-visible .tile-flags img:nth-child(3) {
+  transform: translate(2.9rem, 0.6rem) rotate(15deg);
 }
 
 @media (max-width: 53.75rem) {
-  .home-hero,
   .home-groups {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  .home-legend {
-    justify-self: stretch;
-    max-width: none;
+@media (max-width: 68rem) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-title {
+    font-size: clamp(3rem, 8.5vw, 7rem);
   }
 }
 
 @media (max-width: 32.5rem) {
-  .home-legend {
-    display: none;
-  }
-
   .home-scale-bar {
     width: 6rem;
   }

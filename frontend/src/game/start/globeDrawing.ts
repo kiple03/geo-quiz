@@ -40,12 +40,12 @@ export interface GlobeFrame {
 
 const thinned = new WeakMap<WorldTopology, Feature[]>();
 
-function thinRing(ring: Position[]): Position[] | null {
+function thinRing(ring: Position[], step: number): Position[] | null {
   const kept: Position[] = [ring[0]];
   for (const point of ring.slice(1, -1)) {
     const [lon0, lat0] = kept[kept.length - 1];
     const dLon = (point[0] - lon0) * Math.cos((lat0 * Math.PI) / 180);
-    if (Math.hypot(dLon, point[1] - lat0) >= MIN_STEP) kept.push(point);
+    if (Math.hypot(dLon, point[1] - lat0) >= step) kept.push(point);
   }
   // Too small to show at this size (a few kilometres): left out.
   if (kept.length < 3) return null;
@@ -53,10 +53,14 @@ function thinRing(ring: Position[]): Position[] | null {
   return kept;
 }
 
-function thinPolygon(rings: Position[][]): Position[][] | null {
-  const outer = thinRing(rings[0]);
+/**
+ * A polygon with points closer than `step` degrees (along the ground) to the last kept
+ * one dropped; null if too little is left of it. Also used for the home page's sketches.
+ */
+export function thinPolygon(rings: Position[][], step = MIN_STEP): Position[][] | null {
+  const outer = thinRing(rings[0], step);
   if (!outer) return null;
-  const holes = rings.slice(1).map(thinRing);
+  const holes = rings.slice(1).map((ring) => thinRing(ring, step));
   const polygon = [outer, ...holes.filter((ring): ring is Position[] => ring !== null)];
   // Thinning can turn a ring round: d3-geo then fills the rest of the sphere instead
   // (more than half of it). Such a part is wound back.
@@ -79,7 +83,9 @@ export function globeShapes(world: WorldTopology): Feature[] {
         : geometry?.type === 'MultiPolygon'
           ? geometry.coordinates
           : [];
-    const parts = polygons.map(thinPolygon).filter((part): part is Position[][] => part !== null);
+    const parts = polygons
+      .map((rings) => thinPolygon(rings))
+      .filter((part): part is Position[][] => part !== null);
     if (parts.length === 0) return [];
     const thin: MultiPolygon | Polygon =
       parts.length === 1

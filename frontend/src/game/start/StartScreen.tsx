@@ -12,7 +12,7 @@ import {
 import { usePlayerBests } from '../usePlayerBests';
 import NotFound from '../../screens/NotFound';
 import { formatScoreAndTime } from '../../screens/format';
-import { REGION_OPTIONS, regionChoice, regionsForChoice } from '../../screens/regionChoice';
+import { regionsLabel } from '../regions';
 import ChipPicker from '../../ui/ChipPicker';
 import RegionGlobe from './RegionGlobe';
 import Specimen from './Specimen';
@@ -20,10 +20,11 @@ import './StartScreen.css';
 
 /**
  * A game's start screen (ADR 0018, Screens; ADR 0024), `/games/:modeId`: what the game
- * is, the choices (the question for a tile with two directions, the answer method, the
- * region), the player's best for exactly these settings and the start button. Every
- * choice is in the URL, like the round's own settings (ADR 0006), and the start button
- * passes them on to `/play/:modeId`.
+ * is, the choices (the question for a tile with two directions, the answer method), the
+ * region chosen on the home page with a link back there to change it, the player's best
+ * for exactly these settings and the start button. Every choice is in the URL, like the
+ * round's own settings (ADR 0006), and the start button passes them on to
+ * `/play/:modeId`.
  */
 function StartScreen() {
   const { modeId } = useParams();
@@ -62,10 +63,7 @@ function StartScreen() {
     setSearchParams(roundSearchFor({ ...settings, answerMethod: value as AnswerMethod }), {
       replace: true,
     });
-  const chooseRegion = (value: string) =>
-    setSearchParams(roundSearchFor({ ...settings, regions: regionsForChoice(value) }), {
-      replace: true,
-    });
+  const atlas = { pathname: '/', search: roundSearchFor({ regions }) };
 
   const best = bests && bestFor(bests, settings);
   const description = mode.descriptions[answerMethod];
@@ -99,14 +97,16 @@ function StartScreen() {
           <p className="note">{ANSWER_METHOD_LABELS[onlyMethod]}, the only way for this question</p>
         </div>
       )}
-      <ChipPicker
-        legend="Region"
-        name="region"
-        options={REGION_OPTIONS}
-        // Several regions (a link from such a round) check none but are kept.
-        checked={regionChoice(regions)}
-        onChoose={chooseRegion}
-      />
+      <div className="start-only">
+        <p className="chip-picker-legend">Region</p>
+        <p className="note">
+          {regionsLabel(regions) ?? 'Whole world'}
+          {' · '}
+          <Link to={atlas}>
+            Change <span className="visually-hidden">the region</span>
+          </Link>
+        </p>
+      </div>
     </div>
   );
 
@@ -136,10 +136,7 @@ function StartScreen() {
         {tile.start.kind === 'globe' && <RegionGlobe regions={regions} marks={tile.start.marks} />}
         <div className="start-body">
           <div className="start-head">
-            <Link
-              className="start-back"
-              to={{ pathname: '/', search: roundSearchFor({ regions }) }}
-            >
+            <Link className="start-back" to={atlas}>
               Back to the atlas
             </Link>
             <h1 className="start-title">

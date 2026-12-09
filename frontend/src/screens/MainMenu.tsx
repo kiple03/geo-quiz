@@ -4,14 +4,13 @@ import { bestAmong, type SettingsBest } from '../data/rounds';
 import { gameTiles, tileGroups, type GameTile } from '../game/modes/tiles';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import { usePlayerBests } from '../game/usePlayerBests';
-import ChipPicker from '../ui/ChipPicker';
 import RoughBorder from '../ui/RoughBorder';
 import { isAccountDeleted } from './accountDeleted';
 import { formatScoreAndTime } from './format';
-import HomeLegend from './home/HomeLegend';
+import RegionBook from './home/RegionBook';
 import TilePicture from './home/TilePicture';
 import './MainMenu.css';
-import { REGION_OPTIONS, regionChoice, searchForRegionChoice } from './regionChoice';
+import { regionChoice, searchForRegionChoice } from './regionChoice';
 
 /** The player's best on a tile for exactly these regions, over its modes and methods. */
 function tileBest(bests: readonly SettingsBest[], tile: GameTile, regions: readonly string[]) {
@@ -21,9 +20,10 @@ function tileBest(bests: readonly SettingsBest[], tile: GameTile, regions: reado
 }
 
 /**
- * The home page, an atlas sheet (ADR 0018, Screens): a title card with the region
- * choice, a legend, then the games in groups, one tinted tile per game (reverse pairs
- * share one). A tile opens the game's start screen. The region lives in the URL
+ * The home page, an atlas sheet (ADR 0018, Screens; ADR 0024): a title card beside the
+ * region book, where the region is chosen, then the games in groups, one tinted tile per
+ * game (reverse pairs share one), their pictures and bests for the chosen region. A tile
+ * opens the game's start screen. The region lives in the URL
  * (`/?region=europe`), like the game's own settings (ADR 0006), so "Back" from a game
  * keeps it. After the player deleted their account, a note says so and takes the focus,
  * so screen readers read it.
@@ -66,15 +66,8 @@ function MainMenu() {
             </p>
           )}
           <p className="home-intro note">
-            How well do you know the world? Pick a region, then a game.
+            How well do you know the world? Pick a region in the atlas, then a game.
           </p>
-          <ChipPicker
-            legend="Region"
-            name="region"
-            options={REGION_OPTIONS}
-            checked={checked}
-            onChoose={choose}
-          />
           <div className="home-scale" aria-hidden="true">
             <span className="home-scale-bar">
               {Array.from({ length: 6 }, (_, i) => (
@@ -84,7 +77,7 @@ function MainMenu() {
             <span className="note">Scale 1 : 50 000 000</span>
           </div>
         </div>
-        <HomeLegend />
+        <RegionBook checked={checked} onChoose={choose} />
       </div>
       <div className="home-groups">
         {tileGroups().map(({ group, tiles }) => (
@@ -102,7 +95,7 @@ function MainMenu() {
                       to={{ pathname: `/games/${tile.modes[0].id}`, search }}
                     >
                       <RoughBorder seed={gameTiles.indexOf(tile)} />
-                      <TilePicture picture={tile.picture} />
+                      <TilePicture picture={tile.picture} choice={checked} />
                       <span className="home-tile-name">{tile.title}</span>
                       {bests !== null && (
                         <span className="home-tile-best note">

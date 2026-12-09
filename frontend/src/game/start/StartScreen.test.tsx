@@ -26,7 +26,8 @@ describe('StartScreen (ADR 0018, Screens)', () => {
     expect(screen.getByText('A country is named. Click it on the map.')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Question' })).not.toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Clicking the map' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked();
+    expect(screen.queryByRole('group', { name: 'Region' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Europe ·/)).toBeInTheDocument();
     expect(startLink()).toHaveAttribute('href', '/play/map-click?region=europe');
     expect(screen.getByRole('link', { name: 'Back to the atlas' })).toHaveAttribute(
       'href',
@@ -43,13 +44,13 @@ describe('StartScreen (ADR 0018, Screens)', () => {
     expect(startLink()).toHaveAttribute('href', '/play/map-click?answer=type');
   });
 
-  it('follows the region', async () => {
+  it('shows the region chosen on the home page, with a link back there to change it', async () => {
     const user = userEvent.setup();
-    renderApp('/games/capital?answer=type');
-    await user.click(screen.getByRole('radio', { name: 'Asia' }));
+    renderApp('/games/capital?region=asia&answer=type');
+    expect(screen.getByText(/Asia ·/)).toBeInTheDocument();
     expect(startLink()).toHaveAttribute('href', '/play/capital?region=asia&answer=type');
-    await user.click(screen.getByRole('radio', { name: 'Whole world' }));
-    expect(startLink()).toHaveAttribute('href', '/play/capital?answer=type');
+    await user.click(screen.getByRole('link', { name: 'Change the region' }));
+    expect(await screen.findByRole('radio', { name: 'Asia' })).toBeChecked();
   });
 
   it("switches between a tile's two questions, keeping the answer method where it is offered", async () => {
@@ -72,10 +73,9 @@ describe('StartScreen (ADR 0018, Screens)', () => {
     expect(startLink()).toHaveAttribute('href', '/play/flag-pick');
   });
 
-  it('keeps several regions from a link, with none checked', () => {
+  it('keeps several regions from a link', () => {
     renderApp('/games/map-click?region=africa&region=asia');
-    const regions = screen.getByRole('group', { name: 'Region' });
-    for (const radio of within(regions).getAllByRole('radio')) expect(radio).not.toBeChecked();
+    expect(screen.getByText(/Africa, Asia ·/)).toBeInTheDocument();
     expect(startLink()).toHaveAttribute('href', '/play/map-click?region=africa&region=asia');
   });
 
@@ -110,8 +110,16 @@ describe('StartScreen (ADR 0018, Screens)', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Typing' }));
     expect(screen.getByText('No round played with these settings yet.')).toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: 'Whole world' }));
-    expect(screen.getByText('8 of 10 in 0:41.2')).toBeInTheDocument();
+  });
+
+  it("shows the world's best for the whole world", async () => {
+    const bests = [best({ modeId: 'map-click', method: 'type', regions: [] })];
+    renderApp('/games/map-click?answer=type', {
+      auth: loggedIn,
+      rounds: { bests: () => Promise.resolve(bests) },
+    });
+    expect(screen.getByText(/Whole world ·/)).toBeInTheDocument();
+    expect(await screen.findByText('8 of 10 in 0:41.2')).toBeInTheDocument();
   });
 
   it('is "off the map" for a game that does not exist', () => {

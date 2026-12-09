@@ -24,13 +24,19 @@ setting, chosen there ([ADRs 0022](0022-answer-methods.md) and
 ### The start screen is `/games/:modeId`; rounds stay at `/play/:modeId`
 
 A tile opens its first mode's start screen with the home page's region:
-`/games/capital?region=europe`. The rows (Question, Answer by, Region) change the URL in
+`/games/capital?region=europe`. The rows (Question, Answer by) change the URL in
 place, as the round settings always have (ADR 0006): the Question row moves between a
 tile's modes (`/games/capital` ↔ `/games/capital-country`), keeping the answer method
 where the other mode offers it. "Start the round" goes to `/play/:modeId` with the same
 search params. Every link to a round works as before; links that invite the player to
 play (the empty leaderboard's "Play …") go to the start screen. The start screen is a
 game page: calm, no contour paper.
+
+### The region is chosen in one place: the home page
+
+Choosing the region on both the home page and the start screen was one choice in two
+places. The home page keeps it; the start screen shows it ("Asia · Change"), and
+"Change" (like "Back to the atlas") goes back to the home page with the region kept.
 
 ### Tiles group the modes (`game/modes/tiles.ts`)
 
@@ -46,7 +52,7 @@ share a tint.
 Logged in, both read `GET /api/rounds/mine/bests` (`usePlayerBests`). The start screen
 shows the best for exactly its settings (`bestFor`); a home tile shows the best over its
 modes and methods in the region chosen on the home page (`bestAmong`), so the tiles
-change with the region chips. Logged out, or if the bests can't be loaded, the line is
+change with the region book. Logged out, or if the bests can't be loaded, the line is
 left out: playing never needs the API.
 
 ### The specimen is the game's own view
@@ -64,10 +70,37 @@ cached, in an orthographic projection redrawn on every frame while it turns (0.9
 with animations on). It loads the `world` dataset like the map game, after the page shows:
 the outline and graticule are there at once. Each region has a hand-picked `centre`.
 
+### The region book
+
+The preview's region chips and legend became one thing: an old atlas
+(`screens/home/RegionBook`), with a slip for each region on top. The slips are the
+region's radio buttons (a fieldset "Region"; the world's slip says "World", its name stays
+"Whole world"). Picking one turns a leaf, forwards or back by the slips' order. A region
+fills one page with a hand-drawn sketch of its outline only (its countries merged, drawn
+with Rough.js, framed by the region's `frame`), and the other page has its name, inked on
+a marker swipe, and how many countries it has; the whole world spans both pages. Each
+region has its own tint (`Region.tint`; the world's is `WORLD_TINT`), so `index.css`
+gains `--tint-amber` and `--tint-sky`.
+
+### Tile pictures follow the region
+
+A tile's picture is a kind (`map`, `capital`, `flags`) drawn for the chosen region from
+a sample country per region (`screens/home/tileSamples.ts`, tested to be in its region
+with a flag and a capital): the map tile hatches the country among its neighbours with a
+pin, the capitals tile marks the region's capitals on a graticule and names one, the
+flags tile fans three of the region's flags.
+
+### Turkey is in Europe
+
+The data gives each country one region (Natural Earth via REST Countries), and a round's
+pool is the countries of its regions. Turkey, which the source puts in Asia, is moved to
+Europe in `data/build.ts` (`REGION_OVERRIDES`), as geography quizzes usually ask it
+there. Russia stays in Europe. A country in two regions, or splitting the Americas, would
+change the regions the boards are keyed by, so it is left for later.
+
 ### The home page from the preview
 
-Besides what ADR 0018 lists, the home page keeps the preview's legend (hidden on phones),
-its scale bar, hand-drawn tile borders (Rough.js, already used by the highlighter), and
+Besides what ADR 0018 lists, the home page keeps the preview's scale bar, hand-drawn tile borders (Rough.js, already used by the highlighter), and
 water: the home page's contour paper fills its lowest ground as sea and lakes
 (`ContourPaper water`). Other pages keep paper without water for now.
 
@@ -77,8 +110,9 @@ water: the home page's contour paper fills its lowest ground as sea and lakes
   kind of game is a new group. The start screen and the specimen follow every mode,
   method and region without extra code.
 - **Negative:** One more step before a round (the start screen); a shared `/play` link
-  still skips it. The capital and flag games' start screens load the world map (268 KB,
+  still skips it. Changing the region means going back to the home page. The home page
+  loads the world map (cached) for the book and the tile pictures. The capital and flag games' start screens load the world map (268 KB,
   cached) for the globe. A specimen is a real `Play`, so a `Play` must never add global
   listeners or take focus itself (it doesn't today: `RoundView` moves focus).
 - **Follow-up:** The user wants to rework some pages' backgrounds later (backlog item
-  12).
+  12), and to look at splitting the Americas (backlog item 13).
