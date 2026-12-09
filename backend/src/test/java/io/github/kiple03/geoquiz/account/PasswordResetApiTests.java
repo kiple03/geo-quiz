@@ -12,6 +12,9 @@ import io.github.kiple03.geoquiz.auth.BrowserClient.Credentials;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Response;
 import io.github.kiple03.geoquiz.mail.Mail;
 import io.github.kiple03.geoquiz.mail.RecordingMailer;
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +35,7 @@ class PasswordResetApiTests {
   @LocalServerPort private int port;
   @Autowired private RecordingMailer mailer;
   @Autowired private JdbcClient jdbc;
+  @Autowired private Clock clock;
 
   private BrowserClient browser() {
     BrowserClient browser = new BrowserClient(port);
@@ -190,11 +194,14 @@ class PasswordResetApiTests {
     String name = uniqueName();
     withEmail(name);
     String token = resetToken(name, addressOf(name));
+    // By the server's clock, which checks expiry, not the database's: the two can differ by more
+    // than a second (Docker under WSL), which made this test flaky.
     jdbc.sql(
             """
-            UPDATE account_tokens SET expires_at = now() - interval '1 second'
+            UPDATE account_tokens SET expires_at = :past
             WHERE user_id = (SELECT id FROM users WHERE username = :name)
             """)
+        .param("past", OffsetDateTime.ofInstant(clock.instant().minusSeconds(1), ZoneOffset.UTC))
         .param("name", name)
         .update();
 
