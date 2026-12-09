@@ -333,6 +333,41 @@ describe('WorldMap zoom', () => {
     expect(view(container).k).toBeLessThanOrEqual(MAX_ZOOM);
   });
 
+  it("keeps the answer's miss line in view, which may end at a far part", async () => {
+    const user = userEvent.setup();
+    const { container, rerender } = render(<WorldMap world={world} clickableIds={countryIds} />);
+    for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+    // The line ends in NEU, off-screen; the revealed shape itself is in view.
+    const [[nx0, ny0], [nx1, ny1]] = shapes.find((s) => s.id === 'NEU')!.bounds;
+    const edge: [number, number] = [(nx0 + nx1) / 2, (ny0 + ny1) / 2];
+    const inView = ([px, py]: [number, number]) => {
+      const { x, y, k } = view(container);
+      return px >= -x / k && py >= -y / k && px <= (width - x) / k && py <= (height - y) / k;
+    };
+    expect(inView(edge)).toBe(false);
+
+    const { x, y, k } = view(container);
+    const middle: [number, number] = [(width / 2 - x) / k, (height / 2 - y) / k];
+    rerender(
+      <WorldMap
+        world={world}
+        clickableIds={countryIds}
+        revealIds={[]}
+        answer={{ point: middle, correct: false, miss: { edge, label: '900 km off' } }}
+      />,
+    );
+    expect(inView(edge)).toBe(false); // nothing to reveal: the view stays
+    rerender(
+      <WorldMap
+        world={world}
+        clickableIds={countryIds}
+        revealIds={['AAA']}
+        answer={{ point: middle, correct: false, miss: { edge, label: '900 km off' } }}
+      />,
+    );
+    expect(inView(edge)).toBe(true);
+  });
+
   it("reveals a shape's main part only, not its far-off parts", async () => {
     // France: Europe, not French Guiana, Réunion or the islands of the Pacific.
     const realWorld = parseWorld(JSON.parse(worldRaw));
