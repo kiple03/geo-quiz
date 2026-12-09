@@ -4,6 +4,7 @@
  * the animation setting turns it off (the end states are kept).
  */
 .region-book {
+  --turn: 0.75s;
   --cover: light-dark(#5b3322, #3f2418);
   --cover-light: light-dark(#7d4b30, #5a3524);
   --cover-edge: light-dark(#371d11, #1f1009);
@@ -389,19 +390,65 @@
   font-size: 0.9rem;
 }
 
-/* A new page draws itself: the pen first, the wash after, then the name inks in. */
-.book-drawn path,
-.book-swipe path {
+/*
+ * A new page draws itself once the leaf has turned (--after; nothing to wait for on the
+ * first page). The map: the pen, then the paper round the coast and the wash, then the
+ * seas. The name: inked letter by letter, then the marker swipe under it, then the count.
+ */
+.book-leaves {
+  --after: 0s;
+  --pen: 1.2s;
+  --letter: 0.07s;
+  --inked: calc(var(--after) + var(--letters, 0) * var(--letter) + 0.25s);
+}
+
+.book-leaves--turned {
+  --after: var(--turn);
+}
+
+.book-drawn path {
   stroke-dasharray: 1;
-  animation: book-sketch 1.2s cubic-bezier(0.3, 0.1, 0.3, 1) both;
+  animation: book-sketch var(--pen) cubic-bezier(0.3, 0.1, 0.3, 1) var(--after) both;
+}
+
+.book-ring,
+.book-ring-gap,
+.book-land {
+  animation: book-fade 0.6s ease-out calc(var(--after) + 0.3s) both;
 }
 
 .book-wash {
-  animation: book-fade 1s ease-out 0.5s both;
+  animation: book-fade 1s ease-out calc(var(--after) + 0.6s) both;
 }
 
-.book-title {
-  animation: book-ink-in 0.9s ease-out 0.5s both;
+.book-sea,
+.book-north {
+  animation: book-fade 0.8s ease-out calc(var(--after) + var(--pen)) both;
+}
+
+.book-title > span:not(.visually-hidden) {
+  animation: book-letter 0.35s ease-out calc(var(--after) + var(--i) * var(--letter)) both;
+}
+
+.book-swipe path {
+  stroke-dasharray: 1;
+  animation: book-sketch 0.6s cubic-bezier(0.5, 0, 0.4, 1) var(--inked) both;
+}
+
+.book-page--left .book-count {
+  animation: book-fade 0.6s ease-out calc(var(--inked) + 0.45s) both;
+}
+
+.book-cartouche {
+  animation: book-ink-in 0.8s ease-out calc(var(--after) + 0.6s) both;
+}
+
+@keyframes book-letter {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    translate: 0 3px;
+  }
 }
 
 @keyframes book-sketch {
@@ -436,7 +483,7 @@
   background: linear-gradient(90deg, var(--page), color-mix(in srgb, var(--page) 80%, #000));
   pointer-events: none;
   transform-origin: 0 50%;
-  animation: book-turn 0.75s cubic-bezier(0.45, 0, 0.3, 1) both;
+  animation: book-turn var(--turn) cubic-bezier(0.45, 0, 0.3, 1) both;
 }
 
 .book-leaf--back {

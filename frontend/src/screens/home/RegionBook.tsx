@@ -147,7 +147,15 @@ function RegionBook({ checked, onChoose }: RegionBookProps) {
           </filter>
         </svg>
         {/* Keyed by the choice, so the drawing draws itself again on every new page. */}
-        <div key={value} className={region ? 'book-leaves' : 'book-leaves book-leaves--spread'}>
+        <div
+          key={value}
+          className={[
+            'book-leaves',
+            region ? '' : 'book-leaves--spread',
+            page.turns > 0 ? 'book-leaves--turned' : '',
+          ].join(' ')}
+          style={{ '--letters': label.length } as CSSProperties}
+        >
           {region ? (
             <>
               <div className="book-page book-page--left">
@@ -163,13 +171,18 @@ function RegionBook({ checked, onChoose }: RegionBookProps) {
                       <Strokes strokes={swipe} />
                     </svg>
                   )}
-                  <p className="book-title" style={{ '--letters': label.length } as CSSProperties}>
+                  <p className="book-title">
                     <span className="visually-hidden">{label}</span>
                     {letterJitter(label.toUpperCase(), index).map(({ turn, lift }, i) => (
                       <span
                         key={i}
                         aria-hidden="true"
-                        style={{ transform: `translateY(${lift}px) rotate(${turn}deg)` }}
+                        style={
+                          {
+                            transform: `translateY(${lift}px) rotate(${turn}deg)`,
+                            '--i': i,
+                          } as CSSProperties
+                        }
                       >
                         {label.toUpperCase()[i]}
                       </span>
