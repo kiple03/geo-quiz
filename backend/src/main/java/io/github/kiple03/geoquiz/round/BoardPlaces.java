@@ -22,6 +22,12 @@ public interface BoardPlaces {
       Duration time) {}
 
   /**
+   * Whether the round could be on a board: one region at most, the board's question count, not
+   * faster than the floor. Only such a round's place costs a board query.
+   */
+  boolean couldBeOnABoard(SavedRound round);
+
+  /**
    * Where the round's player now stands on the board the round could be on; empty when the round is
    * on no board (several regions, another question count, faster than the floor). A hidden player
    * gets the place they would have (ADR 0014: they are not told).

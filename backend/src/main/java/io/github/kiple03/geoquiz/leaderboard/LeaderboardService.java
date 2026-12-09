@@ -157,13 +157,16 @@ class LeaderboardService implements BoardPlaces {
   private record Placed(long place, long userId, Entry entry) {}
 
   @Override
+  public boolean couldBeOnABoard(SavedRound round) {
+    return round.regions().size() <= 1
+        && round.total() == QUESTIONS
+        && round.time().compareTo(MIN_TIME_PER_QUESTION.multipliedBy(QUESTIONS)) >= 0
+        && GameModes.offers(round.modeId(), round.method());
+  }
+
+  @Override
   public Optional<BoardPlace> placeOf(SavedRound round) {
-    if (round.regions().size() > 1
-        || round.total() != QUESTIONS
-        || round.time().compareTo(MIN_TIME_PER_QUESTION.multipliedBy(QUESTIONS)) < 0
-        || !GameModes.offers(round.modeId(), round.method())) {
-      return Optional.empty();
-    }
+    if (!couldBeOnABoard(round)) return Optional.empty();
     String region = round.regions().isEmpty() ? null : round.regions().getFirst();
     return ranked(
             RANKED + "SELECT rank, players, client_round_id FROM ranked WHERE user_id = :me",

@@ -58,7 +58,7 @@ class RoundRateLimitTests {
   void aRoundSavedMeanwhileGivesItsTokenBack() {
     when(rounds.save(7L, body)).thenReturn(new RoundService.Saved(summary, false));
 
-    controller.save(ann, body);
+    controller.save(ann, body, null);
 
     verify(savingRounds).take("ann");
     verify(savingRounds).giveBack("ann");
@@ -68,7 +68,7 @@ class RoundRateLimitTests {
   void aNewRoundKeepsItsToken() {
     when(rounds.save(7L, body)).thenReturn(new RoundService.Saved(summary, true));
 
-    controller.save(ann, body);
+    controller.save(ann, body, null);
 
     verify(savingRounds).take("ann");
     verify(savingRounds, never()).giveBack(anyString());

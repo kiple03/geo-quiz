@@ -105,8 +105,10 @@ player stands on the board this round could be on, now:
 `{ region, rank, players, thisRound }` (`players`: how many are on the board,
 `thisRound`: whether this round is the player's entry). `null` when the round is on no
 board (several regions, not 10 questions, faster than the floor). A hidden player gets
-the place they would have, so they are not told they are hidden (ADR 0014). The saving
-limit (ADR 0015) also covers working it out.
+the place they would have, so they are not told they are hidden (ADR 0014). A new round's
+place is covered by the saving limit (ADR 0015). A repeat is answered without that limit
+(ADR 0015), so its place costs a token of the leaderboard limit, by address, like a
+board request; without one the repeat is answered with `place: null`.
 
 ### The account page line
 
@@ -117,7 +119,8 @@ October · 140 rounds saved".
 
 No new buckets: the new reads need a login and only read the player's own rounds, like
 the existing `mine` and `bests` (ADR 0015 limits public and costly endpoints). Working
-out a place is one board query per saved round, under the saving limit.
+out a place is one board query: under the saving limit for a new round, under the
+leaderboard limit for a repeat.
 
 ## Consequences
 

@@ -1,12 +1,15 @@
 package io.github.kiple03.geoquiz.round;
 
 import io.github.kiple03.geoquiz.account.AccountUser;
+import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
+import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
 import io.github.kiple03.geoquiz.round.RoundRequests.BestsResponse;
 import io.github.kiple03.geoquiz.round.RoundRequests.RoundSummary;
 import io.github.kiple03.geoquiz.round.RoundRequests.RoundsPage;
 import io.github.kiple03.geoquiz.round.RoundRequests.SaveRoundRequest;
 import io.github.kiple03.geoquiz.round.RoundRequests.SavedRoundResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import java.util.Locale;
@@ -42,12 +45,25 @@ class RoundController {
    */
   @PostMapping("/rounds")
   ResponseEntity<SavedRoundResponse> save(
-      @AuthenticationPrincipal AccountUser user, @Valid @RequestBody SaveRoundRequest body) {
-    // A repeat (e.g. a retry after a lost answer) is answered before the limit, so it gets its
-    // 200 even when the player has no tokens left. Its place is one board query, no more than a
-    // board request, which the client could make anyway.
+      @AuthenticationPrincipal AccountUser user,
+      @Valid @RequestBody SaveRoundRequest body,
+      HttpServletRequest request) {
+    // A repeat (e.g. a retry after a lost answer) is answered before the saving limit, so it gets
+    // its 200 even when the player has no tokens left. Its place is a board query, so it costs a
+    // leaderboard token, like a board request; without one the repeat comes without its place.
     Optional<RoundSummary> existing = rounds.saved(user.id(), body.id());
-    if (existing.isPresent()) return ResponseEntity.ok(withPlace(user, existing.get()));
+    if (existing.isPresent()) {
+      RoundSummary round = existing.get();
+      BoardPlaces.SavedRound saved = boardRound(user, round);
+      if (places.couldBeOnABoard(saved)) {
+        try {
+          limits.leaderboards().take(ClientAddress.of(request));
+        } catch (TooManyRequestsException e) {
+          return ResponseEntity.ok(new SavedRoundResponse(round, null));
+        }
+      }
+      return ResponseEntity.ok(withPlace(user, round));
+    }
     String account = user.getUsername().toLowerCase(Locale.ROOT);
     limits.savingRounds().take(account);
     RoundService.Saved saved;
@@ -64,16 +80,18 @@ class RoundController {
   }
 
   private SavedRoundResponse withPlace(AccountUser user, RoundSummary round) {
-    BoardPlaces.SavedRound saved =
-        new BoardPlaces.SavedRound(
-            user.id(),
-            round.id(),
-            round.modeId(),
-            round.method(),
-            round.regions(),
-            round.total(),
-            Duration.between(round.startedAt(), round.finishedAt()));
-    return new SavedRoundResponse(round, places.placeOf(saved).orElse(null));
+    return new SavedRoundResponse(round, places.placeOf(boardRound(user, round)).orElse(null));
+  }
+
+  private static BoardPlaces.SavedRound boardRound(AccountUser user, RoundSummary round) {
+    return new BoardPlaces.SavedRound(
+        user.id(),
+        round.id(),
+        round.modeId(),
+        round.method(),
+        round.regions(),
+        round.total(),
+        Duration.between(round.startedAt(), round.finishedAt()));
   }
 
   /**
