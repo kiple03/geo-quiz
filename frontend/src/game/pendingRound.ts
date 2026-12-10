@@ -25,8 +25,11 @@ export interface PendingRound {
 }
 
 const KEY = 'geo-quiz.pendingRound';
-/** 2: the config has an answer method (ADR 0022); a round kept before is dropped. */
-const VERSION = 2;
+/**
+ * 2: the config has an answer method (ADR 0022); 3: and the territories setting (ADR
+ * 0027). A round kept before is dropped.
+ */
+const VERSION = 3;
 
 /** Keeps a finished round, replacing the one kept before. */
 export function keepPendingRound(roundId: string, result: RoundResult, owner?: string): void {
@@ -39,7 +42,7 @@ export function keepPendingRound(roundId: string, result: RoundResult, owner?: s
 
 /**
  * The kept round for `username` to save, if it was played with these settings (same
- * mode, answer method and regions: other settings mean the player moved on), and by
+ * mode, answer method, regions and territories: other settings mean the player moved on), and by
  * them if its player is known. Usernames match regardless of case, like logging in.
  */
 export function pendingRoundFor(config: RoundConfig, username: string): PendingRound | undefined {
@@ -153,7 +156,8 @@ function isRoundConfig(value: unknown): value is RoundConfig {
     isAnswerMethod(value.answerMethod) &&
     isNumber(value.questionCount) &&
     (value.autoAdvanceMs === null || isNumber(value.autoAdvanceMs)) &&
-    isStringArray(value.regions)
+    isStringArray(value.regions) &&
+    typeof value.territories === 'boolean'
   );
 }
 

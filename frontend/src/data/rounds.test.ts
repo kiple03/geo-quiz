@@ -26,6 +26,7 @@ const result: RoundResult = {
     questionCount: 2,
     autoAdvanceMs: 1000,
     regions: ['Europe'],
+    territories: false,
   },
   answers: [
     {

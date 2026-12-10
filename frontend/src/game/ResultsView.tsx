@@ -67,7 +67,7 @@ function ResultsView({
   // can't be reached.
   const apiReachable = state.status === 'anonymous' || state.status === 'user';
   const board = apiReachable
-    ? leaderboardLink(mode.id, config.answerMethod, config.regions)
+    ? leaderboardLink(mode.id, config.answerMethod, config.regions, config.territories)
     : undefined;
   const time = formatClock(result.durationMs, { tenths: true });
   const region = regionsLabel(config.regions) ?? 'the whole world';

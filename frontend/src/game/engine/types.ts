@@ -35,6 +35,11 @@ export interface RoundConfig {
    * Empty = the whole world. Applied to every mode in one place (game/setup.ts).
    */
   regions: readonly string[];
+  /**
+   * Also ask about territories (ADR 0027); false (the default) = only places with
+   * `Country.isCountry`. Applied with `regions` (game/setup.ts).
+   */
+  territories: boolean;
 }
 
 /**
@@ -48,6 +53,7 @@ export function defaultRoundConfig(modeId: string, answerMethod: AnswerMethod): 
     questionCount: DEFAULT_QUESTION_COUNT,
     autoAdvanceMs: null,
     regions: [],
+    territories: false,
   };
 }
 

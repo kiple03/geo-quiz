@@ -19,6 +19,7 @@ const config: RoundConfig = {
   questionCount: 2,
   autoAdvanceMs: null,
   regions: [],
+  territories: false,
 };
 const questions = [{ targetId: 'AAA' }, { targetId: 'BBB' }];
 

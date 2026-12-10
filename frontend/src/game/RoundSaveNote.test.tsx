@@ -20,6 +20,7 @@ const result: RoundResult = {
     questionCount: 1,
     autoAdvanceMs: null,
     regions: [],
+    territories: false,
   },
   answers: [
     {

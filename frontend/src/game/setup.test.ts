@@ -11,14 +11,29 @@ const config: RoundConfig = {
   questionCount: 10,
   autoAdvanceMs: null,
   regions: [],
+  territories: true,
 };
 
 // Alphaland is in Europe, Betaland in Africa.
 const pool = fixtureCountries;
 
 describe('applyRoundFilters', () => {
-  it('keeps the whole pool when no regions are chosen', () => {
+  it('keeps the whole pool when no regions are chosen, territories too', () => {
     expect(applyRoundFilters(pool, config)).toBe(pool);
+  });
+
+  it('leaves out territories unless the round asks about them (ADR 0027)', () => {
+    const territory = { ...pool[1], id: 'TTT', isCountry: false };
+    const withTerritory = [...pool, territory];
+    const countriesOnly = { ...config, territories: false };
+    expect(applyRoundFilters(withTerritory, countriesOnly)).toEqual(pool);
+    expect(applyRoundFilters(withTerritory, { ...countriesOnly, regions: ['Africa'] })).toEqual([
+      pool[1],
+    ]);
+    expect(applyRoundFilters(withTerritory, { ...config, regions: ['Africa'] })).toEqual([
+      pool[1],
+      territory,
+    ]);
   });
 
   it('keeps only countries in the chosen regions', () => {

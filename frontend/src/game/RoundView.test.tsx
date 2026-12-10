@@ -17,6 +17,7 @@ const config: RoundConfig = {
   questionCount: 2,
   autoAdvanceMs: null,
   regions: [],
+  territories: false,
 };
 
 /** A mode with local state, like a future "type the answer" mode. */
