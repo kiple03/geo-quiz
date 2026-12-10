@@ -123,8 +123,8 @@ function ActiveRound({
 
   // When a new question starts, put focus where the player answers (the element the
   // mode marks with `data-autofocus`, else the round itself), so keyboard and
-  // screen-reader players can go on (ADR 0005). Only if focus was lost, e.g. because
-  // auto-advance removed the focused "Next" button, or is still inside the round:
+  // screen-reader players can go on (ADR 0005). Only if focus was lost, e.g. with the
+  // focused "Next" button, or is still inside the round:
   // focus the player moved elsewhere (e.g. to the header) is left alone.
   const roundRef = useRef<HTMLDivElement>(null);
   const questionIndex = state.current;
@@ -144,8 +144,8 @@ function ActiveRound({
       ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [questionIndex]);
 
-  // A correct answer moves on by itself after a short pause; a wrong one waits for
-  // "Next" so the player can study the map. Clicking "Next" early cancels the timer.
+  // Every answer waits for "Next", so the player can study the map; a round set up
+  // with `autoAdvanceMs` moves on by itself after a right one ("Next" early cancels it).
   const autoAdvanceMs = feedback?.correct ? config.autoAdvanceMs : null;
   useEffect(() => {
     if (autoAdvanceMs === null) return;

@@ -122,7 +122,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `WorldMap` (`description`, `nameOf`, `focusTarget`). `RoundView` shows the progress (a
   stretched `ScaleBar`, "Question N of M", the score for screen readers only) and puts
   Next under the question; the map mode's parts join its grid (`display: contents`) so
-  Next sits beside the feedback sentence.
+  Next sits beside the feedback sentence. Every answer waits for Next (focused), so the
+  player can study the map; `RoundConfig.autoAdvanceMs` (null by default) would move on
+  by itself after a right answer.
 - Capital and flag questions (ADRs 0018, 0025): `GameMode.inset` (`country`, or
   `capital` to mark and name it) makes `RoundView` draw `game/inset/InsetMap` beside
   the question, once per round, outside `Play` (so never in a `Specimen`). The mode's

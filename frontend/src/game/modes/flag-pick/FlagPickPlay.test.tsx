@@ -1,9 +1,8 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Country } from '../../../data/types';
 import { fixtureCountries } from '../../../test/fixtures';
 import { renderApp } from '../../../test/renderApp';
-import { DEFAULT_AUTO_ADVANCE_MS } from '../../engine/types';
 
 const base = fixtureCountries[0];
 const countries: Country[] = [
@@ -55,7 +54,7 @@ describe('Pick the flag game', () => {
       expect(askedCountry()).not.toBe('Heard Island');
       await user.click(optionFor(askedCountry()));
       expect(screen.getByRole('status')).toHaveTextContent(/^Correct!/);
-      await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
+      await user.keyboard('{Enter}'); // "Next" has focus after every answer
     }
     expect(
       screen.getByRole('heading', { name: /^Round complete: 5 of 5 right in / }),

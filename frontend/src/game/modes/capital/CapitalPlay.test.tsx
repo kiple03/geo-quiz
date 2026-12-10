@@ -4,7 +4,6 @@ import type { Country } from '../../../data/types';
 import type { RoundResult } from '../../engine/types';
 import { fakeRoundsApi, fixtureCountries, fixtureLoaders } from '../../../test/fixtures';
 import { renderApp } from '../../../test/renderApp';
-import { DEFAULT_AUTO_ADVANCE_MS } from '../../engine/types';
 
 // Four countries with capitals, so every question has four options; two in Europe and
 // two in Africa for the region test. Kingston twice, like Jamaica and Norfolk Island.
@@ -59,7 +58,7 @@ describe('Capital game', () => {
     for (let i = 0; i < 5; i++) {
       await user.click(option(capitalOf.get(askedCountry())!));
       expect(screen.getByRole('status')).toHaveTextContent(/^Correct!/);
-      await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
+      await user.keyboard('{Enter}'); // "Next" has focus after every answer
     }
     expect(
       screen.getByRole('heading', { name: /^Round complete: 5 of 5 right in / }),
@@ -89,7 +88,7 @@ describe('Capital game', () => {
     expect(option(`${wrong}, your answer`)).toBeInTheDocument();
     expect(option(`${right}, right answer`)).toBeInTheDocument();
 
-    await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS * 2));
+    await act(() => vi.advanceTimersByTime(5000));
     expect(screen.getByText('Question 1 of 5')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next question' })).toHaveFocus();
   });
@@ -101,8 +100,8 @@ describe('Capital game', () => {
 
     await answerByKey();
     expect(screen.getByRole('status')).toHaveTextContent(/^Correct!/);
-    // Auto-advance removes the focused "Next" button; focus goes back to the options.
-    await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
+    // Enter on "Next" removes it; focus goes back to the options.
+    await user.keyboard('{Enter}'); // "Next" has focus after every answer
     expect(screen.getByText('Question 2 of 5')).toBeInTheDocument();
     const group = screen.getByRole('group', { name: /^Capital of/ });
     expect(group.querySelector('button')).toHaveFocus();
@@ -181,7 +180,7 @@ describe('Capital game, answered by typing (ADRs 0022, 0023)', () => {
       await waitFor(() => expect(field()).toHaveFocus());
       await user.type(field(), `  ${capitalOf.get(askedCountry())!.toLowerCase()} {Enter}`);
       expect(screen.getByRole('status')).toHaveTextContent(/^Correct!/);
-      await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
+      await user.keyboard('{Enter}'); // "Next" has focus after every answer
     }
 
     expect(

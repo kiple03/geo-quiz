@@ -4,7 +4,7 @@ import { createGameData } from '../../../data/load';
 import type { Country } from '../../../data/types';
 import { fixtureCountries, fixtureLoaders } from '../../../test/fixtures';
 import { renderApp } from '../../../test/renderApp';
-import { DEFAULT_AUTO_ADVANCE_MS, defaultRoundConfig } from '../../engine/types';
+import { defaultRoundConfig } from '../../engine/types';
 import CapitalCountryPlay from './CapitalCountryPlay';
 import { capitalCountryMode } from './mode';
 
@@ -78,7 +78,7 @@ describe('Whose capital? game', () => {
       // Exactly one option has the asked capital, also when it is Kingston.
       await user.keyboard(String(optionLabels().indexOf(rightAnswer()) + 1));
       expect(screen.getByRole('status')).toHaveTextContent(/^Correct! The capital of/);
-      await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
+      await user.keyboard('{Enter}'); // "Next" has focus after every answer
     }
     expect(
       screen.getByRole('heading', { name: /^Round complete: 6 of 6 right in / }),
@@ -117,7 +117,7 @@ describe('Whose capital? game', () => {
     expect(option(`${wrong}, your answer`)).toBeInTheDocument();
     expect(option(`${right}, right answer`)).toBeInTheDocument();
 
-    await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS * 2));
+    await act(() => vi.advanceTimersByTime(5000));
     expect(screen.getByText('Question 1 of 6')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next question' })).toHaveFocus();
   });

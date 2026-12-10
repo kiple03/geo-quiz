@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -45,7 +45,37 @@ function renderRound(mode: GameMode, roundConfig: RoundConfig) {
   );
 }
 
+/** A mode that answers right with one click. */
+function RightPlay({ question, onAnswer }: PlayProps) {
+  return (
+    <button type="button" onClick={() => onAnswer(question.targetId)}>
+      Answer right
+    </button>
+  );
+}
+
+const rightMode: GameMode = { ...mapClickMode, id: 'right', Play: RightPlay };
+
 describe('RoundView', () => {
+  it('moves on by itself after a right answer only in a round set up to', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { unmount } = renderRound(rightMode, config);
+      await user.click(screen.getByRole('button', { name: 'Answer right' }));
+      await act(() => vi.advanceTimersByTime(5000));
+      expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
+      unmount();
+
+      renderRound(rightMode, { ...config, autoAdvanceMs: 1000 });
+      await user.click(screen.getByRole('button', { name: 'Answer right' }));
+      await act(() => vi.advanceTimersByTime(1000));
+      expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('shows a message instead of crashing when no questions match', () => {
     renderRound(mapClickMode, { ...config, regions: ['Nowhere'] });
     expect(screen.getByRole('alert')).toHaveTextContent('No questions match these settings');
