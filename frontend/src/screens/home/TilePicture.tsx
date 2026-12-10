@@ -4,7 +4,13 @@ import { flagUrl, requireDataset } from '../../data/load';
 import { useGameData } from '../../data/gameDataContext';
 import type { Country, WorldTopology } from '../../data/types';
 import type { TilePicture as Picture } from '../../game/modes/tiles';
-import { countryAlone, countryCloseUp, worldFeatures, type Box } from './atlasSketch';
+import {
+  CAPITAL_PLATE,
+  countryAlone,
+  countryCloseUp,
+  worldFeatures,
+  type Box,
+} from './atlasSketch';
 import { tileSample } from './tileSamples';
 
 /** The dash-dot line atlases draw international borders with. */
@@ -49,19 +55,13 @@ interface CapitalPlate {
   capital: { at: [number, number]; name: string } | null;
 }
 
-/** Inside the picture, with room for the capital's mark round the point. */
-const PLATE: Box = [
-  [45, 6],
-  [WIDTH - 45, HEIGHT - 6],
-];
-
 /** One country, hatched on a faint graticule, its capital starred and named (Capitals). */
 function capitalPlate(
   world: WorldTopology,
   countries: readonly Country[],
   id: string,
 ): CapitalPlate {
-  const projection = countryAlone(world, id, PLATE);
+  const projection = countryAlone(world, id, CAPITAL_PLATE);
   const country = countries.find((c) => c.id === id);
   const shape = worldFeatures(world).find((f) => String(f.id) === id);
   if (!projection || !country || !shape) return { country: '', graticule: '', capital: null };

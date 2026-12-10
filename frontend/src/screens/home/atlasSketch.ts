@@ -64,6 +64,15 @@ export function countryCloseUp(
 }
 
 /**
+ * Where the Capitals tile's country is drawn in its 240 × 120 picture: the middle, with
+ * room on the sides for the capital's name.
+ */
+export const CAPITAL_PLATE: Box = [
+  [45, 6],
+  [195, 114],
+];
+
+/**
  * One country alone, its main part filling `box` (the Capitals tile). Null for a country
  * without a shape.
  */

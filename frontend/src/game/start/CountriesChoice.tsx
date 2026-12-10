@@ -20,10 +20,11 @@ interface CountriesChoiceProps {
 /**
  * The start screen's "Countries" row (ADR 0027): countries only, or territories too,
  * counted from what a round of this game on these regions can ask, with the territories
- * named above the chips. Until the data loads, the chips have no counts.
+ * named above the chips. Until the data loads, the chips have no counts. Only the
+ * countries are loaded (a pool reads nothing else), so a leaderboard never fetches the map.
  */
 function CountriesChoice({ mode, regions, territories, onChoose }: CountriesChoiceProps) {
-  const data = useGameData(mode.datasets);
+  const data = useGameData();
   const ready = data.status === 'ready' ? data.data : null;
   const regionsKey = regions.join('\n');
   const counted = useMemo(() => {

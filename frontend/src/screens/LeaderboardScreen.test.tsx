@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { ApiError, unreachable } from '../data/api';
 import type { Leaderboard, LeaderboardEntry, LeaderboardsApi } from '../data/leaderboards';
 import { logOutFromHeader } from '../test/accountMenu';
+import { fixtureLoaders } from '../test/fixtures';
 import { renderApp } from '../test/renderApp';
 
 const loggedIn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
@@ -84,6 +85,16 @@ describe('LeaderboardScreen', () => {
     await user.click(screen.getByRole('radio', { name: 'Pick the flag' }));
     await screen.findByRole('table', { name: 'Pick the flag: Europe, with territories' });
     expect(board).toHaveBeenLastCalledWith('flag-pick', 'pick', 'Europe', true);
+  });
+
+  it('counts the Countries chips without loading the world map', async () => {
+    const world = vi.fn(fixtureLoaders.world);
+    renderApp('/leaderboard/map-click?region=europe', {
+      leaderboards: { board: boardWith(entries) },
+      loaders: { ...fixtureLoaders, world },
+    });
+    await screen.findByRole('radio', { name: '1 country' });
+    expect(world).not.toHaveBeenCalled();
   });
 
   it('shows the board of the region in the URL', async () => {

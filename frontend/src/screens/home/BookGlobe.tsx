@@ -1,5 +1,5 @@
 import { geoInterpolate, geoOrthographic, geoPath } from 'd3-geo';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { useGameData } from '../../data/gameDataContext';
 import { requireDataset } from '../../data/load';
 import {
@@ -88,7 +88,11 @@ function BookGlobe({ regions, territories, name }: BookGlobeProps) {
   }, [ready, key, territories]);
   const target = useMemo(() => centreFor(key ? key.split('\n') : []), [key]);
   const facing = useRef<Centre>(target);
+  // The centre the globe last turned to: a re-run for anything else (the land, the
+  // animation setting) goes on from where it faces instead of turning back to it.
+  const turnedTo = useRef<Centre>(target);
   const svg = useRef<SVGSVGElement>(null);
+  const arc = `${useId()}-arc`;
 
   useEffect(() => {
     const draw = (centre: Centre) => {
@@ -103,16 +107,22 @@ function BookGlobe({ regions, territories, name }: BookGlobeProps) {
       return;
     }
     const world = key === '';
-    const turn = geoInterpolate(facing.current, target);
+    const turning = turnedTo.current !== target;
+    turnedTo.current = target;
+    const from = facing.current;
+    const turn = geoInterpolate(from, target);
+    // The spin goes on from the globe's own longitude when it isn't turning.
+    const spinFrom: Centre = turning ? target : from;
+    const turnMs = turning ? TURN_MS : 0;
     const start = performance.now();
     let raf = 0;
     const step = (now: number) => {
-      const t = (now - start) / TURN_MS;
+      const t = (now - start) / turnMs;
       if (t < 1) {
         draw(turn(easeInOut(t)) as Centre);
       } else if (world) {
-        const turned = ((now - start - TURN_MS) / 1000 / WORLD_SPIN_S) * 360;
-        draw([target[0] + turned, target[1]]);
+        const turned = ((now - start - turnMs) / 1000 / WORLD_SPIN_S) * 360;
+        draw([spinFrom[0] + turned, spinFrom[1]]);
       } else {
         draw(target);
         return;
@@ -137,10 +147,10 @@ function BookGlobe({ regions, territories, name }: BookGlobeProps) {
       <path className="book-globe-tinted" data-part="tinted" />
       <path className="book-globe-rim" d={outline} />
       <path className="book-globe-ticks" d={ticks} />
-      <path id="book-globe-arc" d={nameArc} fill="none" />
+      <path id={arc} d={nameArc} fill="none" />
       {/* Keyed by the name, so it inks in again for each region. */}
       <text key={name} className="book-globe-name">
-        <textPath href="#book-globe-arc" startOffset="50%" textAnchor="middle">
+        <textPath href={`#${arc}`} startOffset="50%" textAnchor="middle">
           {name.toUpperCase()}
         </textPath>
       </text>
