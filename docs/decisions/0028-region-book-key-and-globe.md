@@ -24,11 +24,13 @@ each page a little taller than it is wide.
   settings page, [ADR 0026](0026-settings-page-and-answering-time.md)), one row per
   option: Whole world, then the regions in menu order. Each row has a hand-drawn swatch
   in the region's tint (`Region.tint`, `WORLD_TINT`; Rough.js, hatched, filled once
-  chosen), the name, and how many countries it has, by the default of
-  [ADR 0027](0027-countries-and-territories.md). The rows are the region's radio buttons
+  chosen), the name, and how many places a round there asks: its countries, or with
+  territories when that setting is on ([ADR 0027](0027-countries-and-territories.md);
+  the home page keeps it in its URL). The rows are the region's radio buttons
   (a fieldset "Region"). The slips go.
 - **Right page: the globe.** The start screen's globe (`game/start/globeDrawing.ts`),
-  drawn as the page's plate: water-tinted sea, the chosen region's countries in its tint,
+  drawn as the page's plate: water-tinted sea, the chosen region's countries in its tint
+  (its territories too only when they are asked),
   degree ticks round the rim and the region's name lettered along the top of it. On a
   new choice it turns to the region's `centre` (900 ms, eased). For the whole world it
   turns to `WORLD_CENTRE` and then keeps turning slowly, once in 80 s. Decoration:
@@ -37,8 +39,8 @@ each page a little taller than it is wide.
   the region and the world stands still.
 - **Phone:** one page, the key above the globe.
 
-The region sketches, the page turn and the lettered title go: `atlasSketch.ts` and
-`bookDrawing.ts`'s sketch are removed unless something else still uses them.
+The region sketches, the page turn and the lettered title go: `bookDrawing.ts` is
+removed, and `atlasSketch.ts` keeps only what the game tiles' pictures use.
 
 ### The start screen's globe stays still
 

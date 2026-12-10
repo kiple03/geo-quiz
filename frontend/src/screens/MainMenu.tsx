@@ -98,7 +98,12 @@ function MainMenu() {
             <span className="note">Scale 1 : 50 000 000</span>
           </div>
         </div>
-        <RegionBook checked={checked} regions={regions} onChoose={choose} />
+        <RegionBook
+          checked={checked}
+          regions={regions}
+          territories={territories}
+          onChoose={choose}
+        />
       </div>
       <div className="home-groups">
         {tileGroups().map(({ group, tiles }) => (

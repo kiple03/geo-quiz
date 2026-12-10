@@ -5,54 +5,56 @@ import { renderApp } from '../../test/renderApp';
 import { TILE_SAMPLES } from './tileSamples';
 
 const countIn = (region: string) => fixtureCountries.filter((c) => c.region === region).length;
+const globeName = () => document.querySelector('.book-globe-name')?.textContent;
 
-describe('RegionBook (ADR 0024)', () => {
-  it('opens at the chosen region: its name and how many countries it has', async () => {
+describe('RegionBook (ADR 0028)', () => {
+  it('opens at the chosen region: its key row checked, with its count, and its name on the globe', async () => {
     renderApp('/?region=europe');
-    expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked();
-    expect(
-      screen.getByText('Europe', { selector: '.book-title .visually-hidden' }),
-    ).toBeInTheDocument();
-    expect(await screen.findByText(`${countIn('Europe')} countries`)).toBeInTheDocument();
+    const europe = screen.getByRole('radio', { name: 'Europe' });
+    expect(europe).toBeChecked();
+    expect(screen.getByRole('group', { name: 'Region' })).toBeInTheDocument();
+    expect(globeName()).toBe('EUROPE');
+    await vi.waitFor(() =>
+      expect(europe).toHaveAccessibleDescription(`${countIn('Europe')} country`),
+    );
   });
 
-  it('opens at the whole world on a plain visit, its slip labelled "World"', async () => {
+  it('opens at the whole world on a plain visit', async () => {
     renderApp('/');
     const world = screen.getByRole('radio', { name: 'Whole world' });
     expect(world).toBeChecked();
-    expect(world.closest('label')).toHaveTextContent('World');
-    expect(
-      screen.getByText('Whole world', { selector: '.book-cartouche-name' }),
-    ).toBeInTheDocument();
-    expect(await screen.findByText(`${fixtureCountries.length} countries`)).toBeInTheDocument();
+    expect(globeName()).toBe('WHOLE WORLD');
+    await vi.waitFor(() =>
+      expect(world).toHaveAccessibleDescription(`${fixtureCountries.length} countries`),
+    );
   });
 
-  it('letters the spread with the regions of a link with several, and counts their countries', async () => {
+  it('counts territories only when they are asked (ADR 0027)', async () => {
+    const gammaland = { ...fixtureCountries[0], id: 'GGG', name: 'Gammaland', isCountry: false };
+    renderApp('/?region=europe&territories=on', {
+      loaders: { countries: () => Promise.resolve([...fixtureCountries, gammaland]) },
+    });
+    await vi.waitFor(() =>
+      expect(screen.getByRole('radio', { name: 'Europe' })).toHaveAccessibleDescription(
+        `${countIn('Europe') + 1} with territories`,
+      ),
+    );
+  });
+
+  it('checks no row for a link with several regions, and names them on the globe', () => {
     renderApp('/?region=africa&region=europe');
     expect(screen.getByRole('radio', { name: 'Whole world' })).not.toBeChecked();
-    expect(
-      screen.getByText('Africa, Europe', { selector: '.book-cartouche-name' }),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByText(`${countIn('Africa') + countIn('Europe')} countries`),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Europe' })).not.toBeChecked();
+    expect(globeName()).toBe('AFRICA, EUROPE');
   });
 
-  it('turns the page to the region a slip is picked for: forwards to a later slip, back to an earlier one', async () => {
+  it('turns to the region a key row is picked for', async () => {
     const user = userEvent.setup();
     renderApp('/?region=europe');
-    expect(document.querySelector('.book-leaf')).not.toBeInTheDocument();
-
     await user.click(screen.getByRole('radio', { name: 'Oceania' }));
-    expect(
-      screen.getByText('Oceania', { selector: '.book-title .visually-hidden' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(`${countIn('Oceania')} countries`)).toBeInTheDocument();
-    expect(document.querySelector('.book-leaf')).toBeInTheDocument();
-    expect(document.querySelector('.book-leaf--back')).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('radio', { name: 'Africa' }));
-    expect(document.querySelector('.book-leaf--back')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Oceania' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Oceania' })).toHaveFocus();
+    expect(globeName()).toBe('OCEANIA');
   });
 
   it("shows the region's flags on the Flags tile", async () => {

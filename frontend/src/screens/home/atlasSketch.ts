@@ -1,109 +1,19 @@
-import {
-  geoArea,
-  geoAzimuthalEqualArea,
-  geoCentroid,
-  geoCircle,
-  geoEqualEarth,
-  geoGraticule,
-  geoPath,
-  type GeoPath,
-  type GeoProjection,
-} from 'd3-geo';
-import type { Feature, MultiPolygon, Polygon, Position } from 'geojson';
-import { feature, merge } from 'topojson-client';
-import type {
-  GeometryCollection,
-  MultiPolygon as TopoMultiPolygon,
-  Polygon as TopoPolygon,
-  Topology,
-} from 'topojson-specification';
-import type { Country, WorldTopology } from '../../data/types';
-import type { Region } from '../../game/regions';
-import { thinPolygon } from '../../game/start/globeDrawing';
+import { geoArea, geoAzimuthalEqualArea, geoCentroid, geoCircle, type GeoProjection } from 'd3-geo';
+import type { Feature, Polygon } from 'geojson';
+import { feature } from 'topojson-client';
+import type { GeometryCollection, Topology } from 'topojson-specification';
+import type { WorldTopology } from '../../data/types';
 
 /**
- * Geometry for the home page's drawings (ADR 0024): the region book's sketches and the
- * game tiles' pictures, from the map's own shapes.
+ * Geometry for the home page's game tiles' pictures (ADR 0024), from the map's own
+ * shapes.
  */
 
 type World = Topology<{ world: GeometryCollection }>;
 const asTopology = (world: WorldTopology) => world as unknown as World;
 
-/** A sketch needs less than the map: a point every this many degrees along the coast. */
-const SKETCH_STEP = 0.4;
-
 /** `[[x0, y0], [x1, y1]]` in a drawing's viewBox units. */
 export type Box = [[number, number], [number, number]];
-
-const outlines = new WeakMap<WorldTopology, Map<string, MultiPolygon>>();
-
-/**
- * A region's land as one outline (its countries merged, so no borders inside), thinned
- * for a sketch; for null, the whole world's but Antarctica's, which would fill the
- * bottom of the page. Cached per world map and region.
- */
-export function regionOutline(
-  world: WorldTopology,
-  countries: readonly Country[],
-  region: Region | null,
-): MultiPolygon {
-  const key = region?.name ?? '';
-  let cache = outlines.get(world);
-  if (!cache) outlines.set(world, (cache = new Map()));
-  const cached = cache.get(key);
-  if (cached) return cached;
-
-  const ids = new Set(
-    countries
-      .filter((c) => (region ? c.region === region.name : c.region !== 'Antarctic'))
-      .map((c) => c.id),
-  );
-  const topology = asTopology(world);
-  const geometries = topology.objects.world.geometries.filter(
-    (g): g is TopoPolygon | TopoMultiPolygon =>
-      (g.type === 'Polygon' || g.type === 'MultiPolygon') && ids.has(String(g.id)),
-  );
-  const merged = merge(topology, geometries);
-  const outline: MultiPolygon = {
-    type: 'MultiPolygon',
-    coordinates: merged.coordinates
-      .map((rings) => thinPolygon(rings, SKETCH_STEP))
-      .filter((part): part is Position[][] => part !== null),
-  };
-  cache.set(key, outline);
-  return outline;
-}
-
-/** The parts of a shape that are bigger than `minArea` square units once drawn. */
-export function largeParts(shape: MultiPolygon, path: GeoPath, minArea: number): MultiPolygon {
-  return {
-    type: 'MultiPolygon',
-    coordinates: shape.coordinates.filter(
-      (part) => path.area({ type: 'Polygon', coordinates: part }) > minArea,
-    ),
-  };
-}
-
-/**
- * The projection for a sketch of a region filling `box`: fitted to the region's larger
- * parts within its frame, so that far-off parts (Russia's east, for Europe) run off the
- * page rather than making the region small. For null, the whole world.
- */
-export function sketchProjection(outline: MultiPolygon, region: Region | null, box: Box) {
-  if (!region) return geoEqualEarth().fitExtent(box, { type: 'Sphere' });
-  const rotate: [number, number] = [-region.centre[0], 0];
-  const [[west, south], [east, north]] = region.frame;
-  const first = geoEqualEarth()
-    .rotate(rotate)
-    .fitExtent(box, geoGraticule().extent(region.frame).outline());
-  const inFrame = (part: Position[][]) => {
-    const [lon, lat] = geoCentroid({ type: 'Polygon', coordinates: part });
-    return lon >= west && lon <= east && lat >= south && lat <= north;
-  };
-  const kept = largeParts(outline, geoPath(first), 30).coordinates.filter(inFrame);
-  if (kept.length === 0) return first;
-  return geoEqualEarth().rotate(rotate).fitExtent(box, { type: 'MultiPolygon', coordinates: kept });
-}
 
 const features = new WeakMap<WorldTopology, Feature[]>();
 

@@ -46,13 +46,19 @@ const clickNext = () =>
 /** Waits a long while, e.g. to show nothing moves on by itself. */
 const waitLong = () => act(() => vi.advanceTimersByTime(5000));
 
-// Fake timers so waiting can be skipped; shouldAdvanceTime keeps
-// promises and findBy* queries working.
+/**
+ * Fake timers that move only when a test or Testing Library moves them (issue #13: with
+ * `shouldAdvanceTime` the clock also followed real time, so a slow moment could fire a
+ * timer mid-test). Testing Library moves fake timers itself in findBy*, waitFor and
+ * after each event, but only when it sees Jest's: this shim lets it see Vitest's.
+ */
 beforeEach(() => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.useFakeTimers();
+  vi.stubGlobal('jest', { advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms) });
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -332,7 +338,7 @@ describe('Map game, answered by typing (ADR 0023)', () => {
   const nameOf = (id: string) => fixtureCountries.find((c) => c.id === id)!.name;
 
   it('marks a country to name, without giving its name or flag away', async () => {
-    await startTyping();
+    const { user } = await startTyping();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Find the country · typing',
     );
@@ -342,7 +348,7 @@ describe('Map game, answered by typing (ADR 0023)', () => {
     expect(screen.queryByText(nameOf(target))).not.toBeInTheDocument();
     expect(document.querySelector('.game-screen img')).not.toBeInTheDocument();
     // The map can't be answered by clicking.
-    await userEvent.click(shape(target));
+    await user.click(shape(target));
     expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('');
   });
