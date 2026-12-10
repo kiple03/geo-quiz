@@ -17,6 +17,7 @@
     "subregion": "Southern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 652230,
     "latlng": [
       33,
@@ -41,6 +42,7 @@
     "subregion": "Northern Europe",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 1580,
     "latlng": [
       60.116667,
@@ -65,6 +67,7 @@
     "subregion": "Southeast Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 28748,
     "latlng": [
       41,
@@ -89,6 +92,7 @@
     "subregion": "Northern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 2381741,
     "latlng": [
       28,
@@ -113,6 +117,7 @@
     "subregion": "Polynesia",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 199,
     "latlng": [
       -14.33333333,
@@ -137,6 +142,7 @@
     "subregion": "Southern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 468,
     "latlng": [
       42.5,
@@ -161,6 +167,7 @@
     "subregion": "Middle Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1246700,
     "latlng": [
       -12.5,
@@ -185,6 +192,7 @@
     "subregion": "Caribbean",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 91,
     "latlng": [
       18.25,
@@ -202,6 +210,7 @@
     "subregion": "",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 14000000,
     "latlng": [
       -90,
@@ -226,6 +235,7 @@
     "subregion": "Caribbean",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 442,
     "latlng": [
       17.05,
@@ -250,6 +260,7 @@
     "subregion": "South America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 2780400,
     "latlng": [
       -34,
@@ -274,6 +285,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 29743,
     "latlng": [
       40,
@@ -298,6 +310,7 @@
     "subregion": "Caribbean",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 180,
     "latlng": [
       12.5,
@@ -322,6 +335,7 @@
     "subregion": "Australia and New Zealand",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 7692024,
     "latlng": [
       -27,
@@ -346,6 +360,7 @@
     "subregion": "Central Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 83871,
     "latlng": [
       47.33333333,
@@ -370,6 +385,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 86600,
     "latlng": [
       40.5,
@@ -394,6 +410,7 @@
     "subregion": "Caribbean",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 13943,
     "latlng": [
       24.25,
@@ -418,6 +435,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 765,
     "latlng": [
       26,
@@ -442,6 +460,7 @@
     "subregion": "Southern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 147570,
     "latlng": [
       24,
@@ -466,6 +485,7 @@
     "subregion": "Caribbean",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 430,
     "latlng": [
       13.16666666,
@@ -490,6 +510,7 @@
     "subregion": "Eastern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 207600,
     "latlng": [
       53,
@@ -514,6 +535,7 @@
     "subregion": "Western Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 30528,
     "latlng": [
       50.83333333,
@@ -538,6 +560,7 @@
     "subregion": "Central America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 22966,
     "latlng": [
       17.25,
@@ -562,6 +585,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 112622,
     "latlng": [
       9.5,
@@ -586,6 +610,7 @@
     "subregion": "North America",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 54,
     "latlng": [
       32.33333333,
@@ -610,6 +635,7 @@
     "subregion": "Southern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 38394,
     "latlng": [
       27.5,
@@ -634,6 +660,7 @@
     "subregion": "South America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1098581,
     "latlng": [
       -17,
@@ -658,6 +685,7 @@
     "subregion": "Southeast Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 51209,
     "latlng": [
       44,
@@ -682,6 +710,7 @@
     "subregion": "Southern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 582000,
     "latlng": [
       -22,
@@ -706,6 +735,7 @@
     "subregion": "South America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 8515767,
     "latlng": [
       -10,
@@ -730,6 +760,7 @@
     "subregion": "Eastern Africa",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 60,
     "latlng": [
       -6,
@@ -754,6 +785,7 @@
     "subregion": "Caribbean",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 151,
     "latlng": [
       18.431383,
@@ -778,6 +810,7 @@
     "subregion": "South-Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 5765,
     "latlng": [
       4.5,
@@ -802,6 +835,7 @@
     "subregion": "Southeast Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 110879,
     "latlng": [
       43,
@@ -826,6 +860,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 272967,
     "latlng": [
       13,
@@ -850,6 +885,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 27834,
     "latlng": [
       -3.5,
@@ -874,6 +910,7 @@
     "subregion": "South-Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 181035,
     "latlng": [
       13,
@@ -898,6 +935,7 @@
     "subregion": "Middle Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 475442,
     "latlng": [
       6,
@@ -922,6 +960,7 @@
     "subregion": "North America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 9984670,
     "latlng": [
       60,
@@ -946,6 +985,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 4033,
     "latlng": [
       16,
@@ -970,6 +1010,7 @@
     "subregion": "Caribbean",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 264,
     "latlng": [
       19.5,
@@ -994,6 +1035,7 @@
     "subregion": "Middle Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 622984,
     "latlng": [
       7,
@@ -1018,6 +1060,7 @@
     "subregion": "Middle Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1284000,
     "latlng": [
       15,
@@ -1042,6 +1085,7 @@
     "subregion": "South America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 756102,
     "latlng": [
       -30,
@@ -1066,6 +1110,7 @@
     "subregion": "Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 9706961,
     "latlng": [
       35,
@@ -1090,6 +1135,7 @@
     "subregion": "South America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1141748,
     "latlng": [
       4,
@@ -1114,6 +1160,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1862,
     "latlng": [
       -12.16666666,
@@ -1138,6 +1185,7 @@
     "subregion": "Middle Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 342000,
     "latlng": [
       -1,
@@ -1162,6 +1210,7 @@
     "subregion": "Polynesia",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 236,
     "latlng": [
       -21.23333333,
@@ -1186,6 +1235,7 @@
     "subregion": "Central America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 51100,
     "latlng": [
       10,
@@ -1210,6 +1260,7 @@
     "subregion": "Southeast Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 56594,
     "latlng": [
       45.16666666,
@@ -1234,6 +1285,7 @@
     "subregion": "Caribbean",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 109884,
     "latlng": [
       21.5,
@@ -1258,6 +1310,7 @@
     "subregion": "Caribbean",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 444,
     "latlng": [
       12.116667,
@@ -1282,6 +1335,7 @@
     "subregion": "Southern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 9251,
     "latlng": [
       35,
@@ -1306,6 +1360,7 @@
     "subregion": "Central Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 78865,
     "latlng": [
       49.75,
@@ -1330,6 +1385,7 @@
     "subregion": "Northern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 43094,
     "latlng": [
       56,
@@ -1354,6 +1410,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 23200,
     "latlng": [
       11.5,
@@ -1378,6 +1435,7 @@
     "subregion": "Caribbean",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 751,
     "latlng": [
       15.41666666,
@@ -1402,6 +1460,7 @@
     "subregion": "Caribbean",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 48671,
     "latlng": [
       19,
@@ -1426,6 +1485,7 @@
     "subregion": "Middle Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 2344858,
     "latlng": [
       0,
@@ -1450,6 +1510,7 @@
     "subregion": "South America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 276841,
     "latlng": [
       -2,
@@ -1474,6 +1535,7 @@
     "subregion": "Northern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1002450,
     "latlng": [
       27,
@@ -1498,6 +1560,7 @@
     "subregion": "Central America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 21041,
     "latlng": [
       13.83333333,
@@ -1522,6 +1585,7 @@
     "subregion": "Middle Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 28051,
     "latlng": [
       2,
@@ -1546,6 +1610,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 117600,
     "latlng": [
       15,
@@ -1570,6 +1635,7 @@
     "subregion": "Northern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 45227,
     "latlng": [
       59,
@@ -1594,6 +1660,7 @@
     "subregion": "Southern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 17364,
     "latlng": [
       -26.5,
@@ -1618,6 +1685,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1104300,
     "latlng": [
       8,
@@ -1642,6 +1710,7 @@
     "subregion": "South America",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 12173,
     "latlng": [
       -51.75,
@@ -1666,6 +1735,7 @@
     "subregion": "Northern Europe",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 1393,
     "latlng": [
       62,
@@ -1690,6 +1760,7 @@
     "subregion": "Melanesia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 18272,
     "latlng": [
       -18,
@@ -1714,6 +1785,7 @@
     "subregion": "Northern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 338424,
     "latlng": [
       64,
@@ -1738,6 +1810,7 @@
     "subregion": "Western Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 551695,
     "latlng": [
       46,
@@ -1762,6 +1835,7 @@
     "subregion": "Polynesia",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 4167,
     "latlng": [
       -15,
@@ -1786,6 +1860,7 @@
     "subregion": "",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 7747,
     "latlng": [
       -49.25,
@@ -1810,6 +1885,7 @@
     "subregion": "Middle Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 267668,
     "latlng": [
       -1,
@@ -1834,6 +1910,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 10689,
     "latlng": [
       13.46666666,
@@ -1858,6 +1935,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 69700,
     "latlng": [
       42,
@@ -1882,6 +1960,7 @@
     "subregion": "Western Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 357114,
     "latlng": [
       51,
@@ -1906,6 +1985,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 238533,
     "latlng": [
       8,
@@ -1930,6 +2010,7 @@
     "subregion": "Southern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 131990,
     "latlng": [
       39,
@@ -1954,6 +2035,7 @@
     "subregion": "North America",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 2166086,
     "latlng": [
       72,
@@ -1978,6 +2060,7 @@
     "subregion": "Caribbean",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 344,
     "latlng": [
       12.11666666,
@@ -2002,6 +2085,7 @@
     "subregion": "Micronesia",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 549,
     "latlng": [
       13.46666666,
@@ -2026,6 +2110,7 @@
     "subregion": "Central America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 108889,
     "latlng": [
       15.5,
@@ -2050,6 +2135,7 @@
     "subregion": "Northern Europe",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 78,
     "latlng": [
       49.46666666,
@@ -2074,6 +2160,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 245857,
     "latlng": [
       11,
@@ -2098,6 +2185,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 36125,
     "latlng": [
       12,
@@ -2122,6 +2210,7 @@
     "subregion": "South America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 214969,
     "latlng": [
       5,
@@ -2146,6 +2235,7 @@
     "subregion": "Caribbean",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 27750,
     "latlng": [
       19,
@@ -2163,6 +2253,7 @@
     "subregion": "",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 412,
     "latlng": [
       -53.1,
@@ -2187,6 +2278,7 @@
     "subregion": "Central America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 112492,
     "latlng": [
       15,
@@ -2211,6 +2303,7 @@
     "subregion": "Eastern Asia",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 1104,
     "latlng": [
       22.267,
@@ -2235,6 +2328,7 @@
     "subregion": "Central Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 93028,
     "latlng": [
       47,
@@ -2259,6 +2353,7 @@
     "subregion": "Northern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 103000,
     "latlng": [
       65,
@@ -2283,6 +2378,7 @@
     "subregion": "Southern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 3287590,
     "latlng": [
       20,
@@ -2307,6 +2403,7 @@
     "subregion": "South-Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1904569,
     "latlng": [
       -5,
@@ -2331,6 +2428,7 @@
     "subregion": "Southern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1648195,
     "latlng": [
       32,
@@ -2355,6 +2453,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 438317,
     "latlng": [
       33,
@@ -2379,6 +2478,7 @@
     "subregion": "Northern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 70273,
     "latlng": [
       53,
@@ -2403,6 +2503,7 @@
     "subregion": "Northern Europe",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 572,
     "latlng": [
       54.25,
@@ -2427,6 +2528,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 20770,
     "latlng": [
       31.47,
@@ -2451,6 +2553,7 @@
     "subregion": "Southern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 301336,
     "latlng": [
       42.83333333,
@@ -2475,6 +2578,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 322463,
     "latlng": [
       8,
@@ -2499,6 +2603,7 @@
     "subregion": "Caribbean",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 10991,
     "latlng": [
       18.25,
@@ -2523,6 +2628,7 @@
     "subregion": "Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 377930,
     "latlng": [
       36,
@@ -2547,6 +2653,7 @@
     "subregion": "Northern Europe",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 116,
     "latlng": [
       49.25,
@@ -2571,6 +2678,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 89342,
     "latlng": [
       31,
@@ -2595,6 +2703,7 @@
     "subregion": "Central Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 2724900,
     "latlng": [
       48,
@@ -2619,6 +2728,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 580367,
     "latlng": [
       1,
@@ -2643,6 +2753,7 @@
     "subregion": "Micronesia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 811,
     "latlng": [
       1.41666666,
@@ -2667,6 +2778,7 @@
     "subregion": "Southeast Europe",
     "unMember": false,
     "independent": false,
+    "isCountry": true,
     "area": 10908,
     "latlng": [
       42.666667,
@@ -2691,6 +2803,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 17818,
     "latlng": [
       29.5,
@@ -2715,6 +2828,7 @@
     "subregion": "Central Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 199951,
     "latlng": [
       41,
@@ -2739,6 +2853,7 @@
     "subregion": "South-Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 236800,
     "latlng": [
       18,
@@ -2763,6 +2878,7 @@
     "subregion": "Northern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 64559,
     "latlng": [
       57,
@@ -2787,6 +2903,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 10452,
     "latlng": [
       33.83333333,
@@ -2811,6 +2928,7 @@
     "subregion": "Southern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 30355,
     "latlng": [
       -29.5,
@@ -2835,6 +2953,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 111369,
     "latlng": [
       6.5,
@@ -2859,6 +2978,7 @@
     "subregion": "Northern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1759540,
     "latlng": [
       25,
@@ -2883,6 +3003,7 @@
     "subregion": "Western Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 160,
     "latlng": [
       47.26666666,
@@ -2907,6 +3028,7 @@
     "subregion": "Northern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 65300,
     "latlng": [
       56,
@@ -2931,6 +3053,7 @@
     "subregion": "Western Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 2586,
     "latlng": [
       49.75,
@@ -2948,6 +3071,7 @@
     "subregion": "Eastern Asia",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 30,
     "latlng": [
       22.16666666,
@@ -2972,6 +3096,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 587041,
     "latlng": [
       -20,
@@ -2996,6 +3121,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 118484,
     "latlng": [
       -13.5,
@@ -3020,6 +3146,7 @@
     "subregion": "South-Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 330803,
     "latlng": [
       2.5,
@@ -3044,6 +3171,7 @@
     "subregion": "Southern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 300,
     "latlng": [
       3.25,
@@ -3068,6 +3196,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1240192,
     "latlng": [
       17,
@@ -3092,6 +3221,7 @@
     "subregion": "Southern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 316,
     "latlng": [
       35.83333333,
@@ -3116,6 +3246,7 @@
     "subregion": "Micronesia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 181,
     "latlng": [
       9,
@@ -3140,6 +3271,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1030700,
     "latlng": [
       20,
@@ -3164,6 +3296,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 2040,
     "latlng": [
       -20.28333333,
@@ -3188,6 +3321,7 @@
     "subregion": "North America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1964375,
     "latlng": [
       23,
@@ -3212,6 +3346,7 @@
     "subregion": "Micronesia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 702,
     "latlng": [
       6.91666666,
@@ -3236,6 +3371,7 @@
     "subregion": "Eastern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 33846,
     "latlng": [
       47,
@@ -3260,6 +3396,7 @@
     "subregion": "Western Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 2.02,
     "latlng": [
       43.73333333,
@@ -3284,6 +3421,7 @@
     "subregion": "Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1564110,
     "latlng": [
       46,
@@ -3308,6 +3446,7 @@
     "subregion": "Southeast Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 13812,
     "latlng": [
       42.5,
@@ -3332,6 +3471,7 @@
     "subregion": "Caribbean",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 102,
     "latlng": [
       16.75,
@@ -3356,6 +3496,7 @@
     "subregion": "Northern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 446550,
     "latlng": [
       32,
@@ -3380,6 +3521,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 801590,
     "latlng": [
       -18.25,
@@ -3404,6 +3546,7 @@
     "subregion": "South-Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 676578,
     "latlng": [
       22,
@@ -3428,6 +3571,7 @@
     "subregion": "Southern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 825615,
     "latlng": [
       -22,
@@ -3452,6 +3596,7 @@
     "subregion": "Micronesia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 21,
     "latlng": [
       -0.53333333,
@@ -3476,6 +3621,7 @@
     "subregion": "Southern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 147181,
     "latlng": [
       28,
@@ -3500,6 +3646,7 @@
     "subregion": "Western Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 41850,
     "latlng": [
       52.5,
@@ -3524,6 +3671,7 @@
     "subregion": "Melanesia",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 18575,
     "latlng": [
       -21.5,
@@ -3548,6 +3696,7 @@
     "subregion": "Australia and New Zealand",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 270467,
     "latlng": [
       -41,
@@ -3572,6 +3721,7 @@
     "subregion": "Central America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 130373,
     "latlng": [
       13,
@@ -3596,6 +3746,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1267000,
     "latlng": [
       16,
@@ -3620,6 +3771,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 923768,
     "latlng": [
       10,
@@ -3644,6 +3796,7 @@
     "subregion": "Polynesia",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 260,
     "latlng": [
       -19.03333333,
@@ -3668,6 +3821,7 @@
     "subregion": "Australia and New Zealand",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 36,
     "latlng": [
       -29.03333333,
@@ -3692,6 +3846,7 @@
     "subregion": "Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 120538,
     "latlng": [
       40,
@@ -3716,6 +3871,7 @@
     "subregion": "Southeast Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 25713,
     "latlng": [
       41.83333333,
@@ -3740,6 +3896,7 @@
     "subregion": "Micronesia",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 464,
     "latlng": [
       15.2,
@@ -3764,6 +3921,7 @@
     "subregion": "Northern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 323802,
     "latlng": [
       62,
@@ -3788,6 +3946,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 309500,
     "latlng": [
       21,
@@ -3812,6 +3971,7 @@
     "subregion": "Southern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 881912,
     "latlng": [
       30,
@@ -3836,6 +3996,7 @@
     "subregion": "Micronesia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 459,
     "latlng": [
       7.5,
@@ -3860,6 +4021,7 @@
     "subregion": "Western Asia",
     "unMember": false,
     "independent": false,
+    "isCountry": true,
     "area": 6220,
     "latlng": [
       31.9,
@@ -3884,6 +4046,7 @@
     "subregion": "Central America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 75417,
     "latlng": [
       9,
@@ -3908,6 +4071,7 @@
     "subregion": "Melanesia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 462840,
     "latlng": [
       -6,
@@ -3932,6 +4096,7 @@
     "subregion": "South America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 406752,
     "latlng": [
       -23,
@@ -3956,6 +4121,7 @@
     "subregion": "South America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1285216,
     "latlng": [
       -10,
@@ -3980,6 +4146,7 @@
     "subregion": "South-Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 342353,
     "latlng": [
       13,
@@ -4004,6 +4171,7 @@
     "subregion": "Polynesia",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 47,
     "latlng": [
       -25.06666666,
@@ -4028,6 +4196,7 @@
     "subregion": "Central Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 312679,
     "latlng": [
       52,
@@ -4052,6 +4221,7 @@
     "subregion": "Southern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 92090,
     "latlng": [
       39.5,
@@ -4076,6 +4246,7 @@
     "subregion": "Caribbean",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 8870,
     "latlng": [
       18.25,
@@ -4100,6 +4271,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 11586,
     "latlng": [
       25.5,
@@ -4124,6 +4296,7 @@
     "subregion": "Southeast Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 238391,
     "latlng": [
       46,
@@ -4148,6 +4321,7 @@
     "subregion": "Eastern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 17098242,
     "latlng": [
       60,
@@ -4172,6 +4346,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 26338,
     "latlng": [
       -2,
@@ -4196,6 +4371,7 @@
     "subregion": "Caribbean",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 21,
     "latlng": [
       18.5,
@@ -4220,6 +4396,7 @@
     "subregion": "Western Africa",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 394,
     "latlng": [
       -15.95,
@@ -4244,6 +4421,7 @@
     "subregion": "Caribbean",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 261,
     "latlng": [
       17.33333333,
@@ -4268,6 +4446,7 @@
     "subregion": "Caribbean",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 616,
     "latlng": [
       13.88333333,
@@ -4292,6 +4471,7 @@
     "subregion": "Caribbean",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 53,
     "latlng": [
       18.08333333,
@@ -4316,6 +4496,7 @@
     "subregion": "North America",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 242,
     "latlng": [
       46.83333333,
@@ -4340,6 +4521,7 @@
     "subregion": "Caribbean",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 389,
     "latlng": [
       13.25,
@@ -4364,6 +4546,7 @@
     "subregion": "Polynesia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 2842,
     "latlng": [
       -13.58333333,
@@ -4388,6 +4571,7 @@
     "subregion": "Southern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 61,
     "latlng": [
       43.76666666,
@@ -4412,6 +4596,7 @@
     "subregion": "Middle Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 964,
     "latlng": [
       1,
@@ -4436,6 +4621,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 2149690,
     "latlng": [
       25,
@@ -4460,6 +4646,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 196722,
     "latlng": [
       14,
@@ -4484,6 +4671,7 @@
     "subregion": "Southeast Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 88361,
     "latlng": [
       44,
@@ -4508,6 +4696,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 452,
     "latlng": [
       -4.58333333,
@@ -4532,6 +4721,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 71740,
     "latlng": [
       8.5,
@@ -4556,6 +4746,7 @@
     "subregion": "South-Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 710,
     "latlng": [
       1.36666666,
@@ -4580,6 +4771,7 @@
     "subregion": "Caribbean",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 34,
     "latlng": [
       18.033333,
@@ -4604,6 +4796,7 @@
     "subregion": "Central Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 49037,
     "latlng": [
       48.66666666,
@@ -4628,6 +4821,7 @@
     "subregion": "Central Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 20273,
     "latlng": [
       46.11666666,
@@ -4652,6 +4846,7 @@
     "subregion": "Melanesia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 28896,
     "latlng": [
       -8,
@@ -4676,6 +4871,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 637657,
     "latlng": [
       10,
@@ -4710,6 +4906,7 @@
     "subregion": "Southern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1221037,
     "latlng": [
       -29,
@@ -4734,6 +4931,7 @@
     "subregion": "",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 3903,
     "latlng": [
       -54.5,
@@ -4758,6 +4956,7 @@
     "subregion": "Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 100210,
     "latlng": [
       37,
@@ -4782,6 +4981,7 @@
     "subregion": "Middle Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 619745,
     "latlng": [
       7,
@@ -4806,6 +5006,7 @@
     "subregion": "Southern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 505992,
     "latlng": [
       40,
@@ -4830,6 +5031,7 @@
     "subregion": "Southern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 65610,
     "latlng": [
       7,
@@ -4854,6 +5056,7 @@
     "subregion": "Northern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 1886068,
     "latlng": [
       15,
@@ -4878,6 +5081,7 @@
     "subregion": "South America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 163820,
     "latlng": [
       4,
@@ -4902,6 +5106,7 @@
     "subregion": "Northern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 450295,
     "latlng": [
       62,
@@ -4926,6 +5131,7 @@
     "subregion": "Western Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 41284,
     "latlng": [
       47,
@@ -4950,6 +5156,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 185180,
     "latlng": [
       35,
@@ -4974,6 +5181,7 @@
     "subregion": "Eastern Asia",
     "unMember": false,
     "independent": false,
+    "isCountry": true,
     "area": 36193,
     "latlng": [
       23.5,
@@ -4998,6 +5206,7 @@
     "subregion": "Central Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 143100,
     "latlng": [
       39,
@@ -5022,6 +5231,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 945087,
     "latlng": [
       -6,
@@ -5046,6 +5256,7 @@
     "subregion": "South-Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 513120,
     "latlng": [
       15,
@@ -5070,6 +5281,7 @@
     "subregion": "South-Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 14874,
     "latlng": [
       -8.83333333,
@@ -5094,6 +5306,7 @@
     "subregion": "Western Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 56785,
     "latlng": [
       8,
@@ -5118,6 +5331,7 @@
     "subregion": "Polynesia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 747,
     "latlng": [
       -20,
@@ -5142,6 +5356,7 @@
     "subregion": "Caribbean",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 5130,
     "latlng": [
       11,
@@ -5166,6 +5381,7 @@
     "subregion": "Northern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 163610,
     "latlng": [
       34,
@@ -5190,6 +5406,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 783562,
     "latlng": [
       39,
@@ -5214,6 +5431,7 @@
     "subregion": "Central Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 488100,
     "latlng": [
       40,
@@ -5238,6 +5456,7 @@
     "subregion": "Caribbean",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 948,
     "latlng": [
       21.75,
@@ -5262,6 +5481,7 @@
     "subregion": "Polynesia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 26,
     "latlng": [
       -8,
@@ -5286,6 +5506,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 241550,
     "latlng": [
       1,
@@ -5310,6 +5531,7 @@
     "subregion": "Eastern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 603500,
     "latlng": [
       49,
@@ -5334,6 +5556,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 83600,
     "latlng": [
       24,
@@ -5358,6 +5581,7 @@
     "subregion": "Northern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 242900,
     "latlng": [
       54,
@@ -5382,6 +5606,7 @@
     "subregion": "North America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 9372610,
     "latlng": [
       38,
@@ -5406,6 +5631,7 @@
     "subregion": "Caribbean",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 347,
     "latlng": [
       18.35,
@@ -5430,6 +5656,7 @@
     "subregion": "South America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 181034,
     "latlng": [
       -33,
@@ -5454,6 +5681,7 @@
     "subregion": "Central Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 447400,
     "latlng": [
       41,
@@ -5478,6 +5706,7 @@
     "subregion": "Melanesia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 12189,
     "latlng": [
       -16,
@@ -5502,6 +5731,7 @@
     "subregion": "Southern Europe",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 0.44,
     "latlng": [
       41.9,
@@ -5526,6 +5756,7 @@
     "subregion": "South America",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 916445,
     "latlng": [
       8,
@@ -5550,6 +5781,7 @@
     "subregion": "South-Eastern Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 331212,
     "latlng": [
       16.16666666,
@@ -5574,6 +5806,7 @@
     "subregion": "Polynesia",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 142,
     "latlng": [
       -13.3,
@@ -5598,6 +5831,7 @@
     "subregion": "Northern Africa",
     "unMember": false,
     "independent": false,
+    "isCountry": false,
     "area": 266000,
     "latlng": [
       24.5,
@@ -5622,6 +5856,7 @@
     "subregion": "Western Asia",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 527968,
     "latlng": [
       15,
@@ -5646,6 +5881,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 752612,
     "latlng": [
       -15,
@@ -5670,6 +5906,7 @@
     "subregion": "Eastern Africa",
     "unMember": true,
     "independent": true,
+    "isCountry": true,
     "area": 390757,
     "latlng": [
       -20,

@@ -14,6 +14,7 @@ import org.springframework.data.relational.core.mapping.Table;
  * @param clientRoundId the id the client chose, shown to clients as the round's id
  * @param answerMethod how the player answered (ADR 0022), one of {@link GameModes}' methods
  * @param regions sorted; empty for the whole world
+ * @param territories whether the round also asked about territories (ADR 0027)
  * @param startedAt client clock
  * @param finishedAt client clock
  * @param durationMs the round's time (ADR 0026): how long its questions were asked, the sum of each
@@ -28,6 +29,7 @@ record Round(
     String modeId,
     String answerMethod,
     List<String> regions,
+    boolean territories,
     int score,
     int total,
     Instant startedAt,

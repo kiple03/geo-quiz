@@ -25,7 +25,3 @@ export function regionsForChoice(value: string): string[] {
   const region = value === WORLD ? undefined : findRegionBySlug(value);
   return region ? [region.name] : [];
 }
-
-/** The search params for a chosen option. */
-export const searchForRegionChoice = (value: string): Record<string, string> =>
-  value === WORLD ? {} : { region: value };

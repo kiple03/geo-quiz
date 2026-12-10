@@ -17,8 +17,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 /**
- * Leaderboards (ADR 0014, 0022): a board per mode, answer method and region choice (the whole world
- * or one region), with each player's best round on it.
+ * Leaderboards (ADR 0014, 0022, 0027): a board per mode, answer method, region choice (the whole
+ * world or one region) and territories setting, with each player's best round on it.
  */
 @Service
 class LeaderboardService implements BoardPlaces {
@@ -47,6 +47,7 @@ class LeaderboardService implements BoardPlaces {
                r.saved_at, r.id
         FROM rounds r JOIN users u ON u.id = r.user_id
         WHERE r.mode_id = :modeId AND r.answer_method = :method
+          AND r.territories = :territories
           AND r.regions = CAST(:regions AS text[])
           AND r.total = :questions
           AND r.duration_ms >= :minDuration
@@ -82,19 +83,27 @@ class LeaderboardService implements BoardPlaces {
    * A board.
    *
    * @param region null for the whole world
+   * @param territories whether the board's rounds also asked about territories (ADR 0027)
    * @param entries the top {@link #TOP}, best first
    * @param you the logged-in player's entry when they are on the board but not in {@code entries}
    */
-  record Board(String modeId, String method, String region, List<Entry> entries, Entry you) {}
+  record Board(
+      String modeId,
+      String method,
+      String region,
+      boolean territories,
+      List<Entry> entries,
+      Entry you) {}
 
   /**
-   * The board for a mode, answer method and region (null: the whole world).
+   * The board for a mode, answer method, region (null: the whole world) and territories setting.
    *
+   * @param territories required, like the method
    * @param userId the logged-in player's account id, or null
    * @throws InvalidFieldsException for an unknown mode, a method the mode doesn't offer (or none),
-   *     or a region without a board
+   *     no territories setting, or a region without a board
    */
-  Board board(String modeId, String method, String region, Long userId) {
+  Board board(String modeId, String method, String region, Boolean territories, Long userId) {
     Map<String, String> problems = new LinkedHashMap<>();
     if (!GameModes.IDS.contains(modeId)) {
       problems.put("modeId", "is not a known game mode");
@@ -103,8 +112,12 @@ class LeaderboardService implements BoardPlaces {
     } else if (!GameModes.offers(modeId, method)) {
       problems.put("method", "is not an answer method of this game mode");
     }
-    // A region with fewer countries (Antarctic) can't have a round that counts.
-    if (region != null && countries.countIn(region) < QUESTIONS) {
+    if (territories == null) {
+      problems.put("territories", "is required");
+    }
+    // A region with fewer places to ask (Antarctic) can't have a round that counts.
+    if (region != null
+        && countries.countIn(region, territories == null || territories) < QUESTIONS) {
       problems.put("region", "is not a region with a leaderboard");
     }
     if (!problems.isEmpty()) {
@@ -125,6 +138,7 @@ class LeaderboardService implements BoardPlaces {
                 modeId,
                 method,
                 regionsOf(region),
+                territories,
                 -1L)
             .param("top", TOP)
             .param("me", me)
@@ -148,7 +162,7 @@ class LeaderboardService implements BoardPlaces {
             .map(Placed::entry)
             .findFirst()
             .orElse(null);
-    return new Board(modeId, method, region, entries, you);
+    return new Board(modeId, method, region, territories, entries, you);
   }
 
   private record Placed(long place, long userId, Entry entry) {}
@@ -170,6 +184,7 @@ class LeaderboardService implements BoardPlaces {
             round.modeId(),
             round.method(),
             regionsOf(region),
+            round.territories(),
             round.userId())
         .param("me", round.userId())
         .query((rs, row) ->
@@ -186,10 +201,16 @@ class LeaderboardService implements BoardPlaces {
   }
 
   private JdbcClient.StatementSpec ranked(
-      String sql, String modeId, String method, String[] regions, long shownAnyway) {
+      String sql,
+      String modeId,
+      String method,
+      String[] regions,
+      boolean territories,
+      long shownAnyway) {
     return jdbc.sql(sql)
         .param("modeId", modeId)
         .param("method", method)
+        .param("territories", territories)
         .param("regions", regions)
         .param("questions", QUESTIONS)
         .param("minDuration", MIN_TIME_PER_QUESTION.toMillis() * QUESTIONS)

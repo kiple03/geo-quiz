@@ -75,6 +75,7 @@ class RoundApiTests {
     body.put("modeId", "map-click");
     body.put("method", "click");
     body.put("regions", regions);
+    body.put("territories", false);
     body.put("startedAt", START.toString());
     body.put("finishedAt", START.plusSeconds(600).toString());
     body.put("answers", answers);
@@ -97,6 +98,7 @@ class RoundApiTests {
             "map-click",
             "click",
             List.of("Europe"),
+            false,
             START,
             START.plusSeconds(60),
             List.of(new AnswerRequest("FRA", "FRA", null, START, START.plusSeconds(10))));
@@ -398,6 +400,56 @@ class RoundApiTests {
     return body;
   }
 
+  /** Saved with the round, and bests split by it (ADR 0027). */
+  @Test
+  void theTerritoriesSettingIsSavedAndSplitsTheBests() {
+    Map<String, Object> countriesOnly = europeRound(UUID.randomUUID().toString());
+    Map<String, Object> withTerritories = europeRound(UUID.randomUUID().toString());
+    withTerritories.put("territories", true);
+
+    Response saved = browser.post("/api/rounds", withTerritories);
+    assertThat(saved.status()).as(saved.body()).isEqualTo(201);
+    assertThat(saved.json().get("territories").asBoolean()).isTrue();
+    assertThat(browser.post("/api/rounds", countriesOnly).status()).isEqualTo(201);
+
+    JsonNode bests = browser.get("/api/rounds/mine/bests").json().get("bests");
+    assertThat(bests.values())
+        .extracting(b -> b.get("territories").asBoolean())
+        .containsExactly(false, true);
+    assertThat(
+            browser
+                .get("/api/rounds/mine")
+                .json()
+                .get("rounds")
+                .get(1)
+                .get("territories")
+                .asBoolean())
+        .isTrue();
+  }
+
+  @Test
+  void aRoundWithoutTerritoriesMayNotAskAboutOne() {
+    Map<String, Object> body =
+        round(UUID.randomUUID().toString(), List.of(), "GRL", "GRL", "FRA", "FRA");
+
+    Response response = browser.post("/api/rounds", body);
+
+    assertThat(response.status()).isEqualTo(400);
+    assertThat(response.json().get("errors").get("answers[0].targetId").asString())
+        .isEqualTo("is a territory, not asked in this round");
+  }
+
+  @Test
+  void theTerritoriesSettingIsRequired() {
+    Map<String, Object> body = europeRound(UUID.randomUUID().toString());
+    body.remove("territories");
+
+    Response response = browser.post("/api/rounds", body);
+
+    assertThat(response.status()).isEqualTo(400);
+    assertThat(response.json().get("errors").has("territories")).isTrue();
+  }
+
   @Test
   void bestsArePerSettingsByScoreThenTimeInTenthsThenFirstSaved() {
     String best = UUID.randomUUID().toString();
@@ -406,6 +458,7 @@ class RoundApiTests {
     String typed = UUID.randomUUID().toString();
     Map<String, Object> europeBody = scoredRound(europe, "map-click", 1, 2, 30);
     europeBody.put("regions", List.of("Europe"));
+    europeBody.put("territories", false);
     Map<String, Object> typedBody = scoredRound(typed, "map-click", 2, 2, 400);
     typedBody.put("method", "type");
     @SuppressWarnings("unchecked")

@@ -1,14 +1,19 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { SavedRound, SettingsBest } from '../../data/rounds';
+import { fixtureCountries } from '../../test/fixtures';
 import { renderApp } from '../../test/renderApp';
 
 const startLink = () => screen.getByRole('link', { name: 'Start the round' });
 const loggedIn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
 
-function best(settings: Pick<SettingsBest, 'modeId' | 'method' | 'regions'>): SettingsBest {
+function best(
+  settings: Pick<SettingsBest, 'modeId' | 'method' | 'regions'> &
+    Partial<Pick<SettingsBest, 'territories'>>,
+): SettingsBest {
   const round: SavedRound = {
     id: 'r1',
+    territories: false,
     ...settings,
     score: 8,
     total: 10,
@@ -17,7 +22,7 @@ function best(settings: Pick<SettingsBest, 'modeId' | 'method' | 'regions'>): Se
     durationMs: 41_234,
     savedAt: 1,
   };
-  return { ...settings, played: 3, perfect: 0, best: round };
+  return { ...settings, territories: round.territories, played: 3, perfect: 0, best: round };
 }
 
 describe('StartScreen (ADR 0018, Screens)', () => {
@@ -43,6 +48,33 @@ describe('StartScreen (ADR 0018, Screens)', () => {
     expect(screen.getByRole('radio', { name: 'Typing' })).toHaveFocus();
     expect(screen.getByText('A country is marked on the map. Type its name.')).toBeInTheDocument();
     expect(startLink()).toHaveAttribute('href', '/play/map-click?answer=type');
+  });
+
+  it('asks about countries only by default; territories are one chip away (ADR 0027)', async () => {
+    // Gammaland: a territory in Europe, next to the fixture's Alphaland.
+    const gammaland = { ...fixtureCountries[0], id: 'GGG', name: 'Gammaland', isCountry: false };
+    const user = userEvent.setup();
+    renderApp('/games/map-click?region=europe', {
+      loaders: { countries: () => Promise.resolve([...fixtureCountries, gammaland]) },
+    });
+
+    expect(await screen.findByRole('radio', { name: '1 country' })).toBeChecked();
+    expect(screen.getByText('Territories not asked: Gammaland.')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'All 2, with territories' }));
+    expect(screen.getByRole('radio', { name: 'All 2, with territories' })).toHaveFocus();
+    expect(screen.getByText('Territories asked too: Gammaland.')).toBeInTheDocument();
+    expect(startLink()).toHaveAttribute('href', '/play/map-click?region=europe&territories=on');
+    // Kept on the way back to the atlas, for the next game.
+    expect(screen.getByRole('link', { name: 'Back to the atlas' })).toHaveAttribute(
+      'href',
+      '/?region=europe&territories=on',
+    );
+  });
+
+  it('says so when a region has no territories', async () => {
+    renderApp('/games/map-click?region=africa');
+    expect(await screen.findByText('No territories here.')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '1 country' })).toBeChecked();
   });
 
   it('shows the region chosen on the home page, with a link back there to change it', async () => {

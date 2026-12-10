@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { ApiError, unreachable } from '../data/api';
 import type { Leaderboard, LeaderboardEntry, LeaderboardsApi } from '../data/leaderboards';
 import { logOutFromHeader } from '../test/accountMenu';
+import { fixtureLoaders } from '../test/fixtures';
 import { renderApp } from '../test/renderApp';
 
 const loggedIn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
@@ -27,8 +28,8 @@ const entries = [
 
 /** A `board` mock that answers every board with these entries. */
 const boardWith = (list: LeaderboardEntry[], you: LeaderboardEntry | null = null) =>
-  vi.fn<LeaderboardsApi['board']>((modeId, method, region) =>
-    Promise.resolve({ modeId, method, region, entries: list, you }),
+  vi.fn<LeaderboardsApi['board']>((modeId, method, region, territories) =>
+    Promise.resolve({ modeId, method, region, territories, entries: list, you }),
   );
 
 /** A table's body rows, each as its cells' text. */
@@ -52,7 +53,7 @@ describe('LeaderboardScreen', () => {
     const table = await screen.findByRole('table', {
       name: 'Find the country, clicking the map: Whole world',
     });
-    expect(board).toHaveBeenCalledWith('map-click', 'click', null);
+    expect(board).toHaveBeenCalledWith('map-click', 'click', null, false);
     expect(
       rowTexts(table).map(([rank, player, score, time]) => [rank, player, score, time]),
     ).toEqual([
@@ -68,12 +69,40 @@ describe('LeaderboardScreen', () => {
     expect(screen.getByRole('radio', { name: 'Whole world' })).toBeChecked();
   });
 
+  it('shows the board with territories when chosen, and keeps it in the URL (ADR 0027)', async () => {
+    const board = boardWith(entries);
+    const user = userEvent.setup();
+    renderApp('/leaderboard/map-click?region=europe', { leaderboards: { board } });
+    await screen.findByRole('table', { name: 'Find the country, clicking the map: Europe' });
+    expect(screen.getByRole('radio', { name: '1 country' })).toBeChecked();
+
+    await user.click(screen.getByRole('radio', { name: /with territories/ }));
+    await screen.findByRole('table', {
+      name: 'Find the country, clicking the map: Europe, with territories',
+    });
+    expect(board).toHaveBeenLastCalledWith('map-click', 'click', 'Europe', true);
+    // Another game keeps it.
+    await user.click(screen.getByRole('radio', { name: 'Pick the flag' }));
+    await screen.findByRole('table', { name: 'Pick the flag: Europe, with territories' });
+    expect(board).toHaveBeenLastCalledWith('flag-pick', 'pick', 'Europe', true);
+  });
+
+  it('counts the Countries chips without loading the world map', async () => {
+    const world = vi.fn(fixtureLoaders.world);
+    renderApp('/leaderboard/map-click?region=europe', {
+      leaderboards: { board: boardWith(entries) },
+      loaders: { ...fixtureLoaders, world },
+    });
+    await screen.findByRole('radio', { name: '1 country' });
+    expect(world).not.toHaveBeenCalled();
+  });
+
   it('shows the board of the region in the URL', async () => {
     const board = boardWith(entries);
     renderApp('/leaderboard/capital?region=europe', { leaderboards: { board } });
 
     await screen.findByRole('table', { name: 'Name the capital, picking from four: Europe' });
-    expect(board).toHaveBeenCalledWith('capital', 'pick', 'Europe');
+    expect(board).toHaveBeenCalledWith('capital', 'pick', 'Europe', false);
     expect(screen.getByRole('radio', { name: 'Name the capital' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked();
   });
@@ -84,20 +113,20 @@ describe('LeaderboardScreen', () => {
     renderApp('/leaderboard/capital?region=europe&answer=type', { leaderboards: { board } });
 
     await screen.findByRole('table', { name: 'Name the capital, typing: Europe' });
-    expect(board).toHaveBeenCalledWith('capital', 'type', 'Europe');
+    expect(board).toHaveBeenCalledWith('capital', 'type', 'Europe', false);
     expect(screen.getByRole('radio', { name: 'Typing' })).toBeChecked();
 
     // The region keeps the method.
     await user.click(screen.getByRole('radio', { name: 'Whole world' }));
     await screen.findByRole('table', { name: 'Name the capital, typing: Whole world' });
-    expect(board).toHaveBeenLastCalledWith('capital', 'type', null);
+    expect(board).toHaveBeenLastCalledWith('capital', 'type', null, false);
 
     // "Name the flag" can be typed too; "Pick the flag" only picked, with no method chips.
     await user.click(screen.getByRole('radio', { name: 'Name the flag' }));
     await screen.findByRole('table', { name: 'Name the flag, typing: Whole world' });
     await user.click(screen.getByRole('radio', { name: 'Pick the flag' }));
     await screen.findByRole('table', { name: 'Pick the flag: Whole world' });
-    expect(board).toHaveBeenLastCalledWith('flag-pick', 'pick', null);
+    expect(board).toHaveBeenLastCalledWith('flag-pick', 'pick', null, false);
     expect(screen.queryByRole('group', { name: 'Answer by' })).not.toBeInTheDocument();
 
     // Back to a game with methods: its default, then the player picks typing.
@@ -106,7 +135,7 @@ describe('LeaderboardScreen', () => {
     expect(screen.getByRole('radio', { name: 'Clicking the map' })).toBeChecked();
     await user.click(screen.getByRole('radio', { name: 'Typing' }));
     await screen.findByRole('table', { name: 'Find the country, typing: Whole world' });
-    expect(board).toHaveBeenLastCalledWith('map-click', 'type', null);
+    expect(board).toHaveBeenLastCalledWith('map-click', 'type', null, false);
   });
 
   it('loads another board when the player picks another game or region', async () => {
@@ -121,9 +150,9 @@ describe('LeaderboardScreen', () => {
     await screen.findByRole('table', { name: 'Pick the flag: Africa' });
 
     expect(board.mock.calls).toEqual([
-      ['map-click', 'click', null],
-      ['map-click', 'click', 'Africa'],
-      ['flag-pick', 'pick', 'Africa'],
+      ['map-click', 'click', null, false],
+      ['map-click', 'click', 'Africa', false],
+      ['flag-pick', 'pick', 'Africa', false],
     ]);
   });
 
@@ -163,6 +192,7 @@ describe('LeaderboardScreen', () => {
         modeId: 'map-click',
         method: 'click',
         region: 'Europe',
+        territories: false,
         entries: only('Eve'),
         you: null,
       });
@@ -172,6 +202,7 @@ describe('LeaderboardScreen', () => {
         modeId: 'map-click',
         method: 'click',
         region: null,
+        territories: false,
         entries: only('Wally'),
         you: null,
       });
@@ -196,7 +227,14 @@ describe('LeaderboardScreen', () => {
     await vi.waitFor(() => expect(board).toHaveBeenCalledTimes(2));
     const top = [entry({ username: 'Bo' })];
     await act(async () => {
-      answers[1]({ modeId: 'map-click', method: 'click', region: null, entries: top, you: null });
+      answers[1]({
+        modeId: 'map-click',
+        method: 'click',
+        region: null,
+        territories: false,
+        entries: top,
+        you: null,
+      });
     });
     await act(async () => {
       // Ann's board, answering after she logged out.
@@ -204,6 +242,7 @@ describe('LeaderboardScreen', () => {
         modeId: 'map-click',
         method: 'click',
         region: null,
+        territories: false,
         entries: top,
         you: entry({ rank: 21, username: 'Ann' }),
       });
@@ -317,15 +356,22 @@ describe('LeaderboardScreen', () => {
 
   it('loads the board again when the player logs out, without their entry', async () => {
     const you = entry({ rank: 21, username: 'Ann' });
-    const board = vi.fn<LeaderboardsApi['board']>((modeId, method, region) =>
-      Promise.resolve({ modeId, method, region, entries: entries.slice(0, 1), you }),
+    const board = vi.fn<LeaderboardsApi['board']>((modeId, method, region, territories) =>
+      Promise.resolve({ modeId, method, region, territories, entries: entries.slice(0, 1), you }),
     );
     const user = userEvent.setup();
     renderApp('/leaderboard/map-click', { auth: loggedIn, leaderboards: { board } });
     expect(await screen.findByText(/\(you\)/)).toBeInTheDocument();
 
-    board.mockImplementation((modeId, method, region) =>
-      Promise.resolve({ modeId, method, region, entries: entries.slice(0, 1), you: null }),
+    board.mockImplementation((modeId, method, region, territories) =>
+      Promise.resolve({
+        modeId,
+        method,
+        region,
+        territories,
+        entries: entries.slice(0, 1),
+        you: null,
+      }),
     );
     await logOutFromHeader(user);
 
@@ -408,6 +454,7 @@ describe('LeaderboardScreen', () => {
         modeId: 'map-click',
         method: 'click',
         region: null,
+        territories: false,
         entries,
         you: null,
       });
@@ -446,7 +493,7 @@ describe('LeaderboardScreen', () => {
     renderApp('/leaderboard?region=oceania', { leaderboards: { board } });
 
     await screen.findByRole('table', { name: 'Find the country, clicking the map: Oceania' });
-    expect(board).toHaveBeenCalledWith('map-click', 'click', 'Oceania');
+    expect(board).toHaveBeenCalledWith('map-click', 'click', 'Oceania', false);
   });
 });
 

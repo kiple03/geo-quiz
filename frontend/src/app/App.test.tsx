@@ -50,6 +50,16 @@ describe('App routing', () => {
     );
   });
 
+  it('keeps the territories setting from a start screen, also when the region changes', async () => {
+    const user = userEvent.setup();
+    renderApp('/?region=asia&territories=on');
+    await user.click(screen.getByRole('radio', { name: 'Europe' }));
+    expect(screen.getByRole('link', { name: /find the country/i })).toHaveAttribute(
+      'href',
+      '/games/map-click?region=europe&territories=on',
+    );
+  });
+
   it('keeps several regions from a link, with no single one checked', () => {
     renderApp('/?region=africa&region=asia');
     const regions = screen.getByRole('group', { name: 'Region' });
@@ -81,6 +91,7 @@ describe('App routing', () => {
       modeId,
       method,
       regions,
+      territories: false,
       played: 1,
       perfect: 0,
       best: {
@@ -88,6 +99,7 @@ describe('App routing', () => {
         modeId,
         method,
         regions,
+        territories: false,
         score,
         total: 10,
         startedAt: 0,
@@ -104,6 +116,8 @@ describe('App routing', () => {
             round('capital', 'pick', ['Europe'], 6),
             round('capital-country', 'type', ['Europe'], 9),
             round('capital', 'pick', [], 10),
+            // With territories: another setting, not this page's (ADR 0027).
+            { ...round('capital', 'pick', ['Europe'], 10), territories: true },
           ]),
       },
     });

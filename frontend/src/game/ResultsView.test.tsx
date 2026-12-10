@@ -36,6 +36,7 @@ const previousBest = (score: number, ms: number): SettingsBest => ({
   modeId: 'map-click',
   method: 'click',
   regions: ['Europe'],
+  territories: false,
   played: 4,
   perfect: 0,
   best: {
@@ -43,6 +44,7 @@ const previousBest = (score: number, ms: number): SettingsBest => ({
     modeId: 'map-click',
     method: 'click',
     regions: ['Europe'],
+    territories: false,
     score,
     total: 2,
     startedAt: 0,

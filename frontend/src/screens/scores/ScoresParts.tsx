@@ -116,12 +116,14 @@ export function RoundsTable({
               <td className="scores-lead">
                 <span className="scores-lead-line">
                   <span className="scores-lead-text">
-                    {showGame ? gameTitle(round.modeId) : regionsText(round.regions)}
+                    {showGame
+                      ? gameTitle(round.modeId)
+                      : regionsText(round.regions, round.territories)}
                   </span>
                 </span>
                 <span className="scores-sub">
                   {showGame
-                    ? `${BY_METHOD[round.method]}, ${regionsText(round.regions)}`
+                    ? `${BY_METHOD[round.method]}, ${regionsText(round.regions, round.territories)}`
                     : BY_METHOD[round.method]}
                 </span>
               </td>

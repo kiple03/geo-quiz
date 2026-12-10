@@ -26,6 +26,7 @@ const result: RoundResult = {
     questionCount: 2,
     autoAdvanceMs: 1000,
     regions: ['Europe'],
+    territories: false,
   },
   answers: [
     {
@@ -55,6 +56,7 @@ const summary = {
   modeId: 'map-click',
   method: 'click',
   regions: ['Europe'],
+  territories: false,
   score: 1,
   total: 2,
   startedAt: '2026-12-03T10:00:00Z',
@@ -69,6 +71,7 @@ const parsedSummary: SavedRound = {
   modeId: 'map-click',
   method: 'click',
   regions: ['Europe'],
+  territories: false,
   score: 1,
   total: 2,
   startedAt: T0,
@@ -95,6 +98,7 @@ describe('toSaveRequest', () => {
       modeId: 'map-click',
       method: 'click',
       regions: ['Europe'],
+      territories: false,
       startedAt: '2026-12-03T10:00:00.000Z',
       finishedAt: '2026-12-03T10:00:05.000Z',
       answers: [
@@ -209,6 +213,10 @@ describe('roundsApi', () => {
     ['a round without a score', { rounds: [{ ...summary, score: undefined }], next: null }],
     ['a round with a bad time', { rounds: [{ ...summary, savedAt: 'yesterday' }], next: null }],
     ['a round with bad regions', { rounds: [{ ...summary, regions: [1] }], next: null }],
+    [
+      'a round without its territories setting',
+      { rounds: [{ ...summary, territories: undefined }], next: null },
+    ],
   ])('rejects an answer with %s as unreachable', async (_, body) => {
     fetchMock.mockResolvedValue(json(body));
     await expect(roundsApi.listMine()).rejects.toMatchObject({ reachedApi: false });
@@ -222,6 +230,7 @@ describe('roundsApi', () => {
             modeId: 'map-click',
             method: 'click',
             regions: ['Europe'],
+            territories: false,
             played: 4,
             perfect: 1,
             best: summary,
@@ -234,6 +243,7 @@ describe('roundsApi', () => {
         modeId: 'map-click',
         method: 'click',
         regions: ['Europe'],
+        territories: false,
         played: 4,
         perfect: 1,
         best: parsedSummary,
@@ -271,14 +281,16 @@ function settingsBest(
   perfect: number,
   method: SettingsBest['method'] = 'click',
   regions: string[] = [],
+  territories = false,
 ): SettingsBest {
   return {
     modeId: best.modeId,
     method,
     regions,
+    territories,
     played,
     perfect,
-    best: { ...best, method, regions },
+    best: { ...best, method, regions, territories },
   };
 }
 
@@ -323,13 +335,16 @@ describe('bestFor', () => {
     const typed = settingsBest(saved('map-click', 6, 10, 30), 1, 0, 'type');
     const bests = [world, two, typed];
 
-    expect(bestFor(bests, { modeId: 'map-click', answerMethod: 'click', regions: [] })).toBe(world);
+    const settings = { modeId: 'map-click', answerMethod: 'click', territories: false } as const;
+    expect(bestFor(bests, { ...settings, regions: [] })).toBe(world);
+    expect(bestFor(bests, { ...settings, regions: ['Europe', 'Africa'] })).toBe(two);
+    expect(bestFor(bests, { ...settings, answerMethod: 'type', regions: [] })).toBe(typed);
+    expect(bestFor(bests, { ...settings, regions: ['Europe'] })).toBeUndefined();
+    // With territories is another game (ADR 0027).
+    expect(bestFor(bests, { ...settings, regions: [], territories: true })).toBeUndefined();
+    const withTerritories = settingsBest(saved('map-click', 5, 10, 30), 1, 0, 'click', [], true);
     expect(
-      bestFor(bests, { modeId: 'map-click', answerMethod: 'click', regions: ['Europe', 'Africa'] }),
-    ).toBe(two);
-    expect(bestFor(bests, { modeId: 'map-click', answerMethod: 'type', regions: [] })).toBe(typed);
-    expect(
-      bestFor(bests, { modeId: 'map-click', answerMethod: 'click', regions: ['Europe'] }),
-    ).toBeUndefined();
+      bestFor([...bests, withTerritories], { ...settings, regions: [], territories: true }),
+    ).toBe(withTerritories);
   });
 });

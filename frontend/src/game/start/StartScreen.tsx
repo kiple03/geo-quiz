@@ -14,13 +14,15 @@ import NotFound from '../../screens/NotFound';
 import { formatScoreAndTime } from '../../screens/format';
 import { regionsLabel } from '../regions';
 import ChipPicker from '../../ui/ChipPicker';
+import CountriesChoice from './CountriesChoice';
 import RegionGlobe from './RegionGlobe';
 import Specimen from './Specimen';
 import './StartScreen.css';
 
 /**
  * A game's start screen (ADR 0018, Screens; ADR 0024), `/games/:modeId`: what the game
- * is, the choices (the question for a tile with two directions, the answer method), the
+ * is, the choices (the question for a tile with two directions, the answer method,
+ * countries only or territories too: ADR 0027), the
  * region chosen on the home page with a link back there to change it, the player's best
  * for exactly these settings and the start button. Every choice is in the URL, like the
  * round's own settings (ADR 0006), and the start button passes them on to
@@ -42,8 +44,8 @@ function StartScreen() {
     );
   }
 
-  const { answerMethod, regions } = roundConfigFromSearch(mode.id, searchParams);
-  const settings = { modeId: mode.id, answerMethod, regions };
+  const { answerMethod, regions, territories } = roundConfigFromSearch(mode.id, searchParams);
+  const settings = { modeId: mode.id, answerMethod, regions, territories };
   const search = roundSearchFor(settings);
 
   // The other direction keeps the answer method when it offers it, as on the
@@ -54,7 +56,7 @@ function StartScreen() {
     navigate(
       {
         pathname: `/games/${id}`,
-        search: roundSearchFor({ modeId: id, answerMethod: method, regions }),
+        search: roundSearchFor({ modeId: id, answerMethod: method, regions, territories }),
       },
       { replace: true },
     );
@@ -63,7 +65,9 @@ function StartScreen() {
     setSearchParams(roundSearchFor({ ...settings, answerMethod: value as AnswerMethod }), {
       replace: true,
     });
-  const atlas = { pathname: '/', search: roundSearchFor({ regions }) };
+  const chooseTerritories = (on: boolean) =>
+    setSearchParams(roundSearchFor({ ...settings, territories: on }), { replace: true });
+  const atlas = { pathname: '/', search: roundSearchFor({ regions, territories }) };
 
   const best = bests && bestFor(bests, settings);
   const description = mode.descriptions[answerMethod];
@@ -97,6 +101,12 @@ function StartScreen() {
           <p className="note">{ANSWER_METHOD_LABELS[onlyMethod]}, the only way for this question</p>
         </div>
       )}
+      <CountriesChoice
+        mode={mode}
+        regions={regions}
+        territories={territories}
+        onChoose={chooseTerritories}
+      />
       <div className="start-only">
         <p className="chip-picker-legend">Region</p>
         <p className="note">

@@ -62,6 +62,8 @@ export interface GameMode extends GameModeInfo {
   /**
    * The countries this mode can ask about. Shared filters such as `RoundConfig.regions`
    * are applied afterwards for every mode (game/setup.ts), so don't filter for them here.
+   * Reads the countries only, never `datasets`: screens count the pool (e.g. the Countries
+   * chips) without loading the mode's other data.
    */
   questionPool(data: GameData): readonly Country[];
   /**

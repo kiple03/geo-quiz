@@ -33,6 +33,23 @@ describe('the start screen globe', () => {
     }
   });
 
+  it("keeps small countries' outlines, and leaves out only shapes too small to see", () => {
+    const shapes = globeShapes(parseWorld(JSON.parse(worldRaw)));
+    const points = (id: string) => {
+      const geometry = shapes.find((shape) => shape.id === id)?.geometry;
+      if (geometry?.type === 'Polygon') return geometry.coordinates[0].length;
+      if (geometry?.type === 'MultiPolygon')
+        return Math.max(...geometry.coordinates.map((p) => p[0].length));
+      return 0;
+    };
+    // Djibouti came down to a sliver, Lebanon and Luxembourg to nothing (one per degree).
+    expect(points('DJI')).toBeGreaterThanOrEqual(8);
+    expect(points('LBN')).toBeGreaterThanOrEqual(8);
+    expect(points('LUX')).toBeGreaterThanOrEqual(6);
+    expect(points('SGP')).toBeGreaterThan(0);
+    expect(points('VAT')).toBe(0);
+  });
+
   it('marks only the capitals on the near side', () => {
     const scene = globeScene(fixtureWorld, fixtureCountries, [], 'capitals');
     expect(drawGlobe(scene, [5, 5]).capitalDots).not.toBe('');

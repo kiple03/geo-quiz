@@ -57,15 +57,16 @@ describe('flags', () => {
   });
 
   it('decorates home tiles with countries of the region and flags that exist', () => {
-    for (const [choice, { country, flags }] of Object.entries(TILE_SAMPLES)) {
+    for (const [choice, { country, capital, flags }] of Object.entries(TILE_SAMPLES)) {
       const region = findRegionBySlug(choice)?.name;
-      for (const id of [country, ...flags]) {
+      for (const id of [country, capital, ...flags]) {
         const sample = countries.find((c) => c.id === id);
         expect(sample, id).toBeDefined();
         if (region) expect(sample?.region, id).toBe(region);
         expect(flagFiles, id).toContain(id);
       }
-      expect(countries.find((c) => c.id === country)?.capitals.length, country).toBeGreaterThan(0);
+      expect(countries.find((c) => c.id === capital)?.capitals.length, capital).toBeGreaterThan(0);
+      expect(capital, choice).not.toBe(country);
     }
   });
 });

@@ -7,12 +7,14 @@ const config = (
   modeId: string,
   regions: string[] = [],
   answerMethod: AnswerMethod = 'pick',
+  territories = false,
 ): RoundConfig => ({
   modeId,
   answerMethod,
   questionCount: 10,
   autoAdvanceMs: 1000,
   regions,
+  territories,
 });
 
 const result: RoundResult = {
@@ -53,12 +55,13 @@ describe('pendingRound', () => {
     });
   });
 
-  it('gives nothing for another mode, answer method or other regions', () => {
+  it('gives nothing for another mode, answer method, regions or territories setting', () => {
     keepPendingRound('round-1', result);
     expect(pendingRoundFor(config('capital', ['Europe']), 'ann')).toBeUndefined();
     expect(pendingRoundFor(config('map-click', ['Europe'], 'type'), 'ann')).toBeUndefined();
     expect(pendingRoundFor(config('map-click'), 'ann')).toBeUndefined();
     expect(pendingRoundFor(config('map-click', ['Europe', 'Africa']), 'ann')).toBeUndefined();
+    expect(pendingRoundFor(config('map-click', ['Europe'], 'pick', true), 'ann')).toBeUndefined();
     // Still kept for its own settings.
     expect(pendingRoundFor(config('map-click', ['Europe']), 'ann')?.roundId).toBe('round-1');
   });
@@ -96,16 +99,16 @@ describe('pendingRound', () => {
   it.each([
     ['not JSON', '{oops'],
     // Version 1 had no answer method.
-    ['another version', JSON.stringify({ version: 1, roundId: 'round-1', result })],
-    ['no round id', JSON.stringify({ version: 2, result })],
+    ['another version', JSON.stringify({ version: 2, roundId: 'round-1', result })],
+    ['no round id', JSON.stringify({ version: 3, result })],
     [
       'an owner that isn’t a name',
-      JSON.stringify({ version: 2, roundId: 'round-1', result, owner: 7 }),
+      JSON.stringify({ version: 3, roundId: 'round-1', result, owner: 7 }),
     ],
     [
       'an answer without a time',
       JSON.stringify({
-        version: 2,
+        version: 3,
         roundId: 'round-1',
         result: { ...result, answers: [{ ...result.answers[0], answeredAt: 'soon' }] },
       }),
@@ -113,7 +116,7 @@ describe('pendingRound', () => {
     [
       'a config without an answer method',
       JSON.stringify({
-        version: 2,
+        version: 3,
         roundId: 'round-1',
         result: { ...result, config: { ...result.config, answerMethod: 'shout' } },
       }),
@@ -121,9 +124,17 @@ describe('pendingRound', () => {
     [
       'a config without regions',
       JSON.stringify({
-        version: 2,
+        version: 3,
         roundId: 'round-1',
         result: { ...result, config: { ...result.config, regions: undefined } },
+      }),
+    ],
+    [
+      'a config without the territories setting',
+      JSON.stringify({
+        version: 3,
+        roundId: 'round-1',
+        result: { ...result, config: { ...result.config, territories: undefined } },
       }),
     ],
   ])('ignores and removes a stored value with %s', (_, stored) => {

@@ -18,6 +18,7 @@ public interface BoardPlaces {
       String modeId,
       String method,
       List<String> regions,
+      boolean territories,
       int total,
       Duration time) {}
 

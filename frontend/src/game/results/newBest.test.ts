@@ -16,6 +16,7 @@ const best = (score: number, ms: number, id = 'old'): SettingsBest => ({
   modeId: 'capital',
   method: 'pick',
   regions: [],
+  territories: false,
   played: 3,
   perfect: 0,
   best: {
@@ -23,6 +24,7 @@ const best = (score: number, ms: number, id = 'old'): SettingsBest => ({
     modeId: 'capital',
     method: 'pick',
     regions: [],
+    territories: false,
     score,
     total: 10,
     startedAt: 1000,

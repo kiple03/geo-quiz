@@ -209,6 +209,13 @@ async function download<T>(name: string, url: string): Promise<T> {
  */
 const REGION_OVERRIDES: Readonly<Record<string, string>> = { TUR: 'Europe' };
 
+/**
+ * Places the source doesn't mark independent that the games count as countries
+ * (`Country.isCountry`, ADR 0027): each is recognised as a state by many countries, and
+ * players expect it in a countries quiz. Palestine, Taiwan, Kosovo.
+ */
+const COUNTED_AS_COUNTRIES: ReadonlySet<string> = new Set(['PSE', 'TWN', 'UNK']);
+
 function toCountry(c: MledozeCountry): Country {
   return {
     id: c.cca3,
@@ -221,6 +228,7 @@ function toCountry(c: MledozeCountry): Country {
     subregion: c.subregion ?? '',
     unMember: c.unMember,
     independent: c.independent ?? false,
+    isCountry: (c.independent ?? false) || COUNTED_AS_COUNTRIES.has(c.cca3),
     area: c.area,
     latlng: c.latlng,
   };
@@ -266,6 +274,13 @@ function join(world: FeatureCollection, metadata: MledozeCountry[]) {
   for (const c of metadata) {
     if (c.unMember && !seen.has(c.cca3)) {
       errors.push(`UN member ${c.cca3} (${c.name.common}) has no shape.`);
+    }
+  }
+  for (const id of COUNTED_AS_COUNTRIES) {
+    const listed = countries.find((c) => c.id === id);
+    if (!listed) errors.push(`COUNTED_AS_COUNTRIES: ${id} is not in the data.`);
+    else if (listed.independent) {
+      errors.push(`COUNTED_AS_COUNTRIES: ${id} is independent now. Remove it from the list.`);
     }
   }
 
@@ -503,7 +518,8 @@ await mkdir(FLAGS_OUT_DIR);
 for (const [name, content] of flags) await writeFile(path.join(FLAGS_OUT_DIR, name), content);
 
 console.log(
-  `Countries: ${countries.length} (${countries.filter((c) => c.unMember).length} UN members)`,
+  `Countries: ${countries.length} (${countries.filter((c) => c.unMember).length} UN members, ` +
+    `${countries.filter((c) => c.isCountry).length} counted as countries)`,
 );
 console.log(`Neutral land shapes: ${NEUTRAL_LAND.size}`);
 const capitalCount = countries.reduce((n, c) => n + c.capitals.length, 0);

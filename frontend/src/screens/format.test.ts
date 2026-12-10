@@ -1,4 +1,4 @@
-import { formatBehind, formatClock, isoDuration, ordinal } from './format';
+import { formatBehind, formatClock, isoDuration, listSome, ordinal } from './format';
 
 describe('formatBehind', () => {
   it('matches the times shown: each is rounded to tenths first', () => {
@@ -46,5 +46,15 @@ describe('ordinal', () => {
       '101st',
       '111th',
     ]);
+  });
+});
+
+describe('listSome', () => {
+  it('names a few, then how many more', () => {
+    expect(listSome([])).toBe('');
+    expect(listSome(['Guam'])).toBe('Guam');
+    expect(listSome(['Guam', 'Niue'])).toBe('Guam and Niue');
+    expect(listSome(['A', 'B', 'C', 'D'])).toBe('A, B, C and D');
+    expect(listSome(['A', 'B', 'C', 'D', 'E'])).toBe('A, B, C and 2 more');
   });
 });

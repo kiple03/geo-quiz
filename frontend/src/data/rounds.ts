@@ -12,6 +12,8 @@ export interface SavedRound {
   method: AnswerMethod;
   /** `Country.region` values, sorted; empty for the whole world. */
   regions: string[];
+  /** Whether the round also asked about territories (ADR 0027). */
+  territories: boolean;
   score: number;
   total: number;
   /** Client clock. */
@@ -55,8 +57,8 @@ export interface SaveResult {
 }
 
 /**
- * A player's best round for one set of settings: a mode, an answer method and regions
- * (ADR 0022). Best as the boards rank: the highest score, then the shortest time in
+ * A player's best round for one set of settings: a mode, an answer method, regions (ADR
+ * 0022) and the territories setting (ADR 0027). Best as the boards rank: the highest score, then the shortest time in
  * tenths of a second, then the first saved (the server decides).
  */
 export interface SettingsBest {
@@ -64,6 +66,7 @@ export interface SettingsBest {
   method: AnswerMethod;
   /** Sorted; empty for the whole world. */
   regions: string[];
+  territories: boolean;
   /** How many rounds the player saved with these settings. */
   played: number;
   /** How many of them were all right. */
@@ -107,8 +110,8 @@ export interface RoundsApi {
    */
   listMine(options?: { before?: string; modeId?: string }): Promise<RoundsPage>;
   /**
-   * The player's best round for each mode, answer method and regions they played,
-   * ordered by mode id, method and regions. `bestsPerMode` and `roundTotals` sum it up.
+   * The player's best round for each mode, answer method, regions and territories
+   * setting they played, ordered by mode id, method, regions and setting. `bestsPerMode` and `roundTotals` sum it up.
    */
   bests(): Promise<SettingsBest[]>;
 }
@@ -205,14 +208,20 @@ export function roundTotals(bests: readonly SettingsBest[]): RoundTotals {
  */
 export function bestFor(
   bests: readonly SettingsBest[],
-  settings: { modeId: string; answerMethod: AnswerMethod; regions: readonly string[] },
+  settings: {
+    modeId: string;
+    answerMethod: AnswerMethod;
+    regions: readonly string[];
+    territories: boolean;
+  },
 ): SettingsBest | undefined {
   const regions = [...settings.regions].sort().join('\n');
   return bests.find(
     (best) =>
       best.modeId === settings.modeId &&
       best.method === settings.answerMethod &&
-      best.regions.join('\n') === regions,
+      best.regions.join('\n') === regions &&
+      best.territories === settings.territories,
   );
 }
 
@@ -228,6 +237,7 @@ export function toSaveRequest(roundId: string, result: RoundResult) {
     modeId: result.config.modeId,
     method: result.config.answerMethod,
     regions: [...result.config.regions],
+    territories: result.config.territories,
     startedAt: iso(result.startedAt),
     finishedAt: iso(result.finishedAt),
     answers: result.answers.map(({ question, answer, typed, askedAt, answeredAt }) => ({
@@ -245,8 +255,19 @@ const iso = (epochMs: number) => new Date(epochMs).toISOString();
 /** A round summary from the API. Anything in another shape didn't come from the API. */
 function parseSavedRound(value: unknown): SavedRound {
   if (typeof value !== 'object' || value === null) throw unreachable(200);
-  const { id, modeId, method, regions, score, total, startedAt, finishedAt, durationMs, savedAt } =
-    value as Record<string, unknown>;
+  const {
+    id,
+    modeId,
+    method,
+    regions,
+    territories,
+    score,
+    total,
+    startedAt,
+    finishedAt,
+    durationMs,
+    savedAt,
+  } = value as Record<string, unknown>;
   const times = [startedAt, finishedAt, savedAt].map(epochMs);
   if (
     typeof id !== 'string' ||
@@ -254,6 +275,7 @@ function parseSavedRound(value: unknown): SavedRound {
     !isAnswerMethod(method) ||
     !Array.isArray(regions) ||
     !regions.every((region) => typeof region === 'string') ||
+    typeof territories !== 'boolean' ||
     typeof score !== 'number' ||
     typeof total !== 'number' ||
     typeof durationMs !== 'number' ||
@@ -267,6 +289,7 @@ function parseSavedRound(value: unknown): SavedRound {
     modeId,
     method,
     regions: regions as string[],
+    territories,
     score,
     total,
     startedAt: started,
@@ -286,6 +309,7 @@ function parseSettingsBest(value: unknown): SettingsBest {
     modeId: round.modeId,
     method: round.method,
     regions: round.regions,
+    territories: round.territories,
     played,
     perfect,
     best: round,

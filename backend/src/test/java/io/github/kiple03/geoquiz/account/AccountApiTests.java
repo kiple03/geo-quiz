@@ -59,6 +59,7 @@ class AccountApiTests {
             "modeId", "map-click",
             "method", "click",
             "regions", List.of(),
+            "territories", false,
             "startedAt", start.toString(),
             "finishedAt", start.plusSeconds(60).toString(),
             "answers",

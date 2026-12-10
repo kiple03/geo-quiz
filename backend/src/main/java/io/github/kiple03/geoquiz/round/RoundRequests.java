@@ -27,12 +27,15 @@ final class RoundRequests {
    *
    * @param id chosen by the client (a random UUID per round); sending it again saves nothing new
    * @param method the answer method (ADR 0022), one the mode offers ({@link GameModes})
+   * @param territories whether the round also asked about territories (ADR 0027); without them it
+   *     may ask about none
    */
   record SaveRoundRequest(
       @NotNull UUID id,
       @NotNull @Size(max = 40) String modeId,
       @NotNull @Size(max = 20) String method,
       @NotNull @Size(max = 10) List<@NotNull @Size(max = 40) String> regions,
+      @NotNull Boolean territories,
       @NotNull Instant startedAt,
       @NotNull Instant finishedAt,
       @NotNull @Size(min = 1, max = MAX_ANSWERS) List<@NotNull @Valid AnswerRequest> answers) {}
@@ -62,6 +65,7 @@ final class RoundRequests {
       String modeId,
       String method,
       List<String> regions,
+      boolean territories,
       int score,
       int total,
       Instant startedAt,
@@ -75,6 +79,7 @@ final class RoundRequests {
           round.modeId(),
           round.answerMethod(),
           round.regions(),
+          round.territories(),
           round.score(),
           round.total(),
           round.startedAt(),
@@ -99,6 +104,6 @@ final class RoundRequests {
    */
   record RoundsPage(List<RoundSummary> rounds, UUID next) {}
 
-  /** The player's best round per mode, answer method and regions. */
+  /** The player's best round per mode, answer method, regions and territories setting. */
   record BestsResponse(List<RoundService.SettingsBest> bests) {}
 }

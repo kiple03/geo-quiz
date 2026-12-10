@@ -32,16 +32,26 @@ afterEach(() => {
 describe('leaderboardsApi.board', () => {
   it('asks for the whole world without a region, and parses the board', async () => {
     fetchMock.mockResolvedValue(
-      json({ modeId: 'map-click', method: 'click', region: null, entries: [entry], you: null }),
+      json({
+        modeId: 'map-click',
+        method: 'click',
+        region: null,
+        territories: false,
+        entries: [entry],
+        you: null,
+      }),
     );
 
-    const board = await leaderboardsApi.board('map-click', 'click', null);
+    const board = await leaderboardsApi.board('map-click', 'click', null, false);
 
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/leaderboards/map-click?method=click');
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      '/api/leaderboards/map-click?method=click&territories=false',
+    );
     expect(board).toEqual({
       modeId: 'map-click',
       method: 'click',
       region: null,
+      territories: false,
       entries: [parsedEntry],
       you: null,
     });
@@ -50,21 +60,31 @@ describe('leaderboardsApi.board', () => {
   it("asks for one region, and parses the player's own entry", async () => {
     const you = { ...entry, rank: 21, username: 'Bo' };
     fetchMock.mockResolvedValue(
-      json({ modeId: 'capital', method: 'type', region: 'Europe', entries: [entry], you }),
+      json({
+        modeId: 'capital',
+        method: 'type',
+        region: 'Europe',
+        territories: true,
+        entries: [entry],
+        you,
+      }),
     );
 
-    const board = await leaderboardsApi.board('capital', 'type', 'Europe');
+    const board = await leaderboardsApi.board('capital', 'type', 'Europe', true);
 
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/leaderboards/capital?method=type&region=Europe');
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      '/api/leaderboards/capital?method=type&territories=true&region=Europe',
+    );
     expect(board.method).toBe('type');
     expect(board.region).toBe('Europe');
+    expect(board.territories).toBe(true);
     expect(board.you).toEqual({ ...parsedEntry, rank: 21, username: 'Bo' });
   });
 
   it('rejects an answer in another shape as not from the API', async () => {
     fetchMock.mockResolvedValue(json({ modeId: 'map-click', entries: [{ rank: '1' }] }));
 
-    await expect(leaderboardsApi.board('map-click', 'click', null)).rejects.toMatchObject({
+    await expect(leaderboardsApi.board('map-click', 'click', null, false)).rejects.toMatchObject({
       reachedApi: false,
     });
   });
@@ -74,7 +94,7 @@ describe('leaderboardsApi.board', () => {
       json({ modeId: 'map-click', region: null, entries: [], you: null }),
     );
 
-    await expect(leaderboardsApi.board('map-click', 'click', null)).rejects.toMatchObject({
+    await expect(leaderboardsApi.board('map-click', 'click', null, false)).rejects.toMatchObject({
       reachedApi: false,
     });
   });
@@ -85,7 +105,7 @@ describe('leaderboardsApi.board', () => {
     );
 
     const error: unknown = await leaderboardsApi
-      .board('chess', 'pick', null)
+      .board('chess', 'pick', null, false)
       .catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiError);

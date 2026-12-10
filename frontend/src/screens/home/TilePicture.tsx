@@ -1,11 +1,16 @@
-import { geoEqualEarth, geoGraticule, geoPath, type GeoProjection } from 'd3-geo';
+import { geoGraticule, geoPath } from 'd3-geo';
 import { useId, useMemo } from 'react';
 import { flagUrl, requireDataset } from '../../data/load';
 import { useGameData } from '../../data/gameDataContext';
 import type { Country, WorldTopology } from '../../data/types';
-import { findRegionBySlug } from '../../game/regions';
 import type { TilePicture as Picture } from '../../game/modes/tiles';
-import { countryCloseUp, worldFeatures, type Box } from './atlasSketch';
+import {
+  CAPITAL_PLATE,
+  countryAlone,
+  countryCloseUp,
+  worldFeatures,
+  type Box,
+} from './atlasSketch';
 import { tileSample } from './tileSamples';
 
 /** The dash-dot line atlases draw international borders with. */
@@ -43,51 +48,43 @@ function closeUp(world: WorldTopology, id: string): Drawing {
   return { shapes, pin: view.projection(view.centre) };
 }
 
-interface Capitals {
+interface CapitalPlate {
+  /** The country, all its parts, and a faint graticule behind it. */
+  country: string;
   graticule: string;
-  dots: [number, number][];
-  sample: { at: [number, number]; name: string } | null;
+  capital: { at: [number, number]; name: string } | null;
 }
 
-/** The region's capitals on a bare graticule, no land, one ringed and named (Capitals). */
-function capitals(countries: readonly Country[], choice: string | null, id: string): Capitals {
-  const region = choice ? findRegionBySlug(choice) : undefined;
-  const projection: GeoProjection = region
-    ? geoEqualEarth()
-        .rotate([-region.centre[0], 0])
-        .fitExtent(
-          [
-            [10, 10],
-            [WIDTH - 10, HEIGHT - 10],
-          ],
-          geoGraticule().extent(region.frame).outline(),
-        )
-    : geoEqualEarth().fitExtent(VIEW, { type: 'Sphere' });
-  const inView = (p: [number, number] | null): p is [number, number] =>
-    p !== null && p[0] > 2 && p[0] < WIDTH - 2 && p[1] > 2 && p[1] < HEIGHT - 2;
-  const dots = countries
-    .filter((c) => !region || c.region === region.name)
-    .flatMap((c) => c.capitalPositions.slice(0, 1).map((p) => projection(p)))
-    .filter(inView);
+/** One country, hatched on a faint graticule, its capital starred and named (Capitals). */
+function capitalPlate(
+  world: WorldTopology,
+  countries: readonly Country[],
+  id: string,
+): CapitalPlate {
+  const projection = countryAlone(world, id, CAPITAL_PLATE);
   const country = countries.find((c) => c.id === id);
-  const at = country?.capitalPositions[0] && projection(country.capitalPositions[0]);
-  const graticule =
-    geoPath(projection.clipExtent(BEYOND))(
-      geoGraticule()
-        .step(region ? [10, 10] : [30, 30])
-        .extent(
-          region?.frame ?? [
-            [-180, -80],
-            [180, 80],
-          ],
-        )(),
-    ) ?? '';
+  const shape = worldFeatures(world).find((f) => String(f.id) === id);
+  if (!projection || !country || !shape) return { country: '', graticule: '', capital: null };
+  const path = geoPath(projection.clipExtent(BEYOND));
+  const position = country.capitalPositions[0];
+  const at = position ? projection(position) : null;
   return {
-    graticule,
-    dots,
-    sample: at && country ? { at, name: country.capitals[0] } : null,
+    country: path(shape) ?? '',
+    graticule: path(geoGraticule().step([5, 5])()) ?? '',
+    capital: at ? { at, name: country.capitals[0] } : null,
   };
 }
+
+/** The map symbol for a capital: a five-pointed star in a ring. */
+const STAR = (() => {
+  const points: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? 2.2 : 5.2;
+    const a = (i * Math.PI) / 5 - Math.PI / 2;
+    points.push(`${(r * Math.cos(a)).toFixed(2)},${(r * Math.sin(a)).toFixed(2)}`);
+  }
+  return `M${points.join('L')}Z`;
+})();
 
 function Pin({ at }: { at: [number, number] }) {
   return (
@@ -108,23 +105,24 @@ interface TilePictureProps {
 
 /**
  * A home tile's small drawing for the chosen region (ADR 0024): a country hatched among
- * its neighbours with a pin dropping on it (Find the country), the region's capitals as
- * marks on a bare graticule with one named (Capitals), three of its flags fanned like
- * cards (Flags). The maps show once the world map has loaded. Decoration: the tile's
+ * its neighbours with a pin dropping on it (Find the country), another country alone with
+ * its capital starred and named (Capitals), three of its flags fanned like cards (Flags). The maps show once the world map has loaded. Decoration: the tile's
  * name says what the game is.
  */
 function TilePicture({ picture, choice }: TilePictureProps) {
   const sample = tileSample(choice);
-  const data = useGameData(picture.kind === 'map' ? ['world'] : []);
+  const data = useGameData(picture.kind === 'flags' ? [] : ['world']);
   const ready = data.status === 'ready' ? data.data : null;
   const hatch = `tile-hatch-${useId().replace(/:/g, '')}`;
 
   const drawing = useMemo(() => {
     if (!ready) return null;
     if (picture.kind === 'map') return closeUp(requireDataset(ready, 'world'), sample.country);
-    if (picture.kind === 'capital') return capitals(ready.countries, choice, sample.country);
+    if (picture.kind === 'capital') {
+      return capitalPlate(requireDataset(ready, 'world'), ready.countries, sample.capital);
+    }
     return null;
-  }, [ready, picture.kind, sample.country, choice]);
+  }, [ready, picture.kind, sample.country, sample.capital]);
 
   if (picture.kind === 'flags') {
     return (
@@ -168,34 +166,29 @@ function TilePicture({ picture, choice }: TilePictureProps) {
           {drawing.pin && <Pin at={drawing.pin} />}
         </>
       )}
-      {drawing && 'dots' in drawing && (
+      {drawing && 'graticule' in drawing && (
         <>
           <path className="tile-picture-graticule" d={drawing.graticule} />
-          {drawing.dots.map(([x, y], i) => (
-            <circle key={i} className="tile-picture-dot" cx={x} cy={y} r="1.6" />
-          ))}
-          {drawing.sample && (
+          <path className="tile-picture-asked" d={drawing.country} fill={`url(#${hatch})`} />
+          {drawing.capital && (
             <>
-              <circle
-                className="tile-picture-ring"
-                cx={drawing.sample.at[0]}
-                cy={drawing.sample.at[1]}
-                r="6"
-              />
-              <circle
-                className="tile-picture-dot"
-                cx={drawing.sample.at[0]}
-                cy={drawing.sample.at[1]}
-                r="2.6"
-              />
+              <g
+                className="tile-capital"
+                transform={`translate(${drawing.capital.at[0]} ${drawing.capital.at[1]})`}
+              >
+                <g className="tile-capital-mark">
+                  <circle className="tile-picture-ring" r="8.5" />
+                  <path className="tile-picture-dot" d={STAR} />
+                </g>
+              </g>
               <text
                 className="tile-picture-name"
-                // Named to the left of a capital near the right edge, so it fits.
-                x={drawing.sample.at[0] + (drawing.sample.at[0] > WIDTH * 0.6 ? -9 : 9)}
-                y={drawing.sample.at[1] - 6}
-                textAnchor={drawing.sample.at[0] > WIDTH * 0.6 ? 'end' : 'start'}
+                // Named on the side with more room, so it fits.
+                x={drawing.capital.at[0] + (drawing.capital.at[0] > WIDTH / 2 ? -13 : 13)}
+                y={drawing.capital.at[1] + 4.5}
+                textAnchor={drawing.capital.at[0] > WIDTH / 2 ? 'end' : 'start'}
               >
-                {drawing.sample.name}
+                {drawing.capital.name}
               </text>
             </>
           )}

@@ -19,6 +19,7 @@ const baseCountry = {
   subregion: '',
   unMember: true,
   independent: true,
+  isCountry: true,
   area: 100_000,
 } satisfies Partial<Country>;
 
@@ -120,8 +121,8 @@ export function fakeAccountApi(): AccountApi {
  * Saved-rounds calls for tests, for `renderApp(path, { rounds })`, behaving like the
  * server (ADR 0022) for one player alone: saving works (once per round id), and tells a
  * place on the round's board as if no one else were on it; `listMine` pages what was
- * saved, newest first, optionally one game's; `bests` picks the best per mode, method
- * and regions. Override single calls to test errors.
+ * saved, newest first, optionally one game's; `bests` picks the best per mode, method,
+ * regions and territories setting. Override single calls to test errors.
  */
 export function fakeRoundsApi(): RoundsApi {
   const saved: SavedRound[] = [];
@@ -132,7 +133,8 @@ export function fakeRoundsApi(): RoundsApi {
         isOnABoard(other) &&
         other.modeId === round.modeId &&
         other.method === round.method &&
-        other.regions.join() === round.regions.join(),
+        other.regions.join() === round.regions.join() &&
+        other.territories === round.territories,
     );
     const best = board.reduce((a, b) => (isBetter(b, a) ? b : a));
     return { region: round.regions[0] ?? null, rank: 1, players: 1, thisRound: best === round };
@@ -146,6 +148,7 @@ export function fakeRoundsApi(): RoundsApi {
           modeId: result.config.modeId,
           method: result.config.answerMethod,
           regions: [...result.config.regions].sort(),
+          territories: result.config.territories,
           score: result.answers.filter((a) => a.answer === a.question.targetId).length,
           total: result.answers.length,
           startedAt: result.startedAt,
@@ -179,12 +182,13 @@ export function fakeRoundsApi(): RoundsApi {
       const bests = new Map<string, SettingsBest>();
       // Oldest first, so a tie keeps the first round saved.
       for (const round of [...saved].reverse()) {
-        const key = [round.modeId, round.method, ...round.regions].join('|');
+        const key = [round.modeId, round.method, round.territories, ...round.regions].join('|');
         const known = bests.get(key);
         bests.set(key, {
           modeId: round.modeId,
           method: round.method,
           regions: round.regions,
+          territories: round.territories,
           played: (known?.played ?? 0) + 1,
           perfect: (known?.perfect ?? 0) + (round.score === round.total ? 1 : 0),
           best: known && !isBetter(round, known.best) ? known.best : round,
@@ -218,7 +222,7 @@ function isBetter(a: SavedRound, b: SavedRound): boolean {
  */
 export function fakeLeaderboardsApi(): LeaderboardsApi {
   return {
-    board: (modeId, method, region) =>
-      Promise.resolve({ modeId, method, region, entries: [], you: null }),
+    board: (modeId, method, region, territories) =>
+      Promise.resolve({ modeId, method, region, territories, entries: [], you: null }),
   };
 }

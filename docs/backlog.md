@@ -12,7 +12,8 @@ map game (item 6) in [ADR 0005](decisions/0005-map-keyboard-and-screen-reader-pl
 round settings from the URL (item 1 here) in [ADR 0006](decisions/0006-region-quizzes.md);
 per-mode datasets (item 3 here) in [ADR 0007](decisions/0007-multiple-choice-and-datasets-per-mode.md);
 capital positions (item 8 here) in `data/build.ts` (`capitalPositions`, see `data/README.md`);
-reverse pairs on one tile (item 7 here) in [ADR 0024](decisions/0024-start-screens-and-game-tiles.md).
+reverse pairs on one tile (item 7 here) in [ADR 0024](decisions/0024-start-screens-and-game-tiles.md);
+which countries a round asks about (item 10 here) in [ADR 0027](decisions/0027-countries-and-territories.md).
 The remaining items keep their numbers, since code comments refer to them.
 
 ## 2. Map geometry for any layer and projection
@@ -48,24 +49,6 @@ The remaining items keep their numbers, since code comments refer to them.
   (Chișinău with a comma below, as in the data, or a cedilla, as many keyboards type
   it), and a look-alike flag's country (Chad for Romania) in "Name the flag", which the
   server's rule would also need to accept.
-
-## 10. Which countries the games ask about: a setting for the small ones
-
-- **Needed for:** before hosting (the user's wish, 2026-12-09).
-- **Today:** the games ask about every country and territory in `countries.json`,
-  including microstates and tiny islands that many lists don't count as countries.
-- **Wanted:** a round setting, by default the "bigger countries" only, with the player
-  able to include all the small states and islands too. Every game, every method.
-- **Approach:** pick a metric to split on, using data already in the dataset or added
-  by `data/build.ts`: area (`Country.area`), UN membership or independence (`unMember`,
-  `independent`), population (not in the data yet),
-  or a mix (e.g. independent states above a size, territories never). Check the result
-  per region, so no region gets too small (a region needs at least 10 countries for a
-  leaderboard). The setting goes in the URL with the others
-  (`game/settings.ts`, `game/setup.ts` filters the pool) and on the start screens.
-- **Scores:** it is a new board dimension like the answer method (ADR 0022): rounds
-  save it, bests and boards split by it, `round/GameModes`-style checks on the server.
-  Old rounds were played with everything included, so they keep that setting.
 
 ## 11. Medals and other rewards
 

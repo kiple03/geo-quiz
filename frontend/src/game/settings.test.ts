@@ -30,6 +30,14 @@ describe('roundConfigFromSearch', () => {
     expect(parse('answer=click').answerMethod).toBe('click');
   });
 
+  it('reads territories=on, ignoring case and spaces; anything else is countries only', () => {
+    expect(parse('territories=on').territories).toBe(true);
+    expect(parse('territories=%20ON%20').territories).toBe(true);
+    expect(parse('territories=off').territories).toBe(false);
+    expect(parse('territories=yes').territories).toBe(false);
+    expect(parse('').territories).toBe(false);
+  });
+
   it("falls back to the mode's default for a method it doesn't offer or a bad value", () => {
     expect(parse('answer=pick').answerMethod).toBe('click');
     expect(parse('answer=shout').answerMethod).toBe('click');
@@ -63,6 +71,17 @@ describe('roundSearchFor', () => {
     expect(roundSearchFor({ ...typed, answerMethod: 'click' })).toBe('region=europe');
   });
 
+  it('writes territories only when on, for any mode or none', () => {
+    const withTerritories = { regions: ['Oceania'], territories: true };
+    expect(roundSearchFor(withTerritories)).toBe('region=oceania&territories=on');
+    expect(parse(roundSearchFor(withTerritories))).toEqual({
+      ...defaultRoundConfig('map-click', 'click'),
+      regions: ['Oceania'],
+      territories: true,
+    });
+    expect(roundSearchFor({ ...withTerritories, territories: false })).toBe('region=oceania');
+  });
+
   it('leaves the method out without a mode', () => {
     expect(roundSearchFor({ answerMethod: 'type', regions: [] })).toBe('');
   });
@@ -70,24 +89,31 @@ describe('roundSearchFor', () => {
 
 describe('leaderboardLink', () => {
   it("links to the mode's board on the whole world or one region", () => {
-    expect(leaderboardLink('capital', 'pick', [])).toEqual({
+    expect(leaderboardLink('capital', 'pick', [], false)).toEqual({
       pathname: '/leaderboard/capital',
       search: '',
     });
-    expect(leaderboardLink('capital', 'pick', ['Europe'])).toEqual({
+    expect(leaderboardLink('capital', 'pick', ['Europe'], false)).toEqual({
       pathname: '/leaderboard/capital',
       search: 'region=europe',
     });
   });
 
   it('links to the board of the answer method (ADR 0022)', () => {
-    expect(leaderboardLink('capital', 'type', ['Europe'])).toEqual({
+    expect(leaderboardLink('capital', 'type', ['Europe'], false)).toEqual({
       pathname: '/leaderboard/capital',
       search: 'region=europe&answer=type',
     });
   });
 
+  it('links to the board with territories when the round had them (ADR 0027)', () => {
+    expect(leaderboardLink('capital', 'pick', ['Europe'], true)).toEqual({
+      pathname: '/leaderboard/capital',
+      search: 'region=europe&territories=on',
+    });
+  });
+
   it('has no board for several regions', () => {
-    expect(leaderboardLink('capital', 'type', ['Africa', 'Europe'])).toBeUndefined();
+    expect(leaderboardLink('capital', 'type', ['Africa', 'Europe'], true)).toBeUndefined();
   });
 });

@@ -92,7 +92,10 @@ function NewRound(props: NewRoundProps) {
       <div className="round-empty" role="alert">
         <p>No questions match these settings. Try a different region or game.</p>
         <Link
-          to={{ pathname: '/', search: roundSearchFor({ regions: config.regions }) }}
+          to={{
+            pathname: '/',
+            search: roundSearchFor({ regions: config.regions, territories: config.territories }),
+          }}
           className="button"
         >
           Back to the atlas

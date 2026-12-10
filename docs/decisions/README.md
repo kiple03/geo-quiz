@@ -30,6 +30,8 @@ supersede it with a new one.
 | [0021](0021-compass-without-swing-north.md)           | The login compass doesn't swing north                         | Accepted                              |
 | [0022](0022-answer-methods.md)                        | Answer methods: saved with rounds, own boards and bests       | Accepted                              |
 | [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Accepted                              |
-| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Accepted                              |
+| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028             |
 | [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Accepted                              |
 | [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Accepted                              |
+| [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Accepted                              |
+| [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Accepted                              |

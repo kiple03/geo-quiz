@@ -24,6 +24,12 @@ export interface Country {
   subregion: string;
   unMember: boolean;
   independent: boolean;
+  /**
+   * Asked in a round without territories (ADR 0027): an independent state, or one of
+   * the few places data/build.ts counts as a country (Palestine, Taiwan, Kosovo).
+   * Everything else is a territory.
+   */
+  isCountry: boolean;
   /** km² */
   area: number;
   /** Approximate center, [latitude, longitude]. */

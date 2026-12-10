@@ -33,6 +33,11 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
   shapes, rendered as SVG with d3-geo (ADR 0002), with zoom and pan via d3-zoom and
   markers for countries too small to click (ADR 0004). Each TopoJSON geometry `id` is a
   `Country.id`; shapes with no matching country are neutral land, never asked about.
+- Countries and territories (ADR 0027): `Country.isCountry` is true for independent
+  places plus Palestine, Taiwan and Kosovo (`build.ts` `COUNTED_AS_COUNTRIES`; 197 of
+  them). A round asks only about countries unless `RoundConfig.territories` (in the URL
+  as `?territories=on`, only when on); left-out places are neutral land. It is a round
+  setting like the answer method: saved with the round, with its own bests and boards.
 - The `Country` type and `parseCountries()` in `frontend/src/data/` are shared: the
   frontend uses them, and `data/build.ts` imports them (so imports there need `.ts`
   extensions, since Node runs that code directly).
@@ -55,13 +60,17 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   doesn't remount the screen: a remount on `setSearchParams` would drop the focus from a
   chip the player just picked.
 - `screens/`: non-game screens (`MainMenu`, the home page (ADR 0024): title card with
-  a scale bar, `home/RegionBook` (the only place the region is chosen: slips on top are
-  the region radios, "World" on the slip and "Whole world" its name; a leaf turns to a
-  page with the region's name on a swipe and its count, and a Rough.js sketch of its
-  merged outline from `home/atlasSketch.ts` + `home/bookDrawing.ts`; the world spans
-  both pages; strokes use stand-in colours painted by CSS), then `tileGroups()` as tinted
-  tiles (`home/TilePicture`, drawn for the chosen region from `home/tileSamples.ts`,
-  `ui/RoughBorder`, the best in the chosen region via `bestAmong`); `NotFound` (off the map; also an unknown
+  a scale bar, `home/RegionBook` (ADR 0028, the only place the region is chosen: the
+  left page is a map key whose rows are the region radios, each a Rough.js swatch from
+  `home/keySwatch.ts` (hatched, filled when chosen; stand-in colours painted by CSS),
+  the name and its count (described by it, following the territories setting); the
+  right page is `home/BookGlobe`, turning to the region in `TURN_MS` with the name
+  lettered round the rim, the whole world turning once in `WORLD_SPIN_S`; paths set on
+  the elements each frame, not by React; one page on phones), then `tileGroups()` as
+  tinted tiles (`home/TilePicture`, drawn for the chosen region from
+  `home/tileSamples.ts` and `home/atlasSketch.ts`, `ui/RoughBorder`, the best in the
+  chosen region and territories setting via `bestAmong`); the home page keeps
+  `territories` in its URL and links, so the setting carries to the next game; `NotFound` (off the map; also an unknown
   game, with its own sentence), `LoginScreen`, `RegisterScreen`,
   My scores (issue #53: `ScoresScreen` at `/scores`, a contents page: totals, a line per
   game in the home page's groups with its best, the 3 latest rounds;
@@ -121,7 +130,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   start layout. A new mode needs a registry entry and a tile, nothing in the screens.
 - Start screens (ADR 0024), `game/start/`: `StartScreen` at `/games/:modeId` (a tile opens
   its first mode's): rows Question (a tile's modes; keeps the method where offered) and
-  Answer by, in the URL, and the region read-only with "Change" back to the home page; the best for exactly these settings
+  Answer by, in the URL, then Countries (`CountriesChoice`, ADR 0027: "47 countries" /
+  "All 52, with territories", counted from the mode's pool for the region, the
+  territories named above), and the region read-only with "Change" back to the home
+  page; the best for exactly these settings
   (`usePlayerBests` + `bestFor`, logged in only); "Start the round" links to
   `/play/:modeId` with the same search. `RegionGlobe` faces the region's
   `Region.centre` (the region can't change there, so it doesn't turn), tinting its countries or marking
@@ -164,7 +176,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   zoom). Pointing hand while answering; `data-panning` (set by `useMapZoom`, not a class:
   React owns the SVG's class) gives the grabbing hand only while dragging.
 - `game/engine/`: the mode-agnostic round engine (pure, no React).
-- `game/setup.ts`: shared round filters (`RoundConfig.regions`, ...) applied to every
+- `game/setup.ts`: shared round filters (`RoundConfig.regions`, `territories`) applied to every
   mode's pool. Put new cross-mode filters here, not in a mode.
 - `game/settings.ts`: round settings in the URL (`/play/map-click?region=europe`),
   parsed on top of `defaultRoundConfig(modeId, answerMethod)`; `game/regions.ts`: the regions the menu
@@ -265,11 +277,15 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   new round starts (so a reload gives a new round). `setupTests.ts` clears
   `sessionStorage`.
 - Leaderboards (ADRs 0014, 0022): `data/leaderboards.ts` has `LeaderboardsApi`
-  (`board(modeId, method, region)`, region null for the world), got with `useLeaderboardsApi()`;
+  (`board(modeId, method, region, territories)`, region null for the world), got with `useLeaderboardsApi()`;
   tests pass `renderApp(path, { leaderboards })` (default `fakeLeaderboardsApi()`: every
   board empty). `LeaderboardScreen` takes the region and answer method from the URL like
-  `/play` (`game/settings.ts`, `leaderboardLink(modeId, method, regions)`: undefined for
-  several regions, which are on no board), with "Answer by" chips for games with several. The header's `LeaderboardNavLink` and the results'
+  `/play` (`game/settings.ts`, `leaderboardLink(modeId, method, regions, territories)`:
+  undefined for several regions, which are on no board), with "Answer by" chips for
+  games with several and the start screen's Countries row. A game's My scores page
+  splits its record sheet by the setting (chips once played with territories; without
+  `?territories=` it opens on the one the player has played, so rounds saved before
+  ADR 0027, all with territories, don't look gone). The header's `LeaderboardNavLink` and the results'
   "Leaderboard" link are hidden when the API can't be reached.
 
 - Atlas look (ADR 0018): tokens in `index.css` (`--color-paper`, `ink`, `muted`, `line`
@@ -395,12 +411,14 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   (`auth/BrowserClient`), not MockMvc.
 - The frontend reaches the API only through `frontend/src/data/`.
 - Saved rounds (ADRs 0012, 0013, 0022): `round/`, `POST /api/rounds`, `GET /api/rounds/mine`
-  and `GET /api/rounds/mine/bests`. A round has a `method` (`rounds.answer_method`);
+  and `GET /api/rounds/mine/bests`. A round has a `method` (`rounds.answer_method`) and
+  `territories` (ADR 0027, required; rounds saved before V9 count as with territories;
+  without them a round may not ask about a territory, `CountryData.isTerritory`);
   in a `type` round an answer may be null (no country) and carries `typed`, which no
   other round may. `mine` pages by round, not by offset: 20 per page,
   `?before=<roundId>` (the previous page's `next`), ordered by `(saved_at, id)`, so a round
   saved meanwhile never repeats one; `?mode=` gives one game's. `bests` gives one round
-  per mode, method and regions, with `played` and `perfect`: highest share right, then
+  per mode, method, regions and territories setting, with `played` and `perfect`: highest share right, then
   most questions, then time in tenths, then first saved. A round's time is
   `rounds.duration_ms` (ADR 0026): the server sums each answer's `answeredAt - askedAt`
   when saving (checked: asked after the previous answer, answered after asked) and
@@ -412,12 +430,14 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   game mode must also add its id and methods to `round/GameModes`, or its rounds can't be
   saved. `GET /api/account` adds `createdAt` and `roundsSaved`.
 - Leaderboards (ADRs 0014, 0022): `leaderboard/`,
-  `GET /api/leaderboards/{modeId}?method=&region=` (public; `method` required). A board
-  is a mode and method on the whole world or one region; each player's best round
+  `GET /api/leaderboards/{modeId}?method=&region=&territories=` (public; `method` and
+  `territories` required). A board is a mode, method and territories setting on the
+  whole world or one region; each player's best round
   of `LeaderboardService.QUESTIONS` (10, tested against the frontend's
   `DEFAULT_QUESTION_COUNT`) taking at least 0.5 s per question: score, then time in
   tenths of a second (as shown; ties share a rank), then first saved; top 20 plus the
-  logged-in player's own entry (`you`). Only regions with at least 10 countries. Worked out when read,
+  logged-in player's own entry (`you`). Only regions with at least 10 places asked
+  (`CountryData.countIn(region, withTerritories)`). Worked out when read,
   not stored. Hide a player by hand:
   `UPDATE users SET hidden_from_leaderboards = true WHERE ...`.
 - Rate limits (ADR 0015): `ratelimit/`, token buckets in memory (Bucket4j in Caffeine).
@@ -478,6 +498,11 @@ pending.
   24's built-in WebSocket: clicks, wheel, keys, screenshots,
   `Accessibility.getFullAXTree`. Keep such scripts in the scratchpad, not the repo.
 - When a test guards a fix, temporarily undo the fix and check that the test fails.
+- Fake timers in Vitest: Testing Library moves them itself (in `findBy*`, `waitFor` and
+  after each userEvent) only if a `jest` global exists. Stub one
+  (`vi.stubGlobal('jest', { advanceTimersByTime: ... })`, as in `GameScreen.test.tsx`)
+  rather than `shouldAdvanceTime`, which lets real time move the clock (issue #13). Give
+  userEvent `advanceTimers: vi.advanceTimersByTime`, and don't use the bare `userEvent`.
 - RTL's `findBy*`/`waitFor` can resolve before React has run effect cleanups (e.g. a
   removed event listener). Before asserting on what an effect set up or tore down,
   flush with `await act(async () => {})`, or the test is flaky under load.

@@ -198,11 +198,16 @@ class RateLimitApiTests {
   @Test
   void leaderboardRequestsArePerAddress() {
     BrowserClient browser = new BrowserClient(port);
-    assertThat(browser.get("/api/leaderboards/map-click?method=click").status()).isEqualTo(200);
-    assertThat(browser.get("/api/leaderboards/map-click?method=click&region=Europe").status())
+    assertThat(browser.get("/api/leaderboards/map-click?method=click&territories=false").status())
+        .isEqualTo(200);
+    assertThat(
+            browser
+                .get("/api/leaderboards/map-click?method=click&region=Europe&territories=false")
+                .status())
         .isEqualTo(200);
 
-    assertRefused(new BrowserClient(port).get("/api/leaderboards/flag-pick?method=pick"));
+    assertRefused(
+        new BrowserClient(port).get("/api/leaderboards/flag-pick?method=pick&territories=false"));
   }
 
   private static Map<String, Object> round(String id) {
@@ -212,23 +217,31 @@ class RateLimitApiTests {
   private static Map<String, Object> round(String id, String modeId) {
     Instant start = Instant.parse("2026-12-01T10:00:00Z");
     return Map.of(
-        "id", id,
-        "modeId", modeId,
-        "method", modeId.equals("map-click") ? "click" : "pick",
-        "regions", List.of("Europe"),
-        "startedAt", start.toString(),
-        "finishedAt", start.plusSeconds(60).toString(),
+        "id",
+        id,
+        "modeId",
+        modeId,
+        "method",
+        modeId.equals("map-click") ? "click" : "pick",
+        "regions",
+        List.of("Europe"),
+        "territories",
+        false,
+        "startedAt",
+        start.toString(),
+        "finishedAt",
+        start.plusSeconds(60).toString(),
         "answers",
-            List.of(
-                Map.of(
-                    "targetId",
-                    "FRA",
-                    "answer",
-                    "FRA",
-                    "askedAt",
-                    start.toString(),
-                    "answeredAt",
-                    start.plusSeconds(10).toString())));
+        List.of(
+            Map.of(
+                "targetId",
+                "FRA",
+                "answer",
+                "FRA",
+                "askedAt",
+                start.toString(),
+                "answeredAt",
+                start.plusSeconds(10).toString())));
   }
 
   @Test
@@ -285,6 +298,8 @@ class RateLimitApiTests {
         "click",
         "regions",
         List.of("Europe"),
+        "territories",
+        false,
         "startedAt",
         start.toString(),
         "finishedAt",
@@ -313,7 +328,7 @@ class RateLimitApiTests {
     assertThat(noToken.status()).isEqualTo(200);
     assertThat(noToken.json().get("id").asString()).isEqualTo(id);
     assertThat(noToken.json().get("place").isNull()).isTrue();
-    assertRefused(player.get("/api/leaderboards/map-click?method=click"));
+    assertRefused(player.get("/api/leaderboards/map-click?method=click&territories=false"));
   }
 
   @Test

@@ -14,6 +14,7 @@ const round = (overrides: Partial<SavedRound>): SavedRound => ({
   modeId: 'map-click',
   method: 'click',
   regions: [],
+  territories: false,
   score: 7,
   total: 10,
   startedAt: T0,
@@ -46,6 +47,7 @@ const best = (played: number, saved: SavedRound, perfect = 0): SettingsBest => (
   modeId: saved.modeId,
   method: saved.method,
   regions: saved.regions,
+  territories: saved.territories,
   played,
   perfect,
   best: saved,
@@ -292,6 +294,76 @@ describe("A game's scores (/scores/:modeId)", () => {
     // "World" on phones, in place of the full name.
     const world = within(table).getByRole('rowheader', { name: /^Whole world/ });
     expect(world.querySelector('.scores-narrow')).toHaveTextContent('World');
+  });
+
+  it('keeps rounds with territories on a sheet of their own (ADR 0027)', async () => {
+    const user = userEvent.setup();
+    renderApp('/scores/capital', {
+      auth: loggedIn,
+      rounds: {
+        listMine: onePage([
+          capital({ id: 'c2', regions: ['Europe'], territories: true }),
+          capital({ id: 'c1', regions: ['Europe'] }),
+        ]),
+        bests: () =>
+          Promise.resolve([
+            best(1, capital({ id: 'c1', regions: ['Europe'], score: 9 })),
+            best(1, capital({ id: 'c2', regions: ['Europe'], territories: true, score: 7 })),
+          ]),
+      },
+    });
+
+    const name = 'Name the capital: best round per region and answer method';
+    await screen.findByRole('table', { name });
+    expect(screen.getByRole('radio', { name: 'Countries only' })).toBeChecked();
+    expect(rowTexts(name)[4]).toEqual(['Europe', '0:429 of 10', '—']);
+    // The round itself says so.
+    expect(screen.getByText('Europe, with territories')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'With territories' }));
+    const withTerritories = `${name}, with territories`;
+    await screen.findByRole('table', { name: withTerritories });
+    expect(rowTexts(withTerritories)[4]).toEqual(['Europe', '0:427 of 10', '—']);
+  });
+
+  it('opens on the territories sheet for a game played only with territories', async () => {
+    const user = userEvent.setup();
+    renderApp('/scores/capital', {
+      auth: loggedIn,
+      rounds: {
+        listMine: onePage([capital({ id: 'c1', regions: ['Europe'], territories: true })]),
+        bests: () =>
+          Promise.resolve([
+            best(1, capital({ id: 'c1', regions: ['Europe'], territories: true, score: 7 })),
+          ]),
+      },
+    });
+
+    const name = 'Name the capital: best round per region and answer method';
+    const withTerritories = `${name}, with territories`;
+    await screen.findByRole('table', { name: withTerritories });
+    expect(screen.getByRole('radio', { name: 'With territories' })).toBeChecked();
+    expect(rowTexts(withTerritories)[4]).toEqual(['Europe', '0:427 of 10', '—']);
+
+    // Countries only can still be chosen, and stays chosen.
+    await user.click(screen.getByRole('radio', { name: 'Countries only' }));
+    await screen.findByRole('table', { name });
+    expect(screen.getByRole('radio', { name: 'Countries only' })).toBeChecked();
+    expect(rowTexts(name)[4]).toEqual(['Europe', '—', '—']);
+  });
+
+  it('shows no countries choice to a player who never played with territories', async () => {
+    renderApp('/scores/capital', {
+      auth: loggedIn,
+      rounds: {
+        listMine: onePage([capital({ id: 'c1' })]),
+        bests: () => Promise.resolve([best(1, capital({ id: 'c1' }))]),
+      },
+    });
+    await screen.findByRole('table', {
+      name: 'Name the capital: best round per region and answer method',
+    });
+    expect(screen.queryByRole('group', { name: 'Countries' })).not.toBeInTheDocument();
   });
 
   it("lists the game's rounds five at a time, moving focus to the first new one", async () => {

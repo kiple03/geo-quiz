@@ -131,7 +131,7 @@ public class RoundService {
     List<RoundSummary> found =
         jdbc.sql(
                 """
-                SELECT client_round_id, mode_id, answer_method, regions, score, total,
+                SELECT client_round_id, mode_id, answer_method, regions, territories, score, total,
                        started_at, finished_at, duration_ms, saved_at
                 FROM rounds
                 WHERE user_id = :userId AND (saved_at, id) < (:savedAt, :id)
@@ -157,7 +157,8 @@ public class RoundService {
   private record Cursor(OffsetDateTime savedAt, long id) {}
 
   /**
-   * The best round for one set of settings: a mode, an answer method and regions (ADR 0022).
+   * The best round for one set of settings: a mode, an answer method, regions (ADR 0022) and the
+   * territories setting (ADR 0027).
    *
    * @param regions sorted; empty for the whole world
    * @param played how many rounds the player saved with these settings
@@ -167,28 +168,31 @@ public class RoundService {
       String modeId,
       String method,
       List<String> regions,
+      boolean territories,
       int played,
       int perfect,
       RoundSummary best) {}
 
   /**
-   * The player's best round for each set of settings they played, by mode, method and regions.
-   * Best, as the boards rank (ADR 0022): the highest score (share right, then the most questions,
-   * for settings that give rounds of different lengths), then the shortest time in tenths of a
-   * second (as shown), then the first saved (a tie keeps the round that reached it first).
+   * The player's best round for each set of settings they played, by mode, method, regions and
+   * territories setting. Best, as the boards rank (ADR 0022): the highest score (share right, then
+   * the most questions, for settings that give rounds of different lengths), then the shortest time
+   * in tenths of a second (as shown), then the first saved (a tie keeps the round that reached it
+   * first).
    */
   List<SettingsBest> bests(long userId) {
     return jdbc.sql(
             """
-            SELECT DISTINCT ON (mode_id, answer_method, regions)
-                   client_round_id, mode_id, answer_method, regions, score, total,
+            SELECT DISTINCT ON (mode_id, answer_method, regions, territories)
+                   client_round_id, mode_id, answer_method, regions, territories, score, total,
                    started_at, finished_at, duration_ms, saved_at,
                    count(*) OVER settings AS played,
                    count(*) FILTER (WHERE score = total) OVER settings AS perfect
             FROM rounds
             WHERE user_id = :userId
-            WINDOW settings AS (PARTITION BY mode_id, answer_method, regions)
-            ORDER BY mode_id, answer_method, regions, score::numeric / total DESC, total DESC,
+            WINDOW settings AS (PARTITION BY mode_id, answer_method, regions, territories)
+            ORDER BY mode_id, answer_method, regions, territories,
+                     score::numeric / total DESC, total DESC,
                      round(duration_ms / 100.0), saved_at, id
             """)
         .param("userId", userId)
@@ -198,6 +202,7 @@ public class RoundService {
               best.modeId(),
               best.method(),
               best.regions(),
+              best.territories(),
               rs.getInt("played"),
               rs.getInt("perfect"),
               best);
@@ -234,6 +239,7 @@ public class RoundService {
         request.modeId(),
         request.method(),
         request.regions().stream().sorted().toList(),
+        request.territories(),
         score,
         answers.size(),
         stored(request.startedAt()),
@@ -255,6 +261,7 @@ public class RoundService {
           rs.getString("mode_id"),
           rs.getString("answer_method"),
           Arrays.asList((String[]) regions.getArray()),
+          rs.getBoolean("territories"),
           rs.getInt("score"),
           rs.getInt("total"),
           instant(rs, "started_at"),
