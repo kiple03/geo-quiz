@@ -1,0 +1,137 @@
+/*
+ * The inset map beside a capital or flag question (ADR 0018, Inset map). It fills the
+ * height of the question column beside it (game.css places it); below 760px it goes
+ * under the question at 4:3.
+ */
+.inset-map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.inset-map-frame {
+  flex: 1;
+  display: flex;
+  min-height: 14rem;
+}
+
+.inset-map-box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.inset-map-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.inset-map-water {
+  fill: var(--color-water);
+}
+
+.inset-map-zoom {
+  transform-origin: 0 0;
+  transition: transform 0.8s cubic-bezier(0.4, 0.1, 0.2, 1);
+}
+
+.inset-map-land path {
+  fill: var(--color-paper);
+  stroke: var(--color-line);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.inset-map-answer {
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.inset-map-answer--right {
+  fill: var(--color-found);
+  stroke: var(--color-ok);
+}
+
+.inset-map-answer--wrong {
+  stroke: var(--color-red);
+}
+
+.inset-map-hatch-ground {
+  fill: var(--color-paper);
+}
+
+.inset-map-hatch-line {
+  fill: color-mix(in srgb, var(--color-red) 70%, transparent);
+}
+
+/* After the glide: the capital and the ring fade in where the country ends up. */
+.inset-map-marks {
+  animation: inset-map-marks 0.3s ease-out 0.7s backwards;
+}
+
+@keyframes inset-map-marks {
+  from {
+    opacity: 0;
+  }
+}
+
+.inset-map-ring {
+  fill: none;
+  stroke-width: 2.4;
+}
+
+.inset-map-ring--right {
+  stroke: var(--color-ok);
+}
+
+.inset-map-ring--wrong {
+  stroke: var(--color-red);
+  stroke-dasharray: 5 3;
+}
+
+.inset-map-capital {
+  fill: var(--color-paper);
+  stroke: var(--color-ink);
+  stroke-width: 1.6;
+}
+
+.inset-map-capital-dot {
+  fill: var(--color-red);
+}
+
+.inset-map-capital-name {
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-size: 15px;
+  fill: var(--color-ink);
+  paint-order: stroke;
+  stroke: var(--color-paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.inset-map-caption {
+  min-height: 1.5em;
+  color: var(--color-muted);
+}
+
+@media (max-width: 760px) {
+  .inset-map {
+    max-width: 26rem;
+  }
+
+  .inset-map-frame {
+    flex: none;
+    min-height: 0;
+  }
+
+  .inset-map-box {
+    aspect-ratio: 4 / 3;
+  }
+}

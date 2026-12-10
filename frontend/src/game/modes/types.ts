@@ -65,6 +65,12 @@ export interface GameMode extends GameModeInfo {
    */
   questionPool(data: GameData): readonly Country[];
   /**
+   * Optional: show the inset map beside the question (ADR 0018, Inset map), gliding to
+   * the asked country once answered; `capital` also marks and names its capital. The
+   * round draws it, outside `Play`, so it lasts from question to question.
+   */
+  inset?: 'country' | 'capital';
+  /**
    * Optional: builds the round's questions from the filtered pool, e.g. to add
    * multiple-choice `options`. Without it, `config.questionCount` distinct countries
    * are picked at random. May return fewer questions; an empty list is shown as

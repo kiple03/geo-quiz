@@ -54,3 +54,9 @@ export const formatScoreAndTime = (round: {
   finishedAt: number;
 }) =>
   `${round.score} of ${round.total} in ${formatClock(round.finishedAt - round.startedAt, { tenths: true })}`;
+
+const ordinalRules = new Intl.PluralRules('en', { type: 'ordinal' });
+const ORDINAL_SUFFIXES: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' };
+
+/** A place in words' order: "1st", "2nd", "3rd", "11th", "22nd". */
+export const ordinal = (n: number) => `${n}${ORDINAL_SUFFIXES[ordinalRules.select(n)] ?? 'th'}`;

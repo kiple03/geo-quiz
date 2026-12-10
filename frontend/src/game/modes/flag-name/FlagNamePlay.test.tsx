@@ -50,7 +50,9 @@ describe('Name the flag game', () => {
       expect(screen.getByRole('status')).toHaveTextContent(/^Correct! This is the flag of/);
       await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
     }
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 5 of 5 right.');
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 5 of 5 right in / }),
+    ).toBeInTheDocument();
     // The results name each country, with its flag.
     const rows = screen.getAllByRole('listitem');
     expect(rows[0].querySelector('img.flag')).not.toBeNull();

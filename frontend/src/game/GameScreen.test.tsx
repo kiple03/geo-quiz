@@ -95,8 +95,10 @@ describe('Map-click game', () => {
 
     // Results.
     await user.click(screen.getByRole('button', { name: 'See results' }));
-    expect(screen.getByRole('heading', { name: 'Round complete' })).toBeInTheDocument();
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 1 of 2 right.');
+    expect(screen.getByRole('heading', { name: /^Round complete/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 1 of 2 right in / }),
+    ).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
 
     // Play again starts a fresh round.
@@ -219,7 +221,9 @@ describe('Map-click game', () => {
 
     await answerByKeyboard(currentTargets().target);
     await waitForAutoAdvance();
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 2 of 2 right.');
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 2 of 2 right in / }),
+    ).toBeInTheDocument();
   });
 
   it('keeps the feedback after a wrong answer when Enter is held down', async () => {
@@ -277,9 +281,11 @@ describe('Map-click game', () => {
       await user.click(shape(currentTargets().target));
       await waitForAutoAdvance();
     }
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 2 of 2 right.');
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 2 of 2 right in / }),
+    ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: 'Back to menu' }));
+    await user.click(screen.getByRole('link', { name: 'Back to the atlas' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
   });
 });
@@ -380,10 +386,12 @@ describe('Map-click game in a region', () => {
 
     await user.keyboard('{Enter}');
     await waitForAutoAdvance();
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 1 of 1 right.');
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 1 of 1 right in / }),
+    ).toBeInTheDocument();
 
     // Back to the menu keeps the region chosen.
-    expect(screen.getByRole('link', { name: 'Back to menu' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Back to the atlas' })).toHaveAttribute(
       'href',
       '/?region=europe',
     );
@@ -451,7 +459,7 @@ describe('Saving rounds (ADR 0012)', () => {
       await user.click(shape(currentTargets().target));
       await waitForAutoAdvance();
     }
-    await screen.findByRole('heading', { name: 'Round complete' });
+    await screen.findByRole('heading', { name: /^Round complete/ });
   }
 
   it('saves each round of a logged-in player once, under one id per round', async () => {
@@ -505,7 +513,7 @@ describe('Saving rounds (ADR 0012)', () => {
         rounds: { save },
       });
       await finishRound(user);
-      const results = screen.getByRole('region', { name: 'Round complete' });
+      const results = screen.getByRole('region', { name: /^Round complete/ });
       const answers = within(results).getByRole('list').textContent;
 
       expect(results).toHaveTextContent('Log in or register to save this round.');
@@ -517,8 +525,10 @@ describe('Saving rounds (ADR 0012)', () => {
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
         /Europe, Africa|Africa, Europe/,
       );
-      expect(screen.getByText(/^You got/)).toHaveTextContent('You got 2 of 2 right.');
-      const shown = screen.getByRole('region', { name: 'Round complete' });
+      expect(
+        screen.getByRole('heading', { name: /^Round complete: 2 of 2 right in / }),
+      ).toBeInTheDocument();
+      const shown = screen.getByRole('region', { name: /^Round complete/ });
       expect(within(shown).getByRole('list').textContent).toBe(answers);
       expect(save).toHaveBeenCalledTimes(1);
       expect(save.mock.calls[0][1]).toMatchObject({
@@ -548,7 +558,7 @@ describe('Saving rounds (ADR 0012)', () => {
     });
     await finishRound(user);
 
-    const results = screen.getByRole('region', { name: 'Round complete' });
+    const results = screen.getByRole('region', { name: /^Round complete/ });
     await within(results).findByText(/no longer logged in/);
     await user.click(within(results).getByRole('link', { name: 'Log in' }));
     await submitCredentials(user, 'Log in');
@@ -578,7 +588,7 @@ describe('Saving rounds (ADR 0012)', () => {
     const save = vi.fn<RoundsApi['save']>().mockRejectedValue(unreachable(0));
     const user = await startGame('/play/map-click', { rounds: { save } });
     await finishRound(user);
-    const results = screen.getByRole('region', { name: 'Round complete' });
+    const results = screen.getByRole('region', { name: /^Round complete/ });
     await user.click(within(results).getByRole('link', { name: 'Log in' }));
     await submitCredentials(user, 'Log in');
     await screen.findByRole('button', { name: 'Try again' });
@@ -597,7 +607,7 @@ describe('Saving rounds (ADR 0012)', () => {
     });
     await finishRound(user);
 
-    const results = screen.getByRole('region', { name: 'Round complete' });
+    const results = screen.getByRole('region', { name: /^Round complete/ });
     await within(results).findByText(/no longer logged in/);
     await user.click(within(results).getByRole('link', { name: 'Log in' }));
     await user.type(screen.getByLabelText('Username'), 'bob');
@@ -615,8 +625,8 @@ describe('Saving rounds (ADR 0012)', () => {
       rounds: { save },
     });
     await finishRound(user);
-    const results = screen.getByRole('region', { name: 'Round complete' });
-    await user.click(within(results).getByRole('link', { name: 'Back to menu' }));
+    const results = screen.getByRole('region', { name: /^Round complete/ });
+    await user.click(within(results).getByRole('link', { name: 'Back to the atlas' }));
     const header = screen.getByRole('navigation', { name: 'Account' });
     await user.click(within(header).getByRole('link', { name: 'Log in' }));
     await submitCredentials(user, 'Log in');
@@ -656,7 +666,7 @@ describe('Saving rounds (ADR 0012)', () => {
 describe('Leaderboard link on the results (ADR 0014)', () => {
   /** Answers every question of a round right and waits for the results. */
   async function finishRound(user: ReturnType<typeof userEvent.setup>) {
-    while (!screen.queryByRole('heading', { name: 'Round complete' })) {
+    while (!screen.queryByRole('heading', { name: /^Round complete/ })) {
       await user.click(shape(currentTargets().target));
       await waitForAutoAdvance();
     }

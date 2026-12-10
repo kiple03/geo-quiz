@@ -31,7 +31,7 @@ const countries: Country[] = [
 const askedCapital = () => {
   const capital = screen.getByText(/^Which country has the capital/).querySelector('strong');
   if (!capital?.textContent) throw new Error('no prompt');
-  return capital.textContent;
+  return capital.textContent.replace(/\?$/, '');
 };
 /** The country names offered for the current question, in order. */
 const optionLabels = () =>
@@ -69,7 +69,7 @@ async function startGame(path = '/play/capital-country') {
 }
 
 describe('Whose capital? game', () => {
-  it('plays a round with the number keys, without loading the map', async () => {
+  it('plays a round with the number keys', async () => {
     const { user, world } = await startGame();
     expect(screen.getByText('Question 1 of 6')).toBeInTheDocument();
     const asked: string[] = [];
@@ -80,13 +80,16 @@ describe('Whose capital? game', () => {
       expect(screen.getByRole('status')).toHaveTextContent(/^Correct! The capital of/);
       await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
     }
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 6 of 6 right.');
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 6 of 6 right in / }),
+    ).toBeInTheDocument();
     // Every country once; Deltaland by its first capital only.
     expect(asked.sort()).toEqual(
       ['Alpha City', 'Delta Port', 'Gamma Town', 'Kingston', 'Kingston', 'Zeta'].sort(),
     );
     expect(screen.queryByText(/No Capital Land/)).not.toBeInTheDocument();
-    expect(world).not.toHaveBeenCalled();
+    // Every round shows the inset map, then the map of the round (ADR 0025).
+    expect(world).toHaveBeenCalledTimes(1);
     // The results name each country, with its flag.
     expect(screen.getAllByRole('listitem')[0].querySelector('img.flag')).not.toBeNull();
   });

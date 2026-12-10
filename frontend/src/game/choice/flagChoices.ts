@@ -54,6 +54,7 @@ interface FlagModeSettings extends GameModeInfo, Pick<GameMode, 'matchTyped'> {
 export const flagMode = ({ flagOptions, ...settings }: FlagModeSettings): GameMode => ({
   ...settings,
   // No `datasets`: flags are images, fetched one by one (ADR 0008).
+  inset: 'country',
   questionPool: flagPool,
   buildQuestions: buildFlagQuestions,
   preload: (questions) => preloadFlags(questions, flagOptions),

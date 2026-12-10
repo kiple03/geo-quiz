@@ -3,7 +3,10 @@ import { Link, useLocation } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { authLinkState } from '../auth/returnTo';
 import { ApiError } from '../data/api';
+import type { BoardPlace } from '../data/rounds';
 import { useRoundsApi } from '../data/roundsContext';
+import { ordinal } from '../screens/format';
+import { regionsLabel } from './regions';
 import type { RoundResult } from './engine/types';
 import { clearPendingRound, keepPendingRound } from './pendingRound';
 
@@ -11,12 +14,14 @@ interface RoundSaveNoteProps {
   /** The id the round is saved under, made once per round (RoundView). */
   roundId: string;
   result: RoundResult;
+  /** Called once the round is saved, e.g. to say whether it is a new best. */
+  onSaved?: () => void;
 }
 
 type SaveState =
   | { status: 'idle' }
   | { status: 'saving' }
-  | { status: 'saved' }
+  | { status: 'saved'; place: BoardPlace | null }
   | { status: 'failed'; message: string; canRetry: boolean; loggedOut: boolean };
 
 /**
@@ -26,7 +31,7 @@ type SaveState =
  * the session loads or when the API can't be reached: the game never needs it. The note
  * never takes focus from "Play again".
  */
-function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
+function RoundSaveNote({ roundId, result, onSaved }: RoundSaveNoteProps) {
   const { state: auth, sessionExpired } = useAuth();
   const api = useRoundsApi();
   const location = useLocation();
@@ -39,9 +44,10 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
 
   const send = useCallback(() => {
     api.save(roundId, result).then(
-      () => {
+      ({ place }) => {
         clearPendingRound(roundId);
-        setSave({ status: 'saved' });
+        setSave({ status: 'saved', place });
+        onSaved?.();
       },
       (error: unknown) => {
         const failed = failure(error);
@@ -57,7 +63,7 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
         }
       },
     );
-  }, [api, roundId, result, sessionExpired]);
+  }, [api, roundId, result, sessionExpired, onSaved]);
 
   // Saves as soon as the player is known to be logged in, also if the session was
   // still loading when the round ended.
@@ -92,6 +98,7 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
       {save.status === 'saved' && (
         <>
           Saved to <Link to="/scores">your scores</Link>.
+          {save.place && <> {placeText(save.place)}</>}
         </>
       )}
       {save.status === 'failed' && (
@@ -130,6 +137,21 @@ function RoundSaveNote({ roundId, result }: RoundSaveNoteProps) {
         </>
       )}
     </p>
+  );
+}
+
+/**
+ * Where the saved round put the player on its board (ADR 0022): "That puts you 4th on
+ * the Europe leaderboard." Or, when an earlier round of theirs ranks higher, "Your best
+ * puts you 2nd ...".
+ */
+function placeText(place: BoardPlace) {
+  const board = `the ${place.region === null ? 'world' : regionsLabel([place.region])} leaderboard`;
+  const who = place.thisRound ? 'That puts you' : 'Your best puts you';
+  return (
+    <>
+      {who} <strong>{ordinal(place.rank)}</strong> on {board}.
+    </>
   );
 }
 

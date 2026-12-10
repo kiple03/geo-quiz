@@ -50,7 +50,7 @@ async function startGame(path = '/play/capital') {
 }
 
 describe('Capital game', () => {
-  it('plays a round without loading the map', async () => {
+  it('plays a round, loading the world map once for the inset', async () => {
     const { user, world } = await startGame();
     expect(screen.getByText('Question 1 of 5')).toBeInTheDocument();
     expect(screen.queryByRole('application')).not.toBeInTheDocument();
@@ -61,8 +61,11 @@ describe('Capital game', () => {
       expect(screen.getByRole('status')).toHaveTextContent(/^Correct!/);
       await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
     }
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 5 of 5 right.');
-    expect(world).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 5 of 5 right in / }),
+    ).toBeInTheDocument();
+    // Every round shows the inset map, then the map of the round (ADR 0025).
+    expect(world).toHaveBeenCalledTimes(1);
   });
 
   it('never offers the same capital twice', async () => {
@@ -167,8 +170,10 @@ describe('Capital game, answered by typing (ADRs 0022, 0023)', () => {
       await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
     }
 
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 4 of 5 right.');
-    expect(screen.getByText(/you typed/)).toHaveTextContent('(you typed “Atlantis”)');
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 4 of 5 right in / }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/You typed/)).toHaveTextContent('You typed “Atlantis”');
     await screen.findByText(/^Saved to/);
     const [, result] = save.mock.calls[0];
     expect(result.config.answerMethod).toBe('type');

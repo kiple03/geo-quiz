@@ -57,7 +57,9 @@ describe('Pick the flag game', () => {
       expect(screen.getByRole('status')).toHaveTextContent(/^Correct!/);
       await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
     }
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 5 of 5 right.');
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 5 of 5 right in / }),
+    ).toBeInTheDocument();
   });
 
   it('gives nothing away while asking: no flag by the name, neutral option names', async () => {

@@ -36,9 +36,12 @@ const typingMode: GameMode = { ...mapClickMode, id: 'typing', Play: TypingPlay }
 
 function renderRound(mode: GameMode, roundConfig: RoundConfig) {
   return render(
-    <MemoryRouter>
-      <RoundView mode={mode} data={fixtureGameData} config={roundConfig} onPlayAgain={() => {}} />
-    </MemoryRouter>,
+    // Nobody logged in: the round reads the player's bests from the session.
+    <AuthProvider api={fakeAuthApi()}>
+      <MemoryRouter>
+        <RoundView mode={mode} data={fixtureGameData} config={roundConfig} onPlayAgain={() => {}} />
+      </MemoryRouter>
+    </AuthProvider>,
   );
 }
 

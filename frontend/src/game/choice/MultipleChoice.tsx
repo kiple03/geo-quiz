@@ -35,7 +35,7 @@ type OptionState = 'open' | 'correct' | 'wrong' | 'other';
 /**
  * Shared multiple-choice input (ADR 0007): one button per option, picked by click,
  * Enter or Space, or its number key. After the answer, the right option and a wrong
- * pick are marked with ✓/✗ and text, not only colour (ADR 0005). The first option has
+ * pick are marked with ✓/✗ in their key and in their name, not only colour (ADR 0005). The first option has
  * `data-autofocus`, so each question starts with focus on the choices.
  */
 function MultipleChoice({ label, options, correctId, chosenId, onChoose }: MultipleChoiceProps) {
@@ -117,7 +117,7 @@ function MultipleChoice({ label, options, correctId, chosenId, onChoose }: Multi
           <button
             key={option.id}
             type="button"
-            className={`choice choice--${state}`}
+            className={`choice choice--${state}${option.id === chosenId ? ' choice--picked' : ''}`}
             data-option-id={option.id}
             data-autofocus={i === 0 || undefined}
             // Not `disabled`: that would drop the buttons from the reading order, and
@@ -127,21 +127,19 @@ function MultipleChoice({ label, options, correctId, chosenId, onChoose }: Multi
             // Mouse, touch and screen readers' own clicks (keys are handled above).
             onClick={() => choose(option.id)}
           >
+            {/* The key becomes ✓ or ✗ once answered; the accessible name says it in
+                words (`accessibleName`), so it isn't shown by colour alone. */}
             <span className="choice-key" aria-hidden="true">
-              {i + 1}
+              {state === 'correct' ? '✓' : state === 'wrong' ? '✗' : i + 1}
             </span>
             {option.content !== undefined ? (
               <span className="choice-content">
                 {option.content}
-                {answered && <span className="choice-label">{option.label}</span>}
+                {/* Its line is always there, so nothing below moves when it fills. */}
+                <span className="choice-label">{answered ? option.label : ' '}</span>
               </span>
             ) : (
               <span className="choice-label">{option.label}</span>
-            )}
-            {mark && (
-              <span className="choice-mark">
-                {state === 'correct' ? '✓' : '✗'} {mark}
-              </span>
             )}
           </button>
         );

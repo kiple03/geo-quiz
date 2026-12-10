@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import './ScaleBar.css';
 
 /**
@@ -24,7 +25,12 @@ function ScaleBar({ segments, complete = false, className }: ScaleBarProps) {
   return (
     <ol className={classes.join(' ')} aria-hidden="true">
       {segments.map((kind, i) => (
-        <li key={i} className={`scale-bar-segment scale-bar-segment--${kind}`} />
+        // `--i`: the segment's place, e.g. to fill them one after another (results).
+        <li
+          key={i}
+          className={`scale-bar-segment scale-bar-segment--${kind}`}
+          style={{ '--i': i } as CSSProperties}
+        />
       ))}
     </ol>
   );

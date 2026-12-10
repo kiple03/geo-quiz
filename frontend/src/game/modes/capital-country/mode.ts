@@ -21,7 +21,8 @@ export const capitalCountryMode: GameMode = {
     pick: 'A capital is named. Pick its country from four.',
     type: 'A capital is named. Type its country.',
   },
-  // No `datasets`: the countries are all it needs.
+  // The inset map, with the capital marked; the round loads the world map for it.
+  inset: 'capital',
 
   questionPool: (data) => data.countries.filter(hasCapital),
 

@@ -1,4 +1,4 @@
-import { formatBehind, formatClock, isoDuration } from './format';
+import { formatBehind, formatClock, isoDuration, ordinal } from './format';
 
 describe('formatBehind', () => {
   it('matches the times shown: each is rounded to tenths first', () => {
@@ -27,5 +27,24 @@ describe('formatClock', () => {
   it('gives the same time as an ISO duration', () => {
     expect(isoDuration(42_400)).toBe('PT42S');
     expect(isoDuration(65_240, { tenths: true })).toBe('PT65.2S');
+  });
+});
+
+describe('ordinal', () => {
+  it('gives a place its English ending', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinal)).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+      '23rd',
+      '101st',
+      '111th',
+    ]);
   });
 });

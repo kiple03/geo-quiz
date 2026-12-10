@@ -65,7 +65,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `AccountScreen` at `/account`; `ForgotPasswordScreen`, and the mail link pages
   `ResetPasswordScreen` and `ConfirmEmailScreen`, ADR 0017). Shared: region options in
   `regionChoice.ts`, `format.ts` (game titles, dates, `formatClock` for table times
-  "0:23.4", `formatBehind` "+1.4 s"), `scoresTable.css` (the gazetteer tables: a
+  "0:23.4", `formatBehind` "+1.4 s", `ordinal` "4th"), `scoresTable.css` (the gazetteer tables: a
   `colgroup` of `scores-col-*`, `scores-wide` columns hidden on phones with
   `scores-narrow` text in their place, `scores-lead` cells with the dotted leader).
   Page motifs (ADR 0018, 0021) in `screens/motifs/`: `Compass` (Log in: spins and the
@@ -100,8 +100,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `loadOnce` (a failed load is tried again on the next call). `CornerGlobe` (the game
   pages' calm background: a faint orthographic globe, the same everywhere, in the corner
   of `GameScreen`'s `.round-card`, which clips it) and `DegreeFrame` (a map's degree
-  bars, measured to its content so each side divides evenly; round the round's map and
-  the not found plate).
+  bars, measured to its content so each side divides evenly; round the round's map, the
+  inset and results maps and the not found plate). `useBoxSize` measures a box (whole
+  px, same object until it changes) for the maps drawn to their size.
 - `game/modes/`: one folder per game mode, listed in `registry.ts`; each mode has a
   `description` per answer method (`descriptions`). `tiles.ts` (ADR 0024) puts every mode
   on one home tile (reverse pairs share one): group, tint (neighbours differ), picture,
@@ -122,6 +123,17 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   stretched `ScaleBar`, "Question N of M", the score for screen readers only) and puts
   Next under the question; the map mode's parts join its grid (`display: contents`) so
   Next sits beside the feedback sentence.
+- Capital and flag questions (ADRs 0018, 0025): `GameMode.inset` (`country`, or
+  `capital` to mark and name it) makes `RoundView` draw `game/inset/InsetMap` beside
+  the question, once per round, outside `Play` (so never in a `Specimen`). The mode's
+  root has `round-question` (`display: contents` in `.round--inset`): its prompt spans
+  the card, the input, feedback (after the input) and Next go on the left. Heights are
+  reserved (feedback two lines, Next, a flag's name line), since a new inset size jumps
+  without the glide. The glide is one group's CSS transform (`insetView.ts`:
+  `restView` for `regionArea`, `targetView` to the largest part's `labelBounds`, at
+  least 25 map units across); marks (capital, a ring under 20 px) are drawn in px
+  outside it and fade in after it. `MultipleChoice` keys turn ✓/✗; the label line of a
+  picture option is always there (a no-break space while asking).
 - The map round (ADR 0018, Quiz page): `onCountryClick(id, point)` gives where the
   player clicked in viewBox units (a keyboard answer: the country's `labelPoint`); the
   mode keeps it and passes `WorldMap` an `answer` (pin, and for a miss the dashed line to
@@ -153,7 +165,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 - `data/`: the only place that knows where data is loaded from. Datasets (`Datasets`
   in `load.ts`: `countries`, `world`) load separately, on first use, and stay cached
   (ADR 0007). A mode lists what it needs besides the countries in `GameMode.datasets`
-  and reads it with `requireDataset(data, id)`. Tests pass `fixtureLoaders` or
+  and reads it with `requireDataset(data, id)`; `GameScreen` also loads `world` for
+  every round (inset and results maps, ADR 0025). Tests pass `fixtureLoaders` or
   `renderApp(path, { loaders })`.
 - API calls (ADR 0011) go through `data/api.ts` (`apiFetch`: same-origin JSON, the CSRF
   header on every non-GET, problem details → `ApiError` with `status`, `fieldErrors`,
@@ -214,7 +227,15 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   `renderApp(path, { rounds })` (default `fakeRoundsApi()`: saving works). `RoundView` makes the round id once (`randomUuid()`, also on plain HTTP), so
   a retry or StrictMode never saves twice; `game/RoundSaveNote` on the results screen
   saves a logged-in player's round by itself in an `aria-live` note (not
-  `role="status"`, which the modes use) and never takes focus from "Play again".
+  `role="status"`, which the modes use), with the place on its board ("That puts you
+  4th on the Europe leaderboard"), and never takes focus from "Play again".
+  `ResultsView` (ADRs 0018, 0025): score and time as the title (the heading's name is
+  "Round complete: 7 of 10 right in 0:41.3"), the full scale bar, `results/RoundMap`
+  (every game; asked countries numbered on their largest part; replayed with CSS
+  delays from `--i`) beside the log (rows focusable; pointing or focus picks out the
+  same question on both via one `active` index), "New best" (`results/newBest.ts`,
+  against the bests `RoundView` reads when the round starts, shown once saved), then
+  "Play again", "Back to the atlas", "Leaderboard".
   A logged-out player's round is kept in `sessionStorage` (`game/pendingRound.ts`, one
   slot); one whose save got a 401 is kept for that player only. `CredentialsForm`
   returns with `BACK_FROM_AUTH` router state; then `GameScreen` shows the kept round
