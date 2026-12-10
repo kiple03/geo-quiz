@@ -60,6 +60,15 @@
 
 .inset-map-answer--wrong {
   stroke: var(--color-red);
+  /* The hatching is scaled for the zoomed-in view, so it fades in near the end of the
+     glide: before that it would be a blur. */
+  animation: inset-map-hatch 0.3s ease-out 0.6s backwards;
+}
+
+@keyframes inset-map-hatch {
+  from {
+    fill-opacity: 0;
+  }
 }
 
 .inset-map-hatch-ground {

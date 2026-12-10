@@ -1,6 +1,12 @@
 import { memo, useId, useLayoutEffect, useMemo, useRef } from 'react';
 import type { WorldTopology } from '../../data/types';
-import { getMapGeometry, toMapPoint, type GeoBox } from '../../map/geometry';
+import {
+  getMapGeometry,
+  partBoundsAt,
+  toMapPoint,
+  type GeoBox,
+  type MapBounds,
+} from '../../map/geometry';
 import DegreeFrame from '../../ui/DegreeFrame';
 import { useBoxSize, type BoxSize } from '../../ui/useBoxSize';
 import { regionArea, restView, targetView, toInset, type InsetView } from './insetView';
@@ -33,9 +39,11 @@ interface InsetMapProps {
  * area only, never the answer.
  *
  * The glide is a CSS transition of one group's transform, so the map is built once per
- * size: answers and questions only change the transform and the marks. A new size jumps
- * straight to the current view, as does the animation setting turned off (index.css).
- * Decorative: the feedback sentence says the same in words.
+ * size: answers and questions only change the transform and the marks. A new width (a
+ * window resized) jumps straight to the current view, as does the animation setting
+ * turned off (index.css); a new height alone keeps gliding, to the new place. In
+ * capital games it zooms to the part with the capital. Decorative: the feedback
+ * sentence says the same in words.
  */
 function InsetMap({ world, frame, targetId, answer, capital, caption }: InsetMapProps) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -47,20 +55,40 @@ function InsetMap({ world, frame, targetId, answer, capital, caption }: InsetMap
   const area = useMemo(() => regionArea(world, frame), [world, frame]);
   const shape = useMemo(() => geometry.shapes.find((s) => s.id === targetId), [geometry, targetId]);
 
+  // Where the inset zooms to: the largest part, never the box round all the parts (France's
+  // would be in the Atlantic); in capital games the part with the capital, and the
+  // capital itself, so its mark is always in view (Kiribati's South Tarawa).
+  const capitalLon = capital?.lonLat[0];
+  const capitalLat = capital?.lonLat[1];
+  const target = useMemo((): MapBounds | undefined => {
+    if (!shape) return undefined;
+    if (capitalLon === undefined || capitalLat === undefined) return shape.labelBounds;
+    const lonLat: [number, number] = [capitalLon, capitalLat];
+    const part = partBoundsAt(world, targetId, lonLat) ?? shape.labelBounds;
+    const point = toMapPoint(world, lonLat);
+    if (!point) return part;
+    const [[x0, y0], [x1, y1]] = part;
+    return [
+      [Math.min(x0, point[0]), Math.min(y0, point[1])],
+      [Math.max(x1, point[0]), Math.max(y1, point[1])],
+    ];
+  }, [world, shape, targetId, capitalLon, capitalLat]);
+
   const ready = size !== null && size.width > 0 && size.height > 0;
   let view: InsetView | null = null;
   if (ready) {
-    view = answer && shape ? targetView(size, area, shape.labelBounds) : restView(size, area);
+    view = answer && target ? targetView(size, area, target) : restView(size, area);
   }
 
-  // The transform is set here rather than through React, so a new size can skip the
-  // transition: only answers and questions glide.
+  // The transform is set here rather than through React, so a new width can skip the
+  // transition: only answers and questions glide. A new height alone (the question
+  // column growing as feedback wraps) keeps the glide going, to the new place.
   const lastSize = useRef<BoxSize | null>(null);
   const transform = view ? `translate(${view.x}px, ${view.y}px) scale(${view.k})` : '';
   useLayoutEffect(() => {
     const group = zoomRef.current;
     if (!group || !transform) return;
-    const resized = lastSize.current !== size;
+    const resized = lastSize.current === null || lastSize.current.width !== size?.width;
     lastSize.current = size;
     if (resized) {
       group.style.transition = 'none';
@@ -75,9 +103,11 @@ function InsetMap({ world, frame, targetId, answer, capital, caption }: InsetMap
   // Marks in px at the zoomed view, outside the zoomed group, so they keep their size.
   let ring: [number, number] | null = null;
   let capitalAt: [number, number] | null = null;
-  if (view && answer && shape) {
-    const [[x0, y0], [x1, y1]] = shape.labelBounds;
-    if (Math.max(x1 - x0, y1 - y0) * view.k < RING_BELOW) ring = toInset(view, shape.labelPoint);
+  if (view && answer && shape && target) {
+    const [[x0, y0], [x1, y1]] = target;
+    if (Math.max(x1 - x0, y1 - y0) * view.k < RING_BELOW) {
+      ring = toInset(view, [(x0 + x1) / 2, (y0 + y1) / 2]);
+    }
   }
   if (view && answer && capital) {
     const point = toMapPoint(world, capital.lonLat);

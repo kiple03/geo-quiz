@@ -128,6 +128,20 @@ describe('Capital game', () => {
   });
 });
 
+describe('Capital game without the world map', () => {
+  it('plays on with no inset or results map when only the map fails to load', async () => {
+    renderApp('/play/capital', {
+      loaders: {
+        countries: () => Promise.resolve(countries),
+        world: () => Promise.reject(new Error('offline')),
+      },
+    });
+    expect(await screen.findByRole('group', { name: /^Capital of/ })).toBeInTheDocument();
+    expect(document.querySelector('.inset-map')).toBeNull();
+    expect(screen.queryByText(/could not load/i)).not.toBeInTheDocument();
+  });
+});
+
 describe('Capital game, answered by typing (ADRs 0022, 0023)', () => {
   async function startTyping() {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

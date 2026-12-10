@@ -128,10 +128,11 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   the question, once per round, outside `Play` (so never in a `Specimen`). The mode's
   root has `round-question` (`display: contents` in `.round--inset`): its prompt spans
   the card, the input, feedback (after the input) and Next go on the left. Heights are
-  reserved (feedback two lines, Next, a flag's name line), since a new inset size jumps
-  without the glide. The glide is one group's CSS transform (`insetView.ts`:
-  `restView` for `regionArea`, `targetView` to the largest part's `labelBounds`, at
-  least 25 map units across); marks (capital, a ring under 20 px) are drawn in px
+  reserved (feedback two lines, Next, a flag's name line); a new inset width jumps
+  without the glide, a new height alone keeps gliding. The glide is one group's CSS
+  transform (`insetView.ts`: `restView` for `regionArea`, `targetView` to the largest
+  part's `labelBounds`, in capital games the part with the capital and the capital
+  itself (`partBoundsAt`), at least 25 map units across); the wrong hatch fades in at the end; marks (capital, a ring under 20 px) are drawn in px
   outside it and fade in after it. `MultipleChoice` keys turn ✓/✗; the label line of a
   picture option is always there (a no-break space while asking).
 - The map round (ADR 0018, Quiz page): `onCountryClick(id, point)` gives where the
@@ -166,7 +167,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   in `load.ts`: `countries`, `world`) load separately, on first use, and stay cached
   (ADR 0007). A mode lists what it needs besides the countries in `GameMode.datasets`
   and reads it with `requireDataset(data, id)`; `GameScreen` also loads `world` for
-  every round (inset and results maps, ADR 0025). Tests pass `fixtureLoaders` or
+  every round (inset and results maps, ADR 0025; if only it fails, the round goes on
+  without them). Tests pass `fixtureLoaders` or
   `renderApp(path, { loaders })`.
 - API calls (ADR 0011) go through `data/api.ts` (`apiFetch`: same-origin JSON, the CSRF
   header on every non-GET, problem details → `ApiError` with `status`, `fieldErrors`,
@@ -234,7 +236,8 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   (every game; asked countries numbered on their largest part; replayed with CSS
   delays from `--i`) beside the log (rows focusable; pointing or focus picks out the
   same question on both via one `active` index), "New best" (`results/newBest.ts`,
-  against the bests `RoundView` reads when the round starts, shown once saved), then
+  against the bests `RoundView` reads when the round starts; the save waits for them,
+  `RoundSaveNote` `ready`; shown once saved), then
   "Play again", "Back to the atlas", "Leaderboard".
   A logged-out player's round is kept in `sessionStorage` (`game/pendingRound.ts`, one
   slot); one whose save got a 401 is kept for that player only. `CredentialsForm`

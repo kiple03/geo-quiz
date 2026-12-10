@@ -91,8 +91,11 @@
   outline-offset: 3px;
   background: color-mix(in srgb, var(--color-you) 25%, transparent);
   text-align: center;
+  /* At the end of the replay, counted from when the results showed: it is only added
+     once the round is saved (`--saved-after`, set by ResultsView). */
   animation: results-best 0.5s cubic-bezier(0.3, 1.5, 0.5, 1)
-    calc(var(--replay-start) + var(--count) * var(--replay-step) + 0.2s) backwards;
+    max(0s, var(--replay-start) + var(--count) * var(--replay-step) + 0.2s - var(--saved-after, 0s))
+    backwards;
 }
 
 .results-best-title {
@@ -213,9 +216,11 @@
   stroke: var(--color-red);
 }
 
-.round-map-land .round-map-asked--on {
+.round-map-active path {
+  fill: none;
   stroke: var(--color-ink);
   stroke-width: 2.6;
+  pointer-events: none;
 }
 
 .round-map-hatch-ground {

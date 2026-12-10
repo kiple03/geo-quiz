@@ -20,7 +20,7 @@ import { roundSearchFor } from './settings';
 import { createRoundQuestions } from './setup';
 import ScaleBar, { type ScaleSegment } from '../ui/ScaleBar';
 import type { SettingsBest } from '../data/rounds';
-import { usePlayerBests } from './usePlayerBests';
+import { usePlayerBestsState } from './usePlayerBests';
 import { clipTyped } from './typing/typedKey';
 
 interface RoundViewProps {
@@ -47,7 +47,7 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
   );
   // The player's bests as the round starts (a new round is a new mount), so the results
   // can say whether it beat them before its own save shows up there.
-  const bests = usePlayerBests();
+  const { bests, settled: bestsSettled } = usePlayerBestsState();
   // "Play again" moves on from this round, so it no longer waits to be saved.
   const playAgain = (roundId: string) => () => {
     clearPendingRound(roundId);
@@ -62,16 +62,18 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
         mode={props.mode}
         data={props.data}
         bests={bests}
+        bestsSettled={bestsSettled}
         onPlayAgain={playAgain(kept.roundId)}
       />
     );
   }
-  return <NewRound {...props} bests={bests} playAgain={playAgain} />;
+  return <NewRound {...props} bests={bests} bestsSettled={bestsSettled} playAgain={playAgain} />;
 }
 
 interface NewRoundProps extends Omit<RoundViewProps, 'resumeFor' | 'onPlayAgain'> {
   playAgain: (roundId: string) => () => void;
   bests: readonly SettingsBest[] | null;
+  bestsSettled: boolean;
 }
 
 function NewRound(props: NewRoundProps) {
@@ -93,7 +95,7 @@ function NewRound(props: NewRoundProps) {
           to={{ pathname: '/', search: roundSearchFor({ regions: config.regions }) }}
           className="button"
         >
-          Back to menu
+          Back to the atlas
         </Link>
       </div>
     );
@@ -107,6 +109,7 @@ function ActiveRound({
   config,
   playAgain,
   bests,
+  bestsSettled,
   questions,
 }: NewRoundProps & { questions: readonly Question[] }) {
   const [state, dispatch] = useReducer(roundReducer, undefined, () =>
@@ -159,6 +162,7 @@ function ActiveRound({
         mode={mode}
         data={data}
         bests={bests}
+        bestsSettled={bestsSettled}
         onPlayAgain={playAgain(roundId)}
       />
     );

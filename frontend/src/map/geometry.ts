@@ -1,4 +1,12 @@
-import { geoEqualEarth, geoPath, type GeoPath, type GeoProjection } from 'd3-geo';
+import {
+  geoCentroid,
+  geoContains,
+  geoDistance,
+  geoEqualEarth,
+  geoPath,
+  type GeoPath,
+  type GeoProjection,
+} from 'd3-geo';
 import type { Feature, Polygon } from 'geojson';
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
@@ -131,6 +139,35 @@ export function toMapPoint(
   lonLat: [number, number],
 ): [number, number] | null {
   return compute(world).projection(lonLat);
+}
+
+/**
+ * The viewBox bounds of the part of a country that holds `lonLat` (e.g. its capital),
+ * or the part nearest to it: South Tarawa's atoll for Kiribati, not Kiritimati, its
+ * largest. Undefined for an id with no shape.
+ */
+export function partBoundsAt(
+  world: WorldTopology,
+  id: string,
+  lonLat: [number, number],
+): MapBounds | undefined {
+  const { features, projection } = compute(world);
+  const shape = features.get(id);
+  if (!shape?.geometry) return undefined;
+  const path = geoPath(projection);
+  const { geometry } = shape;
+  if (geometry.type !== 'MultiPolygon') return path.bounds(shape);
+  const parts = geometry.coordinates.map((coordinates): Polygon => ({
+    type: 'Polygon',
+    coordinates,
+  }));
+  const holding = parts.find((part) => geoContains(part, lonLat));
+  const nearest =
+    holding ??
+    parts.reduce((a, b) =>
+      geoDistance(geoCentroid(b), lonLat) < geoDistance(geoCentroid(a), lonLat) ? b : a,
+    );
+  return path.bounds(nearest);
 }
 
 function compute(world: WorldTopology): Cached {

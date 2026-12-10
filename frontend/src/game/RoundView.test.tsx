@@ -49,7 +49,7 @@ describe('RoundView', () => {
   it('shows a message instead of crashing when no questions match', () => {
     renderRound(mapClickMode, { ...config, regions: ['Nowhere'] });
     expect(screen.getByRole('alert')).toHaveTextContent('No questions match these settings');
-    expect(screen.getByRole('link', { name: 'Back to menu' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the atlas' })).toBeInTheDocument();
   });
 
   it("gives each question a fresh Play component, so a mode's state resets", async () => {

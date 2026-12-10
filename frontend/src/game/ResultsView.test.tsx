@@ -63,6 +63,7 @@ function renderResults({ loggedIn = false, bests = null, rounds, mode, round }: 
             mode={mode ?? mapClickMode}
             data={fixtureGameData}
             bests={bests}
+            bestsSettled
             onPlayAgain={() => {}}
           />
         </MemoryRouter>
@@ -148,11 +149,13 @@ describe('ResultsView', () => {
       ]);
       expect(document.querySelectorAll('.round-map-number')).toHaveLength(2);
 
+      // The picked-out country's outline is drawn again on top.
+      const outline = () => document.querySelector('.round-map-active path')?.getAttribute('d');
       await user.hover(rows[1]);
-      expect(asked[1]).toHaveClass('round-map-asked--on');
+      expect(outline()).toBe(asked[1].getAttribute('d'));
       expect(rows[1]).toHaveClass('results-row--on');
       await user.unhover(rows[1]);
-      expect(asked[1]).not.toHaveClass('round-map-asked--on');
+      expect(outline()).toBeUndefined();
 
       await user.hover(asked[0]);
       expect(rows[0]).toHaveClass('results-row--on');
@@ -160,7 +163,7 @@ describe('ResultsView', () => {
 
       // Tabbing to a row does the same.
       act(() => rows[0].focus());
-      expect(asked[0]).toHaveClass('round-map-asked--on');
+      expect(outline()).toBe(asked[0].getAttribute('d'));
     });
   });
 

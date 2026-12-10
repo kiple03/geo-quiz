@@ -1,6 +1,6 @@
-import { useId, useMemo, useRef, type CSSProperties } from 'react';
+import { memo, useId, useMemo, useRef, type CSSProperties } from 'react';
 import type { WorldTopology } from '../../data/types';
-import { getMapGeometry, type GeoBox } from '../../map/geometry';
+import { getMapGeometry, type GeoBox, type MapShape } from '../../map/geometry';
 import DegreeFrame from '../../ui/DegreeFrame';
 import { useBoxSize } from '../../ui/useBoxSize';
 import type { AnswerRecord } from '../engine/types';
@@ -41,6 +41,9 @@ function RoundMap({ world, frame, answers, active, onActive }: RoundMapProps) {
 
   const ready = size !== null && size.width > 0 && size.height > 0;
   const view = ready ? restView(size, area) : null;
+  const transform = view ? `translate(${view.x} ${view.y}) scale(${view.k})` : '';
+  const activeId = active === null ? undefined : answers[active]?.question.targetId;
+  const activeShape = activeId === undefined ? undefined : shapesById.get(activeId);
 
   return (
     <div className="round-map" aria-hidden="true">
@@ -67,29 +70,21 @@ function RoundMap({ world, frame, answers, active, onActive }: RoundMapProps) {
                 </pattern>
               </defs>
               <rect className="round-map-water" width={size.width} height={size.height} />
-              <g
-                className="round-map-land"
-                transform={`translate(${view.x} ${view.y}) scale(${view.k})`}
-              >
-                {geometry.shapes.map((shape) => {
-                  const i = asked.get(shape.id);
-                  if (i === undefined) return <path key={shape.id} d={shape.d} />;
-                  const right = answers[i].correct;
-                  return (
-                    <path
-                      key={shape.id}
-                      d={shape.d}
-                      className={`round-map-asked round-map-asked--${right ? 'right' : 'wrong'}${active === i ? ' round-map-asked--on' : ''}`}
-                      // A style, as the land's CSS fill would beat an attribute.
-                      style={
-                        { '--i': i, fill: right ? undefined : `url(#${hatchId})` } as CSSProperties
-                      }
-                      onPointerEnter={() => onActive(i)}
-                      onPointerLeave={() => onActive(null)}
-                    />
-                  );
-                })}
-              </g>
+              <RoundLand
+                shapes={geometry.shapes}
+                asked={asked}
+                answers={answers}
+                hatchId={hatchId}
+                transform={transform}
+                onActive={onActive}
+              />
+              {activeShape && (
+                // The picked-out outline on top, so pointing at a row redraws one path,
+                // not the whole map.
+                <g className="round-map-land round-map-active" transform={transform}>
+                  <path d={activeShape.d} />
+                </g>
+              )}
               {answers.map((record, i) => {
                 const shape = shapesById.get(record.question.targetId);
                 if (!shape) return null;
@@ -115,5 +110,45 @@ function RoundMap({ world, frame, answers, active, onActive }: RoundMapProps) {
     </div>
   );
 }
+
+interface RoundLandProps {
+  shapes: readonly MapShape[];
+  asked: ReadonlyMap<string, number>;
+  answers: readonly AnswerRecord[];
+  hatchId: string;
+  transform: string;
+  onActive: (index: number | null) => void;
+}
+
+/** Every shape, the asked ones coloured; memoized, so picking out a question skips it. */
+const RoundLand = memo(function RoundLand({
+  shapes,
+  asked,
+  answers,
+  hatchId,
+  transform,
+  onActive,
+}: RoundLandProps) {
+  return (
+    <g className="round-map-land" transform={transform}>
+      {shapes.map((shape) => {
+        const i = asked.get(shape.id);
+        if (i === undefined) return <path key={shape.id} d={shape.d} />;
+        const right = answers[i].correct;
+        return (
+          <path
+            key={shape.id}
+            d={shape.d}
+            className={`round-map-asked round-map-asked--${right ? 'right' : 'wrong'}`}
+            // A style, as the land's CSS fill would beat an attribute.
+            style={{ '--i': i, fill: right ? undefined : `url(#${hatchId})` } as CSSProperties}
+            onPointerEnter={() => onActive(i)}
+            onPointerLeave={() => onActive(null)}
+          />
+        );
+      })}
+    </g>
+  );
+});
 
 export default RoundMap;

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { isBackFromAuth } from '../auth/returnTo';
-import { useGameData } from '../data/gameDataContext';
+import { useGameData, type GameDataState } from '../data/gameDataContext';
 import type { ExtraDatasetId } from '../data/load';
 import { findGameMode } from './modes/registry';
 import type { GameMode } from './modes/types';
@@ -21,8 +21,9 @@ function GameScreen() {
   const { modeId } = useParams();
   const mode = findGameMode(modeId);
   // What this mode needs, plus the world map that every round shows (the inset map,
-  // the results map); a dataset loaded once stays cached (ADR 0007).
-  const dataState = useGameData(roundDatasets(mode));
+  // the results map); a dataset loaded once stays cached (ADR 0007). The map is extra
+  // for a mode that doesn't list it: if only it fails, the round goes on without.
+  const dataState = roundDataState(useGameData(mode?.datasets), useGameData(roundDatasets(mode)));
   const [roundNumber, setRoundNumber] = useState(0);
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -86,6 +87,15 @@ function GameScreen() {
       </div>
     </section>
   );
+}
+
+/**
+ * The round's data: everything (`all`) once it has loaded; the mode's own (`own`) when
+ * only the extra world map failed, as the round's maps are then left out.
+ */
+function roundDataState(own: GameDataState, all: GameDataState): GameDataState {
+  if (all.status !== 'error' || own.status === 'error') return all;
+  return own;
 }
 
 /** The datasets a round of `mode` loads: its own, and always the world map. */

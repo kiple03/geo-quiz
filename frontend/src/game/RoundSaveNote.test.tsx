@@ -115,6 +115,26 @@ describe('RoundSaveNote', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it('holds the save back until it is ready, e.g. the bests are read', async () => {
+    const save = vi.fn(fakeRoundsApi().save);
+    const note = (ready: boolean) => (
+      <AuthProvider api={{ ...fakeAuthApi(), ...loggedIn }}>
+        <RoundsApiContext value={{ ...fakeRoundsApi(), save }}>
+          <MemoryRouter>
+            <RoundSaveNote roundId="round-1" result={result} ready={ready} />
+          </MemoryRouter>
+        </RoundsApiContext>
+      </AuthProvider>
+    );
+    const { rerender } = render(note(false));
+    await act(async () => {});
+    expect(save).not.toHaveBeenCalled();
+
+    rerender(note(true));
+    expect(await screen.findByRole('link', { name: 'your scores' })).toBeInTheDocument();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
   it('offers a logged-out player to log in or register, without saving', async () => {
     const { save, note } = renderNote();
     expect(await screen.findByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');

@@ -1,4 +1,4 @@
-import { useCallback, useState, type CSSProperties } from 'react';
+import { useCallback, useId, useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import type { GameData } from '../data/load';
@@ -23,6 +23,11 @@ interface ResultsViewProps {
   data: GameData;
   /** The player's bests as the round started; null when logged out or not loaded. */
   bests: readonly SettingsBest[] | null;
+  /**
+   * Whether reading the bests is over. The round is saved only then, so the bests are
+   * never read after its own save (a kept round's results show as the player logs in).
+   */
+  bestsSettled: boolean;
   onPlayAgain: () => void;
 }
 
@@ -40,11 +45,23 @@ const ANSWER_VERBS: Record<AnswerMethod, string> = {
  * best, the save note, and the way on. "Play again" gets the focus at once; the replay
  * never holds anything up.
  */
-function ResultsView({ roundId, result, mode, data, bests, onPlayAgain }: ResultsViewProps) {
+function ResultsView({
+  roundId,
+  result,
+  mode,
+  data,
+  bests,
+  bestsSettled,
+  onPlayAgain,
+}: ResultsViewProps) {
   const { state } = useAuth();
   const [active, setActive] = useState<number | null>(null);
-  const [saved, setSaved] = useState(false);
-  const onSaved = useCallback(() => setSaved(true), []);
+  // When the results showed, and how long after that the round was saved (s), so the
+  // cartouche presses in at the end of the replay, not a replay's length after a slow save.
+  const [shownAt] = useState(() => performance.now());
+  const [savedAfter, setSavedAfter] = useState<number | null>(null);
+  const onSaved = useCallback(() => setSavedAfter((performance.now() - shownAt) / 1000), [shownAt]);
+  const saved = savedAfter !== null;
   const { config } = result;
   // The round's board (ADR 0014), unless it's on none (several regions) or the API
   // can't be reached.
@@ -57,6 +74,9 @@ function ResultsView({ roundId, result, mode, data, bests, onPlayAgain }: Result
   // Only a best that is on record: once this round is saved.
   const best = saved && bests ? newBest(roundId, result, bestFor(bests, config)) : null;
   const world = data.datasets.world;
+  const hintId = useId();
+  // One frame per round, so the map isn't worked out again on each hover.
+  const frame = useMemo(() => regionsFrame(config.regions), [config.regions]);
   const count = result.answers.length;
 
   return (
@@ -91,7 +111,7 @@ function ResultsView({ roundId, result, mode, data, bests, onPlayAgain }: Result
         </div>
         {/* Always there, so screen readers hear the cartouche when it appears. */}
         <div className="results-best-slot" aria-live="polite">
-          {best && <BestCartouche best={best} />}
+          {best && <BestCartouche best={best} savedAfter={savedAfter ?? 0} />}
         </div>
       </div>
       <ScaleBar
@@ -102,13 +122,16 @@ function ResultsView({ roundId, result, mode, data, bests, onPlayAgain }: Result
         {world && (
           <RoundMap
             world={world}
-            frame={regionsFrame(config.regions)}
+            frame={frame}
             answers={result.answers}
             active={active}
             onActive={setActive}
           />
         )}
-        <ol className="results-log" aria-label="Every question">
+        <p id={hintId} className="visually-hidden">
+          Focus a question to find it on the map.
+        </p>
+        <ol className="results-log" aria-label="Every question" aria-describedby={hintId}>
           {result.answers.map((record, i) => (
             <LogRow
               key={i}
@@ -124,7 +147,7 @@ function ResultsView({ roundId, result, mode, data, bests, onPlayAgain }: Result
         </ol>
       </div>
       <div className="results-foot">
-        <RoundSaveNote roundId={roundId} result={result} onSaved={onSaved} />
+        <RoundSaveNote roundId={roundId} result={result} ready={bestsSettled} onSaved={onSaved} />
         <div className="results-actions">
           <button type="button" className="button button--map" onClick={onPlayAgain} autoFocus>
             Play again
@@ -148,10 +171,10 @@ function ResultsView({ roundId, result, mode, data, bests, onPlayAgain }: Result
 }
 
 /** "New best time, 2.4 s faster than 0:43.7", or "New best" with the old score. */
-function BestCartouche({ best }: { best: NewBest }) {
+function BestCartouche({ best, savedAfter }: { best: NewBest; savedAfter: number }) {
   const { previous } = best;
   return (
-    <p className="results-best">
+    <p className="results-best" style={{ '--saved-after': `${savedAfter}s` } as CSSProperties}>
       <strong className="results-best-title">
         {best.kind === 'time' ? 'New best time' : 'New best'}
       </strong>{' '}

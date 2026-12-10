@@ -16,6 +16,8 @@ interface RoundSaveNoteProps {
   result: RoundResult;
   /** Called once the round is saved, e.g. to say whether it is a new best. */
   onSaved?: () => void;
+  /** False to hold the save back for now, e.g. until the player's bests are read. */
+  ready?: boolean;
 }
 
 type SaveState =
@@ -31,7 +33,7 @@ type SaveState =
  * the session loads or when the API can't be reached: the game never needs it. The note
  * never takes focus from "Play again".
  */
-function RoundSaveNote({ roundId, result, onSaved }: RoundSaveNoteProps) {
+function RoundSaveNote({ roundId, result, onSaved, ready = true }: RoundSaveNoteProps) {
   const { state: auth, sessionExpired } = useAuth();
   const api = useRoundsApi();
   const location = useLocation();
@@ -70,13 +72,13 @@ function RoundSaveNote({ roundId, result, onSaved }: RoundSaveNoteProps) {
   const username = auth.status === 'user' ? auth.user.username : undefined;
   const loggedIn = username !== undefined;
   useEffect(() => {
-    if (username === undefined || started.current) return;
+    if (username === undefined || started.current || !ready) return;
     started.current = true;
     savingFor.current = username;
     // From here on the note follows the save, not the session (e.g. a logout meanwhile).
     setSave({ status: 'saving' });
     send();
-  }, [username, send]);
+  }, [username, send, ready]);
 
   // A logged-out player is offered to log in: keep the round until they're back.
   const offerLogin = save.status === 'idle' && auth.status === 'anonymous';
