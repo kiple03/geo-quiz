@@ -92,6 +92,7 @@ describe('App routing', () => {
         total: 10,
         startedAt: 0,
         finishedAt: 30_000,
+        durationMs: 30_000,
         savedAt: 1,
       },
     });
@@ -178,19 +179,5 @@ describe('Game screen data loading', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('application', { name: 'World map' })).toBeInTheDocument();
     expect(countries).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('the animation setting in the footer', () => {
-  it('is on every page, also for players who are not logged in, and keeps the choice', async () => {
-    const user = userEvent.setup();
-    renderApp('/leaderboard/map-click');
-    const setting = screen.getByRole('group', { name: 'Animations' });
-    expect(within(setting).getByRole('radio', { name: 'Device setting' })).toBeChecked();
-
-    await user.click(within(setting).getByRole('radio', { name: 'On' }));
-    expect(within(setting).getByRole('radio', { name: 'On' })).toBeChecked();
-    expect(localStorage.getItem('geoquiz.motion')).toBe('on');
-    expect(document.documentElement.dataset.motion).toBe('on');
   });
 });

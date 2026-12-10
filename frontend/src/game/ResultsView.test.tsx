@@ -15,13 +15,21 @@ import ResultsView from './ResultsView';
 const result: RoundResult = {
   config: { ...defaultRoundConfig('map-click', 'click'), regions: ['Europe'] },
   answers: [
-    { question: { targetId: 'AAA' }, answer: 'AAA', correct: true, answeredAt: 10_000 },
-    { question: { targetId: 'BBB' }, answer: 'AAA', correct: false, answeredAt: 41_300 },
+    { question: { targetId: 'AAA' }, answer: 'AAA', correct: true, askedAt: 0, answeredAt: 10_000 },
+    {
+      question: { targetId: 'BBB' },
+      answer: 'AAA',
+      correct: false,
+      askedAt: 12_000,
+      answeredAt: 43_300,
+    },
   ],
   score: 1,
   total: 2,
   startedAt: 0,
-  finishedAt: 41_300,
+  finishedAt: 45_000,
+  // The time the answers showed doesn't count (ADR 0026).
+  durationMs: 41_300,
 };
 
 const previousBest = (score: number, ms: number): SettingsBest => ({
@@ -39,6 +47,7 @@ const previousBest = (score: number, ms: number): SettingsBest => ({
     total: 2,
     startedAt: 0,
     finishedAt: ms,
+    durationMs: ms,
     savedAt: 1,
   },
 });
@@ -114,6 +123,7 @@ describe('ResultsView', () => {
             answer: '',
             typed: 'Atlantis',
             correct: false,
+            askedAt: 0,
             answeredAt: 1000,
           },
         ],

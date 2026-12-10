@@ -1,383 +1,213 @@
-import { useEffect, useRef, useState, type Ref } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
-import { useAuth } from '../auth/authContext';
-import { authLinkState } from '../auth/returnTo';
-import { ApiError } from '../data/api';
-import { bestsPerMode, type ModeBest, type SavedRound } from '../data/rounds';
-import { useRoundsApi } from '../data/roundsContext';
+import { bestAmong, roundTotals, type SavedRound, type SettingsBest } from '../data/rounds';
 import { gameModes } from '../game/modes/registry';
-import { regionsLabel } from '../game/regions';
-import { dateTimeFormat, formatClock, gameTitle, isoDuration } from './format';
+import { tileGroups } from '../game/modes/tiles';
 import './ScoresScreen.css';
 import './scoresTable.css';
+import { Duration, RoundsTable, Score, ScoresNotReady } from './scores/ScoresParts';
+import { BY_METHOD, regionsText, type BackFromGame } from './scores/scoresLinks';
+import { useMyScores } from './scores/useMyScores';
 
-/** The answer to one request for a player's rounds and bests. */
-type Loaded =
-  | {
-      request: string;
-      status: 'ready';
-      rounds: SavedRound[];
-      next: string | null;
-      /** Null when the bests couldn't be loaded: the rounds are shown anyway. */
-      bests: ModeBest[] | null;
-    }
-  | { request: string; status: 'error'; unreachable: boolean };
-
-/** "Show more" while it loads the next page, or after that failed. */
-type More =
-  | { request: string; status: 'loading' }
-  | { request: string; status: 'error'; unreachable: boolean };
+/** How many of the latest rounds the contents page shows. */
+const LATEST = 3;
 
 /**
- * "My scores": the logged-in player's best round per mode, and their saved rounds,
- * newest first, a page at a time (ADR 0012). Logged out, it offers to log in and comes
- * back here afterwards.
+ * "My scores" (issue #53): a contents page, as an atlas's. Totals, then one line per
+ * game in the home page's groups with its best round and how many rounds were played,
+ * each opening the game's own page (`/scores/:modeId`), then the latest rounds and a
+ * link to all of them. Logged out, it offers to log in and comes back here afterwards.
  */
 function ScoresScreen() {
-  const { state, sessionExpired } = useAuth();
-  const location = useLocation();
-  const api = useRoundsApi();
-  const username = state.status === 'user' ? state.user.username : null;
-  // Bumped by "Try again": a new request, so the list loads again.
-  const [attempt, setAttempt] = useState(0);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [more, setMore] = useState<More | null>(null);
+  const scores = useMyScores();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const roundRowsRef = useRef<HTMLTableSectionElement>(null);
-  // The row to focus once "Show more" has added it: the first new one.
-  const focusRow = useRef<number | null>(null);
-  // Goes up whenever a load of the list ends (logging out, "Try again", leaving the
-  // screen), so a "Show more" answer from before is ignored: a late 401 would otherwise
-  // log out a player who has logged in again since.
-  const loadEpoch = useRef(0);
-
-  // Which request the screen shows. An answer for another one (an earlier attempt, or
-  // a player who logged out since) is ignored, so nothing stale is ever shown.
-  const request = username === null ? null : `${username}#${attempt}`;
-  useEffect(() => {
-    if (request === null) return;
-    let current = true;
-    void Promise.allSettled([api.listMine(), api.bests()]).then(([page, bests]) => {
-      if (!current) return;
-      // The session ended on the server: show the player as logged out (and the login
-      // prompt here) instead of an error that trying again can't fix.
-      if ([page, bests].some((r) => r.status === 'rejected' && isLoggedOut(r.reason))) {
-        sessionExpired();
-        return;
-      }
-      if (page.status === 'rejected') {
-        setLoaded({ request, status: 'error', unreachable: isUnreachable(page.reason) });
-        return;
-      }
-      setLoaded({
-        request,
-        status: 'ready',
-        ...page.value,
-        bests: bests.status === 'fulfilled' ? bestsPerMode(bests.value) : null,
-      });
-    });
-    return () => {
-      current = false;
-      loadEpoch.current += 1;
-    };
-  }, [api, request, sessionExpired]);
-
-  const result = loaded?.request === request ? loaded : null;
-  const moreState = more?.request === request ? more : null;
-
-  useEffect(() => {
-    if (focusRow.current === null) return;
-    // "Show more" may be gone (the last page): keep the player's place on the new rows.
-    roundRowsRef.current?.rows[focusRow.current]?.focus();
-    focusRow.current = null;
-  }, [result]);
-
-  function showMore() {
-    if (result?.status !== 'ready' || result.next === null) return;
-    if (moreState?.status === 'loading') return;
-    const { request: forRequest, next: before } = result;
-    const firstNew = result.rounds.length;
-    const epoch = loadEpoch.current;
-    setMore({ request: forRequest, status: 'loading' });
-    api.listMine({ before }).then(
-      (page) => {
-        if (loadEpoch.current !== epoch) return;
-        focusRow.current = firstNew;
-        // Only onto the page it continues: never twice, never another player's list.
-        setLoaded((prev) =>
-          prev?.request === forRequest && prev.status === 'ready' && prev.next === before
-            ? { ...prev, rounds: [...prev.rounds, ...page.rounds], next: page.next }
-            : prev,
-        );
-        setMore(null);
-      },
-      (error: unknown) => {
-        if (loadEpoch.current !== epoch) return;
-        if (isLoggedOut(error)) {
-          sessionExpired();
-          return;
-        }
-        setMore({ request: forRequest, status: 'error', unreachable: isUnreachable(error) });
-      },
-    );
-  }
-
-  function retry() {
-    // "Try again" is about to disappear: keep focus on the screen instead of the page.
-    headingRef.current?.focus();
-    setAttempt((n) => n + 1);
-  }
-
-  let content;
-  if (state.status === 'loading') {
-    content = <p>Loading…</p>;
-  } else if (state.status === 'unavailable') {
-    content = <p>Can’t reach the server right now, so your scores can’t be shown.</p>;
-  } else if (state.status === 'anonymous') {
-    content = (
-      <p>
-        <Link to="/login" state={authLinkState(location)}>
-          Log in
-        </Link>{' '}
-        or{' '}
-        <Link to="/register" state={authLinkState(location)}>
-          register
-        </Link>{' '}
-        to see your saved scores.
-      </p>
-    );
-  } else if (result === null) {
-    content = <p>Loading your scores…</p>;
-  } else if (result.status === 'error') {
-    content = (
-      <div role="alert">
-        <p>
-          {result.unreachable
-            ? 'Can’t reach the server right now, so your scores can’t be shown.'
-            : 'Something went wrong loading your scores.'}
-        </p>
-        <button type="button" className="button" onClick={retry}>
-          Try again
-        </button>
-      </div>
-    );
-  } else if (result.rounds.length === 0) {
-    content = (
-      <p>
-        No saved rounds yet. Play one from the <Link to="/">menu</Link>, and it’s saved here when
-        you finish.
-      </p>
-    );
-  } else {
-    const loadingMore = moreState?.status === 'loading';
-    content = (
-      <>
-        {(result.bests === null || result.bests.length > 0) && (
-          <section className="scores-section" aria-labelledby="scores-bests-heading">
-            <h2 id="scores-bests-heading">Best rounds</h2>
-            {result.bests === null ? (
-              <p>Your best rounds can’t be shown right now.</p>
-            ) : (
-              <BestsTable bests={result.bests} />
-            )}
-          </section>
-        )}
-        <section className="scores-section" aria-labelledby="scores-rounds-heading">
-          <h2 id="scores-rounds-heading">All rounds</h2>
-          <RoundsTable rounds={result.rounds} rowsRef={roundRowsRef} />
-          {moreState?.status === 'error' && (
-            <p role="alert" className="scores-more-error">
-              {moreState.unreachable
-                ? 'Can’t reach the server right now, so no more rounds can be shown.'
-                : 'Something went wrong loading more rounds.'}
-            </p>
-          )}
-          {result.next !== null && (
-            // aria-disabled rather than disabled while loading, so it keeps focus.
-            <button
-              type="button"
-              className="button scores-more"
-              aria-disabled={loadingMore}
-              onClick={showMore}
-            >
-              {loadingMore ? 'Loading…' : 'Show more'}
-            </button>
-          )}
-        </section>
-      </>
-    );
-  }
-
+  const { result } = scores;
   return (
     <section className="scores-screen">
-      <h1 id="scores-heading" ref={headingRef} tabIndex={-1}>
+      <h1 ref={headingRef} tabIndex={-1}>
         My scores
       </h1>
-      {content}
+      {result?.status === 'ready' && scores.authStatus === 'user' ? (
+        <Contents bests={result.bests} latest={result.rounds.slice(0, LATEST)} />
+      ) : (
+        <ScoresNotReady scores={scores} heading={headingRef} />
+      )}
     </section>
   );
 }
 
-/** Each mode's best round, in menu order (modes this version doesn't know last). */
-function BestsTable({ bests }: { bests: readonly ModeBest[] }) {
-  const sorted = [...bests].sort(
-    (a, b) => modeOrder(a.modeId) - modeOrder(b.modeId) || a.modeId.localeCompare(b.modeId),
-  );
-  return (
-    <div className="scores-table-wrap">
-      <table className="scores-table" aria-labelledby="scores-bests-heading">
-        <colgroup>
-          <col className="scores-col-game" />
-          <col className="scores-wide" />
-          <col className="scores-col-score" />
-          <col className="scores-col-time" />
-          <col className="scores-col-count scores-wide" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">Game</th>
-            <th scope="col" className="scores-wide">
-              Regions
-            </th>
-            <th scope="col" className="scores-number">
-              Best
-            </th>
-            <th scope="col" className="scores-number">
-              Time
-            </th>
-            <th scope="col" className="scores-number scores-wide">
-              Rounds
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map(({ modeId, played, best }) => (
-            <tr key={modeId}>
-              <GameCell modeId={modeId} round={best} />
-              <RegionsCell round={best} />
-              <td className="scores-number">
-                <Score round={best} />
-              </td>
-              <td className="scores-number scores-time">
-                <Duration ms={best.finishedAt - best.startedAt} />
-              </td>
-              <td className="scores-number scores-wide">{played}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function RoundsTable({
-  rounds,
-  rowsRef,
+function Contents({
+  bests,
+  latest,
 }: {
-  rounds: readonly SavedRound[];
-  rowsRef: Ref<HTMLTableSectionElement>;
+  bests: SettingsBest[] | null;
+  latest: readonly SavedRound[];
 }) {
-  return (
-    <div className="scores-table-wrap">
-      <table className="scores-table" aria-labelledby="scores-rounds-heading">
-        <colgroup>
-          <col className="scores-col-when scores-wide" />
-          <col className="scores-col-game" />
-          <col className="scores-wide" />
-          <col className="scores-col-score" />
-          <col className="scores-col-time" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col" className="scores-wide">
-              Played
-            </th>
-            <th scope="col">Game</th>
-            <th scope="col" className="scores-wide">
-              Regions
-            </th>
-            <th scope="col" className="scores-number">
-              Score
-            </th>
-            <th scope="col" className="scores-number">
-              Time
-            </th>
-          </tr>
-        </thead>
-        <tbody ref={rowsRef}>
-          {rounds.map((round) => (
-            // Focusable for "Show more", which moves focus to the first new row.
-            <tr key={round.id} tabIndex={-1}>
-              <td className="scores-wide">
-                {/* The server's time: the one the list is ordered by. */}
-                <time dateTime={new Date(round.savedAt).toISOString()}>
-                  {dateTimeFormat.format(round.savedAt)}
-                </time>
-              </td>
-              <GameCell modeId={round.modeId} round={round} />
-              <RegionsCell round={round} />
-              <td className="scores-number">
-                <Score round={round} />
-              </td>
-              <td className="scores-number scores-time">
-                <Duration ms={round.finishedAt - round.startedAt} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+  const location = useLocation();
+  const gamesRef = useRef<HTMLDivElement>(null);
+  const backFrom = (location.state as Partial<BackFromGame> | null)?.scoresGame;
 
-/**
- * The game's name. On phones the regions column is hidden: they go on a second line
- * here, and the leader starts here instead.
- */
-function GameCell({ modeId, round }: { modeId: string; round: SavedRound }) {
-  return (
-    <td className="scores-lead scores-lead--narrow">
-      <span className="scores-lead-line">
-        <span className="scores-lead-text">{gameTitle(modeId)}</span>
-      </span>
-      <span className="scores-sub scores-narrow">{regionsText(round)}</span>
-    </td>
-  );
-}
+  // Back from a game's page: focus its line, where the player left.
+  useEffect(() => {
+    if (backFrom === undefined) return;
+    const links = gamesRef.current?.querySelectorAll<HTMLAnchorElement>('a[data-mode]') ?? [];
+    [...links].find((link) => link.dataset.mode === backFrom)?.focus();
+  }, [backFrom]);
 
-/** The regions, with the leader to the figures (on wider screens). */
-function RegionsCell({ round }: { round: SavedRound }) {
-  return (
-    <td className="scores-lead scores-wide">
-      <span className="scores-lead-line">
-        <span className="scores-lead-text">{regionsText(round)}</span>
-      </span>
-    </td>
-  );
-}
-
-/** How long a round took, as a clock shows it. */
-function Duration({ ms }: { ms: number }) {
-  return <time dateTime={isoDuration(ms)}>{formatClock(ms)}</time>;
-}
-
-function Score({ round }: { round: SavedRound }) {
+  const totals = bests && roundTotals(bests);
+  // Of today's games: one this version no longer has counts in the rounds, not here.
+  const gamesTried = bests && new Set(bests.map((b) => b.modeId).filter(isKnownGame)).size;
   return (
     <>
-      <strong>{round.score}</strong> / {round.total}
+      {totals && totals.rounds > 0 && (
+        <dl className="scores-totals">
+          <div>
+            <dt>rounds played</dt>
+            <dd className="figure">{totals.rounds}</dd>
+          </div>
+          <div>
+            <dt>games tried</dt>
+            <dd className="figure">
+              {gamesTried} of {gameModes.length}
+            </dd>
+          </div>
+          <div>
+            <dt>perfect rounds</dt>
+            <dd className="figure">{totals.perfect}</dd>
+          </div>
+        </dl>
+      )}
+      <section className="scores-section" aria-labelledby="scores-games-heading">
+        <h2 id="scores-games-heading">Games</h2>
+        {bests === null ? (
+          <p>Your best rounds can’t be shown right now.</p>
+        ) : (
+          <div ref={gamesRef}>
+            {tileGroups().map(({ group, tiles }) => (
+              <GameGroup
+                key={group.id}
+                id={group.id}
+                label={group.label}
+                modeIds={tiles.flatMap((tile) => tile.modes.map((mode) => mode.id))}
+                bests={bests}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+      <section className="scores-section" aria-labelledby="scores-latest-heading">
+        <h2 id="scores-latest-heading">Latest rounds</h2>
+        {latest.length === 0 ? (
+          <p>
+            No saved rounds yet. Play one from the <Link to="/">atlas</Link>, and it’s saved here
+            when you finish.
+          </p>
+        ) : (
+          <>
+            <RoundsTable rounds={latest} labelledBy="scores-latest-heading" showGame />
+            <p className="scores-all-link">
+              <Link to="/scores/rounds">All rounds</Link>
+            </p>
+          </>
+        )}
+      </section>
     </>
   );
 }
 
-const modeOrder = (modeId: string) => {
-  const index = gameModes.findIndex((mode) => mode.id === modeId);
-  return index === -1 ? gameModes.length : index;
-};
+/** One of the home page's groups: a line per game, with its best round or "not played yet". */
+function GameGroup({
+  id,
+  label,
+  modeIds,
+  bests,
+}: {
+  id: string;
+  label: string;
+  modeIds: string[];
+  bests: readonly SettingsBest[];
+}) {
+  const headingId = `scores-group-${id}`;
+  return (
+    <>
+      <h3 id={headingId} className="scores-group">
+        {label}
+      </h3>
+      <div className="scores-table-wrap">
+        <table className="scores-table" aria-labelledby={headingId}>
+          <colgroup>
+            <col />
+            <col className="scores-col-score" />
+            <col className="scores-col-time" />
+            <col className="scores-col-count scores-wide" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Game</th>
+              <th scope="col" className="scores-number">
+                Best
+              </th>
+              <th scope="col" className="scores-number">
+                Time
+              </th>
+              <th scope="col" className="scores-number scores-wide">
+                Rounds
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {modeIds.map((modeId) => {
+              const own = bests.filter((b) => b.modeId === modeId);
+              const best = bestAmong(own, () => true);
+              const settings = best && own.find((b) => b.best.id === best.id);
+              const played = own.reduce((sum, b) => sum + b.played, 0);
+              const title = gameModes.find((m) => m.id === modeId)?.title ?? modeId;
+              return (
+                <tr key={modeId}>
+                  <td className="scores-lead">
+                    <span className="scores-lead-line">
+                      <Link
+                        to={`/scores/${modeId}`}
+                        className="scores-lead-text scores-game-link"
+                        data-mode={modeId}
+                      >
+                        {title}
+                      </Link>
+                    </span>
+                    {best && settings && (
+                      <span className="scores-sub">
+                        best: {regionsText(best.regions)}, {BY_METHOD[settings.method]}
+                      </span>
+                    )}
+                  </td>
+                  {best ? (
+                    <>
+                      <td className="scores-number">
+                        <Score round={best} />
+                      </td>
+                      <td className="scores-number scores-time">
+                        <Duration ms={best.durationMs} />
+                      </td>
+                      <td className="scores-number scores-wide">{played}</td>
+                    </>
+                  ) : (
+                    <>
+                      <td colSpan={2} className="scores-number scores-none">
+                        not played yet
+                      </td>
+                      <td className="scores-wide" />
+                    </>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
 
-const regionsText = (round: SavedRound) => regionsLabel(round.regions) ?? 'Whole world';
-
-const isLoggedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
-
-const isUnreachable = (error: unknown) => error instanceof ApiError && !error.reachedApi;
+const isKnownGame = (modeId: string) => gameModes.some((mode) => mode.id === modeId);
 
 export default ScoresScreen;

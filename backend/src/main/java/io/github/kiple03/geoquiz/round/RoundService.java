@@ -8,6 +8,7 @@ import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
@@ -131,7 +132,7 @@ public class RoundService {
         jdbc.sql(
                 """
                 SELECT client_round_id, mode_id, answer_method, regions, score, total,
-                       started_at, finished_at, saved_at
+                       started_at, finished_at, duration_ms, saved_at
                 FROM rounds
                 WHERE user_id = :userId AND (saved_at, id) < (:savedAt, :id)
                   AND (CAST(:modeId AS text) IS NULL OR mode_id = :modeId)
@@ -181,14 +182,14 @@ public class RoundService {
             """
             SELECT DISTINCT ON (mode_id, answer_method, regions)
                    client_round_id, mode_id, answer_method, regions, score, total,
-                   started_at, finished_at, saved_at,
+                   started_at, finished_at, duration_ms, saved_at,
                    count(*) OVER settings AS played,
                    count(*) FILTER (WHERE score = total) OVER settings AS perfect
             FROM rounds
             WHERE user_id = :userId
             WINDOW settings AS (PARTITION BY mode_id, answer_method, regions)
             ORDER BY mode_id, answer_method, regions, score::numeric / total DESC, total DESC,
-                     round(extract(epoch FROM finished_at - started_at) * 10), saved_at, id
+                     round(duration_ms / 100.0), saved_at, id
             """)
         .param("userId", userId)
         .query((rs, row) -> {
@@ -217,8 +218,14 @@ public class RoundService {
                     a.answer(),
                     a.typed(),
                     RoundRules.isCorrect(a),
+                    stored(a.askedAt()),
                     stored(a.answeredAt())))
             .toList();
+    // How long the questions were asked (ADR 0026), from the times as stored.
+    long durationMs =
+        answers.stream()
+            .mapToLong(a -> Duration.between(a.askedAt(), a.answeredAt()).toMillis())
+            .sum();
     int score = (int) request.answers().stream().filter(RoundRules::isCorrect).count();
     return new Round(
         null,
@@ -231,6 +238,7 @@ public class RoundService {
         answers.size(),
         stored(request.startedAt()),
         stored(request.finishedAt()),
+        durationMs,
         stored(clock.instant()),
         answers);
   }
@@ -251,6 +259,7 @@ public class RoundService {
           rs.getInt("total"),
           instant(rs, "started_at"),
           instant(rs, "finished_at"),
+          rs.getLong("duration_ms"),
           instant(rs, "saved_at"));
     } finally {
       regions.free();

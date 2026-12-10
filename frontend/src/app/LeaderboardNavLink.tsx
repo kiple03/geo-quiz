@@ -26,13 +26,11 @@ function LeaderboardNavLink() {
   // Several regions are on no board: then the whole world's.
   const to =
     leaderboardLink(mode.id, answerMethod, regions) ?? leaderboardLink(mode.id, answerMethod, [])!;
+  // Underlined on any board: the link goes to the board being shown.
   return (
-    <nav aria-label="Main">
-      {/* Underlined on any board: the link goes to the board being shown. */}
-      <NavLink to={to} className="header-link">
-        Leaderboard
-      </NavLink>
-    </nav>
+    <NavLink to={to} className="header-link">
+      Leaderboard
+    </NavLink>
   );
 }
 

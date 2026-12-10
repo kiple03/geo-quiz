@@ -41,15 +41,15 @@ class LeaderboardService implements BoardPlaces {
       WITH best AS (
         SELECT DISTINCT ON (r.user_id)
                r.user_id, u.username, r.client_round_id, r.score, r.total,
-               r.started_at, r.finished_at,
+               r.duration_ms,
                -- The time as the board shows it: ties are by what players see.
-               round(extract(epoch FROM r.finished_at - r.started_at) * 10) AS tenths,
+               round(r.duration_ms / 100.0) AS tenths,
                r.saved_at, r.id
         FROM rounds r JOIN users u ON u.id = r.user_id
         WHERE r.mode_id = :modeId AND r.answer_method = :method
           AND r.regions = CAST(:regions AS text[])
           AND r.total = :questions
-          AND r.finished_at - r.started_at >= :minDuration * interval '1 millisecond'
+          AND r.duration_ms >= :minDuration
           AND (NOT u.hidden_from_leaderboards OR u.id = :shownAnyway)
         ORDER BY r.user_id, r.score DESC, tenths, r.saved_at, r.id
       ),
@@ -74,7 +74,7 @@ class LeaderboardService implements BoardPlaces {
    * A player's place on a board.
    *
    * @param rank shared by players with the same score and time in tenths of a second (as shown)
-   * @param durationMs {@code finishedAt - startedAt}, client clock
+   * @param durationMs the round's time (ADR 0026): how long its questions were asked
    */
   record Entry(int rank, String username, int score, int total, long durationMs, Instant savedAt) {}
 
@@ -137,10 +137,7 @@ class LeaderboardService implements BoardPlaces {
                         rs.getString("username"),
                         rs.getInt("score"),
                         rs.getInt("total"),
-                        Duration.between(
-                                rs.getObject("started_at", OffsetDateTime.class),
-                                rs.getObject("finished_at", OffsetDateTime.class))
-                            .toMillis(),
+                        rs.getLong("duration_ms"),
                         rs.getObject("saved_at", OffsetDateTime.class).toInstant())))
             .list();
 

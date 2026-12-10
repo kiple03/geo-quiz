@@ -69,6 +69,8 @@ export interface AnswerRecord {
   /** In a round answered by typing: the text as typed. */
   typed?: string;
   correct: boolean;
+  /** When the question was shown, epoch milliseconds (ADR 0026). */
+  askedAt: number;
   /** Epoch milliseconds. */
   answeredAt: number;
 }
@@ -82,4 +84,9 @@ export interface RoundResult {
   /** Epoch milliseconds. */
   startedAt: number;
   finishedAt: number;
+  /**
+   * The round's time (ADR 0026): how long its questions were asked, the sum of each
+   * answer's `answeredAt - askedAt`. The time an answer shows doesn't count.
+   */
+  durationMs: number;
 }

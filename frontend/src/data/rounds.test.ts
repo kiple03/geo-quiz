@@ -28,11 +28,18 @@ const result: RoundResult = {
     regions: ['Europe'],
   },
   answers: [
-    { question: { targetId: 'ALP' }, answer: 'ALP', correct: true, answeredAt: T0 + 1500 },
+    {
+      question: { targetId: 'ALP' },
+      answer: 'ALP',
+      correct: true,
+      askedAt: T0,
+      answeredAt: T0 + 1500,
+    },
     {
       question: { targetId: 'BET', options: ['BET', 'ALP'] },
       answer: 'ALP',
       correct: false,
+      askedAt: T0 + 2000,
       answeredAt: T0 + 4250,
     },
   ],
@@ -40,6 +47,7 @@ const result: RoundResult = {
   total: 2,
   startedAt: T0,
   finishedAt: T0 + 5000,
+  durationMs: 3750,
 };
 
 const summary = {
@@ -51,6 +59,7 @@ const summary = {
   total: 2,
   startedAt: '2026-12-03T10:00:00Z',
   finishedAt: '2026-12-03T10:00:05Z',
+  durationMs: 3750,
   // Server times can have microseconds.
   savedAt: '2026-12-03T10:00:06.123456Z',
 };
@@ -64,6 +73,7 @@ const parsedSummary: SavedRound = {
   total: 2,
   startedAt: T0,
   finishedAt: T0 + 5000,
+  durationMs: 3750,
   savedAt: T0 + 6123,
 };
 
@@ -88,8 +98,18 @@ describe('toSaveRequest', () => {
       startedAt: '2026-12-03T10:00:00.000Z',
       finishedAt: '2026-12-03T10:00:05.000Z',
       answers: [
-        { targetId: 'ALP', answer: 'ALP', answeredAt: '2026-12-03T10:00:01.500Z' },
-        { targetId: 'BET', answer: 'ALP', answeredAt: '2026-12-03T10:00:04.250Z' },
+        {
+          targetId: 'ALP',
+          answer: 'ALP',
+          askedAt: '2026-12-03T10:00:00.000Z',
+          answeredAt: '2026-12-03T10:00:01.500Z',
+        },
+        {
+          targetId: 'BET',
+          answer: 'ALP',
+          askedAt: '2026-12-03T10:00:02.000Z',
+          answeredAt: '2026-12-03T10:00:04.250Z',
+        },
       ],
     });
   });
@@ -241,7 +261,8 @@ function saved(
   seconds: number,
   savedAt = T0,
 ): SavedRound {
-  return { ...parsedSummary, modeId, score, total, finishedAt: T0 + seconds * 1000, savedAt };
+  const ms = seconds * 1000;
+  return { ...parsedSummary, modeId, score, total, finishedAt: T0 + ms, durationMs: ms, savedAt };
 }
 
 function settingsBest(

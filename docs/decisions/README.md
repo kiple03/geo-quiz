@@ -18,17 +18,18 @@ supersede it with a new one.
 | [0009](0009-reverse-capital-mode.md)                  | Reverse capital mode: name the country from its capital       | Accepted                              |
 | [0010](0010-backend-stack.md)                         | Backend stack: Spring Boot, Maven, PostgreSQL, `/api`         | Accepted                              |
 | [0011](0011-accounts-and-authentication.md)           | Accounts: session cookies, usernames, anonymous play          | Partly superseded by 0016, 0017       |
-| [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server            | Partly superseded by 0013, 0022       |
+| [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server            | Partly superseded by 0013, 0022, 0026 |
 | [0013](0013-paged-rounds-and-bests.md)                | A player's rounds: paged by round, best round per mode        | Partly superseded by 0022             |
-| [0014](0014-leaderboards.md)                          | Leaderboards: a board per mode and region                     | Partly superseded by 0022             |
+| [0014](0014-leaderboards.md)                          | Leaderboards: a board per mode and region                     | Partly superseded by 0022, 0026       |
 | [0015](0015-rate-limiting.md)                         | Rate limiting: token buckets per address and account          | Accepted                              |
 | [0016](0016-account-deletion.md)                      | Account deletion: password again, all sessions end            | Accepted                              |
 | [0017](0017-email-and-password-reset.md)              | Email and password reset: confirmed addresses, one-time links | Accepted                              |
 | [0018](0018-design-system-atlas-page.md)              | Design system: an atlas page                                  | Partly superseded by 0019, 0020, 0021 |
 | [0019](0019-roboto-serif-without-optical-size.md)     | Roboto Serif without its optical-size axis                    | Accepted                              |
-| [0020](0020-day-theme-by-default.md)                  | Day by default, night as a choice                             | Accepted                              |
+| [0020](0020-day-theme-by-default.md)                  | Day by default, night as a choice                             | Partly superseded by 0026             |
 | [0021](0021-compass-without-swing-north.md)           | The login compass doesn't swing north                         | Accepted                              |
 | [0022](0022-answer-methods.md)                        | Answer methods: saved with rounds, own boards and bests       | Accepted                              |
 | [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Accepted                              |
 | [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Accepted                              |
 | [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Accepted                              |
+| [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Accepted                              |

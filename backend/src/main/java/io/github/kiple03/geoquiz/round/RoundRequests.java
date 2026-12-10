@@ -42,14 +42,21 @@ final class RoundRequests {
    *
    * @param answer a country id; in a type round null when the text named no country (ADR 0022)
    * @param typed the text as typed: required in a type round, refused in the others
+   * @param askedAt when the question was shown (ADR 0026): its time runs from here to {@code
+   *     answeredAt}
    */
   record AnswerRequest(
       @NotNull @Size(max = 20) String targetId,
       @Size(max = 20) String answer,
       @Size(max = MAX_TYPED) String typed,
+      @NotNull Instant askedAt,
       @NotNull Instant answeredAt) {}
 
-  /** A saved round without its answers. {@code id} is the client's id. */
+  /**
+   * A saved round without its answers. {@code id} is the client's id.
+   *
+   * @param durationMs the round's time (ADR 0026), what bests and boards rank by
+   */
   record RoundSummary(
       UUID id,
       String modeId,
@@ -59,6 +66,7 @@ final class RoundRequests {
       int total,
       Instant startedAt,
       Instant finishedAt,
+      long durationMs,
       Instant savedAt) {
 
     static RoundSummary of(Round round) {
@@ -71,6 +79,7 @@ final class RoundRequests {
           round.total(),
           round.startedAt(),
           round.finishedAt(),
+          round.durationMs(),
           round.savedAt());
     }
   }

@@ -66,10 +66,6 @@
   width: 11rem;
 }
 
-.scores-col-game {
-  width: 11rem;
-}
-
 .scores-col-count {
   width: 6.5rem;
 }
@@ -102,11 +98,6 @@
   min-width: 0.75rem;
   border-bottom: 2px dotted color-mix(in srgb, var(--color-line) 85%, transparent);
   transform: translateY(-0.25em);
-}
-
-/* A leader on phones only, where the column after it is hidden. */
-.scores-lead--narrow .scores-lead-line::after {
-  display: none;
 }
 
 .scores-lead-text {
@@ -207,10 +198,6 @@
     width: 4.25rem;
   }
 
-  .scores-col-game {
-    width: auto;
-  }
-
   .scores-rank--top {
     font-size: 1.0625rem;
   }
@@ -220,10 +207,6 @@
   }
 
   .scores-narrow {
-    display: block;
-  }
-
-  .scores-lead--narrow .scores-lead-line::after {
     display: block;
   }
 

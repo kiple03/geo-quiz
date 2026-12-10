@@ -8,6 +8,7 @@ const record = (typed: string, correct: boolean): AnswerRecord => ({
   answer: correct ? 'NOR' : '',
   typed,
   correct,
+  askedAt: 0,
   answeredAt: 0,
 });
 

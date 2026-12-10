@@ -182,6 +182,22 @@ describe('Map-click game', () => {
     expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
   });
 
+  it('moves on by itself a second after a right answer with speedrun on, never after a wrong one', async () => {
+    localStorage.setItem('geoquiz.speedrun', 'on');
+    const user = await startGame();
+
+    await user.click(shape(currentTargets().target));
+    await act(() => vi.advanceTimersByTime(900));
+    expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTime(200));
+    expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
+
+    await user.click(shape(currentTargets().other));
+    await waitLong();
+    expect(screen.getByRole('status')).toHaveTextContent(/^✗ That’s /);
+    expect(screen.getByRole('button', { name: 'See results' })).toBeInTheDocument();
+  });
+
   it('keeps the zoom between questions, and starts the next round on the whole map', async () => {
     const user = await startGame();
     const zoomLevel = () =>

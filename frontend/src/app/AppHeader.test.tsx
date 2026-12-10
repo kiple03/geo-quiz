@@ -20,19 +20,15 @@ describe('AppHeader', () => {
 
   it('marks Leaderboard as the current page on a board', async () => {
     renderApp('/leaderboard/capital?region=asia');
-    const link = within(await screen.findByRole('navigation', { name: 'Main' })).getByRole('link', {
-      name: 'Leaderboard',
-    });
+    const link = await within(header()).findByRole('link', { name: 'Leaderboard' });
     expect(link).toHaveAttribute('aria-current', 'page');
     expect(link).toHaveAttribute('href', '/leaderboard/capital?region=asia');
   });
 
   it('does not mark Leaderboard elsewhere', async () => {
     renderApp('/scores');
-    expect(
-      within(await screen.findByRole('navigation', { name: 'Main' })).getByRole('link', {
-        name: 'Leaderboard',
-      }),
-    ).not.toHaveAttribute('aria-current');
+    expect(await within(header()).findByRole('link', { name: 'Leaderboard' })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 });

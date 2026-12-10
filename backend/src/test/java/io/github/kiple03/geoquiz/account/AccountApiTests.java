@@ -64,9 +64,14 @@ class AccountApiTests {
             "answers",
                 List.of(
                     Map.of(
-                        "targetId", "FRA",
-                        "answer", "FRA",
-                        "answeredAt", start.plusSeconds(10).toString())));
+                        "targetId",
+                        "FRA",
+                        "answer",
+                        "FRA",
+                        "askedAt",
+                        start.toString(),
+                        "answeredAt",
+                        start.plusSeconds(10).toString())));
     assertThat(browser.post("/api/rounds", round).status()).isEqualTo(201);
   }
 

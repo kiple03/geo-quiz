@@ -1,0 +1,119 @@
+/* The top three as hills above a leaderboard's table (BoardPeaks). */
+
+.board-peaks {
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 12rem));
+  justify-content: center;
+  align-items: end;
+  margin: var(--space-6) 0 var(--space-4);
+  border-bottom: 1.5px solid var(--color-frame);
+}
+
+.board-peak {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+/* The winner's hill over its neighbours' flanks. */
+.board-peak--first {
+  z-index: 1;
+}
+
+.board-peak-label {
+  display: grid;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.board-peak-name {
+  overflow: hidden;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-peak-time {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+/* The spot height's triangle, just above the summit. */
+.board-peak-mark {
+  width: 0.625rem;
+  height: 0.5rem;
+  margin: var(--space-1) 0 0.125rem;
+  fill: var(--color-ink);
+}
+
+/* Wider than its column, so neighbouring hills meet at their feet. */
+.board-peak-hill {
+  display: block;
+  width: 124%;
+  height: calc(var(--h) * 8rem);
+  overflow: visible;
+}
+
+.board-peak-land {
+  fill: var(--tint);
+  stroke: var(--color-ink);
+  stroke-width: 1.4;
+}
+
+.board-peak-contour {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 0.7;
+  opacity: 0.5;
+}
+
+.board-peak-rank {
+  position: absolute;
+  bottom: var(--space-1);
+  font-family: var(--font-letter);
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+}
+
+@media (max-width: 600px) {
+  .board-peak-label {
+    font-size: 0.8125rem;
+  }
+
+  .board-peak-time {
+    font-size: 0.75rem;
+  }
+
+  .board-peak-hill {
+    height: calc(var(--h) * 6.5rem);
+  }
+}
+
+/* They rise one after the other, the winner first; then the labels and contours show. */
+:root[data-motion='on'] .board-peak-hill {
+  transform-origin: 50% 100%;
+  animation: board-peak-rise 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.08) var(--delay) backwards;
+}
+
+:root[data-motion='on'] .board-peak-label,
+:root[data-motion='on'] .board-peak-mark,
+:root[data-motion='on'] .board-peak-rank,
+:root[data-motion='on'] .board-peak-contour {
+  animation: board-peak-show 0.5s ease-out calc(var(--delay) + 0.65s) backwards;
+}
+
+@keyframes board-peak-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes board-peak-show {
+  from {
+    opacity: 0;
+  }
+}

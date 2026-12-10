@@ -13,10 +13,12 @@ import App from './app/App.tsx';
 import { AuthProvider } from './auth/AuthProvider.tsx';
 import { GameDataProvider } from './data/GameDataProvider.tsx';
 import { startMotionSetting } from './settings/motion.ts';
+import { startSpeedrunSetting } from './settings/speedrun.ts';
 import { startThemeSetting } from './settings/theme.ts';
 
 startThemeSetting();
 startMotionSetting();
+startSpeedrunSetting();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

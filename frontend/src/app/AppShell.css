@@ -39,22 +39,21 @@
   border-top: 1px solid var(--color-frame);
 }
 
-/* The theme and animation settings: small rows of chips. */
-.app-footer .footer-setting {
+/* The colophon: a quiet imprint line, as an atlas credits its sources. */
+.app-footer p {
   margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
 }
 
-/* A floated legend sits on the chips' line instead of above them. */
-.app-footer .footer-setting .chip-picker-legend {
-  float: left;
-  margin: 0 var(--space-3) 0 0;
-  line-height: 2rem;
+.app-footer a {
+  color: inherit;
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 0.2em;
 }
 
-.app-footer .footer-setting .chip-option span {
-  min-height: 2rem;
-  padding: 0 var(--space-3);
-  font-size: var(--text-sm);
+.app-footer a:hover {
+  text-decoration-color: currentColor;
 }
 
 /* The SVG hatch patterns (HatchPatterns.tsx): defs only, nothing on screen. */

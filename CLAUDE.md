@@ -46,7 +46,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`, with `AppHeader`:
   "Geo Quiz" with `ui/GlobeMark` (left out on `/`, whose title has the name), then
-  `LeaderboardNavLink` and `auth/AccountNav`; always one line, the brand shrinks to the
+  the "Main" nav (`LeaderboardNavLink`, hidden when the API can't be reached, and
+  `SettingsNavLink`, a compass rose named "Settings") and `auth/AccountNav`; the footer
+  is a colophon crediting the data sources; always one line, the brand shrinks to the
   globe below 400px and the player's name is cut with "…"). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error
   boundary clears a shown error on every navigation (`resetKey={location.key}`) but
@@ -61,7 +63,17 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   tiles (`home/TilePicture`, drawn for the chosen region from `home/tileSamples.ts`,
   `ui/RoughBorder`, the best in the chosen region via `bestAmong`); `NotFound` (off the map; also an unknown
   game, with its own sentence), `LoginScreen`, `RegisterScreen`,
-  `ScoresScreen` at `/scores`, `LeaderboardScreen` at `/leaderboard/:modeId`,
+  My scores (issue #53: `ScoresScreen` at `/scores`, a contents page: totals, a line per
+  game in the home page's groups with its best, the 3 latest rounds;
+  `scores/ScoresGameScreen` at `/scores/:modeId`, a record sheet of regions by methods
+  (a "Several regions" row once played) then the game's rounds; `scores/ScoresRoundsScreen`
+  at `/scores/rounds?mode=`; all share `scores/useMyScores` (rounds 5 more at a time,
+  focus to the first new row) and `scores/ScoresParts`; "← My scores" from a game focuses
+  its line via `scoresBackState`), `LeaderboardScreen` at `/leaderboard/:modeId` (the top
+  three as hills above the table, `leaderboard/BoardPeaks`: podium order, height by
+  place, `aria-hidden`, a new `key` per board so they rise again), `SettingsScreen` at
+  `/settings` (ADR 0026: the atlas's key, a sample per setting from
+  `settings/KeySamples`),
   `AccountScreen` at `/account`; `ForgotPasswordScreen`, and the mail link pages
   `ResetPasswordScreen` and `ConfirmEmailScreen`, ADR 0017). Shared: region options in
   `regionChoice.ts`, `format.ts` (game titles, dates, `formatClock` for table times
@@ -123,8 +135,12 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   stretched `ScaleBar`, "Question N of M", the score for screen readers only) and puts
   Next under the question; the map mode's parts join its grid (`display: contents`) so
   Next sits beside the feedback sentence. Every answer waits for Next (focused), so the
-  player can study the map; `RoundConfig.autoAdvanceMs` (null by default) would move on
-  by itself after a right answer.
+  player can study the map; `RoundConfig.autoAdvanceMs` moves on by itself after a right
+  answer: `GameScreen` sets it from the speedrun setting (`settings/speedrun.ts`, 1000 ms
+  when on, off by default, not in the URL). A round's time is how long its questions were
+  asked (ADR 0026): each `AnswerRecord` has `askedAt`, and `RoundResult.durationMs` (the
+  engine's `answeringTime`) is the sum of `answeredAt - askedAt`; use it, never
+  `finishedAt - startedAt`.
 - Capital and flag questions (ADRs 0018, 0025): `GameMode.inset` (`country`, or
   `capital` to mark and name it) makes `RoundView` draw `game/inset/InsetMap` beside
   the question, once per round, outside `Play` (so never in a `Specimen`). The mode's
@@ -272,15 +288,15 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   outline) for removing and deleting. Forms are ruled cards (`auth/auth.css`): fields on
   a rule; screens with one form add `auth-screen--card`, the account page has none.
 - Theme setting (ADR 0020): day by default; `settings/theme.ts`, `day` / `night` /
-  `device` in `localStorage` (like the animation setting), chosen in the footer
-  (`app/ThemeSetting`). `data-theme` on `<html>` sets `color-scheme` in `index.css`, so
+  `device` in `localStorage` (like the animation setting), chosen on the settings page
+  (ADR 0026; each setting is a `settings/storedChoice`). `data-theme` on `<html>` sets `color-scheme` in `index.css`, so
   the `light-dark()` tokens follow it; an inline script in `index.html` sets it before
   the first paint (same key and values). Night-only CSS goes under
   `[data-theme='night']` and under `[data-theme='device']` in
   `@media (prefers-color-scheme: dark)`; never read `prefers-color-scheme` alone.
 - Animation setting (ADR 0018, Motion): `settings/motion.ts`, `device` (default:
-  reduced-motion preference) / `on` / `off` in `localStorage`, chosen in the footer
-  (`app/MotionSetting`). CSS reads `data-motion="on|off"` on `<html>` (off zeroes every
+  reduced-motion preference) / `on` / `off` in `localStorage`, chosen on the settings
+  page. CSS reads `data-motion="on|off"` on `<html>` (off zeroes every
   transition and animation, so keep end states with `animation-fill-mode`); d3 code
   asks `motionEnabled()`; components `useMotion()`. Every new animation must follow it.
 
@@ -385,7 +401,10 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `?before=<roundId>` (the previous page's `next`), ordered by `(saved_at, id)`, so a round
   saved meanwhile never repeats one; `?mode=` gives one game's. `bests` gives one round
   per mode, method and regions, with `played` and `perfect`: highest share right, then
-  most questions, then time in tenths, then first saved. The POST's answer adds `place`
+  most questions, then time in tenths, then first saved. A round's time is
+  `rounds.duration_ms` (ADR 0026): the server sums each answer's `answeredAt - askedAt`
+  when saving (checked: asked after the previous answer, answered after asked) and
+  returns it as `durationMs`; bests and boards rank by it. The POST's answer adds `place`
   (`BoardPlaces`, implemented by `LeaderboardService`; null when the round is on no
   board; a hidden player gets the place they would have). The server scores a
   round itself (right = the answer is the asked country's id) and checks it against

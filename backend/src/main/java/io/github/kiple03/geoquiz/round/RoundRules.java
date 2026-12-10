@@ -114,15 +114,21 @@ class RoundRules {
   }
 
   private void checkTimes(SaveRoundRequest round, Map<String, String> problems) {
+    // Each question is asked after the one before was answered (the first after the start),
+    // and answered after it was asked (ADR 0026).
     Instant previous = round.startedAt();
     for (int i = 0; i < round.answers().size(); i++) {
-      Instant answeredAt = round.answers().get(i).answeredAt();
-      if (answeredAt.isBefore(previous)) {
+      AnswerRequest answer = round.answers().get(i);
+      String field = "answers[" + i + "].";
+      if (answer.askedAt().isBefore(previous)) {
         problems.put(
-            "answers[" + i + "].answeredAt",
+            field + "askedAt",
             i == 0 ? "is before the round started" : "is before the previous answer");
       }
-      previous = answeredAt;
+      if (answer.answeredAt().isBefore(answer.askedAt())) {
+        problems.put(field + "answeredAt", "is before the question was asked");
+      }
+      previous = answer.answeredAt();
     }
 
     Instant finished = round.finishedAt();

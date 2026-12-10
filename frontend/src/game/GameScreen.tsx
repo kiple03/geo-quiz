@@ -11,6 +11,7 @@ import RoundView from './RoundView';
 import { defaultAnswerMethod, roundConfigFromSearch, roundSearchFor } from './settings';
 import './game.css';
 import CornerGlobe from '../ui/CornerGlobe';
+import { autoAdvanceFor, useSpeedrun } from '../settings/speedrun';
 import NotFound from '../screens/NotFound';
 
 /**
@@ -33,10 +34,16 @@ function GameScreen() {
   const resumeFor =
     auth.status === 'user' && isBackFromAuth(location) ? auth.user.username : undefined;
   const search = searchParams.toString();
+  // The speedrun setting is the player's, not the URL's (ADR 0026): a change on the
+  // settings page in another tab applies to the next answer, without a new round.
+  const autoAdvanceMs = autoAdvanceFor(useSpeedrun().choice);
   // Keyed on the string, so the config only changes when the settings do.
   const config = useMemo(
-    () => roundConfigFromSearch(modeId ?? '', new URLSearchParams(search)),
-    [modeId, search],
+    () => ({
+      ...roundConfigFromSearch(modeId ?? '', new URLSearchParams(search)),
+      autoAdvanceMs,
+    }),
+    [modeId, search, autoAdvanceMs],
   );
 
   if (!mode) {

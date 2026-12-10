@@ -91,7 +91,7 @@ class RoundController {
         round.method(),
         round.regions(),
         round.total(),
-        Duration.between(round.startedAt(), round.finishedAt()));
+        Duration.ofMillis(round.durationMs()));
   }
 
   /**
