@@ -221,9 +221,14 @@ class RateLimitApiTests {
         "answers",
             List.of(
                 Map.of(
-                    "targetId", "FRA",
-                    "answer", "FRA",
-                    "answeredAt", start.plusSeconds(10).toString())));
+                    "targetId",
+                    "FRA",
+                    "answer",
+                    "FRA",
+                    "askedAt",
+                    start.toString(),
+                    "answeredAt",
+                    start.plusSeconds(10).toString())));
   }
 
   @Test
@@ -268,6 +273,7 @@ class RateLimitApiTests {
           Map.of(
               "targetId", europe.get(i),
               "answer", europe.get(i),
+              "askedAt", start.plusSeconds(2L * i).toString(),
               "answeredAt", start.plusSeconds(2L * (i + 1)).toString()));
     }
     return Map.of(

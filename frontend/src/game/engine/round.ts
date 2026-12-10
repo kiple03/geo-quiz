@@ -7,7 +7,8 @@ import type { AnswerRecord, Question, RoundConfig, RoundResult } from './types';
  * answer is correct; the engine only records it.
  *
  * Flow: `asking` → answer → `feedback` → next → `asking` ... → `finished`.
- * The last answer is shown as feedback too, before the round finishes.
+ * The last answer is shown as feedback too, before the round finishes. Only `asking`
+ * counts towards the round's time (`answeringTime`, ADR 0026).
  */
 export type RoundPhase = 'asking' | 'feedback' | 'finished';
 
@@ -19,6 +20,8 @@ export interface RoundState {
   answers: readonly AnswerRecord[];
   phase: RoundPhase;
   startedAt: number;
+  /** When the current question was shown: its time runs from here (ADR 0026). */
+  askedAt: number;
   finishedAt: number | null;
 }
 
@@ -36,6 +39,7 @@ export function startRound(
     answers: [],
     phase: 'asking',
     startedAt: now,
+    askedAt: now,
     finishedAt: null,
   };
 }
@@ -67,7 +71,13 @@ export function answerQuestion(
 ): RoundState {
   const question = currentQuestion(state);
   if (state.phase !== 'asking' || !question) return state;
-  const record: AnswerRecord = { question, answer, correct, answeredAt: now };
+  const record: AnswerRecord = {
+    question,
+    answer,
+    correct,
+    askedAt: state.askedAt,
+    answeredAt: now,
+  };
   if (typed !== undefined) record.typed = typed;
   return { ...state, answers: [...state.answers, record], phase: 'feedback' };
 }
@@ -78,7 +88,7 @@ export function nextQuestion(state: RoundState, now: number): RoundState {
   if (state.current + 1 >= state.questions.length) {
     return { ...state, phase: 'finished', finishedAt: now };
   }
-  return { ...state, current: state.current + 1, phase: 'asking' };
+  return { ...state, current: state.current + 1, phase: 'asking', askedAt: now };
 }
 
 /** The result of a finished round; undefined while it is still running. */
@@ -91,7 +101,17 @@ export function roundResult(state: RoundState): RoundResult | undefined {
     total: state.questions.length,
     startedAt: state.startedAt,
     finishedAt: state.finishedAt,
+    durationMs: answeringTime(state.answers),
   };
+}
+
+/**
+ * How long the questions were asked (ADR 0026): the time from each question showing to
+ * its answer, added up. The time an answer shows, until "Next" or speedrun moves on,
+ * doesn't count, so studying the map never costs time.
+ */
+export function answeringTime(answers: readonly Pick<AnswerRecord, 'askedAt' | 'answeredAt'>[]) {
+  return answers.reduce((sum, { askedAt, answeredAt }) => sum + (answeredAt - askedAt), 0);
 }
 
 export type RoundAction =

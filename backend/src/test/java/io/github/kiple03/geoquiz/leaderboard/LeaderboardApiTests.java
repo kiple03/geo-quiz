@@ -92,6 +92,8 @@ class LeaderboardApiTests {
       answer.put("targetId", target);
       answer.put("answer", i < right ? target : "GBR");
       if (method.equals("type")) answer.put("typed", i < right ? target : "Britain");
+      // Each question asked as the one before is answered: the round's time is `seconds`.
+      answer.put("askedAt", START.plusMillis(seconds * 1000 * i / questions).toString());
       answer.put("answeredAt", START.plusMillis(seconds * 1000 * (i + 1) / questions).toString());
       answers.add(answer);
     }
@@ -123,9 +125,9 @@ class LeaderboardApiTests {
     jdbc.sql(
             """
             INSERT INTO rounds (user_id, client_round_id, mode_id, answer_method, regions,
-                                score, total, started_at, finished_at)
+                                score, total, started_at, finished_at, duration_ms)
             VALUES (:userId, :id, :modeId, :method, CAST(:regions AS text[]), :score, :total,
-                    :startedAt, :finishedAt)
+                    :startedAt, :finishedAt, :durationMs)
             """)
         .param("userId", userId)
         .param("id", UUID.randomUUID())
@@ -136,6 +138,7 @@ class LeaderboardApiTests {
         .param("total", total)
         .param("startedAt", OffsetDateTime.ofInstant(START, ZoneOffset.UTC))
         .param("finishedAt", OffsetDateTime.ofInstant(START.plus(time), ZoneOffset.UTC))
+        .param("durationMs", time.toMillis())
         .update();
   }
 
@@ -410,6 +413,7 @@ class LeaderboardApiTests {
           Map.of(
               "targetId", EUROPE.get(i),
               "answer", EUROPE.get(i),
+              "askedAt", START.plusSeconds(2L * i).toString(),
               "answeredAt", START.plusSeconds(2L * (i + 1)).toString()));
     }
     Map<String, Object> body = new LinkedHashMap<>();

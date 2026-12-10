@@ -28,9 +28,12 @@ and Enter answers; in the other modes, press 1 to 4.
 Playing never needs an account. With the backend running, players can register and log
 in (a username and a password, no email) from the header
 ([ADR 0011](docs/decisions/0011-accounts-and-authentication.md)). A logged-in player's
-rounds are saved when they finish, and **My scores** lists the last 50: game, regions,
-score, date and time taken. The server works out each score from the answers
-([ADR 0012](docs/decisions/0012-saved-rounds.md)). Without the backend, the account links
+rounds are saved when they finish. **My scores** shows the best round in each game, a
+record sheet per game (regions by answer method) and every round played. The server
+works out each score from the answers, and a round's time leaves out the time an answer
+is shown ([ADRs 0012](docs/decisions/0012-saved-rounds.md),
+[0026](docs/decisions/0026-settings-page-and-answering-time.md)). Theme, animations and
+speedrun are on the settings page, kept in the browser. Without the backend, the account links
 are hidden and the game works as before.
 
 ## Roadmap

@@ -150,6 +150,7 @@ export function fakeRoundsApi(): RoundsApi {
           total: result.answers.length,
           startedAt: result.startedAt,
           finishedAt: result.finishedAt,
+          durationMs: result.durationMs,
           savedAt: Date.now(),
         };
         saved.unshift(round);
@@ -199,9 +200,7 @@ const FAKE_PAGE_SIZE = 20;
 
 /** The server's rule for a round on a board: one region at most, 10 questions, 5 s. */
 function isOnABoard(round: SavedRound): boolean {
-  return (
-    round.regions.length <= 1 && round.total === 10 && round.finishedAt - round.startedAt >= 5000
-  );
+  return round.regions.length <= 1 && round.total === 10 && round.durationMs >= 5000;
 }
 
 /** The server's order for bests: share right, then total, then time in tenths. */
@@ -209,7 +208,7 @@ function isBetter(a: SavedRound, b: SavedRound): boolean {
   const share = a.score * b.total - b.score * a.total;
   if (share !== 0) return share > 0;
   if (a.total !== b.total) return a.total > b.total;
-  const tenths = (round: SavedRound) => Math.round((round.finishedAt - round.startedAt) / 100);
+  const tenths = (round: SavedRound) => Math.round(round.durationMs / 100);
   return tenths(a) < tenths(b);
 }
 

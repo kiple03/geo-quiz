@@ -18,11 +18,18 @@ const config = (
 const result: RoundResult = {
   config: config('map-click', ['Europe']),
   answers: [
-    { question: { targetId: 'AAA' }, answer: 'AAA', correct: true, answeredAt: 2000 },
+    {
+      question: { targetId: 'AAA' },
+      answer: 'AAA',
+      correct: true,
+      askedAt: 1000,
+      answeredAt: 2000,
+    },
     {
       question: { targetId: 'BBB', options: ['BBB', 'AAA'] },
       answer: 'AAA',
       correct: false,
+      askedAt: 2200,
       answeredAt: 2500,
     },
   ],
@@ -30,6 +37,7 @@ const result: RoundResult = {
   total: 2,
   startedAt: 1000,
   finishedAt: 3000,
+  durationMs: 1300,
 };
 
 afterEach(() => {

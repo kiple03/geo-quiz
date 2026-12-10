@@ -47,13 +47,8 @@ export function formatBehind(ms: number, bestMs: number): string {
 }
 
 /** A round's score and time in a sentence: "8 of 10 in 0:41.2". */
-export const formatScoreAndTime = (round: {
-  score: number;
-  total: number;
-  startedAt: number;
-  finishedAt: number;
-}) =>
-  `${round.score} of ${round.total} in ${formatClock(round.finishedAt - round.startedAt, { tenths: true })}`;
+export const formatScoreAndTime = (round: { score: number; total: number; durationMs: number }) =>
+  `${round.score} of ${round.total} in ${formatClock(round.durationMs, { tenths: true })}`;
 
 const ordinalRules = new Intl.PluralRules('en', { type: 'ordinal' });
 const ORDINAL_SUFFIXES: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' };

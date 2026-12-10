@@ -25,12 +25,15 @@ class RoundRulesTests {
               Map.of("FRA", "Europe", "DEU", "Europe", "KEN", "Africa", "BRA", "Americas")),
           Clock.fixed(NOW, ZoneOffset.UTC));
 
+  /** An answer at {@code second}, to a question asked a second before. */
   private static AnswerRequest answer(String target, String answer, int second) {
-    return new AnswerRequest(target, answer, null, START.plusSeconds(second));
+    return new AnswerRequest(
+        target, answer, null, START.plusSeconds(second - 1), START.plusSeconds(second));
   }
 
   private static AnswerRequest typed(String target, String answer, String typed, int second) {
-    return new AnswerRequest(target, answer, typed, START.plusSeconds(second));
+    return new AnswerRequest(
+        target, answer, typed, START.plusSeconds(second - 1), START.plusSeconds(second));
   }
 
   /** {@code r} with another mode and method. */
@@ -146,14 +149,33 @@ class RoundRulesTests {
 
   @Test
   void answersMustBeInOrderWithinTheRound() {
-    SaveRoundRequest beforeStart = round(List.of(), List.of(answer("FRA", "FRA", -1)));
+    SaveRoundRequest beforeStart = round(List.of(), List.of(answer("FRA", "FRA", 0)));
     assertThat(rules.problems(beforeStart))
-        .containsExactly(Map.entry("answers[0].answeredAt", "is before the round started"));
+        .containsExactly(Map.entry("answers[0].askedAt", "is before the round started"));
 
     SaveRoundRequest outOfOrder =
         round(List.of(), List.of(answer("FRA", "FRA", 20), answer("DEU", "DEU", 10)));
     assertThat(rules.problems(outOfOrder))
-        .containsExactly(Map.entry("answers[1].answeredAt", "is before the previous answer"));
+        .containsExactly(Map.entry("answers[1].askedAt", "is before the previous answer"));
+
+    // Asked when the one before was answered: fine.
+    SaveRoundRequest backToBack =
+        round(
+            List.of(),
+            List.of(
+                answer("FRA", "FRA", 10),
+                new AnswerRequest(
+                    "DEU", "DEU", null, START.plusSeconds(10), START.plusSeconds(12))));
+    assertThat(rules.problems(backToBack)).isEmpty();
+
+    SaveRoundRequest answeredBeforeAsked =
+        round(
+            List.of(),
+            List.of(
+                new AnswerRequest(
+                    "FRA", "FRA", null, START.plusSeconds(10), START.plusSeconds(9))));
+    assertThat(rules.problems(answeredBeforeAsked))
+        .containsExactly(Map.entry("answers[0].answeredAt", "is before the question was asked"));
 
     SaveRoundRequest afterFinish = round(List.of(), List.of(answer("FRA", "FRA", 61)));
     assertThat(rules.problems(afterFinish))
@@ -183,7 +205,9 @@ class RoundRulesTests {
             List.of(),
             aheadStart,
             aheadStart.plusSeconds(60),
-            List.of(new AnswerRequest("FRA", "FRA", null, aheadStart.plusSeconds(10))));
+            List.of(
+                new AnswerRequest(
+                    "FRA", "FRA", null, aheadStart.plusSeconds(5), aheadStart.plusSeconds(10))));
     assertThat(rules.problems(future)).containsExactly(Map.entry("finishedAt", "is in the future"));
   }
 
@@ -199,7 +223,9 @@ class RoundRulesTests {
             List.of(),
             aheadStart,
             aheadStart.plusSeconds(60),
-            List.of(new AnswerRequest("FRA", "FRA", null, aheadStart.plusSeconds(10))));
+            List.of(
+                new AnswerRequest(
+                    "FRA", "FRA", null, aheadStart.plusSeconds(5), aheadStart.plusSeconds(10))));
     assertThat(rules.problems(ahead)).isEmpty();
   }
 }

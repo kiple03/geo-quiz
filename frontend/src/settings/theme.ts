@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
+import { storedChoice } from './storedChoice';
 
 /**
  * The theme setting (ADR 0020): `day` (the default: the atlas as designed), `night`, or
- * `device` (follow the device's colour scheme). Kept in this browser's localStorage, so
- * it works without an account; where storage is blocked, it is kept for the rest of the
- * visit only.
+ * `device` (follow the device's colour scheme). Chosen on the settings page (ADR 0026),
+ * kept in this browser (`storedChoice`).
  *
  * CSS reads it from `data-theme="day|night|device"` on <html>, and follows the device
  * itself for `device`, so nothing here watches the device. An inline script in
@@ -17,55 +17,14 @@ export const THEME_CHOICES: readonly ThemeChoice[] = ['day', 'night', 'device'];
 
 export const THEME_STORAGE_KEY = 'geoquiz.theme';
 
-const listeners = new Set<() => void>();
+const setting = storedChoice(THEME_STORAGE_KEY, THEME_CHOICES, 'day', applyToDocument);
 
-// The last choice made in this visit, for when localStorage can't be used (blocked, or
-// full: then it may still hold an older choice).
-let choiceThisVisit: ThemeChoice = 'day';
-let storageFailed = false;
+export const readThemeChoice = setting.read;
 
-function isChoice(value: unknown): value is ThemeChoice {
-  return THEME_CHOICES.includes(value as ThemeChoice);
-}
-
-export function readThemeChoice(): ThemeChoice {
-  if (storageFailed) return choiceThisVisit;
-  try {
-    const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    return isChoice(stored) ? stored : 'day';
-  } catch {
-    // Storage blocked (e.g. site data turned off): the choice made in this visit.
-    return choiceThisVisit;
-  }
-}
+export const saveThemeChoice = setting.save;
 
 function applyToDocument() {
   document.documentElement.dataset.theme = readThemeChoice();
-}
-
-function notify() {
-  applyToDocument();
-  for (const listener of listeners) listener();
-}
-
-export function saveThemeChoice(choice: ThemeChoice) {
-  choiceThisVisit = choice;
-  try {
-    if (choice === 'day') localStorage.removeItem(THEME_STORAGE_KEY);
-    else localStorage.setItem(THEME_STORAGE_KEY, choice);
-    storageFailed = false;
-  } catch {
-    // readThemeChoice now gives choiceThisVisit.
-    storageFailed = true;
-  }
-  notify();
-}
-
-function onStorage(event: StorageEvent) {
-  if (event.key !== THEME_STORAGE_KEY && event.key !== null) return;
-  // Another tab could write it, so storage holds the newest choice again.
-  storageFailed = false;
-  notify();
 }
 
 /**
@@ -74,15 +33,7 @@ function onStorage(event: StorageEvent) {
  */
 export function startThemeSetting(): () => void {
   applyToDocument();
-  window.addEventListener('storage', onStorage);
-  return () => window.removeEventListener('storage', onStorage);
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return setting.listenToOtherTabs();
 }
 
 export interface Theme {
@@ -91,6 +42,6 @@ export interface Theme {
 }
 
 export function useTheme(): Theme {
-  const choice = useSyncExternalStore(subscribe, readThemeChoice, readThemeChoice);
+  const choice = useSyncExternalStore(setting.subscribe, readThemeChoice, readThemeChoice);
   return { choice, setChoice: saveThemeChoice };
 }

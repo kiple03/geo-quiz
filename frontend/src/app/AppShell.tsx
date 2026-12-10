@@ -3,14 +3,12 @@ import AppHeader from './AppHeader';
 import './AppShell.css';
 import ErrorBoundary from './ErrorBoundary';
 import HatchPatterns from './HatchPatterns';
-import MotionSetting from './MotionSetting';
-import ThemeSetting from './ThemeSetting';
 import ContourPaper from '../ui/ContourPaper';
 import { findGameMode } from '../game/modes/registry';
 
 /**
- * Layout shared by every screen: header (`AppHeader`), the page, and a
- * footer with the theme and animation settings. Every page but a game's (its start
+ * Layout shared by every screen: header (`AppHeader`), the page, and a footer with the
+ * colophon, which credits the map, data and flag sources (ADR 0026). Every page but a game's (its start
  * screen and its round) has contour paper behind it, with terrain of its own (ADR 0018: game pages stay calm).
  */
 function AppShell() {
@@ -36,8 +34,14 @@ function AppShell() {
       </div>
       <footer className="app-footer">
         <div className="app-footer-inner">
-          <ThemeSetting />
-          <MotionSetting />
+          <p className="app-colophon-title">
+            <span className="note">Geo Quiz</span>, an atlas to play
+          </p>
+          <p className="app-colophon-sources">
+            Maps: <a href="https://www.naturalearthdata.com/">Natural Earth</a> · Countries:{' '}
+            <a href="https://github.com/mledoze/countries">mledoze/countries</a> (ODbL) · Flags:{' '}
+            <a href="https://github.com/lipis/flag-icons">flag-icons</a>
+          </p>
         </div>
       </footer>
       <HatchPatterns />

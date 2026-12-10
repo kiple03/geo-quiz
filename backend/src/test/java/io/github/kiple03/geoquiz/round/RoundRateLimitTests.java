@@ -44,6 +44,7 @@ class RoundRateLimitTests {
           1,
           Instant.EPOCH,
           Instant.EPOCH.plusSeconds(5),
+          5000,
           Instant.EPOCH.plusSeconds(6));
 
   @BeforeEach

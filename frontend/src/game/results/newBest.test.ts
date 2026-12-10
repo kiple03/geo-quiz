@@ -9,6 +9,7 @@ const result = (score: number, ms: number): RoundResult => ({
   total: 10,
   startedAt: 0,
   finishedAt: ms,
+  durationMs: ms,
 });
 
 const best = (score: number, ms: number, id = 'old'): SettingsBest => ({
@@ -26,6 +27,7 @@ const best = (score: number, ms: number, id = 'old'): SettingsBest => ({
     total: 10,
     startedAt: 1000,
     finishedAt: 1000 + ms,
+    durationMs: ms,
     savedAt: 5000,
   },
 });

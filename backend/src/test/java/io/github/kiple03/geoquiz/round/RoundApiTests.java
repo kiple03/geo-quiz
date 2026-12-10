@@ -60,9 +60,15 @@ class RoundApiTests {
     for (int i = 0; i < pairs.length; i += 2) {
       answers.add(
           Map.of(
-              "targetId", pairs[i],
-              "answer", pairs[i + 1],
-              "answeredAt", START.plusSeconds(10L * (i + 1)).toString()));
+              "targetId",
+              pairs[i],
+              "answer",
+              pairs[i + 1],
+              // Asked as the one before is answered.
+              "askedAt",
+              START.plusSeconds(i == 0 ? 0 : 10L * (i - 1)).toString(),
+              "answeredAt",
+              START.plusSeconds(10L * (i + 1)).toString()));
     }
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("id", id);
@@ -93,7 +99,7 @@ class RoundApiTests {
             List.of("Europe"),
             START,
             START.plusSeconds(60),
-            List.of(new AnswerRequest("FRA", "FRA", null, START.plusSeconds(10))));
+            List.of(new AnswerRequest("FRA", "FRA", null, START, START.plusSeconds(10))));
 
     assertThatThrownBy(() -> roundService.save(-1L, request))
         .isInstanceOf(AccountGoneException.class);
@@ -168,6 +174,7 @@ class RoundApiTests {
     map.put("targetId", target);
     map.put("answer", answer);
     map.put("typed", typed);
+    map.put("askedAt", START.plusSeconds(second - 1).toString());
     map.put("answeredAt", START.plusSeconds(second).toString());
     return map;
   }
@@ -368,7 +375,26 @@ class RoundApiTests {
     Map<String, Object> body = round(id, List.of(), pairs.toArray(String[]::new));
     body.put("modeId", modeId);
     body.put("method", modeId.equals("map-click") ? "click" : "pick");
-    body.put("finishedAt", START.plusSeconds(seconds).toString());
+    return timed(body, seconds * 1000);
+  }
+
+  /**
+   * {@code body} with its questions asked one after another, taking {@code ms} in all: the round's
+   * time (ADR 0026).
+   */
+  private static Map<String, Object> timed(Map<String, Object> body, long ms) {
+    @SuppressWarnings("unchecked")
+    List<Map<String, Object>> answers = (List<Map<String, Object>>) body.get("answers");
+    int n = answers.size();
+    List<Map<String, Object>> retimed = new ArrayList<>();
+    for (int i = 0; i < n; i++) {
+      Map<String, Object> answer = new LinkedHashMap<>(answers.get(i));
+      answer.put("askedAt", START.plusMillis(ms * i / n).toString());
+      answer.put("answeredAt", START.plusMillis(ms * (i + 1) / n).toString());
+      retimed.add(answer);
+    }
+    body.put("answers", retimed);
+    body.put("finishedAt", START.plusMillis(ms).toString());
     return body;
   }
 
@@ -396,7 +422,7 @@ class RoundApiTests {
     Map<String, Object> almostAsFast =
         scoredRound(UUID.randomUUID().toString(), "map-click", 2, 2, 300);
     // 40 ms faster than the best, but shown as the same time, and saved later.
-    almostAsFast.put("finishedAt", START.plusMillis(299_960).toString());
+    timed(almostAsFast, 299_960);
     List<Map<String, Object>> bodies =
         List.of(
             scoredRound(UUID.randomUUID().toString(), "map-click", 3, 4, 100),
@@ -527,6 +553,24 @@ class RoundApiTests {
   }
 
   /** The 201 shows the times as stored (Postgres keeps microseconds), like every later read. */
+  /** ADR 0026: the time an answer shows, until the next question, doesn't count. */
+  @Test
+  void aRoundsTimeIsHowLongItsQuestionsWereAsked() {
+    String id = UUID.randomUUID().toString();
+    Map<String, Object> body = round(id, List.of(), "FRA", "FRA", "DEU", "DEU");
+    @SuppressWarnings("unchecked")
+    List<Map<String, Object>> answers = (List<Map<String, Object>>) body.get("answers");
+    // Asked at 0 s, answered at 10 s; asked at 25 s, answered at 30 s. The round took 600 s.
+    Map<String, Object> second = new LinkedHashMap<>(answers.get(1));
+    second.put("askedAt", START.plusSeconds(25).toString());
+    body.put("answers", List.of(answers.get(0), second));
+
+    JsonNode created = browser.post("/api/rounds", body).json();
+    assertThat(created.get("durationMs").asLong()).isEqualTo(15_000L);
+    JsonNode listed = browser.get("/api/rounds/mine").json().get("rounds").get(0);
+    assertThat(listed.get("durationMs").asLong()).isEqualTo(15_000L);
+  }
+
   @Test
   void theSavedTimesMatchWhatLaterReadsReturn() {
     String id = UUID.randomUUID().toString();

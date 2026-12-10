@@ -27,7 +27,6 @@ export function newBest(
   const share = result.score * old.total - old.score * result.total;
   if (share > 0) return { kind: 'score', previous: old };
   if (share < 0 || result.total !== old.total) return null;
-  const faster =
-    tenths(old.finishedAt - old.startedAt) - tenths(result.finishedAt - result.startedAt);
+  const faster = tenths(old.durationMs) - tenths(result.durationMs);
   return faster > 0 ? { kind: 'time', previous: old, tenthsFaster: faster } : null;
 }

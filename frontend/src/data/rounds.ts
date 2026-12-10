@@ -17,6 +17,11 @@ export interface SavedRound {
   /** Client clock. */
   startedAt: number;
   finishedAt: number;
+  /**
+   * The round's time (ADR 0026), worked out by the server from the answers: how long the
+   * questions were asked, without the time answers showed.
+   */
+  durationMs: number;
   /** Server clock: the trusted time, and the order of `listMine()`. */
   savedAt: number;
 }
@@ -165,7 +170,7 @@ function isBetterOverall(a: SavedRound, b: SavedRound): boolean {
   const share = a.score * b.total - b.score * a.total;
   if (share !== 0) return share > 0;
   if (a.total !== b.total) return a.total > b.total;
-  const time = a.finishedAt - a.startedAt - (b.finishedAt - b.startedAt);
+  const time = a.durationMs - b.durationMs;
   if (time !== 0) return time < 0;
   return a.savedAt < b.savedAt;
 }
@@ -225,10 +230,11 @@ export function toSaveRequest(roundId: string, result: RoundResult) {
     regions: [...result.config.regions],
     startedAt: iso(result.startedAt),
     finishedAt: iso(result.finishedAt),
-    answers: result.answers.map(({ question, answer, typed, answeredAt }) => ({
+    answers: result.answers.map(({ question, answer, typed, askedAt, answeredAt }) => ({
       targetId: question.targetId,
       answer: typing && answer === '' ? null : answer,
       ...(typing ? { typed: typed ?? '' } : {}),
+      askedAt: iso(askedAt),
       answeredAt: iso(answeredAt),
     })),
   };
@@ -239,7 +245,7 @@ const iso = (epochMs: number) => new Date(epochMs).toISOString();
 /** A round summary from the API. Anything in another shape didn't come from the API. */
 function parseSavedRound(value: unknown): SavedRound {
   if (typeof value !== 'object' || value === null) throw unreachable(200);
-  const { id, modeId, method, regions, score, total, startedAt, finishedAt, savedAt } =
+  const { id, modeId, method, regions, score, total, startedAt, finishedAt, durationMs, savedAt } =
     value as Record<string, unknown>;
   const times = [startedAt, finishedAt, savedAt].map(epochMs);
   if (
@@ -250,6 +256,7 @@ function parseSavedRound(value: unknown): SavedRound {
     !regions.every((region) => typeof region === 'string') ||
     typeof score !== 'number' ||
     typeof total !== 'number' ||
+    typeof durationMs !== 'number' ||
     times.some((time) => time === undefined)
   ) {
     throw unreachable(200);
@@ -264,6 +271,7 @@ function parseSavedRound(value: unknown): SavedRound {
     total,
     startedAt: started,
     finishedAt: finished,
+    durationMs,
     savedAt: saved,
   };
 }

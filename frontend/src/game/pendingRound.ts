@@ -126,12 +126,12 @@ function parsePendingRound(stored: string): PendingRound | undefined {
 
 function parseRoundResult(value: unknown): RoundResult | undefined {
   if (!isObject(value)) return undefined;
-  const { config, answers, score, total, startedAt, finishedAt } = value;
+  const { config, answers, score, total, startedAt, finishedAt, durationMs } = value;
   if (
     !isRoundConfig(config) ||
     !Array.isArray(answers) ||
     !answers.every(isAnswerRecord) ||
-    ![score, total, startedAt, finishedAt].every(isNumber)
+    ![score, total, startedAt, finishedAt, durationMs].every(isNumber)
   ) {
     return undefined;
   }
@@ -142,6 +142,7 @@ function parseRoundResult(value: unknown): RoundResult | undefined {
     total: total as number,
     startedAt: startedAt as number,
     finishedAt: finishedAt as number,
+    durationMs: durationMs as number,
   };
 }
 
@@ -165,6 +166,7 @@ function isAnswerRecord(value: unknown): value is AnswerRecord {
     typeof value.answer === 'string' &&
     (value.typed === undefined || typeof value.typed === 'string') &&
     typeof value.correct === 'boolean' &&
+    isNumber(value.askedAt) &&
     isNumber(value.answeredAt)
   );
 }

@@ -69,7 +69,7 @@ function ResultsView({
   const board = apiReachable
     ? leaderboardLink(mode.id, config.answerMethod, config.regions)
     : undefined;
-  const time = formatClock(result.finishedAt - result.startedAt, { tenths: true });
+  const time = formatClock(result.durationMs, { tenths: true });
   const region = regionsLabel(config.regions) ?? 'the whole world';
   // Only a best that is on record: once this round is saved.
   const best = saved && bests ? newBest(roundId, result, bestFor(bests, config)) : null;
@@ -181,7 +181,7 @@ function BestCartouche({ best, savedAfter }: { best: NewBest; savedAfter: number
       <span className="results-best-detail">
         {best.kind === 'time'
           ? `${(best.tenthsFaster / 10).toFixed(1)} s faster than ${formatClock(
-              previous.finishedAt - previous.startedAt,
+              previous.durationMs,
               { tenths: true },
             )}`
           : `Your best was ${previous.score} of ${previous.total}`}

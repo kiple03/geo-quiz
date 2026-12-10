@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
+import { storedChoice } from './storedChoice';
 
 /**
  * The animation setting (ADR 0018, Motion): the one place that says whether to
  * animate. `device` (the default) follows the device's reduced-motion preference.
- * Kept in this browser's localStorage, so it works without an account; where storage is
- * blocked, it is kept for the rest of the visit only.
+ * Chosen on the settings page (ADR 0026), kept in this browser (`storedChoice`).
  *
  * CSS reads it from `data-motion="on|off"` on <html>; d3 code asks `motionEnabled()`;
  * React components use `useMotion()`.
@@ -13,30 +13,16 @@ export type MotionChoice = 'device' | 'on' | 'off';
 
 export const MOTION_CHOICES: readonly MotionChoice[] = ['device', 'on', 'off'];
 
-const STORAGE_KEY = 'geoquiz.motion';
 const REDUCE_QUERY = '(prefers-reduced-motion: reduce)';
 
-const listeners = new Set<() => void>();
+const setting = storedChoice('geoquiz.motion', MOTION_CHOICES, 'device', applyToDocument);
 
-// The last choice made in this visit, for when localStorage can't be used (blocked, or
-// full: then it may still hold an older choice).
-let choiceThisVisit: MotionChoice = 'device';
-let storageFailed = false;
+// Also told when the device's preference changes.
+const deviceListeners = new Set<() => void>();
 
-function isChoice(value: unknown): value is MotionChoice {
-  return MOTION_CHOICES.includes(value as MotionChoice);
-}
+export const readMotionChoice = setting.read;
 
-export function readMotionChoice(): MotionChoice {
-  if (storageFailed) return choiceThisVisit;
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return isChoice(stored) ? stored : 'device';
-  } catch {
-    // Storage blocked (e.g. site data turned off): the choice made in this visit.
-    return choiceThisVisit;
-  }
-}
+export const saveMotionChoice = setting.save;
 
 function reduceQuery(): MediaQueryList | null {
   // jsdom has no matchMedia: no animation there keeps tests synchronous.
@@ -59,29 +45,9 @@ function applyToDocument() {
   document.documentElement.dataset.motion = motionEnabled() ? 'on' : 'off';
 }
 
-function notify() {
+function onDeviceChange() {
   applyToDocument();
-  for (const listener of listeners) listener();
-}
-
-export function saveMotionChoice(choice: MotionChoice) {
-  choiceThisVisit = choice;
-  try {
-    if (choice === 'device') localStorage.removeItem(STORAGE_KEY);
-    else localStorage.setItem(STORAGE_KEY, choice);
-    storageFailed = false;
-  } catch {
-    // readMotionChoice now gives choiceThisVisit.
-    storageFailed = true;
-  }
-  notify();
-}
-
-function onStorage(event: StorageEvent) {
-  if (event.key !== STORAGE_KEY && event.key !== null) return;
-  // Another tab could write it, so storage holds the newest choice again.
-  storageFailed = false;
-  notify();
+  for (const listener of deviceListeners) listener();
 }
 
 /**
@@ -92,18 +58,20 @@ function onStorage(event: StorageEvent) {
 export function startMotionSetting(): () => void {
   applyToDocument();
   const query = reduceQuery();
-  query?.addEventListener('change', notify);
-  window.addEventListener('storage', onStorage);
+  query?.addEventListener('change', onDeviceChange);
+  const stopTabs = setting.listenToOtherTabs();
   return () => {
-    query?.removeEventListener('change', notify);
-    window.removeEventListener('storage', onStorage);
+    query?.removeEventListener('change', onDeviceChange);
+    stopTabs();
   };
 }
 
 function subscribe(listener: () => void) {
-  listeners.add(listener);
+  deviceListeners.add(listener);
+  const stop = setting.subscribe(listener);
   return () => {
-    listeners.delete(listener);
+    deviceListeners.delete(listener);
+    stop();
   };
 }
 

@@ -14,6 +14,7 @@ function best(settings: Pick<SettingsBest, 'modeId' | 'method' | 'regions'>): Se
     total: 10,
     startedAt: 0,
     finishedAt: 41_234,
+    durationMs: 41_234,
     savedAt: 1,
   };
   return { ...settings, played: 3, perfect: 0, best: round };

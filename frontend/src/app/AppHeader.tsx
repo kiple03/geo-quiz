@@ -4,10 +4,12 @@ import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import GlobeMark from '../ui/GlobeMark';
 import './AppHeader.css';
 import LeaderboardNavLink from './LeaderboardNavLink';
+import SettingsNavLink from './SettingsNavLink';
 
 /**
  * The header, an atlas page's running head (ADR 0018, Components): "Geo Quiz" with a
- * small globe, then Leaderboard and the account links (the player's name opens a menu).
+ * small globe, then Leaderboard, Settings (a compass rose, ADR 0026) and the account
+ * links (the player's name opens a menu).
  * The home page's own title carries the name, so there the header has only the links.
  * One line, also on a phone.
  */
@@ -28,7 +30,10 @@ function AppHeader() {
           </Link>
         )}
         <div className="app-header-links">
-          <LeaderboardNavLink />
+          <nav aria-label="Main">
+            <LeaderboardNavLink />
+            <SettingsNavLink />
+          </nav>
           <AccountNav />
         </div>
       </div>

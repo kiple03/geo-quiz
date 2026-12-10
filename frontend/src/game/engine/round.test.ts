@@ -48,13 +48,15 @@ describe('round engine', () => {
     expect(roundResult(state)).toEqual({
       config,
       answers: [
-        { question: questions[0], answer: 'AAA', correct: true, answeredAt: 2000 },
-        { question: questions[1], answer: 'AAA', correct: false, answeredAt: 3000 },
+        { question: questions[0], answer: 'AAA', correct: true, askedAt: 1000, answeredAt: 2000 },
+        { question: questions[1], answer: 'AAA', correct: false, askedAt: 2500, answeredAt: 3000 },
       ],
       score: 1,
       total: 2,
       startedAt: 1000,
       finishedAt: 4000,
+      // 1 s on the first question and 0.5 s on the second; the answers showing don't count.
+      durationMs: 1500,
     });
   });
 
@@ -65,6 +67,7 @@ describe('round engine', () => {
       answer: '',
       typed: 'Atlantis',
       correct: false,
+      askedAt: 0,
       answeredAt: 1,
     });
     // Other answers have no `typed` at all, so saved rounds stay as they were.

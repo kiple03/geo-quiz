@@ -16,6 +16,8 @@ import org.springframework.data.relational.core.mapping.Table;
  * @param regions sorted; empty for the whole world
  * @param startedAt client clock
  * @param finishedAt client clock
+ * @param durationMs the round's time (ADR 0026): how long its questions were asked, the sum of each
+ *     answer's {@code answeredAt - askedAt}, worked out when saving
  * @param savedAt server clock
  */
 @Table("rounds")
@@ -30,6 +32,7 @@ record Round(
     int total,
     Instant startedAt,
     Instant finishedAt,
+    long durationMs,
     Instant savedAt,
     @MappedCollection(idColumn = "round_id", keyColumn = "position") List<Answer> answers) {
 
@@ -38,8 +41,14 @@ record Round(
    *
    * @param answer a country id; null for typed text that named no country (ADR 0022)
    * @param typed the text as typed, in a type round only
+   * @param askedAt when the question was shown, client clock (ADR 0026)
    */
   @Table("round_answers")
   record Answer(
-      String targetId, String answer, String typed, boolean correct, Instant answeredAt) {}
+      String targetId,
+      String answer,
+      String typed,
+      boolean correct,
+      Instant askedAt,
+      Instant answeredAt) {}
 }

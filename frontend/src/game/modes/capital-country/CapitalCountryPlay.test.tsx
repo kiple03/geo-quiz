@@ -133,7 +133,7 @@ describe('Whose capital? game', () => {
           config={defaultRoundConfig('capital-country', 'pick')}
           question={{ ...question, targetId }}
           history={[]}
-          feedback={{ question, answer, correct: answer === targetId, answeredAt: 0 }}
+          feedback={{ question, answer, correct: answer === targetId, askedAt: 0, answeredAt: 0 }}
           onAnswer={() => {}}
           onTypedAnswer={() => {}}
         />,
@@ -184,7 +184,14 @@ describe('Whose capital? game', () => {
           config={defaultRoundConfig('capital-country', 'type')}
           question={question}
           history={[]}
-          feedback={{ question, answer, typed, correct: answer === targetId, answeredAt: 0 }}
+          feedback={{
+            question,
+            answer,
+            typed,
+            correct: answer === targetId,
+            askedAt: 0,
+            answeredAt: 0,
+          }}
           onAnswer={() => {}}
           onTypedAnswer={() => {}}
         />,

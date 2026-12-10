@@ -93,7 +93,7 @@ describe('Flag game, typed answers (ADR 0023)', () => {
         config={defaultRoundConfig('flag-name', 'type')}
         question={question}
         history={[]}
-        feedback={{ question, answer, typed, correct: answer === 'AAA', answeredAt: 0 }}
+        feedback={{ question, answer, typed, correct: answer === 'AAA', askedAt: 0, answeredAt: 0 }}
         onAnswer={() => {}}
         onTypedAnswer={() => {}}
       />,

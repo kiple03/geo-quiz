@@ -18,6 +18,7 @@ import type { AnswerMethod } from '../game/engine/types';
 import ChipPicker from '../ui/ChipPicker';
 import Highlighter from '../ui/Highlighter';
 import { IslandMark } from '../ui/Island';
+import BoardPeaks from './leaderboard/BoardPeaks';
 import { dateFormat, formatBehind, formatClock, isoDuration } from './format';
 import './LeaderboardScreen.css';
 import './scoresTable.css';
@@ -125,12 +126,10 @@ function LeaderboardScreen() {
     setAttempt((n) => n + 1);
   }
 
-  // The method only when it isn't the game's own: "Name the capital, typing: Europe".
-  const methodLabel =
-    answerMethod === defaultAnswerMethod(mode.id)
-      ? ''
-      : `, ${ANSWER_METHOD_LABELS[answerMethod].toLowerCase()}`;
-  const boardTitle = `${mode.title}${methodLabel}: ${regionsLabel(regions) ?? 'Whole world'}`;
+  // The game, the method and the region: "Name the capital, typing: Europe".
+  const boardTitle = `${mode.title}, ${ANSWER_METHOD_LABELS[answerMethod].toLowerCase()}: ${
+    regionsLabel(regions) ?? 'Whole world'
+  }`;
 
   let content;
   if (region === undefined) {
@@ -157,7 +156,14 @@ function LeaderboardScreen() {
       </p>
     );
   } else {
-    content = <BoardTable board={result.board} title={boardTitle} username={username} />;
+    const isYou = isPlayer(username);
+    content = (
+      <>
+        {/* Its own key per board, so the peaks rise again when the board changes. */}
+        <BoardPeaks key={result.request} entries={result.board.entries} isYou={isYou} />
+        <BoardTable board={result.board} title={boardTitle} isYou={isYou} />
+      </>
+    );
   }
 
   return (
@@ -214,18 +220,22 @@ function LeaderboardScreen() {
   );
 }
 
+/** Whether an entry is the logged-in player's: usernames are unique ignoring case. */
+function isPlayer(username: string | null) {
+  return (entry: LeaderboardEntry) =>
+    username !== null && entry.username.toLowerCase() === username.toLowerCase();
+}
+
 function BoardTable({
   board,
   title,
-  username,
+  isYou,
 }: {
   board: Leaderboard;
   title: string;
-  username: string | null;
+  isYou: (entry: LeaderboardEntry) => boolean;
 }) {
   const [youRow, setYouRow] = useState<HTMLTableRowElement | null>(null);
-  const isYou = (entry: LeaderboardEntry) =>
-    username !== null && entry.username.toLowerCase() === username.toLowerCase();
   // The best perfect round, which every other perfect round is measured against.
   const leader = board.entries[0];
   const best = leader && leader.score === leader.total ? leader : null;

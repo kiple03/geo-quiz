@@ -1,7 +1,8 @@
 # 0020. Day by default, night as a choice
 
 - **Status:** Accepted. Supersedes one line of [ADR 0018](0018-design-system-atlas-page.md)
-  (Colour: "Night follows the device's colour-scheme preference, as today").
+  (Colour: "Night follows the device's colour-scheme preference, as today"). The setting
+  moved from the footer to the settings page ([ADR 0026](0026-settings-page-and-answering-time.md)).
 - **Date:** 2026-12-06
 
 ## Context

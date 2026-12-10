@@ -21,11 +21,20 @@ const result: RoundResult = {
     autoAdvanceMs: null,
     regions: [],
   },
-  answers: [{ question: { targetId: 'AAA' }, answer: 'AAA', correct: true, answeredAt: 2000 }],
+  answers: [
+    {
+      question: { targetId: 'AAA' },
+      answer: 'AAA',
+      correct: true,
+      askedAt: 1000,
+      answeredAt: 2000,
+    },
+  ],
   score: 1,
   total: 1,
   startedAt: 1000,
   finishedAt: 3000,
+  durationMs: 1000,
 };
 
 /** The round kept for saving after logging in, if any (its id). */
