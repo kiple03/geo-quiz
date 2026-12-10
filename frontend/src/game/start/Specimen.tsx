@@ -16,6 +16,12 @@ interface SpecimenProps {
 
 const ignore = () => {};
 
+/**
+ * Countries the example question never shows, as the asked country or an option (a
+ * choice for the start screens' look; rounds still ask about them).
+ */
+const LEFT_OUT_OF_EXAMPLES: ReadonlySet<string> = new Set(['ISR']);
+
 /** The same seed for the same regions, so switching the question or method keeps the country. */
 function seedFor(regions: readonly string[]): number {
   let hash = 7;
@@ -45,7 +51,15 @@ function Specimen({ mode, answerMethod, regions }: SpecimenProps) {
   const question = useMemo(
     () =>
       ready
-        ? createRoundQuestions(mode, ready, config, seededRng(seedFor(config.regions)))[0]
+        ? createRoundQuestions(
+            mode,
+            {
+              ...ready,
+              countries: ready.countries.filter((c) => !LEFT_OUT_OF_EXAMPLES.has(c.id)),
+            },
+            config,
+            seededRng(seedFor(config.regions)),
+          )[0]
         : undefined,
     [mode, ready, config],
   );
