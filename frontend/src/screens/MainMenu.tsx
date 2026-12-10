@@ -82,7 +82,12 @@ function MainMenu() {
           <p className="home-over note">An atlas of the world’s countries, capitals and flags</p>
           <h1 className="home-title">Geo Quiz</h1>
           {accountDeleted && (
-            <p ref={deletedNote} className="main-menu-note" tabIndex={-1}>
+            <p
+              ref={deletedNote}
+              className="stamp-note stamp-note--red"
+              data-stamp="Account deleted"
+              tabIndex={-1}
+            >
               Your account was deleted.
             </p>
           )}

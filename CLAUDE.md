@@ -308,6 +308,9 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   for "Play again"; `.button--primary` (solid ink) for forms; `.button--danger` (red
   outline) for removing and deleting. Forms are ruled cards (`auth/auth.css`): fields on
   a rule; screens with one form add `auth-screen--card`, the account page has none.
+  A one-time note ("Your account was deleted.") is a `.stamp-note` (`index.css`, issue
+  #75): a rubber stamp with its caption in `data-stamp` (hidden from screen readers by
+  `content: attr(data-stamp) / ''`), green, or `stamp-note--red` for a loss.
 - Theme setting (ADR 0020): day by default; `settings/theme.ts`, `day` / `night` /
   `device` in `localStorage` (like the animation setting), chosen on the settings page
   (ADR 0026; each setting is a `settings/storedChoice`). `data-theme` on `<html>` sets `color-scheme` in `index.css`, so

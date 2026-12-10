@@ -327,7 +327,7 @@ function EmailEntry({
 }) {
   const api = useAccountApi();
   // Shown, and focused, after a removal: the form that had focus is gone.
-  const [removedNote, setRemovedNote] = useState<string | null>(null);
+  const [removedNote, setRemovedNote] = useState<{ stamp: string; text: string } | null>(null);
   const removedRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (removedNote) removedRef.current?.focus();
@@ -380,8 +380,8 @@ function EmailEntry({
           )}
         </div>
         {removedNote && (
-          <p ref={removedRef} tabIndex={-1} className="auth-note">
-            {removedNote}
+          <p ref={removedRef} tabIndex={-1} className="stamp-note" data-stamp={removedNote.stamp}>
+            {removedNote.text}
           </p>
         )}
       </>
@@ -444,8 +444,11 @@ function EmailEntry({
                 onDone={() => {
                   setRemovedNote(
                     details.email
-                      ? 'Your email address was removed.'
-                      : 'The waiting address was cancelled. Its link no longer works.',
+                      ? { stamp: 'Address removed', text: 'Your email address was removed.' }
+                      : {
+                          stamp: 'Link cancelled',
+                          text: 'The waiting address was cancelled. Its link no longer works.',
+                        },
                   );
                   setDetails(
                     (current) => current && { ...current, email: null, pendingEmail: null },

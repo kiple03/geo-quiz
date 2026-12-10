@@ -318,6 +318,54 @@ a:hover {
 }
 
 /*
+ * A one-time note (issue #75), e.g. "Your account was deleted.": a rubber stamp, inked
+ * once when it shows. Its caption is lettered above the sentence from `data-stamp`, and
+ * hidden from screen readers (the sentence says it). Survey green; `stamp-note--red`
+ * for a loss. A double border, not an outline, so a focus ring doesn't replace it.
+ */
+.stamp-note {
+  --stamp-ink: var(--color-ok);
+  display: grid;
+  gap: 0.3rem;
+  width: fit-content;
+  max-width: calc(100% - 0.75rem);
+  margin: var(--space-4) 0 var(--space-2) 0.375rem;
+  padding: 0.55rem 0.95rem 0.65rem;
+  border: 6px double var(--stamp-ink);
+  border-radius: 4px;
+  color: var(--color-ink);
+  font-weight: 600;
+  rotate: -1.2deg;
+  animation: stamp-note 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.stamp-note--red {
+  --stamp-ink: var(--color-red);
+}
+
+.stamp-note::before {
+  content: attr(data-stamp);
+  content: attr(data-stamp) / '';
+  color: var(--stamp-ink);
+  font-family: var(--font-letter);
+  font-stretch: var(--letter-stretch);
+  font-weight: var(--letter-weight);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  font-size: 0.8125rem;
+}
+
+@keyframes stamp-note {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+/*
  * The animation setting (settings/motion.ts) sets data-motion on <html>. Off shows
  * every end state at once: CSS animations must keep their end state (fill-mode
  * forwards or both) to look right with no time to run.

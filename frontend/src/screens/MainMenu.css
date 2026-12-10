@@ -90,15 +90,6 @@
   background: var(--color-frame);
 }
 
-/* "Your account was deleted." (ADR 0016). */
-.main-menu-note {
-  margin: var(--space-4) 0 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1.5px solid var(--color-frame);
-  border-left-width: 4px;
-  border-radius: var(--radius);
-}
-
 /* The groups: the map games beside the rest, each under a heading with a double rule. */
 .home-groups {
   display: grid;

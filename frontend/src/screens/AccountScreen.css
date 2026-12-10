@@ -106,7 +106,6 @@
   color: var(--color-ink);
 }
 
-.account-entry-text > .auth-note,
 .account-entry-text > .form-error {
   margin-top: var(--space-3);
   color: var(--color-ink);
