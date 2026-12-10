@@ -39,10 +39,16 @@ async function openDisclosure(user: ReturnType<typeof userEvent.setup>, name: st
   return within(details);
 }
 
+/** The email entry's button: "Add an address", or "Change address" once there is one. */
+const EMAIL_TOGGLE = /^(Add an address|Change address)$/;
+
+/** Opens the email entry's form, which starts closed, and returns the entry. */
 async function emailSection() {
-  const section = await screen.findByRole('region', { name: 'Email address' });
-  await within(section).findByRole('button', { name: 'Send confirmation link' });
-  return within(section);
+  const user = userEvent.setup();
+  const section = within(await screen.findByRole('region', { name: 'Email address' }));
+  await user.click(await section.findByRole('button', { name: EMAIL_TOGGLE }));
+  await section.findByRole('button', { name: 'Send confirmation link' });
+  return section;
 }
 
 describe('the email section', () => {
@@ -87,9 +93,15 @@ describe('the email section', () => {
       'ann@example.org',
     );
     expect(setEmail).toHaveBeenCalledWith('ann@example.org', 'secret12');
+    // The form closes, and focus goes back to the entry's button.
+    expect(section.queryByLabelText('Email address')).toBeNull();
+    await act(async () => {});
+    const toggle = section.getByRole('button', { name: 'Change address' });
+    expect(toggle).toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // Opened again, it is empty, and the waiting address has a cancel form of its own.
+    await user.click(toggle);
     expect(section.getByLabelText('Email address')).toHaveValue('');
-    // The first one: the waiting address now has a cancel form of its own.
-    expect(section.getAllByLabelText('Your password')[0]).toHaveValue('');
     expect(disclosure('Cancel the waiting address')).toBeInTheDocument();
   });
 
@@ -227,9 +239,10 @@ describe('the password section', () => {
   async function change(current: string, next: string) {
     const user = userEvent.setup();
     const section = within(await screen.findByRole('region', { name: 'Password' }));
+    await user.click(section.getByRole('button', { name: 'Change password' }));
     if (current) await user.type(section.getByLabelText('Current password'), current);
     if (next) await user.type(section.getByLabelText('New password'), next);
-    await user.click(section.getByRole('button', { name: 'Change password' }));
+    await user.click(section.getByRole('button', { name: 'Save new password' }));
     return section;
   }
 
@@ -243,8 +256,10 @@ describe('the password section', () => {
       await section.findByText('Your password was changed. Other devices were logged out.'),
     ).toBeInTheDocument();
     expect(changePassword).toHaveBeenCalledWith('secret12', 'battery staple');
-    expect(section.getByLabelText('New password')).toHaveAttribute('autocomplete', 'new-password');
-    expect(section.getByLabelText('Current password')).toHaveValue('');
+    // The form closes, and focus goes back to the entry's button.
+    expect(section.queryByLabelText('Current password')).toBeNull();
+    await act(async () => {});
+    expect(section.getByRole('button', { name: 'Change password' })).toHaveFocus();
     // Still logged in.
     expect(screen.getByRole('button', { name: 'Ann, account menu' })).toBeInTheDocument();
   });

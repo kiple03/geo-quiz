@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import { AccountForm, type FormField } from '../auth/AccountForm';
 import '../auth/auth.css';
@@ -12,12 +20,15 @@ import { ApiError } from '../data/api';
 import { clearPendingRound } from '../game/pendingRound';
 import { Island } from '../ui/Island';
 import { ACCOUNT_DELETED } from './accountDeleted';
+import { dateFormat } from './format';
 import './AccountScreen.css';
 
 /**
- * The logged-in player's account: their email address and password (ADR 0017), and
- * deleting the account (ADR 0016). Logged out, it offers to log in and comes back here
- * afterwards.
+ * The logged-in player's account (ADR 0018, issue #75): their island and name, then the
+ * account's key, a box with an entry for the email address and one for the password
+ * (ADR 0017), and deleting the account (ADR 0016) in a restricted area below it. Each
+ * entry says how things stand and opens its form with a button, one at a time. Logged
+ * out, it offers to log in and comes back here afterwards.
  */
 function AccountScreen() {
   const { state, sessionExpired } = useAuth();
@@ -25,23 +36,16 @@ function AccountScreen() {
   // Set here, not in the form: once deleted, the player is logged out and the form is
   // gone, but this screen still sends them to the menu.
   const [deleted, setDeleted] = useState(false);
-  // The session ended while deleting: the form is gone, so focus goes to the login
-  // prompt that replaces it, which screen readers then read.
+  // The session ended: the forms are gone, so focus goes to the login prompt that
+  // replaces them, which screen readers then read.
   const [sessionEnded, setSessionEnded] = useState(false);
   const loginPrompt = useRef<HTMLParagraphElement>(null);
-  // A new password cancels an address waiting for confirmation: the email section reloads.
-  const [passwordChanges, setPasswordChanges] = useState(0);
   const anonymous = state.status === 'anonymous';
   useEffect(() => {
     if (sessionEnded && anonymous) loginPrompt.current?.focus();
   }, [sessionEnded, anonymous]);
 
   if (deleted) return <Navigate to="/" replace state={ACCOUNT_DELETED} />;
-
-  const endSession = () => {
-    setSessionEnded(true);
-    sessionExpired();
-  };
 
   let content;
   if (state.status === 'loading') {
@@ -59,24 +63,15 @@ function AccountScreen() {
     );
   } else {
     content = (
-      <>
-        {/* The name with the player's island, their mark. */}
-        <p className="account-player">
-          <Island name={state.user.username} className="account-island" />
-          <span className="visually-hidden">You are logged in as </span>
-          <strong className="account-player-name">{state.user.username}</strong>
-        </p>
-        <EmailSection onSessionEnded={endSession} reloadKey={passwordChanges} />
-        <PasswordSection
-          onSessionEnded={endSession}
-          onChanged={() => setPasswordChanges((n) => n + 1)}
-        />
-        <DeleteAccountForm
-          username={state.user.username}
-          onDeleted={() => setDeleted(true)}
-          onSessionEnded={() => setSessionEnded(true)}
-        />
-      </>
+      <AccountSheet
+        username={state.user.username}
+        onDeleted={() => setDeleted(true)}
+        onSessionEnded={() => {
+          setSessionEnded(true);
+          sessionExpired();
+        }}
+        onDeleteSessionEnded={() => setSessionEnded(true)}
+      />
     );
   }
   return (
@@ -87,51 +82,38 @@ function AccountScreen() {
   );
 }
 
-interface SectionProps {
+/** The entries that open a form; one is open at a time. */
+type EntryId = 'email' | 'password' | 'delete';
+
+interface AccountSheetProps {
+  username: string;
+  onDeleted: () => void;
   /** A call answered 401: the session ended on the server. */
   onSessionEnded: () => void;
+  /** Deleting answered 401 (the form tells the auth state itself). */
+  onDeleteSessionEnded: () => void;
 }
 
-type EmailField = 'email' | 'password';
-
-const PASSWORD_AGAIN: FormField<'password'> = {
-  name: 'password',
-  label: 'Your password',
-  errorLabel: 'Password',
-  input: { name: 'current-password', type: 'password', autoComplete: 'current-password' },
-};
-
-/**
- * The account's email address (ADR 0017): the confirmed one, one waiting for its link,
- * and forms to send a link to a new address and to remove the address (or cancel the
- * waiting one). Both ask for the password: whoever controls the address can reset the
- * password.
- */
-function EmailSection({
+function AccountSheet({
+  username,
+  onDeleted,
   onSessionEnded,
-  reloadKey,
-}: SectionProps & {
-  /** Changed: load the details again (e.g. a new password cancelled a waiting address). */
-  reloadKey: number;
-}) {
+  onDeleteSessionEnded,
+}: AccountSheetProps) {
   const api = useAccountApi();
-  const id = useId();
+  const [open, setOpen] = useState<EntryId | null>(null);
+  // The account's details (ADR 0017): the header's line and the email entry.
   const [details, setDetails] = useState<AccountDetails | null>(null);
   // The details shown, for comparing with a reload's.
   const shown = useRef<AccountDetails | null>(null);
   useEffect(() => {
     shown.current = details;
   });
-  // Announced by the live region below, which also shows the waiting address.
+  // A new password cancels an address waiting for confirmation: the details reload.
+  const [passwordChanges, setPasswordChanges] = useState(0);
+  // Announced in the email entry, which also shows the waiting address.
   const [cancelledByPassword, setCancelledByPassword] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  // Shown, and focused, after a removal: the form that had focus is gone.
-  const [removedNote, setRemovedNote] = useState<string | null>(null);
-  const removedRef = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (removedNote) removedRef.current?.focus();
-  }, [removedNote]);
-
   // Bumped by "Try again": the details load again.
   const [attempt, setAttempt] = useState(0);
   // `onSessionEnded` is a new function on every render; read the latest from a ref.
@@ -156,12 +138,200 @@ function EmailSection({
     return () => {
       current = false;
     };
-  }, [api, attempt, reloadKey]);
+  }, [api, attempt, passwordChanges]);
 
-  function retry() {
-    setLoadError(null);
-    setAttempt((n) => n + 1);
-  }
+  const entry = (id: EntryId) => ({
+    open: open === id,
+    onToggle: () => setOpen((current) => (current === id ? null : id)),
+  });
+
+  return (
+    <>
+      <div className="account-player">
+        <Island name={username} className="account-island" />
+        <p className="account-player-name">
+          <span className="visually-hidden">You are logged in as </span>
+          {username}
+        </p>
+        {details && (
+          <p className="account-player-since note">
+            On the map since {dateFormat.format(details.createdAt)} ·{' '}
+            {details.roundsSaved === 1 ? '1 round' : `${details.roundsSaved} rounds`} saved
+          </p>
+        )}
+      </div>
+      <div className="account-key">
+        <p className="account-key-caption" aria-hidden="true">
+          Account
+        </p>
+        <EmailEntry
+          {...entry('email')}
+          details={details}
+          setDetails={setDetails}
+          loadError={loadError}
+          retry={() => {
+            setLoadError(null);
+            setAttempt((n) => n + 1);
+          }}
+          cancelledByPassword={cancelledByPassword}
+          clearCancelledByPassword={() => setCancelledByPassword(false)}
+          onSent={() => setOpen(null)}
+          onRemoved={() => setOpen(null)}
+          onSessionEnded={onSessionEnded}
+        />
+        <PasswordEntry
+          {...entry('password')}
+          onChanged={() => {
+            setOpen(null);
+            setPasswordChanges((n) => n + 1);
+          }}
+          onSessionEnded={onSessionEnded}
+        />
+      </div>
+      <KeyEntry
+        {...entry('delete')}
+        className="account-restricted"
+        caption="Restricted area"
+        heading="Delete account"
+        action="Delete account…"
+        danger
+        status={<p>Your account, every round you saved and your leaderboard places, for good.</p>}
+      >
+        <DeleteAccountForm
+          username={username}
+          onDeleted={onDeleted}
+          onSessionEnded={onDeleteSessionEnded}
+        />
+      </KeyEntry>
+    </>
+  );
+}
+
+interface EntryProps {
+  open: boolean;
+  onToggle: () => void;
+}
+
+/**
+ * One entry of the account's key: a heading, how things stand (`status`) and a button
+ * that opens the form (`children`) under them. Opening moves focus to the form's first
+ * field; when the form closes after a change, focus goes back to the button.
+ */
+function KeyEntry({
+  open,
+  onToggle,
+  heading,
+  status,
+  action,
+  danger = false,
+  className = 'account-entry',
+  caption,
+  children,
+}: EntryProps & {
+  heading: string;
+  status: ReactNode;
+  /** The button's text; no button (and no form) while there is nothing to open. */
+  action?: string;
+  danger?: boolean;
+  className?: string;
+  /** Lettered into the box's top edge. */
+  caption?: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const formRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    // Every entry starts closed, so this runs only when the player opens one.
+    if (open) formRef.current?.querySelector('input')?.focus();
+    // Closed after a change, the form took the focus with it: back to the button. (Not
+    // when another entry's button closed it: that button has the focus.)
+    else if (wasOpen.current && document.activeElement === document.body) {
+      toggleRef.current?.focus();
+    }
+    wasOpen.current = open;
+  }, [open]);
+  return (
+    <section className={className} aria-labelledby={`${id}-heading`}>
+      {caption && (
+        <p className="account-restricted-caption" aria-hidden="true">
+          {caption}
+        </p>
+      )}
+      <div className="account-entry-line">
+        <div className="account-entry-text">
+          <h2 id={`${id}-heading`}>{heading}</h2>
+          {status}
+        </div>
+        {action && (
+          <button
+            ref={toggleRef}
+            type="button"
+            className={`account-toggle${danger ? ' account-toggle--danger' : ''}`}
+            aria-expanded={open}
+            aria-controls={open ? `${id}-form` : undefined}
+            onClick={onToggle}
+          >
+            {action}
+          </button>
+        )}
+      </div>
+      {open && action && (
+        <div ref={formRef} id={`${id}-form`} className="account-entry-form">
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
+type EmailField = 'email' | 'password';
+
+const PASSWORD_AGAIN: FormField<'password'> = {
+  name: 'password',
+  label: 'Your password',
+  errorLabel: 'Password',
+  input: { name: 'current-password', type: 'password', autoComplete: 'current-password' },
+};
+
+/**
+ * The account's email address (ADR 0017): the confirmed one, one waiting for its link,
+ * and forms to send a link to a new address and to remove the address (or cancel the
+ * waiting one). Both ask for the password: whoever controls the address can reset the
+ * password.
+ */
+function EmailEntry({
+  details,
+  setDetails,
+  loadError,
+  retry,
+  cancelledByPassword,
+  clearCancelledByPassword,
+  onSent,
+  onRemoved,
+  onSessionEnded,
+  ...entry
+}: EntryProps & {
+  details: AccountDetails | null;
+  setDetails: (update: (current: AccountDetails | null) => AccountDetails | null) => void;
+  loadError: string | null;
+  retry: () => void;
+  cancelledByPassword: boolean;
+  clearCancelledByPassword: () => void;
+  /** A link was sent: the form closes. */
+  onSent: () => void;
+  /** The address was removed (or the waiting one cancelled): the form closes. */
+  onRemoved: () => void;
+  onSessionEnded: () => void;
+}) {
+  const api = useAccountApi();
+  // Shown, and focused, after a removal: the form that had focus is gone.
+  const [removedNote, setRemovedNote] = useState<string | null>(null);
+  const removedRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (removedNote) removedRef.current?.focus();
+  }, [removedNote]);
 
   const fields: readonly FormField<EmailField>[] = [
     {
@@ -173,9 +343,9 @@ function EmailSection({
     PASSWORD_AGAIN,
   ];
 
-  let content;
+  let status;
   if (loadError) {
-    content = (
+    status = (
       <>
         <p className="form-error">{loadError}</p>
         <button type="button" className="button" onClick={retry}>
@@ -184,16 +354,16 @@ function EmailSection({
       </>
     );
   } else if (!details) {
-    content = <p>Loading…</p>;
+    status = <p>Loading…</p>;
   } else {
-    content = (
+    status = (
       <>
         {details.email ? (
           <p>
             Your email address is <strong>{details.email}</strong>. Password reset links go there.
           </p>
         ) : (
-          <p>You have no email address. Without one, a forgotten password can’t be reset.</p>
+          <p>None yet. Without one, a forgotten password can’t be reset.</p>
         )}
         <div aria-live="polite">
           {details.pendingEmail && (
@@ -214,63 +384,81 @@ function EmailSection({
             {removedNote}
           </p>
         )}
-        <AccountForm
-          fields={fields}
-          submitLabel="Send confirmation link"
-          pendingLabel="Sending…"
-          pendingNote="Sending the link…"
-          validate={({ email, password }) => {
-            const errors: Partial<Record<EmailField, string>> = {};
-            const problem = emailProblem(email.trim());
-            if (problem) errors.email = problem;
-            if (!password) errors.password = 'is required';
-            return errors;
-          }}
-          submit={({ email, password }) => api.setEmail(email.trim(), password)}
-          onDone={({ email }) => {
-            setRemovedNote(null);
-            setCancelledByPassword(false);
-            setDetails((current) => current && { ...current, pendingEmail: email.trim() });
-          }}
-          onSessionEnded={onSessionEnded}
-        />
-        {(details.email || details.pendingEmail) && (
-          // Behind a disclosure, so removing isn't the first thing the section offers.
-          <details className="account-more">
-            {/* With only a waiting address, the same call cancels it. */}
-            <summary>
-              {details.email ? 'Remove email address' : 'Cancel the waiting address'}
-            </summary>
-            <AccountForm
-              fields={[PASSWORD_AGAIN]}
-              submitLabel={details.email ? 'Remove email address' : 'Cancel the waiting address'}
-              pendingLabel={details.email ? 'Removing…' : 'Cancelling…'}
-              pendingNote={
-                details.email ? 'Removing your email address…' : 'Cancelling the waiting address…'
-              }
-              danger
-              validate={({ password }) => (password ? {} : { password: 'is required' })}
-              submit={({ password }) => api.removeEmail(password)}
-              onDone={() => {
-                setRemovedNote(
-                  details.email
-                    ? 'Your email address was removed.'
-                    : 'The waiting address was cancelled. Its link no longer works.',
-                );
-                setDetails((current) => current && { ...current, email: null, pendingEmail: null });
-              }}
-              onSessionEnded={onSessionEnded}
-            />
-          </details>
-        )}
       </>
     );
   }
+
   return (
-    <section className="account-section" aria-labelledby={`${id}-heading`}>
-      <h2 id={`${id}-heading`}>Email address</h2>
-      {content}
-    </section>
+    <KeyEntry
+      {...entry}
+      heading="Email address"
+      status={status}
+      action={
+        details
+          ? details.email || details.pendingEmail
+            ? 'Change address'
+            : 'Add an address'
+          : undefined
+      }
+    >
+      {details && (
+        <>
+          <AccountForm
+            fields={fields}
+            submitLabel="Send confirmation link"
+            pendingLabel="Sending…"
+            pendingNote="Sending the link…"
+            validate={({ email, password }) => {
+              const errors: Partial<Record<EmailField, string>> = {};
+              const problem = emailProblem(email.trim());
+              if (problem) errors.email = problem;
+              if (!password) errors.password = 'is required';
+              return errors;
+            }}
+            submit={({ email, password }) => api.setEmail(email.trim(), password)}
+            onDone={({ email }) => {
+              setRemovedNote(null);
+              clearCancelledByPassword();
+              setDetails((current) => current && { ...current, pendingEmail: email.trim() });
+              onSent();
+            }}
+            onSessionEnded={onSessionEnded}
+          />
+          {(details.email || details.pendingEmail) && (
+            // Behind a disclosure, so removing isn't the first thing the form offers.
+            <details className="account-more">
+              {/* With only a waiting address, the same call cancels it. */}
+              <summary>
+                {details.email ? 'Remove email address' : 'Cancel the waiting address'}
+              </summary>
+              <AccountForm
+                fields={[PASSWORD_AGAIN]}
+                submitLabel={details.email ? 'Remove email address' : 'Cancel the waiting address'}
+                pendingLabel={details.email ? 'Removing…' : 'Cancelling…'}
+                pendingNote={
+                  details.email ? 'Removing your email address…' : 'Cancelling the waiting address…'
+                }
+                danger
+                validate={({ password }) => (password ? {} : { password: 'is required' })}
+                submit={({ password }) => api.removeEmail(password)}
+                onDone={() => {
+                  setRemovedNote(
+                    details.email
+                      ? 'Your email address was removed.'
+                      : 'The waiting address was cancelled. Its link no longer works.',
+                  );
+                  setDetails(
+                    (current) => current && { ...current, email: null, pendingEmail: null },
+                  );
+                  onRemoved();
+                }}
+                onSessionEnded={onSessionEnded}
+              />
+            </details>
+          )}
+        </>
+      )}
+    </KeyEntry>
   );
 }
 
@@ -292,24 +480,35 @@ const PASSWORD_FIELDS: readonly FormField<PasswordField>[] = [
 ];
 
 /** Changing the password (ADR 0017): every other device is logged out, this one isn't. */
-function PasswordSection({
-  onSessionEnded,
+function PasswordEntry({
   onChanged,
-}: SectionProps & {
-  /** After a change. */
+  onSessionEnded,
+  ...entry
+}: EntryProps & {
+  /** After a change: the form closes. */
   onChanged: () => void;
+  onSessionEnded: () => void;
 }) {
-  const id = useId();
   const api = useAccountApi();
   const [changed, setChanged] = useState(false);
   return (
-    <section className="account-section" aria-labelledby={`${id}-heading`}>
-      <h2 id={`${id}-heading`}>Password</h2>
-      <p>Changing your password logs you out on every other device.</p>
+    <KeyEntry
+      {...entry}
+      heading="Password"
+      action="Change password"
+      status={
+        <>
+          <p>Changing it logs you out on every other device.</p>
+          <p aria-live="polite">
+            {changed ? 'Your password was changed. Other devices were logged out.' : ''}
+          </p>
+        </>
+      }
+    >
       <AccountForm
         fields={PASSWORD_FIELDS}
-        submitLabel="Change password"
-        pendingLabel="Changing…"
+        submitLabel="Save new password"
+        pendingLabel="Saving…"
         pendingNote="Changing your password…"
         validate={({ currentPassword, newPassword }) => {
           const errors: Partial<Record<PasswordField, string>> = {};
@@ -328,10 +527,7 @@ function PasswordSection({
         }}
         onSessionEnded={onSessionEnded}
       />
-      <p aria-live="polite">
-        {changed ? 'Your password was changed. Other devices were logged out.' : ''}
-      </p>
-    </section>
+    </KeyEntry>
   );
 }
 
@@ -449,50 +645,47 @@ function DeleteAccountForm({ username, onDeleted, onSessionEnded }: DeleteAccoun
   };
 
   return (
-    <section className="account-section account-section--danger" aria-labelledby={`${id}-heading`}>
-      <h2 id={`${id}-heading`}>Delete account</h2>
-      <div className="account-danger-box">
-        <p>
-          This deletes your account, every round you saved and your places on the leaderboards. It
-          can’t be undone, and others can then register your username.
-        </p>
-        <form className="credentials-form" noValidate onSubmit={handleSubmit}>
-          {errors.form && (
-            <p ref={formError} className="form-error" tabIndex={-1}>
-              {errors.form}
-            </p>
-          )}
-          {field('password', 'Your password', {
-            name: 'password',
-            type: 'password',
-            autoComplete: 'current-password',
-          })}
-          {/* After the password, and not named like a username field, so password
-            managers don't fill it in. */}
-          {field('confirm', 'Type your username to confirm', {
-            name: 'confirm-delete',
-            type: 'text',
-            autoComplete: 'off',
-            autoCapitalize: 'none',
-          })}
-          <div>
-            {/* Stays focusable while pending; aria-disabled and the note below say that
-              it is busy. */}
-            <button
-              type="submit"
-              className="button button--danger"
-              aria-disabled={pending ? true : undefined}
-            >
-              {pending ? 'Deleting…' : 'Delete my account'}
-            </button>
-          </div>
-          {/* Not role="status": the game screens use that for their answer feedback. */}
-          <p aria-live="polite" className="visually-hidden">
-            {pending ? 'Deleting your account…' : ''}
+    <div className="account-danger">
+      <p>
+        This deletes your account, every round you saved and your places on the leaderboards. It
+        can’t be undone, and others can then register your username.
+      </p>
+      <form className="credentials-form" noValidate onSubmit={handleSubmit}>
+        {errors.form && (
+          <p ref={formError} className="form-error" tabIndex={-1}>
+            {errors.form}
           </p>
-        </form>
-      </div>
-    </section>
+        )}
+        {field('password', 'Your password', {
+          name: 'password',
+          type: 'password',
+          autoComplete: 'current-password',
+        })}
+        {/* After the password, and not named like a username field, so password
+            managers don't fill it in. */}
+        {field('confirm', 'Type your username to confirm', {
+          name: 'confirm-delete',
+          type: 'text',
+          autoComplete: 'off',
+          autoCapitalize: 'none',
+        })}
+        <div>
+          {/* Stays focusable while pending; aria-disabled and the note below say that
+              it is busy. */}
+          <button
+            type="submit"
+            className="button button--danger"
+            aria-disabled={pending ? true : undefined}
+          >
+            {pending ? 'Deleting…' : 'Delete my account'}
+          </button>
+        </div>
+        {/* Not role="status": the game screens use that for their answer feedback. */}
+        <p aria-live="polite" className="visually-hidden">
+          {pending ? 'Deleting your account…' : ''}
+        </p>
+      </form>
+    </div>
   );
 }
 

@@ -15,16 +15,28 @@
   display: block;
 }
 
+/*
+ * Faint, so the text on the page reads easily over it. The home page, an atlas sheet
+ * with water and little text on the paper itself, has stronger lines.
+ */
 .contour-paper path {
   fill: none;
   stroke: var(--color-line);
   stroke-width: 0.8;
   stroke-linejoin: round;
-  opacity: 0.45;
+  opacity: 0.28;
 }
 
 .contour-paper path.contour-index {
   stroke-width: 1.4;
+  opacity: 0.45;
+}
+
+.contour-paper--sheet path {
+  opacity: 0.45;
+}
+
+.contour-paper--sheet path.contour-index {
   opacity: 0.6;
 }
 

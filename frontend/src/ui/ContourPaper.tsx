@@ -97,7 +97,8 @@ interface Paper {
  * and a page that grows only gets new strips; a new width builds them all again. Spot
  * heights and row numbers go only in the margins beside the content (none where there
  * are none, e.g. on a phone). With `water` (the home page, an atlas sheet), the lowest
- * ground is sea and lakes with a coastline. Decoration only: hidden from screen readers.
+ * ground is sea and lakes with a coastline, and the lines are stronger (elsewhere they
+ * stay faint behind the text). Decoration only: hidden from screen readers.
  */
 function ContourPaper({ name, water = false }: { name: string; water?: boolean }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -182,7 +183,7 @@ function ContourPaper({ name, water = false }: { name: string; water?: boolean }
   return (
     <div
       ref={boxRef}
-      className={`contour-paper${shown?.drawIn ? ' contour-paper-draw' : ''}`}
+      className={`contour-paper${water ? ' contour-paper--sheet' : ''}${shown?.drawIn ? ' contour-paper-draw' : ''}`}
       aria-hidden="true"
     >
       {shown && (

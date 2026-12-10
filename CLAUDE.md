@@ -83,7 +83,11 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   place, `aria-hidden`, a new `key` per board so they rise again), `SettingsScreen` at
   `/settings` (ADR 0026: the atlas's key, a sample per setting from
   `settings/KeySamples`),
-  `AccountScreen` at `/account`; `ForgotPasswordScreen`, and the mail link pages
+  `AccountScreen` at `/account` (issue #75: the island and name, "On the map since";
+  the account's key like the settings page's, an entry each for email and password
+  whose button opens its form, one at a time (focus to its first field, back to the
+  button once it closes after a change); deleting in a "Restricted area" below);
+  `ForgotPasswordScreen`, and the mail link pages
   `ResetPasswordScreen` and `ConfirmEmailScreen`, ADR 0017). Shared: region options in
   `regionChoice.ts`, `format.ts` (game titles, dates, `formatClock` for table times
   "0:23.4", `formatBehind` "+1.4 s", `ordinal` "4th"), `scoresTable.css` (the gazetteer tables: a
@@ -111,7 +115,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   grows meanwhile; the dash is each level's longest ring, because it starts again on
   every ring; spot heights and row numbers only in the margins beside the content, so
   none on a phone; `water` (the home page only) fills the ground below `SEA_LEVEL` as
-  sea and lakes, a fixed height so strips meet), `Island` and `IslandMark` (the player's island from their name,
+  sea and lakes, a fixed height so strips meet, and keeps the lines stronger: elsewhere
+  they are faint behind the text, issue #75), `Island` and `IslandMark` (the player's island from their name,
   `islandShape.ts`: seed = lower-cased, trimmed name, one of `rose`, `ochre`, `sage`, `lilac`; the
   coast never touches the field's edge; `Island` draws in on every new name (Register as
   it is typed, lettered with the name and highest point; the account page);
