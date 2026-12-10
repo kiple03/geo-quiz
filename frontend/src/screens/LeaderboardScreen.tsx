@@ -7,7 +7,6 @@ import type { Leaderboard, LeaderboardEntry } from '../data/leaderboards';
 import { useLeaderboardsApi } from '../data/leaderboardsContext';
 import { DEFAULT_QUESTION_COUNT } from '../game/engine/types';
 import { findGameMode, gameModes } from '../game/modes/registry';
-import { regionsLabel } from '../game/regions';
 import {
   ANSWER_METHOD_LABELS,
   defaultAnswerMethod,
@@ -15,6 +14,7 @@ import {
   roundSearchFor,
 } from '../game/settings';
 import type { AnswerMethod } from '../game/engine/types';
+import CountriesChoice from '../game/start/CountriesChoice';
 import ChipPicker from '../ui/ChipPicker';
 import Highlighter from '../ui/Highlighter';
 import { IslandMark } from '../ui/Island';
@@ -23,6 +23,7 @@ import { dateFormat, formatBehind, formatClock, isoDuration } from './format';
 import './LeaderboardScreen.css';
 import './scoresTable.css';
 import { REGION_OPTIONS, regionChoice, regionsForChoice } from './regionChoice';
+import { regionsText } from './scores/scoresLinks';
 
 /** The answer to one request for a board. */
 type Loaded =
@@ -33,7 +34,7 @@ const GAME_OPTIONS = gameModes.map(({ id, title }) => ({ value: id, label: title
 
 /**
  * A leaderboard (ADR 0014): each player's best round in one game, on the whole world
- * or one region, chosen on the screen and kept in the URL
+ * or one region, countries only or with territories too (ADR 0027), chosen on the screen and kept in the URL
  * (`/leaderboard/map-click?region=europe`). Public; a logged-in player sees their own
  * row marked, and their place below the top when they aren't in it.
  */
@@ -125,6 +126,10 @@ function LeaderboardScreen() {
       }),
       { replace: true },
     );
+  const chooseTerritories = (on: boolean) =>
+    setSearchParams(roundSearchFor({ modeId: mode.id, answerMethod, regions, territories: on }), {
+      replace: true,
+    });
   const methodOptions = mode.answerMethods.map((method) => ({
     value: method,
     label: ANSWER_METHOD_LABELS[method],
@@ -136,11 +141,11 @@ function LeaderboardScreen() {
     setAttempt((n) => n + 1);
   }
 
-  // The game, the method (for a game with several) and the region: "Name the capital,
-  // typing: Europe", but "Pick the flag: Europe".
+  // The game, the method (for a game with several), the region and territories when
+  // asked: "Name the capital, typing: Europe", "Pick the flag: Europe, with territories".
   const methodLabel =
     mode.answerMethods.length > 1 ? `, ${ANSWER_METHOD_LABELS[answerMethod].toLowerCase()}` : '';
-  const boardTitle = `${mode.title}${methodLabel}: ${regionsLabel(regions) ?? 'Whole world'}`;
+  const boardTitle = `${mode.title}${methodLabel}: ${regionsText(regions, territories)}`;
 
   let content;
   if (region === undefined) {
@@ -222,6 +227,12 @@ function LeaderboardScreen() {
         checked={regionChoice(regions)}
         onChoose={chooseRegion}
         className="leaderboard-region-picker"
+      />
+      <CountriesChoice
+        mode={mode}
+        regions={regions}
+        territories={territories}
+        onChoose={chooseTerritories}
       />
       <section className="leaderboard-board" aria-labelledby="leaderboard-board-heading">
         <h2 id="leaderboard-board-heading">{boardTitle}</h2>

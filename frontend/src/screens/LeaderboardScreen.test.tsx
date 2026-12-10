@@ -68,6 +68,24 @@ describe('LeaderboardScreen', () => {
     expect(screen.getByRole('radio', { name: 'Whole world' })).toBeChecked();
   });
 
+  it('shows the board with territories when chosen, and keeps it in the URL (ADR 0027)', async () => {
+    const board = boardWith(entries);
+    const user = userEvent.setup();
+    renderApp('/leaderboard/map-click?region=europe', { leaderboards: { board } });
+    await screen.findByRole('table', { name: 'Find the country, clicking the map: Europe' });
+    expect(screen.getByRole('radio', { name: '1 country' })).toBeChecked();
+
+    await user.click(screen.getByRole('radio', { name: /with territories/ }));
+    await screen.findByRole('table', {
+      name: 'Find the country, clicking the map: Europe, with territories',
+    });
+    expect(board).toHaveBeenLastCalledWith('map-click', 'click', 'Europe', true);
+    // Another game keeps it.
+    await user.click(screen.getByRole('radio', { name: 'Pick the flag' }));
+    await screen.findByRole('table', { name: 'Pick the flag: Europe, with territories' });
+    expect(board).toHaveBeenLastCalledWith('flag-pick', 'pick', 'Europe', true);
+  });
+
   it('shows the board of the region in the URL', async () => {
     const board = boardWith(entries);
     renderApp('/leaderboard/capital?region=europe', { leaderboards: { board } });

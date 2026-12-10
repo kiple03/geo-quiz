@@ -176,7 +176,8 @@ function GameGroup({
                     </span>
                     {best && settings && (
                       <span className="scores-sub">
-                        best: {regionsText(best.regions)}, {BY_METHOD[settings.method]}
+                        best: {regionsText(best.regions, best.territories)},{' '}
+                        {BY_METHOD[settings.method]}
                       </span>
                     )}
                   </td>

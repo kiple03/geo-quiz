@@ -116,6 +116,8 @@ describe('App routing', () => {
             round('capital', 'pick', ['Europe'], 6),
             round('capital-country', 'type', ['Europe'], 9),
             round('capital', 'pick', [], 10),
+            // With territories: another setting, not this page's (ADR 0027).
+            { ...round('capital', 'pick', ['Europe'], 10), territories: true },
           ]),
       },
     });

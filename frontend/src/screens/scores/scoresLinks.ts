@@ -8,7 +8,9 @@ export const BY_METHOD: Readonly<Record<AnswerMethod, string>> = {
   type: 'by typing',
 };
 
-export const regionsText = (regions: readonly string[]) => regionsLabel(regions) ?? 'Whole world';
+/** Where a round was played: "Europe", "Whole world, with territories" (ADR 0027). */
+export const regionsText = (regions: readonly string[], territories = false) =>
+  `${regionsLabel(regions) ?? 'Whole world'}${territories ? ', with territories' : ''}`;
 
 /** Router state from a game's page back to My scores: its line gets the focus back. */
 export interface BackFromGame {

@@ -12,11 +12,25 @@ import TilePicture from './home/TilePicture';
 import './MainMenu.css';
 import { regionChoice, regionsForChoice, WORLD } from './regionChoice';
 
-/** The player's best on a tile for exactly these regions, over its modes and methods. */
-function tileBest(bests: readonly SettingsBest[], tile: GameTile, regions: readonly string[]) {
+/**
+ * The player's best on a tile for exactly these regions and territories setting, over
+ * its modes and methods.
+ */
+function tileBest(
+  bests: readonly SettingsBest[],
+  tile: GameTile,
+  regions: readonly string[],
+  territories: boolean,
+) {
   const wanted = [...regions].sort().join('\n');
   const modeIds = new Set(tile.modes.map((mode) => mode.id));
-  return bestAmong(bests, (best) => modeIds.has(best.modeId) && best.regions.join('\n') === wanted);
+  return bestAmong(
+    bests,
+    (best) =>
+      modeIds.has(best.modeId) &&
+      best.regions.join('\n') === wanted &&
+      best.territories === territories,
+  );
 }
 
 /**
@@ -94,7 +108,7 @@ function MainMenu() {
             </h2>
             <ul className="home-tiles">
               {tiles.map((tile) => {
-                const best = bests && tileBest(bests, tile, regions);
+                const best = bests && tileBest(bests, tile, regions, territories);
                 return (
                   <li key={tile.id} className={tiles.length === 1 ? 'home-tile-wide' : undefined}>
                     <Link
