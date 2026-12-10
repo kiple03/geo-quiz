@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -39,12 +40,26 @@ class RoundRulesTests {
   /** {@code r} with another mode and method. */
   private static SaveRoundRequest as(SaveRoundRequest r, String modeId, String method) {
     return new SaveRoundRequest(
-        r.id(), modeId, method, r.regions(), r.startedAt(), r.finishedAt(), r.answers());
+        r.id(),
+        modeId,
+        method,
+        r.regions(),
+        r.territories(),
+        r.startedAt(),
+        r.finishedAt(),
+        r.answers());
   }
 
   private static SaveRoundRequest round(List<String> regions, List<AnswerRequest> answers) {
     return new SaveRoundRequest(
-        UUID.randomUUID(), "map-click", "click", regions, START, START.plusSeconds(60), answers);
+        UUID.randomUUID(),
+        "map-click",
+        "click",
+        regions,
+        false,
+        START,
+        START.plusSeconds(60),
+        answers);
   }
 
   private static SaveRoundRequest valid() {
@@ -54,6 +69,33 @@ class RoundRulesTests {
   @Test
   void aHonestRoundHasNoProblems() {
     assertThat(rules.problems(valid())).isEmpty();
+  }
+
+  /** A round without territories never asks about one, though an answer may name one (ADR 0027). */
+  @Test
+  void aRoundAsksAboutTerritoriesOnlyWhenItSaysSo() {
+    RoundRules withGreenland =
+        new RoundRules(
+            new CountryData(
+                Map.of("FRA", "Europe", "GRL", "Americas", "BRA", "Americas"), Set.of("GRL")),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+    SaveRoundRequest countriesOnly =
+        round(List.of(), List.of(answer("FRA", "GRL", 10), answer("GRL", "BRA", 20)));
+    SaveRoundRequest withTerritories =
+        new SaveRoundRequest(
+            countriesOnly.id(),
+            "map-click",
+            "click",
+            List.of(),
+            true,
+            countriesOnly.startedAt(),
+            countriesOnly.finishedAt(),
+            countriesOnly.answers());
+
+    assertThat(withGreenland.problems(countriesOnly))
+        .containsExactly(
+            Map.entry("answers[1].targetId", "is a territory, not asked in this round"));
+    assertThat(withGreenland.problems(withTerritories)).isEmpty();
   }
 
   @Test
@@ -191,6 +233,7 @@ class RoundRulesTests {
             "map-click",
             "click",
             List.of(),
+            false,
             START,
             START.plus(RoundRules.MAX_LENGTH).plusSeconds(1),
             answers);
@@ -203,6 +246,7 @@ class RoundRulesTests {
             "map-click",
             "click",
             List.of(),
+            false,
             aheadStart,
             aheadStart.plusSeconds(60),
             List.of(
@@ -221,6 +265,7 @@ class RoundRulesTests {
             "map-click",
             "click",
             List.of(),
+            false,
             aheadStart,
             aheadStart.plusSeconds(60),
             List.of(

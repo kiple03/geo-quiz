@@ -6,9 +6,13 @@ import { renderApp } from '../../test/renderApp';
 const startLink = () => screen.getByRole('link', { name: 'Start the round' });
 const loggedIn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
 
-function best(settings: Pick<SettingsBest, 'modeId' | 'method' | 'regions'>): SettingsBest {
+function best(
+  settings: Pick<SettingsBest, 'modeId' | 'method' | 'regions'> &
+    Partial<Pick<SettingsBest, 'territories'>>,
+): SettingsBest {
   const round: SavedRound = {
     id: 'r1',
+    territories: false,
     ...settings,
     score: 8,
     total: 10,
@@ -17,7 +21,7 @@ function best(settings: Pick<SettingsBest, 'modeId' | 'method' | 'regions'>): Se
     durationMs: 41_234,
     savedAt: 1,
   };
-  return { ...settings, played: 3, perfect: 0, best: round };
+  return { ...settings, territories: round.territories, played: 3, perfect: 0, best: round };
 }
 
 describe('StartScreen (ADR 0018, Screens)', () => {

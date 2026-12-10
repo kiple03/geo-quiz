@@ -81,6 +81,7 @@ describe('App routing', () => {
       modeId,
       method,
       regions,
+      territories: false,
       played: 1,
       perfect: 0,
       best: {
@@ -88,6 +89,7 @@ describe('App routing', () => {
         modeId,
         method,
         regions,
+        territories: false,
         score,
         total: 10,
         startedAt: 0,

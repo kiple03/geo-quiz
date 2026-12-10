@@ -90,6 +90,7 @@ class RoundController {
         round.modeId(),
         round.method(),
         round.regions(),
+        round.territories(),
         round.total(),
         Duration.ofMillis(round.durationMs()));
   }
@@ -108,7 +109,10 @@ class RoundController {
     return new RoundsPage(page.rounds(), page.next());
   }
 
-  /** The player's best round for each mode, answer method and regions they played. */
+  /**
+   * The player's best round for each mode, answer method, regions and territories setting they
+   * played.
+   */
   @GetMapping("/rounds/mine/bests")
   BestsResponse bests(@AuthenticationPrincipal AccountUser user) {
     return new BestsResponse(rounds.bests(user.id()));

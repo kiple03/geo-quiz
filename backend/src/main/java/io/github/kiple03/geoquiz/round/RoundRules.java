@@ -72,7 +72,7 @@ class RoundRules {
         GameModes.offers(round.modeId(), round.method())
             ? GameModes.TYPE.equals(round.method())
             : null;
-    checkAnswers(round.answers(), typing, regions, problems);
+    checkAnswers(round.answers(), typing, regions, round.territories(), problems);
     checkTimes(round, problems);
     return problems;
   }
@@ -80,11 +80,14 @@ class RoundRules {
   /**
    * @param typing whether the round was answered by typing; null when its method isn't one its mode
    *     offers, so the answers aren't checked against it
+   * @param territories whether the round may ask about territories (ADR 0027); an answer may name
+   *     one either way
    */
   private void checkAnswers(
       List<AnswerRequest> answers,
       Boolean typing,
       Set<String> regions,
+      boolean territories,
       Map<String, String> problems) {
     Set<String> asked = new HashSet<>();
     for (int i = 0; i < answers.size(); i++) {
@@ -98,6 +101,8 @@ class RoundRules {
       } else if (!regions.isEmpty()
           && !regions.contains(countries.regionOf(target).orElseThrow())) {
         problems.put(field + "targetId", "is outside the chosen regions");
+      } else if (!territories && countries.isTerritory(target)) {
+        problems.put(field + "targetId", "is a territory, not asked in this round");
       }
       if (answer.answer() == null) {
         // Typed text that named no country; any other method always answers with a country.

@@ -28,8 +28,9 @@ class LeaderboardController {
 
   /**
    * The board for a mode and answer method ({@code ?method=click}, required; ADR 0022), on the
-   * whole world or on one region ({@code ?region=Europe}, a {@code Country.region} value). A
-   * logged-in player outside the top also gets their own entry.
+   * whole world or on one region ({@code ?region=Europe}, a {@code Country.region} value), with or
+   * without territories ({@code ?territories=false}, required; ADR 0027). A logged-in player
+   * outside the top also gets their own entry.
    */
   @GetMapping("/leaderboards/{modeId}")
   Board board(
@@ -37,8 +38,9 @@ class LeaderboardController {
       @PathVariable String modeId,
       @RequestParam(required = false) String method,
       @RequestParam(required = false) String region,
+      @RequestParam(required = false) Boolean territories,
       HttpServletRequest request) {
     limits.leaderboards().take(ClientAddress.of(request));
-    return leaderboards.board(modeId, method, region, user == null ? null : user.id());
+    return leaderboards.board(modeId, method, region, territories, user == null ? null : user.id());
   }
 }

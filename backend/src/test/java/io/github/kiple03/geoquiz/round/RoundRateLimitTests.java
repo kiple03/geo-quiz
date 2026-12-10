@@ -40,6 +40,7 @@ class RoundRateLimitTests {
           "map-click",
           "click",
           List.of(),
+          false,
           1,
           1,
           Instant.EPOCH,

@@ -42,8 +42,8 @@ function StartScreen() {
     );
   }
 
-  const { answerMethod, regions } = roundConfigFromSearch(mode.id, searchParams);
-  const settings = { modeId: mode.id, answerMethod, regions };
+  const { answerMethod, regions, territories } = roundConfigFromSearch(mode.id, searchParams);
+  const settings = { modeId: mode.id, answerMethod, regions, territories };
   const search = roundSearchFor(settings);
 
   // The other direction keeps the answer method when it offers it, as on the
@@ -54,7 +54,7 @@ function StartScreen() {
     navigate(
       {
         pathname: `/games/${id}`,
-        search: roundSearchFor({ modeId: id, answerMethod: method, regions }),
+        search: roundSearchFor({ modeId: id, answerMethod: method, regions, territories }),
       },
       { replace: true },
     );

@@ -45,7 +45,7 @@ function LeaderboardScreen() {
   const { state } = useAuth();
   const api = useLeaderboardsApi();
   const mode = findGameMode(modeId);
-  const { regions, answerMethod } = roundConfigFromSearch(modeId, searchParams);
+  const { regions, answerMethod, territories } = roundConfigFromSearch(modeId, searchParams);
   // Undefined for several regions: no board stands for them.
   const region = regions.length > 1 ? undefined : (regions[0] ?? null);
   const username = state.status === 'user' ? state.user.username : null;
@@ -59,12 +59,12 @@ function LeaderboardScreen() {
   // session, so a logged-in player's board isn't loaded twice.
   const request =
     mode && region !== undefined && state.status !== 'loading'
-      ? JSON.stringify([mode.id, answerMethod, region, username, attempt])
+      ? JSON.stringify([mode.id, answerMethod, region, territories, username, attempt])
       : null;
   useEffect(() => {
     if (request === null || !mode || region === undefined) return;
     let current = true;
-    api.board(mode.id, answerMethod, region).then(
+    api.board(mode.id, answerMethod, region, territories).then(
       (board) => {
         if (current) setLoaded({ request, status: 'ready', board });
       },
@@ -75,7 +75,7 @@ function LeaderboardScreen() {
     return () => {
       current = false;
     };
-  }, [api, request, mode, answerMethod, region]);
+  }, [api, request, mode, answerMethod, region, territories]);
 
   const result = loaded?.request === request ? loaded : null;
 
@@ -91,7 +91,7 @@ function LeaderboardScreen() {
     );
   }
 
-  const search = roundSearchFor({ modeId: mode.id, answerMethod, regions });
+  const search = roundSearchFor({ modeId: mode.id, answerMethod, regions, territories });
   // Another game keeps the answer method when it offers it: "Type the name" on capitals
   // goes to typing on flags, but "Pick the flag" can only be picked.
   const chooseGame = (id: string) => {
@@ -100,19 +100,29 @@ function LeaderboardScreen() {
     navigate(
       {
         pathname: `/leaderboard/${id}`,
-        search: roundSearchFor({ modeId: id, answerMethod: method, regions }),
+        search: roundSearchFor({ modeId: id, answerMethod: method, regions, territories }),
       },
       { replace: true },
     );
   };
   const chooseMethod = (value: string) =>
     setSearchParams(
-      roundSearchFor({ modeId: mode.id, answerMethod: value as AnswerMethod, regions }),
+      roundSearchFor({
+        modeId: mode.id,
+        answerMethod: value as AnswerMethod,
+        regions,
+        territories,
+      }),
       { replace: true },
     );
   const chooseRegion = (value: string) =>
     setSearchParams(
-      roundSearchFor({ modeId: mode.id, answerMethod, regions: regionsForChoice(value) }),
+      roundSearchFor({
+        modeId: mode.id,
+        answerMethod,
+        regions: regionsForChoice(value),
+        territories,
+      }),
       { replace: true },
     );
   const methodOptions = mode.answerMethods.map((method) => ({

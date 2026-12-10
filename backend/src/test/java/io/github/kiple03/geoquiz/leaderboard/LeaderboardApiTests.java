@@ -102,6 +102,7 @@ class LeaderboardApiTests {
     body.put("modeId", modeId);
     body.put("method", method);
     body.put("regions", regions);
+    body.put("territories", false);
     body.put("startedAt", START.toString());
     body.put("finishedAt", START.plusSeconds(seconds).toString());
     body.put("answers", answers);
@@ -122,13 +123,25 @@ class LeaderboardApiTests {
   /** A round added straight to the database, with the times and score given. */
   private void round(
       long userId, String modeId, List<String> regions, int score, int total, Duration time) {
+    round(userId, modeId, regions, false, score, total, time);
+  }
+
+  private void round(
+      long userId,
+      String modeId,
+      List<String> regions,
+      boolean territories,
+      int score,
+      int total,
+      Duration time) {
     jdbc.sql(
             """
             INSERT INTO rounds (user_id, client_round_id, mode_id, answer_method, regions,
-                                score, total, started_at, finished_at, duration_ms)
-            VALUES (:userId, :id, :modeId, :method, CAST(:regions AS text[]), :score, :total,
-                    :startedAt, :finishedAt, :durationMs)
+                                territories, score, total, started_at, finished_at, duration_ms)
+            VALUES (:userId, :id, :modeId, :method, CAST(:regions AS text[]), :territories,
+                    :score, :total, :startedAt, :finishedAt, :durationMs)
             """)
+        .param("territories", territories)
         .param("userId", userId)
         .param("id", UUID.randomUUID())
         .param("modeId", modeId)
@@ -169,7 +182,9 @@ class LeaderboardApiTests {
     play(registered(tiedLater), "map-click", List.of(), 10, 10, 20);
     play(registered(nine), "map-click", List.of(), 10, 9, 10);
 
-    JsonNode board = board(new BrowserClient(port), "/api/leaderboards/map-click?method=click");
+    JsonNode board =
+        board(
+            new BrowserClient(port), "/api/leaderboards/map-click?method=click&territories=false");
 
     assertThat(board.get("modeId").asString()).isEqualTo("map-click");
     assertThat(board.get("method").asString()).isEqualTo("click");
@@ -196,8 +211,9 @@ class LeaderboardApiTests {
     BrowserClient browser = registered(name);
     play(browser, "map-click", List.of("Europe"), 10, 10, 20);
 
-    JsonNode europe = board(browser, "/api/leaderboards/map-click?method=click&region=Europe");
-    JsonNode world = board(browser, "/api/leaderboards/map-click?method=click");
+    JsonNode europe =
+        board(browser, "/api/leaderboards/map-click?method=click&region=Europe&territories=false");
+    JsonNode world = board(browser, "/api/leaderboards/map-click?method=click&territories=false");
 
     assertThat(europe.get("region").asString()).isEqualTo("Europe");
     assertThat(usernames(europe)).containsExactly(name);
@@ -217,7 +233,9 @@ class LeaderboardApiTests {
     String justFastEnough = uniqueName();
     perfectRound(player(justFastEnough), Duration.ofSeconds(5));
 
-    JsonNode board = board(new BrowserClient(port), "/api/leaderboards/map-click?method=click");
+    JsonNode board =
+        board(
+            new BrowserClient(port), "/api/leaderboards/map-click?method=click&territories=false");
 
     assertThat(usernames(board)).containsExactly(justFastEnough);
   }
@@ -232,7 +250,9 @@ class LeaderboardApiTests {
         .param("username", hidden)
         .update();
 
-    JsonNode board = board(new BrowserClient(port), "/api/leaderboards/map-click?method=click");
+    JsonNode board =
+        board(
+            new BrowserClient(port), "/api/leaderboards/map-click?method=click&territories=false");
 
     assertThat(usernames(board)).containsExactly(shown);
     assertThat(board.get("entries").get(0).get("rank").asInt()).isEqualTo(1);
@@ -247,8 +267,10 @@ class LeaderboardApiTests {
     BrowserClient browser = registered(me);
     play(browser, "map-click", List.of(), 10, 9, 20);
 
-    JsonNode mine = board(browser, "/api/leaderboards/map-click?method=click");
-    JsonNode anonymous = board(new BrowserClient(port), "/api/leaderboards/map-click?method=click");
+    JsonNode mine = board(browser, "/api/leaderboards/map-click?method=click&territories=false");
+    JsonNode anonymous =
+        board(
+            new BrowserClient(port), "/api/leaderboards/map-click?method=click&territories=false");
 
     assertThat(mine.get("entries").size()).isEqualTo(LeaderboardService.TOP);
     assertThat(usernames(mine)).doesNotContain(me);
@@ -265,7 +287,7 @@ class LeaderboardApiTests {
     BrowserClient browser = registered(me);
     play(browser, "map-click", List.of(), 10, 10, 20);
 
-    JsonNode board = board(browser, "/api/leaderboards/map-click?method=click");
+    JsonNode board = board(browser, "/api/leaderboards/map-click?method=click&territories=false");
 
     assertThat(usernames(board)).containsExactly(me);
     assertThat(board.get("you").isNull()).isTrue();
@@ -286,7 +308,8 @@ class LeaderboardApiTests {
   @Test
   void aRegionWithTooFewCountriesHasNoBoard() {
     Response response =
-        new BrowserClient(port).get("/api/leaderboards/map-click?method=click&region=Antarctic");
+        new BrowserClient(port)
+            .get("/api/leaderboards/map-click?method=click&region=Antarctic&territories=false");
 
     assertThat(response.status()).isEqualTo(400);
     assertThat(response.json().get("errors").get("region").asString())
@@ -304,7 +327,9 @@ class LeaderboardApiTests {
     String slower = uniqueName();
     perfectRound(player(slower), Duration.ofMillis(20_060));
 
-    JsonNode board = board(new BrowserClient(port), "/api/leaderboards/map-click?method=click");
+    JsonNode board =
+        board(
+            new BrowserClient(port), "/api/leaderboards/map-click?method=click&territories=false");
 
     assertThat(board.get("entries").values())
         .extracting(e -> e.get("rank").asInt(), e -> e.get("username").asString())
@@ -319,20 +344,65 @@ class LeaderboardApiTests {
     String typist = uniqueName();
     play(registered(typist), "map-click", "type", List.of(), 10, 10, 30);
 
-    JsonNode clicking = board(new BrowserClient(port), "/api/leaderboards/map-click?method=click");
-    JsonNode typing = board(new BrowserClient(port), "/api/leaderboards/map-click?method=type");
+    JsonNode clicking =
+        board(
+            new BrowserClient(port), "/api/leaderboards/map-click?method=click&territories=false");
+    JsonNode typing =
+        board(new BrowserClient(port), "/api/leaderboards/map-click?method=type&territories=false");
 
     assertThat(usernames(clicking)).containsExactly(clicker);
     assertThat(usernames(typing)).containsExactly(typist);
     assertThat(typing.get("method").asString()).isEqualTo("type");
   }
 
+  /** Rounds with and without territories are different games (ADR 0027). */
+  @Test
+  void eachTerritoriesSettingHasItsOwnBoard() {
+    String countriesOnly = uniqueName();
+    round(
+        player(countriesOnly),
+        "map-click",
+        List.of("Oceania"),
+        false,
+        10,
+        10,
+        Duration.ofSeconds(20));
+    String withTerritories = uniqueName();
+    round(
+        player(withTerritories),
+        "map-click",
+        List.of("Oceania"),
+        true,
+        10,
+        10,
+        Duration.ofSeconds(9));
+
+    BrowserClient browser = new BrowserClient(port);
+    JsonNode without =
+        board(browser, "/api/leaderboards/map-click?method=click&region=Oceania&territories=false");
+    JsonNode with =
+        board(browser, "/api/leaderboards/map-click?method=click&region=Oceania&territories=true");
+
+    assertThat(usernames(without)).containsExactly(countriesOnly);
+    assertThat(usernames(with)).containsExactly(withTerritories);
+    assertThat(without.get("territories").asBoolean()).isFalse();
+    assertThat(with.get("territories").asBoolean()).isTrue();
+  }
+
+  @Test
+  void theTerritoriesSettingIsRequired() {
+    Response none = new BrowserClient(port).get("/api/leaderboards/map-click?method=click");
+
+    assertThat(none.status()).isEqualTo(400);
+    assertThat(none.json().get("errors").get("territories").asString()).isEqualTo("is required");
+  }
+
   @Test
   void theMethodIsRequiredAndMustBeTheModes() {
     BrowserClient browser = new BrowserClient(port);
     Response none = browser.get("/api/leaderboards/map-click");
-    Response notOffered = browser.get("/api/leaderboards/flag-pick?method=type");
-    Response unknown = browser.get("/api/leaderboards/capital?method=shout");
+    Response notOffered = browser.get("/api/leaderboards/flag-pick?method=type&territories=false");
+    Response unknown = browser.get("/api/leaderboards/capital?method=shout&territories=false");
 
     assertThat(none.status()).isEqualTo(400);
     assertThat(none.json().get("errors").get("method").asString()).isEqualTo("is required");
@@ -399,7 +469,8 @@ class LeaderboardApiTests {
 
     assertThat(place.get("rank").asInt()).isEqualTo(2);
     assertThat(place.get("players").asInt()).isEqualTo(2);
-    assertThat(usernames(board(browser, "/api/leaderboards/map-click?method=click")))
+    assertThat(
+            usernames(board(browser, "/api/leaderboards/map-click?method=click&territories=false")))
         .doesNotContain(hidden);
   }
 
@@ -421,6 +492,7 @@ class LeaderboardApiTests {
     body.put("modeId", "map-click");
     body.put("method", "click");
     body.put("regions", List.of());
+    body.put("territories", false);
     body.put("startedAt", START.toString());
     body.put("finishedAt", START.plusSeconds(20).toString());
     body.put("answers", answers);
