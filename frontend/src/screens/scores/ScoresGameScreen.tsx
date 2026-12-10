@@ -5,7 +5,7 @@ import { bestAmong } from '../../data/rounds';
 import type { GameMode } from '../../game/modes/types';
 import { findGameMode } from '../../game/modes/registry';
 import { REGIONS } from '../../game/regions';
-import { ANSWER_METHOD_LABELS, roundConfigFromSearch, roundSearchFor } from '../../game/settings';
+import { ANSWER_METHOD_LABELS } from '../../game/settings';
 import ChipPicker from '../../ui/ChipPicker';
 import { formatClock, isoDuration } from '../format';
 import { scoresBackState } from './scoresLinks';
@@ -53,7 +53,11 @@ const COUNTRIES_OPTIONS = [
  * One game's scores (`/scores/:modeId`, issue #53): a record sheet with the best round
  * for each region (down) and answer method (across), then the game's rounds, five more
  * at a time. Rounds with territories (ADR 0027) have a sheet of their own, chosen with
- * chips once the player has played one (`?territories=on`, as on a start screen). "My scores" goes back to the contents, with focus on this game's line.
+ * chips once the player has played one (`?territories=on` or `off`). Without a choice
+ * in the URL, the sheet shows countries only, unless the player has played this game
+ * only with territories (e.g. every round saved before ADR 0027): an empty sheet would
+ * look as if their rounds were gone. "My scores" goes back to the contents, with focus
+ * on this game's line.
  */
 function ScoresGameScreen() {
   const { modeId = '' } = useParams();
@@ -75,18 +79,18 @@ function ScoresGameScreen() {
 function GameScores({ mode }: { mode: GameMode }) {
   const scores = useMyScores(mode.id);
   const [searchParams, setSearchParams] = useSearchParams();
-  const { territories } = roundConfigFromSearch(mode.id, searchParams);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { result } = scores;
   const ready = result?.status === 'ready' && scores.authStatus === 'user' ? result : null;
   const bests = ready?.bests?.filter((best) => best.modeId === mode.id) ?? null;
   const played = bests?.reduce((sum, best) => sum + best.played, 0) ?? 0;
   const withTerritories = bests?.some((best) => best.territories) ?? false;
+  const countriesOnly = bests?.some((best) => !best.territories) ?? false;
+  const chosen = searchParams.get('territories');
+  const territories = chosen === null ? withTerritories && !countriesOnly : chosen === 'on';
   const sheetBests = bests?.filter((best) => best.territories === territories) ?? null;
   const chooseTerritories = (value: string) =>
-    setSearchParams(roundSearchFor({ regions: [], territories: value === 'all' }), {
-      replace: true,
-    });
+    setSearchParams({ territories: value === 'all' ? 'on' : 'off' }, { replace: true });
 
   return (
     <section className="scores-screen">

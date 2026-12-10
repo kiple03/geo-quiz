@@ -326,6 +326,32 @@ describe("A game's scores (/scores/:modeId)", () => {
     expect(rowTexts(withTerritories)[4]).toEqual(['Europe', '0:427 of 10', '—']);
   });
 
+  it('opens on the territories sheet for a game played only with territories', async () => {
+    const user = userEvent.setup();
+    renderApp('/scores/capital', {
+      auth: loggedIn,
+      rounds: {
+        listMine: onePage([capital({ id: 'c1', regions: ['Europe'], territories: true })]),
+        bests: () =>
+          Promise.resolve([
+            best(1, capital({ id: 'c1', regions: ['Europe'], territories: true, score: 7 })),
+          ]),
+      },
+    });
+
+    const name = 'Name the capital: best round per region and answer method';
+    const withTerritories = `${name}, with territories`;
+    await screen.findByRole('table', { name: withTerritories });
+    expect(screen.getByRole('radio', { name: 'With territories' })).toBeChecked();
+    expect(rowTexts(withTerritories)[4]).toEqual(['Europe', '0:427 of 10', '—']);
+
+    // Countries only can still be chosen, and stays chosen.
+    await user.click(screen.getByRole('radio', { name: 'Countries only' }));
+    await screen.findByRole('table', { name });
+    expect(screen.getByRole('radio', { name: 'Countries only' })).toBeChecked();
+    expect(rowTexts(name)[4]).toEqual(['Europe', '—', '—']);
+  });
+
   it('shows no countries choice to a player who never played with territories', async () => {
     renderApp('/scores/capital', {
       auth: loggedIn,
