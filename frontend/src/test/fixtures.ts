@@ -19,6 +19,7 @@ const baseCountry = {
   subregion: '',
   unMember: true,
   independent: true,
+  isCountry: true,
   area: 100_000,
 } satisfies Partial<Country>;
 

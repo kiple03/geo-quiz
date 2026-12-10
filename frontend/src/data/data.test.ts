@@ -13,6 +13,14 @@ describe('countries.json', () => {
     expect(countries.filter((c) => c.unMember).length).toBeGreaterThanOrEqual(193);
   });
 
+  it('counts independent states, Palestine, Taiwan and Kosovo as countries (ADR 0027)', () => {
+    const counted = countries.filter((c) => c.isCountry).map((c) => c.id);
+    expect(counted).toHaveLength(197);
+    expect(counted).toEqual(expect.arrayContaining(['PSE', 'TWN', 'UNK', 'NOR']));
+    expect(countries.find((c) => c.id === 'GRL')?.isCountry).toBe(false);
+    expect(countries.filter((c) => c.independent && !c.isCountry)).toEqual([]);
+  });
+
   it('has unique ids', () => {
     expect(new Set(countries.map((c) => c.id)).size).toBe(countries.length);
   });

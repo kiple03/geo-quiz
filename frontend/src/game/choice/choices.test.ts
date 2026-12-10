@@ -15,6 +15,7 @@ function country(id: string, region: string, capital: string): Country {
     subregion: '',
     unMember: true,
     independent: true,
+    isCountry: true,
     area: 1,
     latlng: [0, 0],
   };

@@ -42,6 +42,7 @@ function countryProblems(v: unknown): string[] {
   expect(isString(v.subregion), 'subregion');
   expect(typeof v.unMember === 'boolean', 'unMember');
   expect(typeof v.independent === 'boolean', 'independent');
+  expect(typeof v.isCountry === 'boolean', 'isCountry');
   expect(typeof v.area === 'number' && v.area >= 0, 'area');
   expect(isLatLng(v.latlng), 'latlng');
   return problems;
