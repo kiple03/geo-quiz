@@ -1,15 +1,16 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { AnswerMethod } from '../game/engine/types';
 import { fixtureCountries } from '../test/fixtures';
 import { renderApp } from '../test/renderApp';
 
 describe('App routing', () => {
-  it('shows the main menu with a link per game mode', () => {
+  it('shows the home page with a tile per game', () => {
     renderApp('/');
     expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /find the country/i })).toHaveAttribute(
       'href',
-      '/play/map-click',
+      '/games/map-click',
     );
   });
 
@@ -21,10 +22,10 @@ describe('App routing', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Africa' }));
     expect(screen.getByRole('radio', { name: 'Africa' })).toBeChecked();
-    expect(link()).toHaveAttribute('href', '/play/map-click?region=africa');
+    expect(link()).toHaveAttribute('href', '/games/map-click?region=africa');
 
     await user.click(screen.getByRole('radio', { name: 'Whole world' }));
-    expect(link()).toHaveAttribute('href', '/play/map-click');
+    expect(link()).toHaveAttribute('href', '/games/map-click');
   });
 
   it('keeps focus on the chosen region, so the arrow keys go on to the next', async () => {
@@ -45,7 +46,7 @@ describe('App routing', () => {
     expect(screen.getByRole('radio', { name: 'Asia' })).toBeChecked();
     expect(screen.getByRole('link', { name: /find the country/i })).toHaveAttribute(
       'href',
-      '/play/map-click?region=asia',
+      '/games/map-click?region=asia',
     );
   });
 
@@ -55,8 +56,62 @@ describe('App routing', () => {
     for (const radio of within(regions).getAllByRole('radio')) expect(radio).not.toBeChecked();
     expect(screen.getByRole('link', { name: /find the country/i })).toHaveAttribute(
       'href',
-      '/play/map-click?region=africa&region=asia',
+      '/games/map-click?region=africa&region=asia',
     );
+  });
+
+  it('puts both directions of a question on one tile (backlog item 7)', () => {
+    renderApp('/');
+    const tiles = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href')?.startsWith('/games/'));
+    expect(tiles.map((tile) => tile.getAttribute('href'))).toEqual([
+      '/games/map-click',
+      '/games/capital',
+      '/games/flag-name',
+    ]);
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Capitals and flags' }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a tile's best in the chosen region, over its questions and answer methods", async () => {
+    const user = userEvent.setup();
+    const round = (modeId: string, method: AnswerMethod, regions: string[], score: number) => ({
+      modeId,
+      method,
+      regions,
+      played: 1,
+      perfect: 0,
+      best: {
+        id: `${modeId}${score}`,
+        modeId,
+        method,
+        regions,
+        score,
+        total: 10,
+        startedAt: 0,
+        finishedAt: 30_000,
+        savedAt: 1,
+      },
+    });
+    renderApp('/?region=europe', {
+      auth: { getSession: () => Promise.resolve({ username: 'Ann' }) },
+      rounds: {
+        bests: () =>
+          Promise.resolve([
+            round('capital', 'pick', ['Europe'], 6),
+            round('capital-country', 'type', ['Europe'], 9),
+            round('capital', 'pick', [], 10),
+          ]),
+      },
+    });
+    const capitals = await screen.findByRole('link', { name: /capitals/i });
+    expect(await within(capitals).findByText('Best 9 of 10 in 0:30.0')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /flags/i })).toHaveTextContent('Not played here yet');
+
+    await user.click(screen.getByRole('radio', { name: 'Whole world' }));
+    expect(capitals).toHaveTextContent('Best 10 of 10 in 0:30.0');
   });
 
   it('keeps the region when going back to the menu via the header', () => {

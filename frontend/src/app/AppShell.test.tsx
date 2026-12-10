@@ -51,10 +51,11 @@ describe('AppShell contour paper', () => {
     '/account',
     '/login',
     '/no-such-page',
-    // Not found too: only /play/<mode> is a game.
+    // Not found too: only /play/<mode> and /games/<mode> are a game's.
     '/play',
     '/play/map-click/extra',
     '/play/no-such-game',
+    '/games/no-such-game',
   ])('lies behind %s', (path) => {
     const { container } = renderApp(path);
     expect(container.querySelector('.app-sheet > .contour-paper')).toHaveAttribute(
@@ -63,8 +64,11 @@ describe('AppShell contour paper', () => {
     );
   });
 
-  it('never lies behind a game page', () => {
-    const { container } = renderApp('/play/map-click');
-    expect(container.querySelector('.contour-paper')).toBeNull();
-  });
+  it.each(['/play/map-click', '/games/map-click', '/games/flag-pick'])(
+    'never lies behind a game page: %s',
+    (path) => {
+      const { container } = renderApp(path);
+      expect(container.querySelector('.contour-paper')).toBeNull();
+    },
+  );
 });

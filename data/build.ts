@@ -202,6 +202,13 @@ async function download<T>(name: string, url: string): Promise<T> {
   return data;
 }
 
+/**
+ * Regions set by hand where the source differs from what geography quizzes usually do.
+ * Each country has one region. Turkey (Asia in the source) is asked with Europe, as in
+ * most quizzes; Russia already is.
+ */
+const REGION_OVERRIDES: Readonly<Record<string, string>> = { TUR: 'Europe' };
+
 function toCountry(c: MledozeCountry): Country {
   return {
     id: c.cca3,
@@ -210,7 +217,7 @@ function toCountry(c: MledozeCountry): Country {
     officialName: c.name.official,
     capitals: c.capital ?? [],
     capitalPositions: [], // filled in by placeCapitals
-    region: c.region,
+    region: REGION_OVERRIDES[c.cca3] ?? c.region,
     subregion: c.subregion ?? '',
     unMember: c.unMember,
     independent: c.independent ?? false,

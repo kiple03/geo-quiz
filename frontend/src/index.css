@@ -38,6 +38,9 @@
   --tint-ochre: light-dark(#e4cd8c, #6e5f33);
   --tint-sage: light-dark(#bccd95, #4d5a36);
   --tint-lilac: light-dark(#c9b8d6, #574a62);
+  /* Two more, so each region has its own (game/regions.ts, the home page's region book). */
+  --tint-amber: light-dark(#eaad78, #7a5231);
+  --tint-sky: light-dark(#a9c6dc, #3d5664);
 
   /*
    * Type. Roboto Serif letters names and titles in wide spaced capitals, as old atlases

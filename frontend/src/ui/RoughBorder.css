@@ -1,0 +1,28 @@
+/* A hand-drawn border round its parent (RoughBorder.tsx), reaching 6px past it. */
+.rough-border {
+  position: absolute;
+  inset: -6px;
+  z-index: 0;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  overflow: visible;
+  pointer-events: none;
+  color: var(--color-frame);
+}
+
+.rough-border path {
+  fill: none;
+  stroke: currentcolor;
+}
+
+.rough-border-hatch {
+  stroke-width: 0.6;
+  opacity: 0.22;
+}
+
+/* The dash-dot line of an international border. */
+.rough-border-line {
+  stroke-width: 1.6;
+  stroke-dasharray: 12 4 2 4;
+  stroke-linecap: round;
+}

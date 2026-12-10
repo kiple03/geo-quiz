@@ -1,12 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RoughGenerator } from 'roughjs/bin/generator';
 import './Highlighter.css';
-import { loadOnce } from './lazy';
-
-/** Rough.js loads on first use, in its own chunk: the game never waits for it. */
-const loadGenerator = loadOnce(() =>
-  import('roughjs/bin/generator').then((m) => new m.RoughGenerator()),
-);
+import { loadRoughGenerator } from './loadRough';
 
 interface Box {
   width: number;
@@ -29,7 +24,7 @@ function Highlighter({ row }: { row: HTMLElement }) {
 
   useEffect(() => {
     let current = true;
-    loadGenerator().then(
+    loadRoughGenerator().then(
       (loaded) => {
         if (current) setGenerator(loaded);
       },

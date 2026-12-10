@@ -438,6 +438,7 @@ describe('Map-click game in a region', () => {
     await user.click(screen.getByRole('link', { name: 'Geo Quiz' }));
     await user.click(screen.getByRole('radio', { name: 'Europe' }));
     await user.click(screen.getByRole('link', { name: /find the country/i }));
+    await user.click(screen.getByRole('link', { name: 'Start the round' }));
     expect(prompt()).toHaveTextContent('Find Alphaland');
     expect(screen.getByText('Question 1 of 1')).toBeInTheDocument();
   });
@@ -621,6 +622,7 @@ describe('Saving rounds (ADR 0012)', () => {
     await submitCredentials(user, 'Log in');
 
     await user.click(await screen.findByRole('link', { name: /find the country/i }));
+    await user.click(screen.getByRole('link', { name: 'Start the round' }));
     expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
   });

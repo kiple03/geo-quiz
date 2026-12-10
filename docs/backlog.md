@@ -11,7 +11,8 @@ were done in [ADR 0004](decisions/0004-map-zoom-and-markers.md); accessibility o
 map game (item 6) in [ADR 0005](decisions/0005-map-keyboard-and-screen-reader-play.md);
 round settings from the URL (item 1 here) in [ADR 0006](decisions/0006-region-quizzes.md);
 per-mode datasets (item 3 here) in [ADR 0007](decisions/0007-multiple-choice-and-datasets-per-mode.md);
-capital positions (item 8 here) in `data/build.ts` (`capitalPositions`, see `data/README.md`).
+capital positions (item 8 here) in `data/build.ts` (`capitalPositions`, see `data/README.md`);
+reverse pairs on one tile (item 7 here) in [ADR 0024](decisions/0024-start-screens-and-game-tiles.md).
 The remaining items keep their numbers, since code comments refer to them.
 
 ## 2. Map geometry for any layer and projection
@@ -31,16 +32,6 @@ The remaining items keep their numbers, since code comments refer to them.
   rotated to the Pacific (e.g. `geoEqualEarth().rotate([-170, 0])`) for that region
   would fix it; the remembered view is in viewBox units, so it must not carry over
   between maps with different projections.
-
-## 7. Menu: one card per pair of reverse modes
-
-- **Needed for:** the style and layout pass of the menu.
-- **Today:** every mode is its own card, so the two directions of a question are
-  separate cards: "Name the capital" and "Whose capital?", "Name the flag" and "Pick
-  the flag" ([ADR 0009](decisions/0009-reverse-capital-mode.md)).
-- **Approach:** an optional grouping in the registry (e.g. `GameModeInfo.group` and a
-  label for each direction), so the menu shows one card with a direction switch. The
-  modes and their ids stay as they are, so URLs and saved results don't change.
 
 ## 9. Typed answers: spelling help and other names
 
@@ -87,3 +78,20 @@ The remaining items keep their numbers, since code comments refer to them.
   become more engaging over time, with progress rewards (e.g. regions and games
   completed). Its contents and game pages ([ADR 0018](decisions/0018-design-system-atlas-page.md), My scores) are where medals
   and progress would show: on a game's line and in its record sheet's cells.
+
+## 12. Page backgrounds: which pages get contour lines, and what else
+
+- **Needed for:** a later design step (the user's wish, 2026-12-09).
+- **Today:** every page outside the games has contour paper (ADR 0018); the home page
+  also has water ([ADR 0024](decisions/0024-start-screens-and-game-tiles.md)).
+- **Wanted:** the user feels the drawn contour lines work on some pages but not on
+  others. Look at each page's background again, page by page, with the user.
+
+## 13. Regions: splitting the Americas, and countries in two continents
+
+The Americas are one region of 51 countries, much larger than the others. North and
+South America (with Central America and the Caribbean somewhere) as regions of their own
+would change the region keys that saved rounds and leaderboards use, so it needs a plan
+for old rounds and boards. Countries in two continents stay in one region: Turkey was
+moved to Europe (ADR 0024), Russia stays in Europe; a country in two regions would be
+asked about in both.

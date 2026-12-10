@@ -45,3 +45,12 @@ export function formatBehind(ms: number, bestMs: number): string {
   if (tenths < 600) return `+${(tenths / 10).toFixed(1)} s`;
   return `+${formatClock(tenths * 100, { tenths: true })}`;
 }
+
+/** A round's score and time in a sentence: "8 of 10 in 0:41.2". */
+export const formatScoreAndTime = (round: {
+  score: number;
+  total: number;
+  startedAt: number;
+  finishedAt: number;
+}) =>
+  `${round.score} of ${round.total} in ${formatClock(round.finishedAt - round.startedAt, { tenths: true })}`;

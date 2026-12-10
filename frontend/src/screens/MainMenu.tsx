@@ -1,23 +1,38 @@
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { FlagImage } from '../flags/CountryFlag';
-import { gameModes } from '../game/modes/registry';
+import { bestAmong, type SettingsBest } from '../data/rounds';
+import { gameTiles, tileGroups, type GameTile } from '../game/modes/tiles';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
+import { usePlayerBests } from '../game/usePlayerBests';
+import RoughBorder from '../ui/RoughBorder';
 import { isAccountDeleted } from './accountDeleted';
-import ChipPicker from '../ui/ChipPicker';
+import { formatScoreAndTime } from './format';
+import RegionBook from './home/RegionBook';
+import TilePicture from './home/TilePicture';
 import './MainMenu.css';
-import { REGION_OPTIONS, regionChoice, searchForRegionChoice } from './regionChoice';
+import { regionChoice, searchForRegionChoice, WORLD } from './regionChoice';
+
+/** The player's best on a tile for exactly these regions, over its modes and methods. */
+function tileBest(bests: readonly SettingsBest[], tile: GameTile, regions: readonly string[]) {
+  const wanted = [...regions].sort().join('\n');
+  const modeIds = new Set(tile.modes.map((mode) => mode.id));
+  return bestAmong(bests, (best) => modeIds.has(best.modeId) && best.regions.join('\n') === wanted);
+}
 
 /**
- * Start screen: a region choice that applies to every game, then one entry per
- * registered game mode. The choice lives in the URL (`/?region=europe`), like the
- * game's own settings (ADR 0006), so "Back" from a game keeps it. After the player
- * deleted their account, a note says so and takes the focus, so screen readers read it.
+ * The home page, an atlas sheet (ADR 0018, Screens; ADR 0024): a title card beside the
+ * region book, where the region is chosen, then the games in groups, one tinted tile per
+ * game (reverse pairs share one), their pictures and bests for the chosen region. A tile
+ * opens the game's start screen. The region lives in the URL
+ * (`/?region=europe`), like the game's own settings (ADR 0006), so "Back" from a game
+ * keeps it. After the player deleted their account, a note says so and takes the focus,
+ * so screen readers read it.
  */
 function MainMenu() {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const bests = usePlayerBests();
   // Kept here, and taken out of the history entry, so it shows once: not again after a
   // reload or when the player comes back with the browser's Back button.
   const [accountDeleted] = useState(() => isAccountDeleted(location.state));
@@ -34,44 +49,70 @@ function MainMenu() {
   const { regions } = roundConfigFromSearch('', searchParams);
   const checked = regionChoice(regions);
   const search = roundSearchFor({ regions });
+  // The tiles' pictures show one region: for several, the first. Drawn just after a
+  // click, so the book answers it first.
+  const pictured = useDeferredValue(checked ?? regionChoice(regions.slice(0, 1)) ?? WORLD);
 
   const choose = (value: string) =>
     setSearchParams(searchForRegionChoice(value), { replace: true });
 
   return (
-    <section className="main-menu">
-      <h1>Geo Quiz</h1>
-      {accountDeleted && (
-        <p ref={deletedNote} className="main-menu-note" tabIndex={-1}>
-          Your account was deleted.
-        </p>
-      )}
-      <p className="main-menu-intro">How well do you know the world? Pick a game.</p>
-      <ChipPicker
-        legend="Region"
-        name="region"
-        options={REGION_OPTIONS}
-        checked={checked}
-        onChoose={choose}
-      />
-      <ul className="mode-list">
-        {gameModes.map((mode) => (
-          <li key={mode.id}>
-            <Link className="mode-card" to={{ pathname: `/play/${mode.id}`, search }}>
-              <span className="mode-card-title">{mode.title}</span>
-              <span className="mode-card-description">{mode.description}</span>
-              {mode.previewFlags && (
-                // Decoration only: the card's text says what the mode is.
-                <span className="mode-card-flags" aria-hidden="true">
-                  {mode.previewFlags.map((id) => (
-                    <FlagImage key={id} id={id} />
-                  ))}
-                </span>
-              )}
-            </Link>
-          </li>
+    <section className="home">
+      <div className="home-hero">
+        <div className="home-card">
+          <span className="home-card-ticks" aria-hidden="true" />
+          <p className="home-over note">An atlas of the world’s countries, capitals and flags</p>
+          <h1 className="home-title">Geo Quiz</h1>
+          {accountDeleted && (
+            <p ref={deletedNote} className="main-menu-note" tabIndex={-1}>
+              Your account was deleted.
+            </p>
+          )}
+          <p className="home-intro note">
+            How well do you know the world? Pick a region in the atlas, then a game.
+          </p>
+          <div className="home-scale" aria-hidden="true">
+            <span className="home-scale-bar">
+              {Array.from({ length: 6 }, (_, i) => (
+                <span key={i} />
+              ))}
+            </span>
+            <span className="note">Scale 1 : 50 000 000</span>
+          </div>
+        </div>
+        <RegionBook checked={checked} regions={regions} onChoose={choose} />
+      </div>
+      <div className="home-groups">
+        {tileGroups().map(({ group, tiles }) => (
+          <section key={group.id} className="home-group" aria-labelledby={`group-${group.id}`}>
+            <h2 id={`group-${group.id}`} className="home-group-title">
+              <span>{group.label}</span>
+            </h2>
+            <ul className="home-tiles">
+              {tiles.map((tile) => {
+                const best = bests && tileBest(bests, tile, regions);
+                return (
+                  <li key={tile.id} className={tiles.length === 1 ? 'home-tile-wide' : undefined}>
+                    <Link
+                      className={`home-tile tint-${tile.tint}`}
+                      to={{ pathname: `/games/${tile.modes[0].id}`, search }}
+                    >
+                      <RoughBorder seed={gameTiles.indexOf(tile)} />
+                      <TilePicture picture={tile.picture} choice={pictured} />
+                      <span className="home-tile-name">{tile.title}</span>
+                      {bests !== null && (
+                        <span className="home-tile-best note">
+                          {best ? `Best ${formatScoreAndTime(best)}` : 'Not played here yet'}
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
     </section>
   );
 }

@@ -1,5 +1,8 @@
 import type { GeoBox } from '../map/geometry';
 
+/** The atlas tints (`--tint-*` in index.css). The game tiles use the first four. */
+export type AtlasTint = 'rose' | 'ochre' | 'sage' | 'lilac' | 'amber' | 'sky';
+
 /** A region the player can limit a round to (ADR 0006). */
 export interface Region {
   /** The `Country.region` value it stands for, as stored in `RoundConfig.regions`. */
@@ -14,6 +17,13 @@ export interface Region {
    * parts, and Oceania crosses the antimeridian.
    */
   frame: GeoBox;
+  /**
+   * `[longitude, latitude]` a start screen's globe turns to (ADR 0018, Screens), picked
+   * by hand so the region shows whole: not the frame's middle (the Americas').
+   */
+  centre: [number, number];
+  /** Its colour on the home page's region book: each region has its own. */
+  tint: AtlasTint;
 }
 
 /**
@@ -25,7 +35,9 @@ export const REGIONS: readonly Region[] = [
   {
     name: 'Africa',
     slug: 'africa',
+    tint: 'rose',
     label: 'Africa',
+    centre: [18, 2],
     frame: [
       [-26, -36],
       [75, 38],
@@ -34,7 +46,9 @@ export const REGIONS: readonly Region[] = [
   {
     name: 'Americas',
     slug: 'americas',
+    tint: 'sage',
     label: 'Americas',
+    centre: [-78, 8],
     frame: [
       [-170, -56],
       [-30, 84],
@@ -43,7 +57,9 @@ export const REGIONS: readonly Region[] = [
   {
     name: 'Asia',
     slug: 'asia',
+    tint: 'amber',
     label: 'Asia',
+    centre: [92, 32],
     frame: [
       [25, -11],
       [150, 56],
@@ -53,7 +69,9 @@ export const REGIONS: readonly Region[] = [
   {
     name: 'Europe',
     slug: 'europe',
+    tint: 'lilac',
     label: 'Europe',
+    centre: [14, 52],
     frame: [
       [-25, 34],
       [50, 72],
@@ -64,13 +82,21 @@ export const REGIONS: readonly Region[] = [
   {
     name: 'Oceania',
     slug: 'oceania',
+    tint: 'sky',
     label: 'Oceania',
+    centre: [148, -22],
     frame: [
       [110, -48],
       [180, 22],
     ],
   },
 ];
+
+/** Where the globe turns for the whole world: the Atlantic side, Africa and Europe in the middle. */
+export const WORLD_CENTRE: [number, number] = [10, 20];
+
+/** The whole world's colour on the region book, unlike every region's. */
+export const WORLD_TINT: AtlasTint = 'ochre';
 
 export function findRegionBySlug(slug: string): Region | undefined {
   const wanted = slug.trim().toLowerCase();

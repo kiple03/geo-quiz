@@ -1,4 +1,5 @@
 import { findGameMode, gameModes } from './registry';
+import { gameTiles, tileGroups, tileOf } from './tiles';
 
 describe('game mode registry', () => {
   it('has unique, URL-safe mode ids', () => {
@@ -17,6 +18,27 @@ describe('game mode registry', () => {
   it('can match typed answers in every mode that offers typing (ADR 0023)', () => {
     for (const mode of gameModes) {
       expect(mode.matchTyped !== undefined, mode.id).toBe(mode.answerMethods.includes('type'));
+    }
+  });
+
+  it('describes a round for every answer method a mode offers, and no other', () => {
+    for (const { id, answerMethods, descriptions } of gameModes) {
+      expect(Object.keys(descriptions).sort(), id).toEqual([...answerMethods].sort());
+    }
+  });
+
+  it('puts every mode on exactly one tile (backlog item 7)', () => {
+    const onTiles = gameTiles.flatMap((tile) => tile.modes.map((mode) => mode.id));
+    expect(onTiles.sort()).toEqual(gameModes.map((mode) => mode.id).sort());
+    expect(tileOf('capital-country')?.id).toBe('capitals');
+    expect(tileOf('nope')).toBeUndefined();
+  });
+
+  it("keeps a group's tiles together and never tints neighbouring tiles alike", () => {
+    const groups = tileGroups().map(({ group }) => group.id);
+    expect(new Set(groups).size).toBe(groups.length);
+    for (let i = 1; i < gameTiles.length; i++) {
+      expect(gameTiles[i].tint, gameTiles[i].id).not.toBe(gameTiles[i - 1].tint);
     }
   });
 

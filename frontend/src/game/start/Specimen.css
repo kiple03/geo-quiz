@@ -1,0 +1,29 @@
+/*
+ * The flag games' sample question (Specimen.tsx): the game's own view on a light wash
+ * of the tile's tint, with an italic caption set into its top rule.
+ */
+.specimen {
+  position: relative;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-6) clamp(var(--space-3), 2vw, var(--space-6)) var(--space-4);
+  border: 1.5px solid var(--color-frame);
+  background: color-mix(in srgb, var(--color-paper) 70%, var(--start-tint));
+}
+
+.specimen-caption {
+  position: absolute;
+  top: -0.8em;
+  left: var(--space-4);
+  padding: 0 var(--space-2);
+  background: var(--color-paper);
+  color: var(--color-muted);
+}
+
+/* Room for the view before it loads, so the choices beside it don't jump. */
+.specimen-view {
+  min-height: 18rem;
+}
+
+.specimen-view .game-feedback {
+  display: none;
+}

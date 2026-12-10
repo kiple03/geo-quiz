@@ -1,10 +1,13 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
+import { AuthProvider } from '../auth/AuthProvider';
 import { ApiError } from '../data/api';
 import { keepPendingRound } from '../game/pendingRound';
 import type { RoundResult } from '../game/engine/types';
 import { openAccountMenu } from '../test/accountMenu';
+import { GameDataProvider } from '../data/GameDataProvider';
+import { fakeAuthApi, fixtureLoaders } from '../test/fixtures';
 import { renderApp } from '../test/renderApp';
 import { ACCOUNT_DELETED } from './accountDeleted';
 import MainMenu from './MainMenu';
@@ -216,7 +219,12 @@ describe('MainMenu', () => {
     }
     render(
       <MemoryRouter initialEntries={[{ pathname: '/', state: ACCOUNT_DELETED }]}>
-        <MainMenu />
+        {/* The home tiles ask who is logged in, for their bests; the region book needs the map. */}
+        <AuthProvider api={fakeAuthApi()}>
+          <GameDataProvider loaders={fixtureLoaders}>
+            <MainMenu />
+          </GameDataProvider>
+        </AuthProvider>
         <HistoryState />
       </MemoryRouter>,
     );

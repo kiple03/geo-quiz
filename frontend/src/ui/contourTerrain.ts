@@ -12,6 +12,13 @@ export const THRESHOLDS: readonly number[] = Array.from({ length: 15 }, (_, i) =
   Number((0.2 + i * 0.05).toFixed(2)),
 );
 
+/**
+ * With water (the home page): ground below this height is sea or lakes, between two
+ * contour levels, so no line runs along the coast. A fixed height, not a share of the
+ * page, so strips meet without a seam.
+ */
+export const SEA_LEVEL = 0.325;
+
 /** FNV-1a: a page's path to its seed. */
 export function hashSeed(text: string): number {
   let x = 2166136261;

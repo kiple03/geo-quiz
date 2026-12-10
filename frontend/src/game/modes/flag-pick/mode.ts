@@ -5,9 +5,8 @@ import FlagPickPlay from './FlagPickPlay';
 export const flagPickMode = flagMode({
   id: 'flag-pick',
   title: 'Pick the flag',
-  description: 'A country is named. Pick its flag from four flags.',
   answerMethods: ['pick'],
-  previewFlags: ['NOR', 'CAN', 'NPL'],
+  descriptions: { pick: 'A country is named. Pick its flag from four.' },
   // Options are flags: every option's flag is preloaded.
   flagOptions: true,
   Play: FlagPickPlay,

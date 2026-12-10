@@ -1,86 +1,403 @@
-.main-menu {
-  max-width: 44rem;
-}
-
-.main-menu h1 {
-  font-size: var(--text-display);
-  line-height: 1;
-}
-
-.main-menu-intro {
-  font-family: var(--font-letter);
-  font-style: italic;
-  color: var(--color-muted);
-  font-size: var(--text-lg);
-}
-
-.mode-list {
-  list-style: none;
-  margin: var(--space-6) 0 0;
-  padding: 0;
+/*
+ * The home page, an atlas sheet (MainMenu.tsx; ADR 0018, Screens; ADR 0024): the title
+ * card and the region book, then the games in groups of tinted tiles, on contour paper
+ * with water.
+ */
+.home {
   display: grid;
-  gap: var(--space-3);
+  gap: clamp(var(--space-6), 4vw, 3rem);
 }
 
-/* Each game is a country: an atlas tint and a dash-dot border, neighbours never alike. */
-.mode-card {
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: clamp(var(--space-6), 3vw, 3rem);
+  align-items: end;
+}
+
+/* The title card: a double frame, with graduated ticks along its top and bottom. */
+.home-card {
+  position: relative;
+  margin: 6px;
+  padding: clamp(var(--space-6), 4vw, 2.75rem);
+  border: 2px solid var(--color-frame);
+  outline: 1px solid var(--color-frame);
+  outline-offset: 5px;
+  background: var(--color-paper);
+}
+
+.home-card-ticks {
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to right, var(--color-frame) 0 1px, transparent 1px 24px) top / 100%
+      7px no-repeat,
+    repeating-linear-gradient(to right, var(--color-frame) 0 1px, transparent 1px 24px) bottom /
+      100% 7px no-repeat;
+}
+
+.home-over {
+  margin: 0 0 var(--space-2);
+  color: var(--color-muted);
+  font-size: clamp(1.05rem, 1.8vw, 1.3rem);
+}
+
+.home-title {
+  margin: 0;
+  /* Beside the book, in the narrower column; larger once the book goes below. */
+  font-size: clamp(3rem, 5.4vw, 5.5rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.home-intro {
+  margin: var(--space-4) 0 0;
+  max-width: 30ch;
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+}
+
+/* A scale bar: alternate ink and paper segments, with its ratio in italic. */
+.home-scale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.home-scale .note {
+  white-space: nowrap;
+}
+
+.home-scale-bar {
+  display: flex;
+  flex: none;
+  width: 11rem;
+  height: 8px;
+  border: 1px solid var(--color-frame);
+}
+
+.home-scale-bar > span {
+  flex: 1;
+}
+
+.home-scale-bar > span:nth-child(odd) {
+  background: var(--color-frame);
+}
+
+/* "Your account was deleted." (ADR 0016). */
+.main-menu-note {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--color-frame);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+}
+
+/* The groups: the map games beside the rest, each under a heading with a double rule. */
+.home-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: clamp(var(--space-6), 3vw, 3rem);
+}
+
+.home-group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-6);
+  font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+  line-height: 1.1;
+}
+
+/* The heading on a patch of paper, so the contour lines don't run through its letters. */
+.home-group-title span {
+  padding: 2px 8px 2px 0;
+  background: var(--color-paper);
+  box-shadow: -8px 0 0 var(--color-paper);
+}
+
+.home-group-title::after {
+  content: '';
+  flex: 1;
+  height: 4px;
+  border-top: 2px solid var(--color-frame);
+  border-bottom: 1px solid var(--color-frame);
+}
+
+.home-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-6);
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+.home-tile-wide {
+  grid-column: 1 / -1;
+}
+
+/*
+ * A tile is a country: an atlas tint and a dash-dot border (hand-drawn by RoughBorder;
+ * plain dashes until Rough.js has loaded), the whole tile one link.
+ */
+.home-tile {
   --tint: var(--tint-rose);
 
-  display: block;
-  padding: var(--space-4) var(--space-6);
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: var(--space-2);
+  min-height: 12rem;
+  height: 100%;
+  padding: var(--space-4);
   border: 1.5px dashed var(--color-frame);
   background: var(--tint);
   color: var(--color-ink);
   text-decoration: none;
 }
 
-.mode-list > li:nth-child(4n + 2) .mode-card {
+.home-tile.rough-border-drawn {
+  border-color: transparent;
+}
+
+.home-tile > :not(.rough-border) {
+  position: relative;
+  z-index: 1;
+}
+
+.home-tile.tint-ochre {
   --tint: var(--tint-ochre);
 }
 
-.mode-list > li:nth-child(4n + 3) .mode-card {
+.home-tile.tint-sage {
   --tint: var(--tint-sage);
 }
 
-.mode-list > li:nth-child(4n + 4) .mode-card {
+.home-tile.tint-lilac {
   --tint: var(--tint-lilac);
 }
 
-.mode-card:hover {
+.home-tile:hover {
   box-shadow: 3px 3px 0 color-mix(in srgb, var(--color-frame) 30%, transparent);
 }
 
-.mode-card-title {
-  display: block;
-  font-family: var(--font-letter);
-  font-size: var(--text-lg);
-  font-stretch: var(--letter-stretch);
-  font-weight: var(--letter-weight);
-  letter-spacing: var(--letter-spacing);
-  text-transform: uppercase;
+.home-tile:hover .rough-border {
+  transform: translate(-1px, -1px);
+  transition: transform 0.15s ease;
 }
 
-.mode-card-description {
-  display: block;
+.home-tile:focus-visible {
+  outline: 3px solid var(--color-red);
+  outline-offset: 8px;
+}
+
+/* A halo in the tint, so the hatching never runs through the letters. */
+.home-tile-name,
+.home-tile-best {
+  --halo: var(--tint);
+
+  text-shadow:
+    0 0 2px var(--halo),
+    0 0 4px var(--halo),
+    1px 1px 0 var(--halo),
+    -1px -1px 0 var(--halo),
+    1px -1px 0 var(--halo),
+    -1px 1px 0 var(--halo);
+}
+
+.home-tile-name {
+  align-self: end;
+  font-family: var(--font-letter);
+  font-size: var(--text-base);
+  font-stretch: var(--letter-stretch);
+  font-weight: var(--letter-weight);
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.home-tile-wide .home-tile-name {
+  font-size: var(--text-lg);
+}
+
+.home-tile-best {
+  color: var(--color-muted);
+}
+
+.tile-picture {
+  width: 100%;
+  height: 6.5rem;
+  overflow: hidden;
   color: var(--color-ink);
 }
 
-.mode-card-flags {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-  font-size: var(--text-xl);
+.home-tile-wide .tile-picture {
+  height: 10rem;
 }
 
-.mode-card-flags .flag {
-  margin: 0;
+.tile-picture-border {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1;
+  stroke-opacity: 0.6;
+  vector-effect: non-scaling-stroke;
 }
 
-/* "Your account was deleted." (ADR 0016). */
-.main-menu-note {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: 1.5px solid var(--color-frame);
-  border-left-width: 4px;
-  border-radius: var(--radius);
+/* The asked country: hatched, with a firm border. */
+.tile-picture-asked {
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.tile-hatch-ground {
+  fill: color-mix(in srgb, currentcolor 14%, transparent);
+}
+
+.tile-hatch-line {
+  stroke: currentcolor;
+  stroke-width: 1.1;
+}
+
+.tile-picture-graticule {
+  fill: none;
+  stroke: currentcolor;
+  stroke-opacity: 0.25;
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+
+.tile-picture-ring {
+  fill: var(--tint);
+  stroke: currentcolor;
+  stroke-width: 1.6;
+}
+
+.tile-picture-dot {
+  fill: currentcolor;
+}
+
+.tile-picture-name {
+  fill: currentcolor;
+  font-family: var(--font-letter);
+  font-size: 13px;
+  font-style: italic;
+  paint-order: stroke;
+  stroke: var(--tint);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* The pin drops onto the country when the tile is pointed at. */
+.tile-pin {
+  fill: var(--color-red);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.tile-pin circle {
+  fill: var(--tint);
+}
+
+.home-tile:hover .tile-pin,
+.home-tile:focus-visible .tile-pin {
+  animation: tile-pin-drop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes tile-pin-drop {
+  from {
+    transform: translateY(-26px);
+    opacity: 0;
+  }
+}
+
+/* Three flags fanned like cards, spreading when the tile is pointed at. */
+.tile-flags {
+  position: relative;
+  display: block;
+}
+
+.tile-flags img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4.4rem;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  outline: 1px solid color-mix(in srgb, var(--color-frame) 30%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-frame) 40%, transparent);
+  translate: -50% -50%;
+  transition: transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.tile-flags img:nth-child(1) {
+  transform: translate(-1.4rem, 0.25rem) rotate(-11deg);
+}
+
+.tile-flags img:nth-child(2) {
+  z-index: 2;
+  transform: translateY(-0.4rem) rotate(-1deg);
+}
+
+.tile-flags img:nth-child(3) {
+  z-index: 1;
+  transform: translate(1.4rem, 0.4rem) rotate(10deg);
+}
+
+.home-tile:hover .tile-flags img:nth-child(1),
+.home-tile:focus-visible .tile-flags img:nth-child(1) {
+  transform: translate(-2.9rem, 0.5rem) rotate(-16deg);
+}
+
+.home-tile:hover .tile-flags img:nth-child(3),
+.home-tile:focus-visible .tile-flags img:nth-child(3) {
+  transform: translate(2.9rem, 0.6rem) rotate(15deg);
+}
+
+@media (max-width: 53.75rem) {
+  .home-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 68rem) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-title {
+    font-size: clamp(3rem, 8.5vw, 7rem);
+  }
+}
+
+@media (max-width: 32.5rem) {
+  .home-scale-bar {
+    width: 6rem;
+  }
+
+  .home-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .home-tile {
+    min-height: 9.5rem;
+    padding: var(--space-3);
+  }
+
+  .home-tile-name {
+    font-size: var(--text-sm);
+    letter-spacing: 0.1em;
+  }
+
+  .home-group-title::after {
+    display: none;
+  }
 }

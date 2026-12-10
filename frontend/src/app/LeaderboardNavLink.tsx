@@ -15,6 +15,7 @@ function LeaderboardNavLink() {
   if (state.status === 'loading' || state.status === 'unavailable') return null;
 
   const shown =
+    matchPath('/games/:modeId', location.pathname) ??
     matchPath('/play/:modeId', location.pathname) ??
     matchPath('/leaderboard/:modeId', location.pathname);
   const mode = findGameMode(shown?.params.modeId) ?? gameModes[0];

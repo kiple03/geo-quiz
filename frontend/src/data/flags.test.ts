@@ -1,5 +1,6 @@
 import countriesRaw from '../../public/data/countries.json?raw';
-import { gameModes } from '../game/modes/registry';
+import { findRegionBySlug } from '../game/regions';
+import { TILE_SAMPLES } from '../screens/home/tileSamples';
 import {
   flagsLookAlike,
   hasFlagImage,
@@ -55,9 +56,16 @@ describe('flags', () => {
     expect(flagUrl('NOR')).toMatch(/\/data\/flags\/NOR\.svg$/);
   });
 
-  it('decorates menu cards with flags that exist', () => {
-    for (const mode of gameModes) {
-      for (const id of mode.previewFlags ?? []) expect(flagFiles, id).toContain(id);
+  it('decorates home tiles with countries of the region and flags that exist', () => {
+    for (const [choice, { country, flags }] of Object.entries(TILE_SAMPLES)) {
+      const region = findRegionBySlug(choice)?.name;
+      for (const id of [country, ...flags]) {
+        const sample = countries.find((c) => c.id === id);
+        expect(sample, id).toBeDefined();
+        if (region) expect(sample?.region, id).toBe(region);
+        expect(flagFiles, id).toContain(id);
+      }
+      expect(countries.find((c) => c.id === country)?.capitals.length, country).toBeGreaterThan(0);
     }
   });
 });

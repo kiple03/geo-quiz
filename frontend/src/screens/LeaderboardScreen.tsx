@@ -152,7 +152,7 @@ function LeaderboardScreen() {
     content = (
       <p>
         No ranked rounds yet.{' '}
-        <Link to={{ pathname: `/play/${mode.id}`, search }}>Play {mode.title}</Link> and be the
+        <Link to={{ pathname: `/games/${mode.id}`, search }}>Play {mode.title}</Link> and be the
         first.
       </p>
     );

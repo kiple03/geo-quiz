@@ -1,0 +1,140 @@
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { SavedRound, SettingsBest } from '../../data/rounds';
+import { renderApp } from '../../test/renderApp';
+
+const startLink = () => screen.getByRole('link', { name: 'Start the round' });
+const loggedIn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
+
+function best(settings: Pick<SettingsBest, 'modeId' | 'method' | 'regions'>): SettingsBest {
+  const round: SavedRound = {
+    id: 'r1',
+    ...settings,
+    score: 8,
+    total: 10,
+    startedAt: 0,
+    finishedAt: 41_234,
+    savedAt: 1,
+  };
+  return { ...settings, played: 3, perfect: 0, best: round };
+}
+
+describe('StartScreen (ADR 0018, Screens)', () => {
+  it("shows the game's tile, what a round is like and the choices, with no Question row for a one-way game", () => {
+    renderApp('/games/map-click?region=europe');
+    expect(screen.getByRole('heading', { level: 1, name: 'Find the country' })).toBeInTheDocument();
+    expect(screen.getByText('A country is named. Click it on the map.')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Question' })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Clicking the map' })).toBeChecked();
+    expect(screen.queryByRole('group', { name: 'Region' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Europe ·/)).toBeInTheDocument();
+    expect(startLink()).toHaveAttribute('href', '/play/map-click?region=europe');
+    expect(screen.getByRole('link', { name: 'Back to the atlas' })).toHaveAttribute(
+      'href',
+      '/?region=europe',
+    );
+  });
+
+  it('follows the answer method: the description, the URL and the start button', async () => {
+    const user = userEvent.setup();
+    renderApp('/games/map-click');
+    await user.click(screen.getByRole('radio', { name: 'Typing' }));
+    expect(screen.getByRole('radio', { name: 'Typing' })).toHaveFocus();
+    expect(screen.getByText('A country is marked on the map. Type its name.')).toBeInTheDocument();
+    expect(startLink()).toHaveAttribute('href', '/play/map-click?answer=type');
+  });
+
+  it('shows the region chosen on the home page, with a link back there to change it', async () => {
+    const user = userEvent.setup();
+    renderApp('/games/capital?region=asia&answer=type');
+    expect(screen.getByText(/Asia ·/)).toBeInTheDocument();
+    expect(startLink()).toHaveAttribute('href', '/play/capital?region=asia&answer=type');
+    await user.click(screen.getByRole('link', { name: 'Change the region' }));
+    expect(await screen.findByRole('radio', { name: 'Asia' })).toBeChecked();
+  });
+
+  it("switches between a tile's two questions, keeping the answer method where it is offered", async () => {
+    const user = userEvent.setup();
+    renderApp('/games/capital?region=africa&answer=type');
+    await user.click(screen.getByRole('radio', { name: 'Whose capital?' }));
+    expect(screen.getByRole('radio', { name: 'Whose capital?' })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Capitals' })).toBeInTheDocument();
+    expect(startLink()).toHaveAttribute('href', '/play/capital-country?region=africa&answer=type');
+  });
+
+  it('says "Pick the flag" can only be picked, and drops typing when switching to it', async () => {
+    const user = userEvent.setup();
+    renderApp('/games/flag-name?answer=type');
+    await user.click(screen.getByRole('radio', { name: 'Pick the flag' }));
+    expect(screen.queryByRole('group', { name: 'Answer by' })).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Picking from four, the only way for this question'),
+    ).toBeInTheDocument();
+    expect(startLink()).toHaveAttribute('href', '/play/flag-pick');
+  });
+
+  it('keeps several regions from a link', () => {
+    renderApp('/games/map-click?region=africa&region=asia');
+    expect(screen.getByText(/Africa, Asia ·/)).toBeInTheDocument();
+    expect(startLink()).toHaveAttribute('href', '/play/map-click?region=africa&region=asia');
+  });
+
+  it('shows a sample question for the flag games, which cannot be answered', async () => {
+    const { container } = renderApp('/games/flag-pick?region=europe');
+    await screen.findByText('A question will look like this');
+    const specimen = container.querySelector('.specimen');
+    expect(specimen).toHaveAttribute('aria-hidden', 'true');
+    expect(specimen).toHaveAttribute('inert');
+    // The only European country in the fixture is asked.
+    expect(within(specimen as HTMLElement).getByText(/Alphaland/)).toBeInTheDocument();
+  });
+
+  it('shows no best when logged out', async () => {
+    renderApp('/games/map-click');
+    await act(async () => {});
+    expect(screen.queryByText(/your best/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no round played/i)).not.toBeInTheDocument();
+  });
+
+  it('shows the best for exactly these settings when logged in', async () => {
+    const user = userEvent.setup();
+    const bests = [
+      best({ modeId: 'map-click', method: 'click', regions: ['Europe'] }),
+      best({ modeId: 'map-click', method: 'type', regions: [] }),
+    ];
+    renderApp('/games/map-click?region=europe', {
+      auth: loggedIn,
+      rounds: { bests: () => Promise.resolve(bests) },
+    });
+    expect(await screen.findByText('8 of 10 in 0:41.2')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'Typing' }));
+    expect(screen.getByText('No round played with these settings yet.')).toBeInTheDocument();
+  });
+
+  it("shows the world's best for the whole world", async () => {
+    const bests = [best({ modeId: 'map-click', method: 'type', regions: [] })];
+    renderApp('/games/map-click?answer=type', {
+      auth: loggedIn,
+      rounds: { bests: () => Promise.resolve(bests) },
+    });
+    expect(screen.getByText(/Whole world ·/)).toBeInTheDocument();
+    expect(await screen.findByText('8 of 10 in 0:41.2')).toBeInTheDocument();
+  });
+
+  it('is "off the map" for a game that does not exist', () => {
+    renderApp('/games/nope');
+    expect(screen.getByRole('heading', { name: 'Off the map' })).toBeInTheDocument();
+    expect(screen.getByText(/There is no game called/)).toBeInTheDocument();
+  });
+
+  it('starts the round with the chosen settings', async () => {
+    const user = userEvent.setup();
+    renderApp('/games/map-click?region=europe');
+    await user.click(startLink());
+    expect(await screen.findByRole('application', { name: 'World map' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Find the country · Europe',
+    );
+  });
+});
