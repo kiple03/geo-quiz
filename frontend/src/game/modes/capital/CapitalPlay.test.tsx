@@ -4,7 +4,6 @@ import type { Country } from '../../../data/types';
 import type { RoundResult } from '../../engine/types';
 import { fakeRoundsApi, fixtureCountries, fixtureLoaders } from '../../../test/fixtures';
 import { renderApp } from '../../../test/renderApp';
-import { DEFAULT_AUTO_ADVANCE_MS } from '../../engine/types';
 
 // Four countries with capitals, so every question has four options; two in Europe and
 // two in Africa for the region test. Kingston twice, like Jamaica and Norfolk Island.
@@ -50,7 +49,7 @@ async function startGame(path = '/play/capital') {
 }
 
 describe('Capital game', () => {
-  it('plays a round without loading the map', async () => {
+  it('plays a round, loading the world map once for the inset', async () => {
     const { user, world } = await startGame();
     expect(screen.getByText('Question 1 of 5')).toBeInTheDocument();
     expect(screen.queryByRole('application')).not.toBeInTheDocument();
@@ -59,10 +58,13 @@ describe('Capital game', () => {
     for (let i = 0; i < 5; i++) {
       await user.click(option(capitalOf.get(askedCountry())!));
       expect(screen.getByRole('status')).toHaveTextContent(/^Correct!/);
-      await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
+      await user.keyboard('{Enter}'); // "Next" has focus after every answer
     }
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 5 of 5 right.');
-    expect(world).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 5 of 5 right in / }),
+    ).toBeInTheDocument();
+    // Every round shows the inset map, then the map of the round (ADR 0025).
+    expect(world).toHaveBeenCalledTimes(1);
   });
 
   it('never offers the same capital twice', async () => {
@@ -86,7 +88,7 @@ describe('Capital game', () => {
     expect(option(`${wrong}, your answer`)).toBeInTheDocument();
     expect(option(`${right}, right answer`)).toBeInTheDocument();
 
-    await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS * 2));
+    await act(() => vi.advanceTimersByTime(5000));
     expect(screen.getByText('Question 1 of 5')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next question' })).toHaveFocus();
   });
@@ -98,8 +100,8 @@ describe('Capital game', () => {
 
     await answerByKey();
     expect(screen.getByRole('status')).toHaveTextContent(/^Correct!/);
-    // Auto-advance removes the focused "Next" button; focus goes back to the options.
-    await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
+    // Enter on "Next" removes it; focus goes back to the options.
+    await user.keyboard('{Enter}'); // "Next" has focus after every answer
     expect(screen.getByText('Question 2 of 5')).toBeInTheDocument();
     const group = screen.getByRole('group', { name: /^Capital of/ });
     expect(group.querySelector('button')).toHaveFocus();
@@ -122,6 +124,20 @@ describe('Capital game', () => {
     );
     expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
     expect(['Alphaland', 'Gammaland']).toContain(askedCountry());
+  });
+});
+
+describe('Capital game without the world map', () => {
+  it('plays on with no inset or results map when only the map fails to load', async () => {
+    renderApp('/play/capital', {
+      loaders: {
+        countries: () => Promise.resolve(countries),
+        world: () => Promise.reject(new Error('offline')),
+      },
+    });
+    expect(await screen.findByRole('group', { name: /^Capital of/ })).toBeInTheDocument();
+    expect(document.querySelector('.inset-map')).toBeNull();
+    expect(screen.queryByText(/could not load/i)).not.toBeInTheDocument();
   });
 });
 
@@ -164,11 +180,13 @@ describe('Capital game, answered by typing (ADRs 0022, 0023)', () => {
       await waitFor(() => expect(field()).toHaveFocus());
       await user.type(field(), `  ${capitalOf.get(askedCountry())!.toLowerCase()} {Enter}`);
       expect(screen.getByRole('status')).toHaveTextContent(/^Correct!/);
-      await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
+      await user.keyboard('{Enter}'); // "Next" has focus after every answer
     }
 
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 4 of 5 right.');
-    expect(screen.getByText(/you typed/)).toHaveTextContent('(you typed “Atlantis”)');
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 4 of 5 right in / }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/You typed/)).toHaveTextContent('You typed “Atlantis”');
     await screen.findByText(/^Saved to/);
     const [, result] = save.mock.calls[0];
     expect(result.config.answerMethod).toBe('type');

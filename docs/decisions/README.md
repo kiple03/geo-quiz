@@ -31,3 +31,4 @@ supersede it with a new one.
 | [0022](0022-answer-methods.md)                        | Answer methods: saved with rounds, own boards and bests       | Accepted                              |
 | [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Accepted                              |
 | [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Accepted                              |
+| [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Accepted                              |

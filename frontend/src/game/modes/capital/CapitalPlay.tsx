@@ -35,17 +35,13 @@ function CapitalPlay({ data, config, question, feedback, onAnswer, onTypedAnswer
   }
 
   return (
-    <div className="capital">
+    <div className="round-question capital">
       <p className="game-prompt">
         Name the capital of{' '}
         <strong>
           <CountryFlag data={data} id={question.targetId} />
           {name}
         </strong>
-      </p>
-      {/* Always rendered, so screen readers announce the feedback when it appears. */}
-      <p className="game-feedback" role="status" data-correct={feedback?.correct}>
-        {message}
       </p>
       {config.answerMethod === 'type' ? (
         <TypedAnswer
@@ -63,6 +59,10 @@ function CapitalPlay({ data, config, question, feedback, onAnswer, onTypedAnswer
           onChoose={onAnswer}
         />
       )}
+      {/* Always rendered, so screen readers announce the feedback when it appears. */}
+      <p className="game-feedback" role="status" data-correct={feedback?.correct}>
+        {message}
+      </p>
     </div>
   );
 }

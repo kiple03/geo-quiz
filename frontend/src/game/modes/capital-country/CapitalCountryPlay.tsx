@@ -71,13 +71,10 @@ function CapitalCountryPlay({
   }
 
   return (
-    <div className="capital-country">
+    <div className="round-question capital-country">
       <p className="game-prompt">
-        Which country has the capital <strong>{capital}</strong>?
-      </p>
-      {/* Always rendered, so screen readers announce the feedback when it appears. */}
-      <p className="game-feedback" role="status" data-correct={feedback?.correct}>
-        {message}
+        {/* The mark in the name's line, so it never wraps alone under it. */}
+        Which country has the capital <strong>{capital}?</strong>
       </p>
       {config.answerMethod === 'type' ? (
         <TypedAnswer
@@ -95,6 +92,10 @@ function CapitalCountryPlay({
           onChoose={onAnswer}
         />
       )}
+      {/* Always rendered, so screen readers announce the feedback when it appears. */}
+      <p className="game-feedback" role="status" data-correct={feedback?.correct}>
+        {message}
+      </p>
     </div>
   );
 }

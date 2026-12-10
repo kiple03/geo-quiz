@@ -5,7 +5,7 @@ import { GameDataProvider } from '../data/GameDataProvider';
 import { fixtureCountries, fixtureLoaders } from '../test/fixtures';
 import { ApiError, unreachable } from '../data/api';
 import type { RoundsApi } from '../data/rounds';
-import { DEFAULT_AUTO_ADVANCE_MS, type RoundResult } from './engine/types';
+import { type RoundResult } from './engine/types';
 import GameScreen from './GameScreen';
 
 import { AuthProvider } from '../auth/AuthProvider';
@@ -37,10 +37,16 @@ function currentTargets() {
   return { target, other: target === 'AAA' ? 'BBB' : 'AAA' };
 }
 
-/** Lets the auto-advance pause after a correct answer run out. */
-const waitForAutoAdvance = () => act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
+/**
+ * Clicks "Next question" (or "See results") without moving focus, like a mouse click in
+ * Safari: every answer waits for it.
+ */
+const clickNext = () =>
+  act(() => screen.getByRole('button', { name: /^(Next question|See results)$/ }).click());
+/** Waits a long while, e.g. to show nothing moves on by itself. */
+const waitLong = () => act(() => vi.advanceTimersByTime(5000));
 
-// Fake timers so the auto-advance pause can be skipped; shouldAdvanceTime keeps
+// Fake timers so waiting can be skipped; shouldAdvanceTime keeps
 // promises and findBy* queries working.
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -76,7 +82,7 @@ describe('Map-click game', () => {
     await user.click(shape(first.other));
     expect(screen.getByText(/^Score:/)).toHaveTextContent('Score: 1');
 
-    await waitForAutoAdvance();
+    await clickNext();
     expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
 
     // The first country stays marked as answered correctly.
@@ -90,13 +96,15 @@ describe('Map-click game', () => {
     expect(shape(second.other)).toHaveClass('world-map__shape--wrong');
     expect(shape(second.target)).toHaveClass('world-map__shape--reveal');
 
-    await waitForAutoAdvance();
+    await waitLong();
     expect(screen.getByRole('status')).toHaveTextContent(/^✗ That’s /);
 
     // Results.
     await user.click(screen.getByRole('button', { name: 'See results' }));
-    expect(screen.getByRole('heading', { name: 'Round complete' })).toBeInTheDocument();
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 1 of 2 right.');
+    expect(screen.getByRole('heading', { name: /^Round complete/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 1 of 2 right in / }),
+    ).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
 
     // Play again starts a fresh round.
@@ -162,15 +170,15 @@ describe('Map-click game', () => {
     expect(screen.getByText(/^Score:/)).toHaveTextContent('Score: 0');
   });
 
-  it('moves on at once when "Next" is clicked during the pause', async () => {
+  it('waits for "Next" after a right answer too, so the map can be studied', async () => {
     const user = await startGame();
 
     await user.click(shape(currentTargets().target));
-    await user.click(screen.getByRole('button', { name: 'Next question' }));
-    expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
+    await waitLong();
+    expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/^✓ Right, that’s /);
 
-    // The cancelled timer does not skip question 2.
-    await waitForAutoAdvance();
+    await user.click(screen.getByRole('button', { name: 'Next question' }));
     expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
   });
 
@@ -190,7 +198,7 @@ describe('Map-click game', () => {
     expect(zoomLevel()).toMatch(/scale\(2\)$/);
 
     await user.click(shape(currentTargets().target));
-    await waitForAutoAdvance();
+    await clickNext();
     await user.click(screen.getByRole('button', { name: 'Play again' }));
     expect(zoomLevel()).toMatch(/scale\(1\)$/);
   });
@@ -212,14 +220,17 @@ describe('Map-click game', () => {
     await answerByKeyboard(currentTargets().target);
     expect(screen.getByRole('status')).toHaveTextContent(/^✓ Right, that’s /);
 
-    // Auto-advance removes the focused "Next" button; focus goes back to the map.
-    await waitForAutoAdvance();
+    // Enter on the focused "Next" removes it; focus goes back to the map.
+    expect(screen.getByRole('button', { name: 'Next question' })).toHaveFocus();
+    await user.keyboard('{Enter}');
     expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
     expect(screen.getByRole('application', { name: 'World map' })).toHaveFocus();
 
     await answerByKeyboard(currentTargets().target);
-    await waitForAutoAdvance();
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 2 of 2 right.');
+    await clickNext();
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 2 of 2 right in / }),
+    ).toBeInTheDocument();
   });
 
   it('keeps the feedback after a wrong answer when Enter is held down', async () => {
@@ -246,7 +257,7 @@ describe('Map-click game', () => {
       const user = await startGame();
       scrolled.length = 0;
       await user.click(shape(currentTargets().target));
-      await waitForAutoAdvance();
+      await clickNext();
       expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
       expect(scrolled.map((el) => el.className)).toContain('round-progress');
     } finally {
@@ -258,7 +269,7 @@ describe('Map-click game', () => {
     const user = await startGame();
     await user.click(shape(currentTargets().target));
     screen.getByRole('link', { name: 'Geo Quiz' }).focus();
-    await waitForAutoAdvance();
+    await clickNext();
     expect(screen.getByRole('link', { name: 'Geo Quiz' })).toHaveFocus();
   });
 
@@ -275,11 +286,13 @@ describe('Map-click game', () => {
 
     for (let i = 0; i < 2; i++) {
       await user.click(shape(currentTargets().target));
-      await waitForAutoAdvance();
+      await clickNext();
     }
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 2 of 2 right.');
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 2 of 2 right in / }),
+    ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: 'Back to menu' }));
+    await user.click(screen.getByRole('link', { name: 'Back to the atlas' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
   });
 });
@@ -326,7 +339,7 @@ describe('Map game, answered by typing (ADR 0023)', () => {
       `✓ Right, that’s ${nameOf(first.target)}.`,
     );
     expect(shape(first.target)).toHaveClass('world-map__shape--correct');
-    await waitForAutoAdvance();
+    await clickNext();
 
     const second = marked();
     const secondField = screen.getByRole('textbox', { name: 'Name of the marked country' });
@@ -379,11 +392,13 @@ describe('Map-click game in a region', () => {
     expect(document.querySelector('[data-cursor-for]')).toHaveAttribute('data-cursor-for', 'AAA');
 
     await user.keyboard('{Enter}');
-    await waitForAutoAdvance();
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 1 of 1 right.');
+    await clickNext();
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 1 of 1 right in / }),
+    ).toBeInTheDocument();
 
     // Back to the menu keeps the region chosen.
-    expect(screen.getByRole('link', { name: 'Back to menu' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Back to the atlas' })).toHaveAttribute(
       'href',
       '/?region=europe',
     );
@@ -449,9 +464,9 @@ describe('Saving rounds (ADR 0012)', () => {
   async function finishRound(user: ReturnType<typeof userEvent.setup>) {
     for (let i = 0; i < 2; i++) {
       await user.click(shape(currentTargets().target));
-      await waitForAutoAdvance();
+      await clickNext();
     }
-    await screen.findByRole('heading', { name: 'Round complete' });
+    await screen.findByRole('heading', { name: /^Round complete/ });
   }
 
   it('saves each round of a logged-in player once, under one id per round', async () => {
@@ -505,7 +520,7 @@ describe('Saving rounds (ADR 0012)', () => {
         rounds: { save },
       });
       await finishRound(user);
-      const results = screen.getByRole('region', { name: 'Round complete' });
+      const results = screen.getByRole('region', { name: /^Round complete/ });
       const answers = within(results).getByRole('list').textContent;
 
       expect(results).toHaveTextContent('Log in or register to save this round.');
@@ -517,8 +532,10 @@ describe('Saving rounds (ADR 0012)', () => {
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
         /Europe, Africa|Africa, Europe/,
       );
-      expect(screen.getByText(/^You got/)).toHaveTextContent('You got 2 of 2 right.');
-      const shown = screen.getByRole('region', { name: 'Round complete' });
+      expect(
+        screen.getByRole('heading', { name: /^Round complete: 2 of 2 right in / }),
+      ).toBeInTheDocument();
+      const shown = screen.getByRole('region', { name: /^Round complete/ });
       expect(within(shown).getByRole('list').textContent).toBe(answers);
       expect(save).toHaveBeenCalledTimes(1);
       expect(save.mock.calls[0][1]).toMatchObject({
@@ -548,7 +565,7 @@ describe('Saving rounds (ADR 0012)', () => {
     });
     await finishRound(user);
 
-    const results = screen.getByRole('region', { name: 'Round complete' });
+    const results = screen.getByRole('region', { name: /^Round complete/ });
     await within(results).findByText(/no longer logged in/);
     await user.click(within(results).getByRole('link', { name: 'Log in' }));
     await submitCredentials(user, 'Log in');
@@ -578,7 +595,7 @@ describe('Saving rounds (ADR 0012)', () => {
     const save = vi.fn<RoundsApi['save']>().mockRejectedValue(unreachable(0));
     const user = await startGame('/play/map-click', { rounds: { save } });
     await finishRound(user);
-    const results = screen.getByRole('region', { name: 'Round complete' });
+    const results = screen.getByRole('region', { name: /^Round complete/ });
     await user.click(within(results).getByRole('link', { name: 'Log in' }));
     await submitCredentials(user, 'Log in');
     await screen.findByRole('button', { name: 'Try again' });
@@ -597,7 +614,7 @@ describe('Saving rounds (ADR 0012)', () => {
     });
     await finishRound(user);
 
-    const results = screen.getByRole('region', { name: 'Round complete' });
+    const results = screen.getByRole('region', { name: /^Round complete/ });
     await within(results).findByText(/no longer logged in/);
     await user.click(within(results).getByRole('link', { name: 'Log in' }));
     await user.type(screen.getByLabelText('Username'), 'bob');
@@ -615,8 +632,8 @@ describe('Saving rounds (ADR 0012)', () => {
       rounds: { save },
     });
     await finishRound(user);
-    const results = screen.getByRole('region', { name: 'Round complete' });
-    await user.click(within(results).getByRole('link', { name: 'Back to menu' }));
+    const results = screen.getByRole('region', { name: /^Round complete/ });
+    await user.click(within(results).getByRole('link', { name: 'Back to the atlas' }));
     const header = screen.getByRole('navigation', { name: 'Account' });
     await user.click(within(header).getByRole('link', { name: 'Log in' }));
     await submitCredentials(user, 'Log in');
@@ -656,9 +673,9 @@ describe('Saving rounds (ADR 0012)', () => {
 describe('Leaderboard link on the results (ADR 0014)', () => {
   /** Answers every question of a round right and waits for the results. */
   async function finishRound(user: ReturnType<typeof userEvent.setup>) {
-    while (!screen.queryByRole('heading', { name: 'Round complete' })) {
+    while (!screen.queryByRole('heading', { name: /^Round complete/ })) {
       await user.click(shape(currentTargets().target));
-      await waitForAutoAdvance();
+      await clickNext();
     }
   }
 

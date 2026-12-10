@@ -1,10 +1,10 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createGameData } from '../../../data/load';
 import type { Country } from '../../../data/types';
 import { fixtureCountries } from '../../../test/fixtures';
 import { renderApp } from '../../../test/renderApp';
-import { DEFAULT_AUTO_ADVANCE_MS, defaultRoundConfig } from '../../engine/types';
+import { defaultRoundConfig } from '../../engine/types';
 import FlagNamePlay from './FlagNamePlay';
 import { flagNameMode } from './mode';
 
@@ -48,9 +48,11 @@ describe('Name the flag game', () => {
       const index = buttons.findIndex((b) => b.textContent?.includes(askedCountry().name));
       await user.keyboard(String(index + 1));
       expect(screen.getByRole('status')).toHaveTextContent(/^Correct! This is the flag of/);
-      await act(() => vi.advanceTimersByTime(DEFAULT_AUTO_ADVANCE_MS));
+      await user.keyboard('{Enter}'); // "Next" has focus after every answer
     }
-    expect(screen.getByText(/You got/)).toHaveTextContent('You got 5 of 5 right.');
+    expect(
+      screen.getByRole('heading', { name: /^Round complete: 5 of 5 right in / }),
+    ).toBeInTheDocument();
     // The results name each country, with its flag.
     const rows = screen.getAllByRole('listitem');
     expect(rows[0].querySelector('img.flag')).not.toBeNull();

@@ -5,7 +5,6 @@
  */
 
 export const DEFAULT_QUESTION_COUNT = 10;
-export const DEFAULT_AUTO_ADVANCE_MS = 1000;
 
 /**
  * How the player answers (ADR 0022): clicking the map, picking from four, or typing the
@@ -26,7 +25,10 @@ export interface RoundConfig {
   modeId: string;
   answerMethod: AnswerMethod;
   questionCount: number;
-  /** Pause before moving on after a correct answer; null = always wait for "Next". */
+  /**
+   * Pause before moving on by itself after a correct answer; null (the default) =
+   * always wait for "Next", so the player can look at the answer on the map.
+   */
   autoAdvanceMs: number | null;
   /**
    * Only ask about countries in these regions (`Country.region`, e.g. "Africa").
@@ -44,7 +46,7 @@ export function defaultRoundConfig(modeId: string, answerMethod: AnswerMethod): 
     modeId,
     answerMethod,
     questionCount: DEFAULT_QUESTION_COUNT,
-    autoAdvanceMs: DEFAULT_AUTO_ADVANCE_MS,
+    autoAdvanceMs: null,
     regions: [],
   };
 }

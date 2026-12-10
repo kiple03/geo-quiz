@@ -1,11 +1,19 @@
+import { useCallback, useId, useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import type { GameData } from '../data/load';
+import { bestFor, type SettingsBest } from '../data/rounds';
 import CountryFlag from '../flags/CountryFlag';
-import type { RoundResult } from './engine/types';
+import { formatClock } from '../screens/format';
+import ScaleBar from '../ui/ScaleBar';
+import type { AnswerMethod, AnswerRecord, RoundResult } from './engine/types';
 import type { GameMode } from './modes/types';
+import { regionsFrame, regionsLabel } from './regions';
+import { newBest, type NewBest } from './results/newBest';
+import RoundMap from './results/RoundMap';
 import RoundSaveNote from './RoundSaveNote';
-import { leaderboardLink, roundSearchFor } from './settings';
+import { ANSWER_METHOD_LABELS, leaderboardLink, roundSearchFor } from './settings';
+import './results/results.css';
 
 interface ResultsViewProps {
   /** The id the round is saved under. */
@@ -13,67 +21,232 @@ interface ResultsViewProps {
   result: RoundResult;
   mode: GameMode;
   data: GameData;
+  /** The player's bests as the round started; null when logged out or not loaded. */
+  bests: readonly SettingsBest[] | null;
+  /**
+   * Whether reading the bests is over. The round is saved only then, so the bests are
+   * never read after its own save (a kept round's results show as the player logs in).
+   */
+  bestsSettled: boolean;
   onPlayAgain: () => void;
 }
 
+/** What a wrong answer was, after "You clicked", "You picked" or "You typed". */
+const ANSWER_VERBS: Record<AnswerMethod, string> = {
+  click: 'You clicked',
+  pick: 'You picked',
+  type: 'You typed',
+};
+
 /**
- * End of a round: the score, whether it was saved, and every question with what the
- * player answered.
+ * End of a round (ADR 0018, Results: map and log): the score and the time as the title,
+ * the round's scale bar, a map of the round beside a numbered log of every question
+ * (each picks out the other), "New best" once the round is saved and beats the player's
+ * best, the save note, and the way on. "Play again" gets the focus at once; the replay
+ * never holds anything up.
  */
-function ResultsView({ roundId, result, mode, data, onPlayAgain }: ResultsViewProps) {
+function ResultsView({
+  roundId,
+  result,
+  mode,
+  data,
+  bests,
+  bestsSettled,
+  onPlayAgain,
+}: ResultsViewProps) {
   const { state } = useAuth();
+  const [active, setActive] = useState<number | null>(null);
+  // When the results showed, and how long after that the round was saved (s), so the
+  // cartouche presses in at the end of the replay, not a replay's length after a slow save.
+  const [shownAt] = useState(() => performance.now());
+  const [savedAfter, setSavedAfter] = useState<number | null>(null);
+  const onSaved = useCallback(() => setSavedAfter((performance.now() - shownAt) / 1000), [shownAt]);
+  const saved = savedAfter !== null;
+  const { config } = result;
   // The round's board (ADR 0014), unless it's on none (several regions) or the API
   // can't be reached.
   const apiReachable = state.status === 'anonymous' || state.status === 'user';
   const board = apiReachable
-    ? leaderboardLink(mode.id, result.config.answerMethod, result.config.regions)
+    ? leaderboardLink(mode.id, config.answerMethod, config.regions)
     : undefined;
+  const time = formatClock(result.finishedAt - result.startedAt, { tenths: true });
+  const region = regionsLabel(config.regions) ?? 'the whole world';
+  // Only a best that is on record: once this round is saved.
+  const best = saved && bests ? newBest(roundId, result, bestFor(bests, config)) : null;
+  const world = data.datasets.world;
+  const hintId = useId();
+  // One frame per round, so the map isn't worked out again on each hover.
+  const frame = useMemo(() => regionsFrame(config.regions), [config.regions]);
+  const count = result.answers.length;
+
   return (
-    <section className="results" aria-labelledby="results-heading">
-      <h2 id="results-heading">Round complete</h2>
-      <p className="results-score">
-        You got <strong>{result.score}</strong> of {result.total} right.
-      </p>
-      <RoundSaveNote roundId={roundId} result={result} />
-      <ol className="results-list">
-        {result.answers.map(({ question, answer, typed, correct }, i) => (
-          <li key={i} className={correct ? 'results-item--correct' : 'results-item--wrong'}>
-            <span className="results-mark">{correct ? '✓' : '✗'}</span>{' '}
-            {/* The round is over, so flags give nothing away (ADR 0008). */}
-            <CountryFlag data={data} id={question.targetId} />
-            {mode.describeQuestion(question, data)}
-            {!correct && typed !== undefined && (
-              // What was typed, as typed (ADR 0022): also when it named no country.
-              <span className="results-answer"> (you typed “{typed}”)</span>
-            )}
-            {!correct && typed === undefined && (
-              <span className="results-answer">
-                {' '}
-                (you answered <CountryFlag data={data} id={answer} />
-                {mode.describeAnswer(answer, data)})
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-      <div className="results-actions">
-        <button type="button" className="button button--map" onClick={onPlayAgain} autoFocus>
-          Play again
-        </button>
-        {/* Back to the menu with the same region chosen. */}
-        <Link
-          to={{ pathname: '/', search: roundSearchFor({ regions: result.config.regions }) }}
-          className="button"
-        >
-          Back to menu
-        </Link>
-        {board && (
-          <Link to={board} className="button">
-            Leaderboard
-          </Link>
+    <section
+      className="results"
+      aria-labelledby="results-heading"
+      style={{ '--count': count } as CSSProperties}
+    >
+      <div className="results-head">
+        <div>
+          <p className="results-kicker" aria-hidden="true">
+            Round complete
+          </p>
+          <h2
+            id="results-heading"
+            className="results-figures"
+            aria-label={`Round complete: ${result.score} of ${result.total} right in ${time}`}
+          >
+            <span className="results-figure">
+              <span className="results-figure-value">{result.score}</span>
+              <span className="results-figure-label">of {result.total} right</span>
+            </span>
+            <span className="results-figure">
+              <span className="results-figure-value">{time}</span>
+              <span className="results-figure-label">time</span>
+            </span>
+          </h2>
+          <p className="results-meta note">
+            <strong>{mode.title}</strong>, {region}, by{' '}
+            {ANSWER_METHOD_LABELS[config.answerMethod].toLowerCase()}
+          </p>
+        </div>
+        {/* Always there, so screen readers hear the cartouche when it appears. */}
+        <div className="results-best-slot" aria-live="polite">
+          {best && <BestCartouche best={best} savedAfter={savedAfter ?? 0} />}
+        </div>
+      </div>
+      <ScaleBar
+        className="results-scale"
+        segments={result.answers.map((record) => (record.correct ? 'right' : 'wrong'))}
+      />
+      <div className="results-body">
+        {world && (
+          <RoundMap
+            world={world}
+            frame={frame}
+            answers={result.answers}
+            active={active}
+            onActive={setActive}
+          />
         )}
+        <p id={hintId} className="visually-hidden">
+          Focus a question to find it on the map.
+        </p>
+        <ol className="results-log" aria-label="Every question" aria-describedby={hintId}>
+          {result.answers.map((record, i) => (
+            <LogRow
+              key={i}
+              index={i}
+              record={record}
+              mode={mode}
+              data={data}
+              method={config.answerMethod}
+              active={active === i}
+              onActive={setActive}
+            />
+          ))}
+        </ol>
+      </div>
+      <div className="results-foot">
+        <RoundSaveNote roundId={roundId} result={result} ready={bestsSettled} onSaved={onSaved} />
+        <div className="results-actions">
+          <button type="button" className="button button--map" onClick={onPlayAgain} autoFocus>
+            Play again
+          </button>
+          {/* Back to the home page with the same region chosen. */}
+          <Link
+            to={{ pathname: '/', search: roundSearchFor({ regions: config.regions }) }}
+            className="button"
+          >
+            Back to the atlas
+          </Link>
+          {board && (
+            <Link to={board} className="button">
+              Leaderboard
+            </Link>
+          )}
+        </div>
       </div>
     </section>
+  );
+}
+
+/** "New best time, 2.4 s faster than 0:43.7", or "New best" with the old score. */
+function BestCartouche({ best, savedAfter }: { best: NewBest; savedAfter: number }) {
+  const { previous } = best;
+  return (
+    <p className="results-best" style={{ '--saved-after': `${savedAfter}s` } as CSSProperties}>
+      <strong className="results-best-title">
+        {best.kind === 'time' ? 'New best time' : 'New best'}
+      </strong>{' '}
+      <span className="results-best-detail">
+        {best.kind === 'time'
+          ? `${(best.tenthsFaster / 10).toFixed(1)} s faster than ${formatClock(
+              previous.finishedAt - previous.startedAt,
+              { tenths: true },
+            )}`
+          : `Your best was ${previous.score} of ${previous.total}`}
+      </span>
+    </p>
+  );
+}
+
+interface LogRowProps {
+  index: number;
+  record: AnswerRecord;
+  mode: GameMode;
+  data: GameData;
+  method: AnswerMethod;
+  active: boolean;
+  onActive: (index: number | null) => void;
+}
+
+/**
+ * One question in the log: its number (as on the map), flag, what was asked and, for a
+ * wrong answer, what the player answered, struck through. Pointing at it or tabbing to
+ * it picks out its country on the map.
+ */
+function LogRow({ index, record, mode, data, method, active, onActive }: LogRowProps) {
+  const { question, answer, typed, correct } = record;
+  return (
+    <li
+      className={`results-row results-row--${correct ? 'right' : 'wrong'}${active ? ' results-row--on' : ''}`}
+      // Focusable, so keyboard players can pick out its country too.
+      tabIndex={0}
+      style={{ '--i': index } as CSSProperties}
+      onPointerEnter={() => onActive(index)}
+      onPointerLeave={() => onActive(null)}
+      onFocus={() => onActive(index)}
+      onBlur={() => onActive(null)}
+    >
+      <span className="results-row-number">{index + 1}</span>
+      {/* The round is over, so flags give nothing away (ADR 0008). */}
+      <span className="results-row-flag">
+        <CountryFlag data={data} id={question.targetId} />
+      </span>
+      <span className="results-row-question">
+        {mode.describeQuestion(question, data)}
+        {!correct && (
+          <span className="results-row-answer note">
+            {ANSWER_VERBS[method]}{' '}
+            <s>
+              {typed !== undefined ? (
+                // What was typed, as typed (ADR 0022): also when it named no country.
+                `“${typed}”`
+              ) : (
+                <>
+                  <CountryFlag data={data} id={answer} />
+                  {mode.describeAnswer(answer, data)}
+                </>
+              )}
+            </s>
+          </span>
+        )}
+      </span>
+      <span className="results-row-mark" aria-hidden="true">
+        {correct ? '✓' : '✗'}
+      </span>
+      <span className="visually-hidden">{correct ? ', right' : ', wrong'}</span>
+    </li>
   );
 }
 

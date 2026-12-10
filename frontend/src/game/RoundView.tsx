@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import type { GameData } from '../data/load';
+import { countryName, type GameData } from '../data/load';
 import {
   currentQuestion,
   lastAnswer,
@@ -10,13 +10,17 @@ import {
   startRound,
 } from './engine/round';
 import { randomUuid } from './engine/random';
-import type { Question, RoundConfig } from './engine/types';
+import type { AnswerRecord, Question, RoundConfig } from './engine/types';
+import InsetMap from './inset/InsetMap';
 import type { GameMode } from './modes/types';
 import { clearPendingRound, pendingRoundFor } from './pendingRound';
+import { regionsFrame, regionsLabel } from './regions';
 import ResultsView from './ResultsView';
 import { roundSearchFor } from './settings';
 import { createRoundQuestions } from './setup';
 import ScaleBar, { type ScaleSegment } from '../ui/ScaleBar';
+import type { SettingsBest } from '../data/rounds';
+import { usePlayerBestsState } from './usePlayerBests';
 import { clipTyped } from './typing/typedKey';
 
 interface RoundViewProps {
@@ -41,6 +45,9 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
   const [kept] = useState(() =>
     resumeFor === undefined ? undefined : pendingRoundFor(props.config, resumeFor),
   );
+  // The player's bests as the round starts (a new round is a new mount), so the results
+  // can say whether it beat them before its own save shows up there.
+  const { bests, settled: bestsSettled } = usePlayerBestsState();
   // "Play again" moves on from this round, so it no longer waits to be saved.
   const playAgain = (roundId: string) => () => {
     clearPendingRound(roundId);
@@ -54,15 +61,19 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
         result={kept.result}
         mode={props.mode}
         data={props.data}
+        bests={bests}
+        bestsSettled={bestsSettled}
         onPlayAgain={playAgain(kept.roundId)}
       />
     );
   }
-  return <NewRound {...props} playAgain={playAgain} />;
+  return <NewRound {...props} bests={bests} bestsSettled={bestsSettled} playAgain={playAgain} />;
 }
 
 interface NewRoundProps extends Omit<RoundViewProps, 'resumeFor' | 'onPlayAgain'> {
   playAgain: (roundId: string) => () => void;
+  bests: readonly SettingsBest[] | null;
+  bestsSettled: boolean;
 }
 
 function NewRound(props: NewRoundProps) {
@@ -84,7 +95,7 @@ function NewRound(props: NewRoundProps) {
           to={{ pathname: '/', search: roundSearchFor({ regions: config.regions }) }}
           className="button"
         >
-          Back to menu
+          Back to the atlas
         </Link>
       </div>
     );
@@ -97,6 +108,8 @@ function ActiveRound({
   data,
   config,
   playAgain,
+  bests,
+  bestsSettled,
   questions,
 }: NewRoundProps & { questions: readonly Question[] }) {
   const [state, dispatch] = useReducer(roundReducer, undefined, () =>
@@ -110,8 +123,8 @@ function ActiveRound({
 
   // When a new question starts, put focus where the player answers (the element the
   // mode marks with `data-autofocus`, else the round itself), so keyboard and
-  // screen-reader players can go on (ADR 0005). Only if focus was lost, e.g. because
-  // auto-advance removed the focused "Next" button, or is still inside the round:
+  // screen-reader players can go on (ADR 0005). Only if focus was lost, e.g. with the
+  // focused "Next" button, or is still inside the round:
   // focus the player moved elsewhere (e.g. to the header) is left alone.
   const roundRef = useRef<HTMLDivElement>(null);
   const questionIndex = state.current;
@@ -131,8 +144,8 @@ function ActiveRound({
       ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [questionIndex]);
 
-  // A correct answer moves on by itself after a short pause; a wrong one waits for
-  // "Next" so the player can study the map. Clicking "Next" early cancels the timer.
+  // Every answer waits for "Next", so the player can study the map; a round set up
+  // with `autoAdvanceMs` moves on by itself after a right one ("Next" early cancels it).
   const autoAdvanceMs = feedback?.correct ? config.autoAdvanceMs : null;
   useEffect(() => {
     if (autoAdvanceMs === null) return;
@@ -148,6 +161,8 @@ function ActiveRound({
         result={result}
         mode={mode}
         data={data}
+        bests={bests}
+        bestsSettled={bestsSettled}
         onPlayAgain={playAgain(roundId)}
       />
     );
@@ -173,7 +188,7 @@ function ActiveRound({
   };
 
   return (
-    <div className="round" ref={roundRef} tabIndex={-1}>
+    <div className={mode.inset ? 'round round--inset' : 'round'} ref={roundRef} tabIndex={-1}>
       <div className="round-progress">
         <div className="round-scale">
           {/* One segment per question: answered ones show right/wrong, the current one
@@ -221,7 +236,54 @@ function ActiveRound({
           </button>
         )}
       </div>
+      {/* Outside Play, so it lasts from question to question and can glide back. */}
+      {mode.inset && (
+        <RoundInset
+          kind={mode.inset}
+          data={data}
+          config={config}
+          question={question}
+          feedback={feedback}
+        />
+      )}
     </div>
+  );
+}
+
+interface RoundInsetProps {
+  kind: 'country' | 'capital';
+  data: GameData;
+  config: RoundConfig;
+  question: Question;
+  feedback: AnswerRecord | undefined;
+}
+
+/** The inset map for the current question (ADR 0018), with its caption. */
+function RoundInset({ kind, data, config, question, feedback }: RoundInsetProps) {
+  const world = data.datasets.world;
+  if (!world) return null;
+  const country = data.countriesById.get(question.targetId);
+  const name = countryName(data, question.targetId);
+  const capitalName = country?.capitals[0];
+  const capitalAt = country?.capitalPositions[0];
+  const capital =
+    kind === 'capital' && capitalName && capitalAt
+      ? { name: capitalName, lonLat: capitalAt }
+      : undefined;
+  let caption = regionsLabel(config.regions) ?? 'The world';
+  if (feedback) {
+    if (capital) caption = `${capital.name}, capital of ${name}`;
+    else caption = country?.subregion ? `${name}, ${country.subregion}` : name;
+  }
+  return (
+    <InsetMap
+      world={world}
+      frame={regionsFrame(config.regions)}
+      targetId={question.targetId}
+      answer={feedback ? (feedback.correct ? 'right' : 'wrong') : undefined}
+      capital={capital}
+      caption={caption}
+    />
   );
 }
 

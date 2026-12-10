@@ -32,7 +32,7 @@ function FlagNamePlay({ data, config, question, feedback, onAnswer, onTypedAnswe
   }
 
   return (
-    <div className="flag-name">
+    <div className="round-question flag-name">
       <p className="game-prompt">Which country has this flag?</p>
       {/* Neutral alt text while asking: the name would be the answer (ADR 0008). */}
       <CountryFlag
@@ -41,10 +41,6 @@ function FlagNamePlay({ data, config, question, feedback, onAnswer, onTypedAnswe
         size="large"
         alt={feedback ? `Flag of ${name}` : 'The flag to name'}
       />
-      {/* Always rendered, so screen readers announce the feedback when it appears. */}
-      <p className="game-feedback" role="status" data-correct={feedback?.correct}>
-        {message}
-      </p>
       {config.answerMethod === 'type' ? (
         <TypedAnswer
           label="Country with this flag"
@@ -61,6 +57,10 @@ function FlagNamePlay({ data, config, question, feedback, onAnswer, onTypedAnswe
           onChoose={onAnswer}
         />
       )}
+      {/* Always rendered, so screen readers announce the feedback when it appears. */}
+      <p className="game-feedback" role="status" data-correct={feedback?.correct}>
+        {message}
+      </p>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import worldRaw from '../../public/data/world.topo.json?raw';
 import { parseWorld } from '../data/validate';
 import { fixtureWorld } from '../test/fixtures';
-import { getMapGeometry, MAP_WIDTH, projectBox } from './geometry';
+import { getMapGeometry, MAP_WIDTH, partBoundsAt, projectBox, toMapPoint } from './geometry';
 
 describe('getMapGeometry', () => {
   it('projects one shape per geometry, in a viewBox about twice as wide as high', () => {
@@ -102,5 +102,64 @@ describe('getMapGeometry', () => {
       expect(byId.get('RUS')!.area).toBeGreaterThan(byId.get('NOR')!.area * 30);
       expect(byId.get('NOR')!.area).toBeGreaterThan(byId.get('VAT')?.area ?? 0);
     });
+  });
+});
+
+describe('partBoundsAt', () => {
+  // Two islands: a large one at 0–20°E and a small one at 40–42°E.
+  const islands = parseWorld({
+    type: 'Topology',
+    arcs: [
+      [
+        [0, 0],
+        [0, 20],
+        [20, 20],
+        [20, 0],
+        [0, 0],
+      ],
+      [
+        [40, 0],
+        [40, 2],
+        [42, 2],
+        [42, 0],
+        [40, 0],
+      ],
+    ],
+    objects: {
+      world: {
+        type: 'GeometryCollection',
+        geometries: [{ type: 'MultiPolygon', id: 'KKK', arcs: [[[0]], [[1]]] }],
+      },
+    },
+  });
+  const width = (box: [[number, number], [number, number]] | undefined) =>
+    box ? box[1][0] - box[0][0] : NaN;
+
+  it('gives the part holding the point, not the largest', () => {
+    const [shape] = getMapGeometry(islands).shapes;
+    const small = partBoundsAt(islands, 'KKK', [41, 1]);
+    expect(width(small)).toBeLessThan(width(shape.labelBounds) / 5);
+    expect(small?.[0][0]).toBeGreaterThan(shape.labelBounds[1][0]);
+  });
+
+  it('gives the nearest part for a point on none of them', () => {
+    expect(partBoundsAt(islands, 'KKK', [44, 1])).toEqual(partBoundsAt(islands, 'KKK', [41, 1]));
+  });
+
+  it('finds Port Vila’s island, not Vanuatu’s largest', () => {
+    const world = parseWorld(JSON.parse(worldRaw));
+    const vanuatu = getMapGeometry(world).shapes.find((shape) => shape.id === 'VUT');
+    const portVila: [number, number] = [168.317, -17.733];
+    const efate = partBoundsAt(world, 'VUT', portVila);
+    const [x, y] = toMapPoint(world, portVila)!;
+    expect(efate).not.toEqual(vanuatu?.labelBounds);
+    expect(x).toBeGreaterThanOrEqual(efate![0][0]);
+    expect(x).toBeLessThanOrEqual(efate![1][0]);
+    expect(y).toBeGreaterThanOrEqual(efate![0][1]);
+    expect(y).toBeLessThanOrEqual(efate![1][1]);
+  });
+
+  it('gives nothing for an unknown id', () => {
+    expect(partBoundsAt(islands, 'ZZZ', [41, 1])).toBeUndefined();
   });
 });

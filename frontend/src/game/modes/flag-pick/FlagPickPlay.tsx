@@ -24,14 +24,10 @@ function FlagPickPlay({ data, question, feedback, onAnswer }: PlayProps) {
   }
 
   return (
-    <div className="flag-pick">
+    <div className="round-question flag-pick">
       {/* No flag next to the name here: it is the answer. */}
       <p className="game-prompt">
         Pick the flag of <strong>{name}</strong>
-      </p>
-      {/* Always rendered, so screen readers announce the feedback when it appears. */}
-      <p className="game-feedback" role="status" data-correct={feedback?.correct}>
-        {message}
       </p>
       <MultipleChoice
         label={`Flag of ${name}`}
@@ -40,6 +36,10 @@ function FlagPickPlay({ data, question, feedback, onAnswer }: PlayProps) {
         chosenId={feedback?.answer}
         onChoose={onAnswer}
       />
+      {/* Always rendered, so screen readers announce the feedback when it appears. */}
+      <p className="game-feedback" role="status" data-correct={feedback?.correct}>
+        {message}
+      </p>
     </div>
   );
 }
