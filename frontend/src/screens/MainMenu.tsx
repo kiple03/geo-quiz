@@ -10,7 +10,7 @@ import { formatScoreAndTime } from './format';
 import RegionBook from './home/RegionBook';
 import TilePicture from './home/TilePicture';
 import './MainMenu.css';
-import { regionChoice, searchForRegionChoice, WORLD } from './regionChoice';
+import { regionChoice, regionsForChoice, WORLD } from './regionChoice';
 
 /** The player's best on a tile for exactly these regions, over its modes and methods. */
 function tileBest(bests: readonly SettingsBest[], tile: GameTile, regions: readonly string[]) {
@@ -46,15 +46,19 @@ function MainMenu() {
   }, []);
   // The same parsing as the game screen. The menu offers one region at a time; a link
   // with several (e.g. back from such a round) checks none but keeps them all.
-  const { regions } = roundConfigFromSearch('', searchParams);
+  const { regions, territories } = roundConfigFromSearch('', searchParams);
   const checked = regionChoice(regions);
-  const search = roundSearchFor({ regions });
+  // The territories setting (ADR 0027) is chosen on a start screen; kept here, so a
+  // player who turned it on finds it on in the next game too.
+  const search = roundSearchFor({ regions, territories });
   // The tiles' pictures show one region: for several, the first. Drawn just after a
   // click, so the book answers it first.
   const pictured = useDeferredValue(checked ?? regionChoice(regions.slice(0, 1)) ?? WORLD);
 
   const choose = (value: string) =>
-    setSearchParams(searchForRegionChoice(value), { replace: true });
+    setSearchParams(roundSearchFor({ regions: regionsForChoice(value), territories }), {
+      replace: true,
+    });
 
   return (
     <section className="home">

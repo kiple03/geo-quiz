@@ -50,6 +50,16 @@ describe('App routing', () => {
     );
   });
 
+  it('keeps the territories setting from a start screen, also when the region changes', async () => {
+    const user = userEvent.setup();
+    renderApp('/?region=asia&territories=on');
+    await user.click(screen.getByRole('radio', { name: 'Europe' }));
+    expect(screen.getByRole('link', { name: /find the country/i })).toHaveAttribute(
+      'href',
+      '/games/map-click?region=europe&territories=on',
+    );
+  });
+
   it('keeps several regions from a link, with no single one checked', () => {
     renderApp('/?region=africa&region=asia');
     const regions = screen.getByRole('group', { name: 'Region' });

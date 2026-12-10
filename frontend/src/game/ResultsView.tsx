@@ -154,7 +154,10 @@ function ResultsView({
           </button>
           {/* Back to the home page with the same region chosen. */}
           <Link
-            to={{ pathname: '/', search: roundSearchFor({ regions: config.regions }) }}
+            to={{
+              pathname: '/',
+              search: roundSearchFor({ regions: config.regions, territories: config.territories }),
+            }}
             className="button"
           >
             Back to the atlas

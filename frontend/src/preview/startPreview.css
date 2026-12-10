@@ -1,0 +1,80 @@
+/* TEMPORARY design preview: the countries setting on a start screen. Delete once chosen. */
+.pv-main {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+.pv-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.pv-switch button,
+.pv-switch select {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--color-frame);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pv-switch button[aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+/* 2: the checkbox under the region line. */
+.pv-check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin-top: 0.6rem;
+  cursor: pointer;
+}
+
+.pv-check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--color-ink);
+}
+
+.pv-check-sub {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+/* 3: the footnote. */
+.pv-mark {
+  color: var(--color-red);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.pv-footnote {
+  max-width: 34rem;
+  margin: 0.25rem 0 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--color-frame);
+  color: var(--color-muted);
+  font-size: 0.95rem;
+}
+
+.pv-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  font-style: normal;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}

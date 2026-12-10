@@ -55,3 +55,16 @@ const ORDINAL_SUFFIXES: Record<string, string> = { one: 'st', two: 'nd', few: 'r
 
 /** A place in words' order: "1st", "2nd", "3rd", "11th", "22nd". */
 export const ordinal = (n: number) => `${n}${ORDINAL_SUFFIXES[ordinalRules.select(n)] ?? 'th'}`;
+
+/**
+ * Names in a sentence, the first few and how many more: "Guam, Niue and Jersey", or
+ * "Åland Islands, Faroe Islands, Guernsey and 2 more".
+ */
+export function listSome(names: readonly string[], shown = 3): string {
+  if (names.length <= shown + 1) {
+    return names.length < 2
+      ? (names[0] ?? '')
+      : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  }
+  return `${names.slice(0, shown).join(', ')} and ${names.length - shown} more`;
+}
