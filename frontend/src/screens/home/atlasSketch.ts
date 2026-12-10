@@ -62,3 +62,15 @@ export function countryCloseUp(
     .fitExtent(box, geoCircle().center(centre).radius(radius)());
   return { projection, centre };
 }
+
+/**
+ * One country alone, its main part filling `box` (the Capitals tile). Null for a country
+ * without a shape.
+ */
+export function countryAlone(world: WorldTopology, id: string, box: Box): GeoProjection | null {
+  const shape = worldFeatures(world).find((f) => String(f.id) === id);
+  const main = shape && mainPart(shape);
+  if (!main) return null;
+  const centre = geoCentroid(main);
+  return geoAzimuthalEqualArea().rotate([-centre[0], -centre[1]]).fitExtent(box, main);
+}

@@ -13,15 +13,23 @@
   --fox: light-dark(rgb(150 105 40 / 0.13), rgb(0 0 0 / 0.2));
 
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 56rem;
   justify-self: center;
+  /* Room for the cover's bottom edge (a 4px shadow), so the book ends where the title
+     card's frame does when they stand side by side. */
+  padding-bottom: 4px;
 }
 
 /* The cover: leather with a gilt line, darker corner pieces. */
 .book-cover {
   position: relative;
   z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   padding: 0.95rem 1.05rem 1.1rem;
   border-radius: 7px 7px 9px 9px;
   background:
@@ -79,6 +87,7 @@
 /* The open pages: aged paper, a stack of page edges, shade where they curve to the fold. */
 .book-leaves {
   position: relative;
+  flex: 1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   aspect-ratio: 860 / 600;

@@ -12,7 +12,8 @@
   display: grid;
   grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
   gap: clamp(var(--space-6), 3vw, 3rem);
-  align-items: end;
+  /* The card and the book are as tall as each other: their edges line up. */
+  align-items: stretch;
 }
 
 /* The title card: a double frame, with graduated ticks along its top and bottom. */
@@ -232,6 +233,8 @@
 }
 
 .tile-picture {
+  /* In the middle of the room above the tile's name, not at its top. */
+  align-self: center;
   width: 100%;
   height: 6.5rem;
   overflow: hidden;
@@ -295,6 +298,16 @@
   stroke-linejoin: round;
 }
 
+/* The capital's mark grows a little when the tile is pointed at. */
+.tile-capital-mark {
+  transition: scale 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.home-tile:hover .tile-capital-mark,
+.home-tile:focus-visible .tile-capital-mark {
+  scale: 1.35;
+}
+
 /* The pin drops onto the country when the tile is pointed at. */
 .tile-pin {
   fill: var(--color-red);
@@ -320,6 +333,9 @@
 
 /* Three flags fanned like cards, spreading when the tile is pointed at. */
 .tile-flags {
+  /* How much bigger than 4.4rem the flags are; the fan's offsets grow with them. */
+  --fan: 1.35;
+
   position: relative;
   display: block;
 }
@@ -328,7 +344,7 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 4.4rem;
+  width: calc(4.4rem * var(--fan));
   aspect-ratio: 3 / 2;
   object-fit: cover;
   outline: 1px solid color-mix(in srgb, var(--color-frame) 30%, transparent);
@@ -338,27 +354,27 @@
 }
 
 .tile-flags img:nth-child(1) {
-  transform: translate(-1.4rem, 0.25rem) rotate(-11deg);
+  transform: translate(calc(-1.4rem * var(--fan)), calc(0.25rem * var(--fan))) rotate(-11deg);
 }
 
 .tile-flags img:nth-child(2) {
   z-index: 2;
-  transform: translateY(-0.4rem) rotate(-1deg);
+  transform: translateY(calc(-0.4rem * var(--fan))) rotate(-1deg);
 }
 
 .tile-flags img:nth-child(3) {
   z-index: 1;
-  transform: translate(1.4rem, 0.4rem) rotate(10deg);
+  transform: translate(calc(1.4rem * var(--fan)), calc(0.4rem * var(--fan))) rotate(10deg);
 }
 
 .home-tile:hover .tile-flags img:nth-child(1),
 .home-tile:focus-visible .tile-flags img:nth-child(1) {
-  transform: translate(-2.9rem, 0.5rem) rotate(-16deg);
+  transform: translate(calc(-2.9rem * var(--fan)), calc(0.5rem * var(--fan))) rotate(-16deg);
 }
 
 .home-tile:hover .tile-flags img:nth-child(3),
 .home-tile:focus-visible .tile-flags img:nth-child(3) {
-  transform: translate(2.9rem, 0.6rem) rotate(15deg);
+  transform: translate(calc(2.9rem * var(--fan)), calc(0.6rem * var(--fan))) rotate(15deg);
 }
 
 @media (max-width: 53.75rem) {
@@ -378,6 +394,11 @@
 }
 
 @media (max-width: 32.5rem) {
+  /* Two tiles a row: the flags as they were. */
+  .tile-flags {
+    --fan: 1;
+  }
+
   .home-scale-bar {
     width: 6rem;
   }

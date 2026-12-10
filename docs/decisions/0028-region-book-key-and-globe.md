@@ -1,6 +1,6 @@
 # 0028. The region book: a map key and the turning globe
 
-- **Status:** Accepted. Supersedes "The region book" of
+- **Status:** Accepted. Supersedes "The region book" and the Capitals tile's picture of
   [ADR 0024](0024-start-screens-and-game-tiles.md), and its line that the start screen's
   globe no longer turns.
 - **Date:** 2026-12-10
@@ -41,6 +41,20 @@ each page a little taller than it is wide.
 
 The region sketches, the page turn and the lettered title go: `bookDrawing.ts` is
 removed, and `atlasSketch.ts` keeps only what the game tiles' pictures use.
+
+### The globe keeps small countries
+
+Both globes thin the map's shapes to a point per degree. That flattened small countries
+to slivers (Djibouti) or nothing (Lebanon, Luxembourg, Singapore), which showed once the
+book's globe was the page's plate. A shape now keeps at least a point every eighth of its
+own size; only shapes under 0.3° across (under 1px) are left out.
+
+### The Capitals tile's picture
+
+The Capitals tile no longer shows the region's capitals as dots on a bare graticule (ADR
+0024): it shows one country alone, hatched on a faint graticule, its capital starred in
+a ring and named. It is another country than Find the country's (`TileSample.capital`),
+so the two tiles don't look alike.
 
 ### The start screen's globe stays still
 

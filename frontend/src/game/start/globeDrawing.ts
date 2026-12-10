@@ -6,9 +6,11 @@ import type { Country, WorldTopology } from '../../data/types';
 import { findRegionByName, WORLD_CENTRE } from '../regions';
 
 /**
- * The start screen's globe (ADR 0018, Screens), drawn from the map's own shapes. The
- * 1:50m shapes are thinned first: the globe is faint decoration, and a point every degree
- * (about 5px on a large globe) is plenty for it.
+ * The globes (the start screen's, ADR 0018, Screens; the region book's, ADR 0028), drawn
+ * from the map's own shapes. The 1:50m shapes are thinned first: a point every degree
+ * (about 5px on a large globe) is plenty for a large country. A small one keeps a point
+ * every eighth of its own size, so Djibouti or Luxembourg keep their outline; only shapes
+ * too small to see at all are left out.
  */
 
 /** The globe's coordinate system: a viewBox of SIZE × SIZE, the globe RADIUS round its middle. */
@@ -17,6 +19,13 @@ export const RADIUS = 480;
 
 /** Points closer than this (in degrees, along the ground) to the last kept one are dropped. */
 const MIN_STEP = 1;
+/** A ring keeps at least this many points along its size (if it has them). */
+const POINTS_ACROSS = 8;
+/**
+ * Rings smaller than this (in degrees across) are left out: under 1px on the book's
+ * globe. Luxembourg (0.8°) and Singapore (0.4°) stay; Monaco and the Vatican go.
+ */
+const MIN_SIZE = 0.3;
 
 /** `[longitude, latitude]` the globe faces. */
 export type Centre = [number, number];
@@ -40,22 +49,36 @@ export interface GlobeFrame {
 
 const thinned = new WeakMap<WorldTopology, Feature[]>();
 
-function thinRing(ring: Position[], step: number): Position[] | null {
+/** A ring's size in degrees along the ground: its larger side. */
+function ringSize(ring: Position[]): number {
+  let [west, east, south, north] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const [lon, lat] of ring) {
+    [west, east] = [Math.min(west, lon), Math.max(east, lon)];
+    [south, north] = [Math.min(south, lat), Math.max(north, lat)];
+  }
+  const midLat = ((south + north) / 2) * (Math.PI / 180);
+  return Math.max((east - west) * Math.cos(midLat), north - south);
+}
+
+function thinRing(ring: Position[], maxStep: number): Position[] | null {
+  const size = ringSize(ring);
+  if (size < MIN_SIZE) return null;
+  const step = Math.min(maxStep, size / POINTS_ACROSS);
   const kept: Position[] = [ring[0]];
   for (const point of ring.slice(1, -1)) {
     const [lon0, lat0] = kept[kept.length - 1];
     const dLon = (point[0] - lon0) * Math.cos((lat0 * Math.PI) / 180);
     if (Math.hypot(dLon, point[1] - lat0) >= step) kept.push(point);
   }
-  // Too small to show at this size (a few kilometres): left out.
+  // Too few points left to make a shape: left out.
   if (kept.length < 3) return null;
   kept.push(ring[0]);
   return kept;
 }
 
 /**
- * A polygon with points closer than `step` degrees (along the ground) to the last kept
- * one dropped; null if too little is left of it. Also used for the home page's sketches.
+ * A polygon with points closer than `step` degrees (along the ground, less for a small
+ * ring) to the last kept one dropped; null if too small to see.
  */
 export function thinPolygon(rings: Position[][], step = MIN_STEP): Position[][] | null {
   const outer = thinRing(rings[0], step);
