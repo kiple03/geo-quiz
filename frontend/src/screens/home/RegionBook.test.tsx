@@ -27,6 +27,17 @@ describe('RegionBook (ADR 0024)', () => {
     expect(await screen.findByText(`${fixtureCountries.length} countries`)).toBeInTheDocument();
   });
 
+  it('letters the spread with the regions of a link with several, and counts their countries', async () => {
+    renderApp('/?region=africa&region=europe');
+    expect(screen.getByRole('radio', { name: 'Whole world' })).not.toBeChecked();
+    expect(
+      screen.getByText('Africa, Europe', { selector: '.book-cartouche-name' }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(`${countIn('Africa') + countIn('Europe')} countries`),
+    ).toBeInTheDocument();
+  });
+
   it('turns the page to the region a slip is picked for: forwards to a later slip, back to an earlier one', async () => {
     const user = userEvent.setup();
     renderApp('/?region=europe');

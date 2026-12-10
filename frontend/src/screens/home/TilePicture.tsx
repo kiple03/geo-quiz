@@ -102,7 +102,7 @@ function Pin({ at }: { at: [number, number] }) {
 
 interface TilePictureProps {
   picture: Picture;
-  /** The region chosen on the home page (its slug; '' for the world; null for several). */
+  /** The region to picture (its slug; '' for the world; null pictures the world too). */
   choice: string | null;
 }
 

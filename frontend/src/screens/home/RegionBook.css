@@ -566,6 +566,11 @@
     display: none;
   }
 
+  /* No leaf turns here, so a new page draws at once. */
+  .book-leaves--turned {
+    --after: 0s;
+  }
+
   .book-page--left,
   .book-page--right {
     border-radius: 5px;

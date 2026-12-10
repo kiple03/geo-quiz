@@ -1,7 +1,7 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useDeferredValue, useMemo, useState, type CSSProperties } from 'react';
 import { requireDataset } from '../../data/load';
 import { useGameData } from '../../data/gameDataContext';
-import { findRegionBySlug, WORLD_TINT } from '../../game/regions';
+import { findRegionBySlug, regionsLabel, WORLD_TINT } from '../../game/regions';
 import { useRoughGenerator } from '../../ui/useRoughGenerator';
 import { REGION_OPTIONS, WORLD } from '../regionChoice';
 import { drawBookSketch, drawSwipe, type BookSketch, type SketchStroke } from './bookDrawing';
@@ -10,6 +10,8 @@ import './RegionBook.css';
 interface RegionBookProps {
   /** The chosen option (a region's slug, WORLD for the whole world); null for several. */
   checked: string | null;
+  /** The regions the games are for (names; empty for the world), which `checked` stands for. */
+  regions: readonly string[];
   onChoose: (value: string) => void;
 }
 
@@ -70,16 +72,18 @@ function Plate({ sketch }: { sketch: BookSketch }) {
  * across both pages. Choosing turns the page. The slips are a radio group; the drawings
  * are decoration. The sketches show once the world map and Rough.js have loaded.
  */
-function RegionBook({ checked, onChoose }: RegionBookProps) {
+function RegionBook({ checked, regions, onChoose }: RegionBookProps) {
   const data = useGameData(['world']);
   const ready = data.status === 'ready' ? data.data : null;
   const generator = useRoughGenerator();
 
-  // Several regions (a link from such a round): the book shows the world, no slip is chosen.
+  // Several regions (a link from such a round): no slip is chosen, and the world's spread
+  // is lettered with those regions and their count.
   const value = checked ?? WORLD;
   const region = value === WORLD ? null : (findRegionBySlug(value) ?? null);
   const index = REGION_OPTIONS.findIndex((option) => option.value === value);
-  const label = REGION_OPTIONS[index]?.label ?? 'Whole world';
+  const several = checked === null ? regions : [];
+  const label = regionsLabel(several) ?? REGION_OPTIONS[index]?.label ?? 'Whole world';
   const tint = region?.tint ?? WORLD_TINT;
 
   // A turn of the page for each new choice: forwards to a later slip, back to an earlier one.
@@ -88,24 +92,33 @@ function RegionBook({ checked, onChoose }: RegionBookProps) {
     setPage({ value, index, turns: page.turns + 1, back: index < page.index });
   }
 
-  const sketch = useMemo(
-    () =>
-      ready && generator
-        ? drawBookSketch(
-            generator,
-            requireDataset(ready, 'world'),
-            ready.countries,
-            region,
-            index + 3,
-          )
-        : null,
-    [ready, generator, region, index],
-  );
+  // The sketch is drawn just after the click, so the slip and the leaf answer at once
+  // (the new page waits for the leaf anyway); only the sketch of this page is shown.
+  const drawnValue = useDeferredValue(value);
+  const drawn = useMemo(() => {
+    if (!ready || !generator) return null;
+    const drawnRegion = drawnValue === WORLD ? null : (findRegionBySlug(drawnValue) ?? null);
+    const drawnIndex = REGION_OPTIONS.findIndex((option) => option.value === drawnValue);
+    return {
+      value: drawnValue,
+      sketch: drawBookSketch(
+        generator,
+        requireDataset(ready, 'world'),
+        ready.countries,
+        drawnRegion,
+        drawnIndex + 3,
+      ),
+    };
+  }, [ready, generator, drawnValue]);
+  const sketch = drawn?.value === value ? drawn.sketch : null;
   const swipe = useMemo(
     () => (generator ? drawSwipe(generator, index + 7) : null),
     [generator, index],
   );
-  const count = ready?.countries.filter((c) => !region || c.region === region.name).length;
+  const counted = region ? [region.name] : several;
+  const count = ready?.countries.filter(
+    (c) => counted.length === 0 || counted.includes(c.region),
+  ).length;
   const countLine = count === undefined ? ' ' : `${count} countries`;
 
   return (

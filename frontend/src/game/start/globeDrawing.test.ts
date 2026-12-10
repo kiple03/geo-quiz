@@ -2,7 +2,7 @@ import { geoArea } from 'd3-geo';
 import worldRaw from '../../../public/data/world.topo.json?raw';
 import { parseWorld } from '../../data/validate';
 import { fixtureCountries, fixtureWorld } from '../../test/fixtures';
-import { centreFor, drawGlobe, globeScene, globeShapes, interpolateCentre } from './globeDrawing';
+import { centreFor, drawGlobe, globeScene, globeShapes } from './globeDrawing';
 
 describe('the start screen globe', () => {
   it('faces a region, the whole world, or the middle of several regions', () => {
@@ -12,11 +12,6 @@ describe('the start screen globe', () => {
     expect(lon).toBeCloseTo(16.6, 0);
     expect(lat).toBeGreaterThan(2);
     expect(lat).toBeLessThan(52);
-  });
-
-  it('turns the short way round, also across 180°', () => {
-    expect(interpolateCentre([170, 0], [-170, 0], 0.5)).toEqual([180, 0]);
-    expect(interpolateCentre([14, 52], [148, -22], 1)).toEqual([148, -22]);
   });
 
   it("tints the round's countries, or only marks their capitals", () => {

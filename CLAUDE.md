@@ -110,8 +110,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   its first mode's): rows Question (a tile's modes; keeps the method where offered) and
   Answer by, in the URL, and the region read-only with "Change" back to the home page; the best for exactly these settings
   (`usePlayerBests` + `bestFor`, logged in only); "Start the round" links to
-  `/play/:modeId` with the same search. `RegionGlobe` turns (rAF, 0.9 s, only with
-  `motionEnabled()`) to the region's `Region.centre`, tinting its countries or marking
+  `/play/:modeId` with the same search. `RegionGlobe` faces the region's
+  `Region.centre` (the region can't change there, so it doesn't turn), tinting its countries or marking
   capitals; shapes thinned to a point per degree in `globeDrawing.ts` (a ring that
   thinning turns round is rewound, else it fills the sphere). `Specimen` (flag games)
   renders the mode's own `Play`, `inert` and `aria-hidden`, with a question built by the

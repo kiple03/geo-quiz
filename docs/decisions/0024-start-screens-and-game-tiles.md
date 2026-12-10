@@ -17,7 +17,7 @@ setting, chosen there ([ADRs 0022](0022-answer-methods.md) and
 - The registry lists modes, one card each; a tile needs a group, a tint, a picture and
   its modes, and a description has to follow the answer method.
 - The flag games' "specimen" shows a sample question; the other games' corner globe
-  turns to the region, which needs the world map for games that don't otherwise load it.
+  faces the region, which needs the world map for games that don't otherwise load it.
 
 ## Decision
 
@@ -66,8 +66,9 @@ ask about (backlog item 10).
 ### The globe
 
 The start screen's globe draws the world map's shapes, thinned to a point per degree and
-cached, in an orthographic projection redrawn on every frame while it turns (0.9 s, only
-with animations on). It loads the `world` dataset like the map game, after the page shows:
+cached, in an orthographic projection facing the region. (It turned to a newly chosen
+region while the start screen had its own region chips; with the region chosen on the
+home page only, it no longer turns.) It loads the `world` dataset like the map game, after the page shows:
 the outline and graticule are there at once. Each region has a hand-picked `centre`.
 
 ### The region book

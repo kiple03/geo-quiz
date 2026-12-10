@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { bestAmong, type SettingsBest } from '../data/rounds';
 import { gameTiles, tileGroups, type GameTile } from '../game/modes/tiles';
@@ -10,7 +10,7 @@ import { formatScoreAndTime } from './format';
 import RegionBook from './home/RegionBook';
 import TilePicture from './home/TilePicture';
 import './MainMenu.css';
-import { regionChoice, searchForRegionChoice } from './regionChoice';
+import { regionChoice, searchForRegionChoice, WORLD } from './regionChoice';
 
 /** The player's best on a tile for exactly these regions, over its modes and methods. */
 function tileBest(bests: readonly SettingsBest[], tile: GameTile, regions: readonly string[]) {
@@ -49,6 +49,9 @@ function MainMenu() {
   const { regions } = roundConfigFromSearch('', searchParams);
   const checked = regionChoice(regions);
   const search = roundSearchFor({ regions });
+  // The tiles' pictures show one region: for several, the first. Drawn just after a
+  // click, so the book answers it first.
+  const pictured = useDeferredValue(checked ?? regionChoice(regions.slice(0, 1)) ?? WORLD);
 
   const choose = (value: string) =>
     setSearchParams(searchForRegionChoice(value), { replace: true });
@@ -77,7 +80,7 @@ function MainMenu() {
             <span className="note">Scale 1 : 50 000 000</span>
           </div>
         </div>
-        <RegionBook checked={checked} onChoose={choose} />
+        <RegionBook checked={checked} regions={regions} onChoose={choose} />
       </div>
       <div className="home-groups">
         {tileGroups().map(({ group, tiles }) => (
@@ -95,7 +98,7 @@ function MainMenu() {
                       to={{ pathname: `/games/${tile.modes[0].id}`, search }}
                     >
                       <RoughBorder seed={gameTiles.indexOf(tile)} />
-                      <TilePicture picture={tile.picture} choice={checked} />
+                      <TilePicture picture={tile.picture} choice={pictured} />
                       <span className="home-tile-name">{tile.title}</span>
                       {bests !== null && (
                         <span className="home-tile-best note">

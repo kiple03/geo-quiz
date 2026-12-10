@@ -6,9 +6,9 @@ import type { Country, WorldTopology } from '../../data/types';
 import { findRegionByName, WORLD_CENTRE } from '../regions';
 
 /**
- * The start screen's turning globe (ADR 0018, Screens), drawn from the map's own shapes.
- * It is redrawn on every frame while it turns, so the 1:50m shapes are thinned first:
- * the globe is faint decoration, and a point every degree (about 5px on a large globe) is plenty for it.
+ * The start screen's globe (ADR 0018, Screens), drawn from the map's own shapes. The
+ * 1:50m shapes are thinned first: the globe is faint decoration, and a point every degree
+ * (about 5px on a large globe) is plenty for it.
  */
 
 /** The globe's coordinate system: a viewBox of SIZE × SIZE, the globe RADIUS round its middle. */
@@ -142,12 +142,6 @@ export function centreFor(regions: readonly string[]): Centre {
     z += Math.sin(p);
   }
   return [(Math.atan2(y, x) * 180) / Math.PI, (Math.atan2(z, Math.hypot(x, y)) * 180) / Math.PI];
-}
-
-/** The rotation between two centres at `t` (0 to 1), the short way round. */
-export function interpolateCentre([lon0, lat0]: Centre, [lon1, lat1]: Centre, t: number): Centre {
-  const dLon = ((((lon1 - lon0) % 360) + 540) % 360) - 180;
-  return [lon0 + dLon * t, lat0 + (lat1 - lat0) * t];
 }
 
 const graticule = geoGraticule().step([15, 15])();
