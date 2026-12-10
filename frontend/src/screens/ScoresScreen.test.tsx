@@ -106,9 +106,9 @@ describe('My scores contents (/scores)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'My scores' })).toBeInTheDocument();
     await screen.findByRole('table', { name: 'Map modes' });
     const totals = document.querySelector('.scores-totals')!;
-    // An old mode's rounds count, though it has no line of its own.
+    // An old mode's rounds count, though it has no line of its own; it isn't one of the 5.
     expect(totals).toHaveTextContent('rounds played16');
-    expect(totals).toHaveTextContent('games tried3 of 5');
+    expect(totals).toHaveTextContent('games tried2 of 5');
     expect(totals).toHaveTextContent('perfect rounds2');
 
     expect(rowTexts('Map modes')).toEqual([['Find the country', '10 / 10', '0:42', '3']]);
@@ -346,11 +346,15 @@ describe('All rounds (/scores/rounds)', () => {
       'Name the capital',
       'old-mode',
     ]);
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Game' }), 'Name the capital');
+    const filter = screen.getByRole('combobox', { name: 'Game' });
+    await user.selectOptions(filter, 'Name the capital');
 
     await vi.waitFor(() => expect(rowTexts('All rounds')).toHaveLength(1));
     expect(listMine).toHaveBeenLastCalledWith({ modeId: 'capital' });
-    expect(screen.getByRole('combobox', { name: 'Game' })).toHaveValue('capital');
+    // The same field, still focused: it stays while the game's rounds load.
+    expect(filter).toBeInTheDocument();
+    expect(filter).toHaveValue('capital');
+    expect(filter).toHaveFocus();
   });
 
   it('can try again when the server could not be reached', async () => {

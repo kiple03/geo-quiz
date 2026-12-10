@@ -96,7 +96,7 @@ describe('LeaderboardScreen', () => {
     await user.click(screen.getByRole('radio', { name: 'Name the flag' }));
     await screen.findByRole('table', { name: 'Name the flag, typing: Whole world' });
     await user.click(screen.getByRole('radio', { name: 'Pick the flag' }));
-    await screen.findByRole('table', { name: 'Pick the flag, picking from four: Whole world' });
+    await screen.findByRole('table', { name: 'Pick the flag: Whole world' });
     expect(board).toHaveBeenLastCalledWith('flag-pick', 'pick', null);
     expect(screen.queryByRole('group', { name: 'Answer by' })).not.toBeInTheDocument();
 
@@ -118,7 +118,7 @@ describe('LeaderboardScreen', () => {
     await user.click(screen.getByRole('radio', { name: 'Africa' }));
     await screen.findByRole('table', { name: 'Find the country, clicking the map: Africa' });
     await user.click(screen.getByRole('radio', { name: 'Pick the flag' }));
-    await screen.findByRole('table', { name: 'Pick the flag, picking from four: Africa' });
+    await screen.findByRole('table', { name: 'Pick the flag: Africa' });
 
     expect(board.mock.calls).toEqual([
       ['map-click', 'click', null],

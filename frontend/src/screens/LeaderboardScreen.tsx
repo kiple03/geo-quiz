@@ -126,10 +126,11 @@ function LeaderboardScreen() {
     setAttempt((n) => n + 1);
   }
 
-  // The game, the method and the region: "Name the capital, typing: Europe".
-  const boardTitle = `${mode.title}, ${ANSWER_METHOD_LABELS[answerMethod].toLowerCase()}: ${
-    regionsLabel(regions) ?? 'Whole world'
-  }`;
+  // The game, the method (for a game with several) and the region: "Name the capital,
+  // typing: Europe", but "Pick the flag: Europe".
+  const methodLabel =
+    mode.answerMethods.length > 1 ? `, ${ANSWER_METHOD_LABELS[answerMethod].toLowerCase()}` : '';
+  const boardTitle = `${mode.title}${methodLabel}: ${regionsLabel(regions) ?? 'Whole world'}`;
 
   let content;
   if (region === undefined) {

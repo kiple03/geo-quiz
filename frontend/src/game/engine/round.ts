@@ -76,7 +76,9 @@ export function answerQuestion(
     answer,
     correct,
     askedAt: state.askedAt,
-    answeredAt: now,
+    // Never before the question: the device clock may have stepped back meanwhile, and
+    // the server refuses times out of order (ADR 0026).
+    answeredAt: Math.max(now, state.askedAt),
   };
   if (typed !== undefined) record.typed = typed;
   return { ...state, answers: [...state.answers, record], phase: 'feedback' };
@@ -85,10 +87,12 @@ export function answerQuestion(
 /** Moves on from feedback to the next question, or finishes the round. */
 export function nextQuestion(state: RoundState, now: number): RoundState {
   if (state.phase !== 'feedback') return state;
+  // Never before the last answer, whatever the device clock did meanwhile.
+  const at = Math.max(now, state.answers.at(-1)?.answeredAt ?? state.startedAt);
   if (state.current + 1 >= state.questions.length) {
-    return { ...state, phase: 'finished', finishedAt: now };
+    return { ...state, phase: 'finished', finishedAt: at };
   }
-  return { ...state, current: state.current + 1, phase: 'asking', askedAt: now };
+  return { ...state, current: state.current + 1, phase: 'asking', askedAt: at };
 }
 
 /** The result of a finished round; undefined while it is still running. */

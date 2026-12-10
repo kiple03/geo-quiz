@@ -55,6 +55,8 @@ function Contents({
   }, [backFrom]);
 
   const totals = bests && roundTotals(bests);
+  // Of today's games: one this version no longer has counts in the rounds, not here.
+  const gamesTried = bests && new Set(bests.map((b) => b.modeId).filter(isKnownGame)).size;
   return (
     <>
       {totals && totals.rounds > 0 && (
@@ -66,7 +68,7 @@ function Contents({
           <div>
             <dt>games tried</dt>
             <dd className="figure">
-              {totals.games} of {gameModes.length}
+              {gamesTried} of {gameModes.length}
             </dd>
           </div>
           <div>
@@ -205,5 +207,7 @@ function GameGroup({
     </>
   );
 }
+
+const isKnownGame = (modeId: string) => gameModes.some((mode) => mode.id === modeId);
 
 export default ScoresScreen;

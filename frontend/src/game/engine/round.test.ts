@@ -76,6 +76,22 @@ describe('round engine', () => {
     ).not.toHaveProperty('typed');
   });
 
+  it('keeps the times in order when the device clock steps back (ADR 0026)', () => {
+    let state = startRound(config, questions, 10_000);
+    // Answered "before" it was asked, then the next asked "before" that answer.
+    state = answerQuestion(state, 'AAA', true, 8_000);
+    state = nextQuestion(state, 9_000);
+    state = answerQuestion(state, 'BBB', true, 12_000);
+    state = nextQuestion(state, 11_000);
+    const result = roundResult(state)!;
+    expect(result.answers.map((a) => [a.askedAt, a.answeredAt])).toEqual([
+      [10_000, 10_000],
+      [10_000, 12_000],
+    ]);
+    expect(result.finishedAt).toBe(12_000);
+    expect(result.durationMs).toBe(2_000);
+  });
+
   it('ignores a second answer while feedback is shown', () => {
     const answered = answerQuestion(startRound(config, questions, 0), 'AAA', true, 1);
     expect(answerQuestion(answered, 'BBB', false, 2)).toBe(answered);

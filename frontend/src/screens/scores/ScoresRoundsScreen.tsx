@@ -29,42 +29,41 @@ function ScoresRoundsScreen() {
       <h1 id="scores-rounds-heading" ref={headingRef} tabIndex={-1}>
         All rounds
       </h1>
+      {/* Kept while a new game's rounds load, so a keyboard player keeps their place on it. */}
+      {scores.authStatus === 'user' && (
+        <p className="scores-filter">
+          <label htmlFor={filterId}>Game</label>
+          <select
+            id={filterId}
+            value={modeId ?? ''}
+            onChange={(event) =>
+              setSearchParams(event.target.value === '' ? {} : { mode: event.target.value }, {
+                replace: true,
+              })
+            }
+          >
+            <option value="">Every game</option>
+            {gameModes.map((mode) => (
+              <option key={mode.id} value={mode.id}>
+                {mode.title}
+              </option>
+            ))}
+          </select>
+        </p>
+      )}
       {ready === null ? (
         <ScoresNotReady scores={scores} heading={headingRef} />
+      ) : ready.rounds.length === 0 ? (
+        <p>{modeId ? 'No rounds of this game yet.' : 'No saved rounds yet.'}</p>
       ) : (
         <>
-          <p className="scores-filter">
-            <label htmlFor={filterId}>Game</label>
-            <select
-              id={filterId}
-              value={modeId ?? ''}
-              onChange={(event) =>
-                setSearchParams(event.target.value === '' ? {} : { mode: event.target.value }, {
-                  replace: true,
-                })
-              }
-            >
-              <option value="">Every game</option>
-              {gameModes.map((mode) => (
-                <option key={mode.id} value={mode.id}>
-                  {mode.title}
-                </option>
-              ))}
-            </select>
-          </p>
-          {ready.rounds.length === 0 ? (
-            <p>{modeId ? 'No rounds of this game yet.' : 'No saved rounds yet.'}</p>
-          ) : (
-            <>
-              <RoundsTable
-                rounds={ready.rounds.slice(0, ready.shown)}
-                labelledBy="scores-rounds-heading"
-                showGame
-                rowsRef={scores.rowsRef}
-              />
-              <MoreRounds scores={scores} />
-            </>
-          )}
+          <RoundsTable
+            rounds={ready.rounds.slice(0, ready.shown)}
+            labelledBy="scores-rounds-heading"
+            showGame
+            rowsRef={scores.rowsRef}
+          />
+          <MoreRounds scores={scores} />
         </>
       )}
     </section>
