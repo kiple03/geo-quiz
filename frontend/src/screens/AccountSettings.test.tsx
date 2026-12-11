@@ -315,4 +315,33 @@ describe('the password section', () => {
     await act(async () => {});
     expect(section.getByLabelText('Current password')).toHaveFocus();
   });
+
+  it('stays open while saving, so its answer is never lost', async () => {
+    let answer: (error: unknown) => void = () => {};
+    renderApp('/account', {
+      auth: { getSession: loggedIn },
+      account: {
+        changePassword: () =>
+          new Promise<void>((_, reject) => {
+            answer = reject;
+          }),
+      },
+    });
+    const user = userEvent.setup();
+    const section = await change('wrong one', 'battery staple');
+    const deleteButton = screen.getByRole('button', { name: 'Delete account…' });
+    expect(deleteButton).toHaveAttribute('aria-disabled', 'true');
+
+    // Another entry's button, or its own, does nothing until the answer is in.
+    await user.click(deleteButton);
+    await user.click(section.getByRole('button', { name: 'Change password' }));
+    expect(deleteButton).toHaveAttribute('aria-expanded', 'false');
+    expect(section.getByLabelText('Current password')).toBeInTheDocument();
+
+    await act(async () => {
+      answer(apiError(400, 'Some fields are invalid.', { currentPassword: 'is wrong' }));
+    });
+    expect(await section.findByText('Current password is wrong.')).toBeInTheDocument();
+    expect(deleteButton).not.toHaveAttribute('aria-disabled');
+  });
 });

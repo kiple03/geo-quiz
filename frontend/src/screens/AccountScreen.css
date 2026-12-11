@@ -91,7 +91,8 @@
   font-size: 1.0625rem;
 }
 
-.account-entry-text > p,
+/* Not the stamp after a removal, which looks as everywhere else (index.css). */
+.account-entry-text > p:not(.stamp-note),
 .account-entry-text [aria-live] > p {
   margin: var(--space-1) 0 0;
   color: var(--color-muted);
@@ -132,6 +133,11 @@
 
 .account-toggle:hover {
   border-color: var(--color-red);
+}
+
+/* A form is waiting for the server: nothing opens or closes until it has its answer. */
+.account-toggle[aria-disabled='true'] {
+  cursor: progress;
 }
 
 .account-toggle[aria-expanded='true'] {

@@ -86,7 +86,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `AccountScreen` at `/account` (issue #75: the island and name, "On the map since";
   the account's key like the settings page's, an entry each for email and password
   whose button opens its form, one at a time (focus to its first field, back to the
-  button once it closes after a change); deleting in a "Restricted area" below);
+  button once it closes after a change; a form waiting for the server stays open and
+  the buttons do nothing meanwhile, so its answer is never lost); deleting in a
+  "Restricted area" below);
   `ForgotPasswordScreen`, and the mail link pages
   `ResetPasswordScreen` and `ConfirmEmailScreen`, ADR 0017). Shared: region options in
   `regionChoice.ts`, `format.ts` (game titles, dates, `formatClock` for table times
@@ -310,7 +312,8 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   a rule; screens with one form add `auth-screen--card`, the account page has none.
   A one-time note ("Your account was deleted.") is a `.stamp-note` (`index.css`, issue
   #75): a rubber stamp with its caption in `data-stamp` (hidden from screen readers by
-  `content: attr(data-stamp) / ''`), green, or `stamp-note--red` for a loss.
+  `content: attr(data-stamp) / ''`), green, or `stamp-note--red` for a loss. (ADR
+  0018's "rubber stamps were rejected" is about the Confirm email postmark only.)
 - Theme setting (ADR 0020): day by default; `settings/theme.ts`, `day` / `night` /
   `device` in `localStorage` (like the animation setting), chosen on the settings page
   (ADR 0026; each setting is a `settings/storedChoice`). `data-theme` on `<html>` sets `color-scheme` in `index.css`, so

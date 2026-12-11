@@ -14,6 +14,8 @@ per-mode datasets (item 3 here) in [ADR 0007](decisions/0007-multiple-choice-and
 capital positions (item 8 here) in `data/build.ts` (`capitalPositions`, see `data/README.md`);
 reverse pairs on one tile (item 7 here) in [ADR 0024](decisions/0024-start-screens-and-game-tiles.md);
 which countries a round asks about (item 10 here) in [ADR 0027](decisions/0027-countries-and-territories.md).
+Page backgrounds (item 12 here) in issue #75: faint contour lines on every page but the
+home page, which keeps its stronger lines and water.
 The remaining items keep their numbers, since code comments refer to them.
 
 ## 2. Map geometry for any layer and projection
@@ -61,14 +63,6 @@ The remaining items keep their numbers, since code comments refer to them.
   become more engaging over time, with progress rewards (e.g. regions and games
   completed). Its contents and game pages ([ADR 0018](decisions/0018-design-system-atlas-page.md), My scores) are where medals
   and progress would show: on a game's line and in its record sheet's cells.
-
-## 12. Page backgrounds: which pages get contour lines, and what else
-
-- **Needed for:** a later design step (the user's wish, 2026-12-09).
-- **Today:** every page outside the games has contour paper (ADR 0018); the home page
-  also has water ([ADR 0024](decisions/0024-start-screens-and-game-tiles.md)).
-- **Wanted:** the user feels the drawn contour lines work on some pages but not on
-  others. Look at each page's background again, page by page, with the user.
 
 ## 13. Regions: splitting the Americas, and countries in two continents
 

@@ -102,6 +102,9 @@ function AccountSheet({
 }: AccountSheetProps) {
   const api = useAccountApi();
   const [open, setOpen] = useState<EntryId | null>(null);
+  // The entry whose form is waiting for the server. It stays open, and no other opens,
+  // until the answer is in: an error would otherwise go with the form.
+  const [sending, setSending] = useState<EntryId | null>(null);
   // The account's details (ADR 0017): the header's line and the email entry.
   const [details, setDetails] = useState<AccountDetails | null>(null);
   // The details shown, for comparing with a reload's.
@@ -142,8 +145,14 @@ function AccountSheet({
 
   const entry = (id: EntryId) => ({
     open: open === id,
-    onToggle: () => setOpen((current) => (current === id ? null : id)),
+    busy: sending !== null,
+    onToggle: () => {
+      if (sending === null) setOpen((current) => (current === id ? null : id));
+    },
+    onSending: (pending: boolean) => setSending(pending ? id : null),
   });
+  /** After a change: the entry's own form closes (not one opened since). */
+  const close = (id: EntryId) => setOpen((current) => (current === id ? null : current));
 
   return (
     <>
@@ -175,41 +184,67 @@ function AccountSheet({
           }}
           cancelledByPassword={cancelledByPassword}
           clearCancelledByPassword={() => setCancelledByPassword(false)}
-          onSent={() => setOpen(null)}
-          onRemoved={() => setOpen(null)}
+          onSent={() => close('email')}
+          onRemoved={() => close('email')}
           onSessionEnded={onSessionEnded}
         />
         <PasswordEntry
           {...entry('password')}
           onChanged={() => {
-            setOpen(null);
+            close('password');
             setPasswordChanges((n) => n + 1);
           }}
           onSessionEnded={onSessionEnded}
         />
       </div>
-      <KeyEntry
+      <DeleteEntry
         {...entry('delete')}
-        className="account-restricted"
-        caption="Restricted area"
-        heading="Delete account"
-        action="Delete account…"
-        danger
-        status={<p>Your account, every round you saved and your leaderboard places, for good.</p>}
-      >
-        <DeleteAccountForm
-          username={username}
-          onDeleted={onDeleted}
-          onSessionEnded={onDeleteSessionEnded}
-        />
-      </KeyEntry>
+        username={username}
+        onDeleted={onDeleted}
+        onSessionEnded={onDeleteSessionEnded}
+      />
     </>
+  );
+}
+
+/** Deleting the account (ADR 0016), in the restricted area. */
+function DeleteEntry({
+  username,
+  onDeleted,
+  onSessionEnded,
+  onSending,
+  ...entry
+}: EntryProps & SendingProps & DeleteAccountFormProps) {
+  return (
+    <KeyEntry
+      {...entry}
+      className="account-restricted"
+      caption="Restricted area"
+      heading="Delete account"
+      action="Delete account…"
+      danger
+      status={<p>Your account, every round you saved and your leaderboard places, for good.</p>}
+    >
+      <DeleteAccountForm
+        username={username}
+        onDeleted={onDeleted}
+        onSessionEnded={onSessionEnded}
+        onPendingChange={onSending}
+      />
+    </KeyEntry>
   );
 }
 
 interface EntryProps {
   open: boolean;
+  /** A form is waiting for the server: the buttons don't open or close anything. */
+  busy: boolean;
   onToggle: () => void;
+}
+
+interface SendingProps {
+  /** The entry's form starts (true) or stops (false) waiting for the server. */
+  onSending: (pending: boolean) => void;
 }
 
 /**
@@ -219,6 +254,7 @@ interface EntryProps {
  */
 function KeyEntry({
   open,
+  busy,
   onToggle,
   heading,
   status,
@@ -270,6 +306,7 @@ function KeyEntry({
             type="button"
             className={`account-toggle${danger ? ' account-toggle--danger' : ''}`}
             aria-expanded={open}
+            aria-disabled={busy ? true : undefined}
             aria-controls={open ? `${id}-form` : undefined}
             onClick={onToggle}
           >
@@ -311,20 +348,22 @@ function EmailEntry({
   onSent,
   onRemoved,
   onSessionEnded,
+  onSending,
   ...entry
-}: EntryProps & {
-  details: AccountDetails | null;
-  setDetails: (update: (current: AccountDetails | null) => AccountDetails | null) => void;
-  loadError: string | null;
-  retry: () => void;
-  cancelledByPassword: boolean;
-  clearCancelledByPassword: () => void;
-  /** A link was sent: the form closes. */
-  onSent: () => void;
-  /** The address was removed (or the waiting one cancelled): the form closes. */
-  onRemoved: () => void;
-  onSessionEnded: () => void;
-}) {
+}: EntryProps &
+  SendingProps & {
+    details: AccountDetails | null;
+    setDetails: (update: (current: AccountDetails | null) => AccountDetails | null) => void;
+    loadError: string | null;
+    retry: () => void;
+    cancelledByPassword: boolean;
+    clearCancelledByPassword: () => void;
+    /** A link was sent: the form closes. */
+    onSent: () => void;
+    /** The address was removed (or the waiting one cancelled): the form closes. */
+    onRemoved: () => void;
+    onSessionEnded: () => void;
+  }) {
   const api = useAccountApi();
   // Shown, and focused, after a removal: the form that had focus is gone.
   const [removedNote, setRemovedNote] = useState<{ stamp: string; text: string } | null>(null);
@@ -423,6 +462,7 @@ function EmailEntry({
               onSent();
             }}
             onSessionEnded={onSessionEnded}
+            onPendingChange={onSending}
           />
           {(details.email || details.pendingEmail) && (
             // Behind a disclosure, so removing isn't the first thing the form offers.
@@ -456,6 +496,7 @@ function EmailEntry({
                   onRemoved();
                 }}
                 onSessionEnded={onSessionEnded}
+                onPendingChange={onSending}
               />
             </details>
           )}
@@ -486,12 +527,14 @@ const PASSWORD_FIELDS: readonly FormField<PasswordField>[] = [
 function PasswordEntry({
   onChanged,
   onSessionEnded,
+  onSending,
   ...entry
-}: EntryProps & {
-  /** After a change: the form closes. */
-  onChanged: () => void;
-  onSessionEnded: () => void;
-}) {
+}: EntryProps &
+  SendingProps & {
+    /** After a change: the form closes. */
+    onChanged: () => void;
+    onSessionEnded: () => void;
+  }) {
   const api = useAccountApi();
   const [changed, setChanged] = useState(false);
   return (
@@ -529,6 +572,7 @@ function PasswordEntry({
           onChanged();
         }}
         onSessionEnded={onSessionEnded}
+        onPendingChange={onSending}
       />
     </KeyEntry>
   );
@@ -547,6 +591,7 @@ interface DeleteAccountFormProps {
   username: string;
   onDeleted: () => void;
   onSessionEnded: () => void;
+  onPendingChange?: (pending: boolean) => void;
 }
 
 /**
@@ -556,7 +601,12 @@ interface DeleteAccountFormProps {
  * work like `CredentialsForm`'s: a field error is linked to its input and the first is
  * focused; any other error is focused above the form.
  */
-function DeleteAccountForm({ username, onDeleted, onSessionEnded }: DeleteAccountFormProps) {
+function DeleteAccountForm({
+  username,
+  onDeleted,
+  onSessionEnded,
+  onPendingChange,
+}: DeleteAccountFormProps) {
   const { deleteAccount, sessionExpired } = useAuth();
   const id = useId();
   const [values, setValues] = useState<Record<DeleteField, string>>({
@@ -596,11 +646,13 @@ function DeleteAccountForm({ username, onDeleted, onSessionEnded }: DeleteAccoun
     if (Object.keys(invalid).length > 0) return fail({ fields: invalid });
 
     setPending(true);
+    onPendingChange?.(true);
     setErrors(NO_DELETE_ERRORS);
     try {
       await deleteAccount(values.password);
     } catch (error) {
       setPending(false);
+      onPendingChange?.(false);
       // The session ended on the server: show the player as logged out (and the login
       // prompt here), not an error that trying again can't fix.
       if (error instanceof ApiError && error.status === 401) {
