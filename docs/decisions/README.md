@@ -36,3 +36,4 @@ supersede it with a new one.
 | [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Accepted                              |
 | [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Accepted                              |
 | [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Accepted                              |
+| [0030](0030-favicon.md)                               | The favicon: a small atlas globe                              | Accepted                              |

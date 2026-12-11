@@ -322,7 +322,10 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   hatch tokens are declared on every element, so they take locally set colours.
   Buttons (`index.css`): `.button--map` (red frame with ticks) only to start a round and
   for "Play again"; `.button--primary` (solid ink) for forms; `.button--danger` (red
-  outline) for removing and deleting. Forms are ruled cards (`auth/auth.css`): fields on
+  outline) for removing and deleting. The favicon (ADR 0030) is `public/favicon.svg`, a
+  globe worked out once with d3-geo (night colours under `prefers-color-scheme`, the
+  browser's, not the theme setting), and `public/favicon-32.png` rendered from it: change
+  both together. Forms are ruled cards (`auth/auth.css`): fields on
   a rule; screens with one form add `auth-screen--card`, the account page has none.
   A one-time note ("Your account was deleted.") is a `.stamp-note` (`index.css`, issue
   #75): a rubber stamp with its caption in `data-stamp` (hidden from screen readers by
