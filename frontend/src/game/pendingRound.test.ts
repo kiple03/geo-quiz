@@ -241,6 +241,16 @@ describe('pendingRound: a round being played (ADR 0029)', () => {
     expect(sessionStorage.getItem(KEY)).toBeNull();
   });
 
+  it('leaves no older round behind when storage refuses the new one', () => {
+    keepPendingRound('round-1', result);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    keepPlayingRound('round-2', asking);
+    expect(pendingRoundFor(result.config, 'ann')).toBeUndefined();
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+  });
+
   it('never keeps a finished round as one being played', () => {
     keepPlayingRound('round-1', { ...showing, phase: 'finished', finishedAt: 3000 });
     expect(sessionStorage.getItem(KEY)).toBeNull();

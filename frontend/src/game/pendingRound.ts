@@ -61,7 +61,13 @@ function writeSlot(slot: Slot): void {
   try {
     sessionStorage.setItem(KEY, JSON.stringify({ version: VERSION, ...slot }));
   } catch {
-    // No storage (disabled, full): the round can't be kept, the game goes on.
+    // No storage (disabled, full): the round can't be kept, the game goes on. Nor may
+    // an older one stay in its place, e.g. a finished round a login would bring back.
+    try {
+      sessionStorage.removeItem(KEY);
+    } catch {
+      // No storage at all: nothing was kept.
+    }
   }
 }
 

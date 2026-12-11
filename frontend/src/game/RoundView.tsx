@@ -90,8 +90,9 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
 }
 
 /**
- * The round the player left with these settings, if every country it asks about is
- * still in the data (a new dataset may have dropped one).
+ * The round the player left with these settings, if every country it asks about or was
+ * answered with is still in the data (a new dataset may have dropped one, and the server
+ * would refuse the round).
  */
 function resumableRound(
   config: RoundConfig,
@@ -101,9 +102,10 @@ function resumableRound(
   const playing = playingRoundFor(config, username);
   if (!playing) return undefined;
   const known = (id: string) => data.countriesById.has(id);
-  const valid = playing.state.questions.every(
-    (q) => known(q.targetId) && (q.options ?? []).every(known),
-  );
+  const { questions, answers } = playing.state;
+  const valid =
+    questions.every((q) => known(q.targetId) && (q.options ?? []).every(known)) &&
+    answers.every(({ answer }) => answer === '' || known(answer));
   return valid ? playing : undefined;
 }
 

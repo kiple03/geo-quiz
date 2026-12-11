@@ -598,6 +598,35 @@ describe('Leaving a round and coming back (ADR 0029)', () => {
     expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
   });
 
+  it('starts a new round when a kept answer names a country no longer in the data', async () => {
+    const user = await startGame('/play/map-click');
+    await user.click(shape(currentTargets().other));
+    await clickNext();
+    cleanup();
+    const stored = JSON.parse(sessionStorage.getItem('geo-quiz.pendingRound') ?? '{}');
+    stored.state.answers[0].answer = 'ZZZ';
+    sessionStorage.setItem('geo-quiz.pendingRound', JSON.stringify(stored));
+
+    await startGame('/play/map-click');
+    expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
+    expect(screen.getByText(/^Score:/)).toHaveTextContent('Score: 0');
+    expect(screen.getByRole('status')).toHaveTextContent('');
+  });
+
+  it("offers a known player's round on the start screen only once the session is known", async () => {
+    await startGame('/play/map-click', { auth: asAnn });
+    cleanup();
+
+    let answer: (user: { username: string }) => void = () => {};
+    const session = new Promise<{ username: string }>((resolve) => (answer = resolve));
+    renderApp('/games/map-click', { auth: { getSession: () => session } });
+    expect(await screen.findByRole('link', { name: 'Start the round' })).toBeInTheDocument();
+    expect(waitingNote()).toBeNull();
+    await act(async () => answer({ username: 'Ann' }));
+    expect(await screen.findByRole('link', { name: 'Go on with the round' })).toBeInTheDocument();
+    expect(waitingNote()).toHaveTextContent('Your round is waiting at question 1 of 2, 0 right.');
+  });
+
   it('notes the time when the tab is hidden, and takes it back when shown', async () => {
     await startGame('/play/map-click');
     const visibility = vi.spyOn(document, 'visibilityState', 'get');
