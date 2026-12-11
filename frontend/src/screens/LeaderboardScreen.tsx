@@ -150,6 +150,14 @@ function LeaderboardScreen() {
   const methodLabel =
     mode.answerMethods.length > 1 ? `, ${ANSWER_METHOD_LABELS[answerMethod].toLowerCase()}` : '';
   const boardTitle = `${mode.title}${methodLabel}: ${regionsText(regions, territories)}`;
+  // The tab's title names the board like the game page's heading (ADR 0031), with the
+  // territories setting, as each setting is its own board; several regions are on none,
+  // so they are left out: "Leaderboard · Name the capital · Europe · with territories".
+  const leaderboardTitle = pageTitle(
+    'Leaderboard',
+    ...roundTitleParts(mode, { answerMethod, regions: region === undefined ? [] : regions }),
+    territories && 'with territories',
+  );
 
   let content;
   if (region === undefined) {
@@ -188,9 +196,7 @@ function LeaderboardScreen() {
 
   return (
     <section className="leaderboard-screen">
-      <PageTitle
-        title={pageTitle('Leaderboard', ...roundTitleParts(mode, { answerMethod, regions }))}
-      />
+      <PageTitle title={leaderboardTitle} />
       <h1 ref={headingRef} tabIndex={-1}>
         Leaderboard
       </h1>
