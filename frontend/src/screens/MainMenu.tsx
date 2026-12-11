@@ -4,6 +4,7 @@ import { bestAmong, type SettingsBest } from '../data/rounds';
 import { gameTiles, tileGroups, type GameTile } from '../game/modes/tiles';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import { usePlayerBests } from '../game/usePlayerBests';
+import { roundProgress, useWaitingRound } from '../game/useWaitingRound';
 import RoughBorder from '../ui/RoughBorder';
 import { isAccountDeleted } from './accountDeleted';
 import { formatScoreAndTime } from './format';
@@ -37,7 +38,9 @@ function tileBest(
  * The home page, an atlas sheet (ADR 0018, Screens; ADR 0024): a title card beside the
  * region book, where the region is chosen, then the games in groups, one tinted tile per
  * game (reverse pairs share one), their pictures and bests for the chosen region. A tile
- * opens the game's start screen. The region lives in the URL
+ * opens the game's start screen; a round the player left with this region and setting
+ * is pinned to its game's tile, which then opens that round's start screen (ADR 0029).
+ * The region lives in the URL
  * (`/?region=europe`), like the game's own settings (ADR 0006), so "Back" from a game
  * keeps it. After the player deleted their account, a note says so and takes the focus,
  * so screen readers read it.
@@ -47,6 +50,7 @@ function MainMenu() {
   const location = useLocation();
   const navigate = useNavigate();
   const bests = usePlayerBests();
+  const waiting = useWaitingRound();
   // Kept here, and taken out of the history entry, so it shows once: not again after a
   // reload or when the player comes back with the browser's Back button.
   const [accountDeleted] = useState(() => isAccountDeleted(location.state));
@@ -65,6 +69,13 @@ function MainMenu() {
   // The territories setting (ADR 0027) is chosen on a start screen; kept here, so a
   // player who turned it on finds it on in the next game too.
   const search = roundSearchFor({ regions, territories });
+  // A waiting round shows on this page only with the same region and setting. Compared
+  // without its mode, so the search has no answer method in it, like this page's.
+  const kept = waiting?.state.config;
+  const pinned =
+    kept && roundSearchFor({ regions: kept.regions, territories: kept.territories }) === search
+      ? waiting
+      : undefined;
   // The tiles' pictures show one region: for several, the first. Drawn just after a
   // click, so the book answers it first.
   const pictured = useDeferredValue(checked ?? regionChoice(regions.slice(0, 1)) ?? WORLD);
@@ -119,12 +130,15 @@ function MainMenu() {
             <ul className="home-tiles">
               {tiles.map((tile) => {
                 const best = bests && tileBest(bests, tile, regions, territories);
+                const round = pinned?.state.config;
+                const pin = round && tile.modes.some((m) => m.id === round.modeId) && pinned;
+                const to =
+                  round && pin
+                    ? { pathname: `/games/${round.modeId}`, search: roundSearchFor(round) }
+                    : { pathname: `/games/${tile.modes[0].id}`, search };
                 return (
                   <li key={tile.id} className={tiles.length === 1 ? 'home-tile-wide' : undefined}>
-                    <Link
-                      className={`home-tile tint-${tile.tint}`}
-                      to={{ pathname: `/games/${tile.modes[0].id}`, search }}
-                    >
+                    <Link className={`home-tile tint-${tile.tint}`} to={to}>
                       <RoughBorder seed={gameTiles.indexOf(tile)} />
                       <TilePicture picture={tile.picture} choice={pictured} />
                       <span className="home-tile-name">{tile.title}</span>
@@ -133,6 +147,7 @@ function MainMenu() {
                           {best ? `Best ${formatScoreAndTime(best)}` : 'Not played here yet'}
                         </span>
                       )}
+                      {pin && <RoundPin {...roundProgress(pin)} />}
                     </Link>
                   </li>
                 );
@@ -142,6 +157,16 @@ function MainMenu() {
         ))}
       </div>
     </section>
+  );
+}
+
+/** A note pinned to a tile: the player's round there is waiting (ADR 0029). */
+function RoundPin({ question, total }: { question: number; total: number }) {
+  return (
+    <span className="home-tile-pin figure">
+      <span className="visually-hidden">Your round is waiting at </span>
+      <span>Question</span> {question} of {total}
+    </span>
   );
 }
 

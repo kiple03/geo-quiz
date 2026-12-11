@@ -37,6 +37,12 @@ export interface PlayProps {
   question: Question;
   /** Answers to the earlier questions of this round, in order. */
   history: readonly AnswerRecord[];
+  /**
+   * The first question shown since the round came on screen: its start, or the question
+   * a player came back to (ADR 0029). A map starts on the round's area then, not on the
+   * view of the last map shown. Undefined counts as false.
+   */
+  firstShown?: boolean;
   /** The answer to this question while its feedback is shown; undefined while asking. */
   feedback: AnswerRecord | undefined;
   /** Call once with the player's answer. Later calls are ignored by the engine. */

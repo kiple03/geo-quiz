@@ -69,7 +69,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   the elements each frame, not by React; one page on phones), then `tileGroups()` as
   tinted tiles (`home/TilePicture`, drawn for the chosen region from
   `home/tileSamples.ts` and `home/atlasSketch.ts`, `ui/RoughBorder`, the best in the
-  chosen region and territories setting via `bestAmong`); the home page keeps
+  chosen region and territories setting via `bestAmong`; a round left unfinished with
+  that region and setting is pinned to its tile, `home-tile-pin`, and the tile opens its
+  start screen, ADR 0029); the home page keeps
   `territories` in its URL and links, so the setting carries to the next game; `NotFound` (off the map; also an unknown
   game, with its own sentence), `LoginScreen`, `RegisterScreen`,
   My scores (issue #53: `ScoresScreen` at `/scores`, a contents page: totals, a line per
@@ -142,7 +144,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   territories named above), and the region read-only with "Change" back to the home
   page; the best for exactly these settings
   (`usePlayerBests` + `bestFor`, logged in only); "Start the round" links to
-  `/play/:modeId` with the same search. `RegionGlobe` faces the region's
+  `/play/:modeId` with the same search. A round left unfinished (`useWaitingRound`, ADR 0029) with these settings replaces it with "Go on with the round" and "Start a new
+  round" (drops it first), under where it stands; other start screens say starting drops it. `RegionGlobe` faces the region's
   `Region.centre` (the region can't change there, so it doesn't turn), tinting its countries or marking
   capitals; shapes thinned to a point per degree in `globeDrawing.ts` (a ring that
   thinning turns round is rewound, else it fills the sphere). `Specimen` (flag games)
@@ -160,6 +163,16 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   asked (ADR 0026): each `AnswerRecord` has `askedAt`, and `RoundResult.durationMs` (the
   engine's `answeringTime`) is the sum of `answeredAt - askedAt`; use it, never
   `finishedAt - startedAt`.
+- Leaving a round (ADR 0029): `ActiveRound` keeps the round being played in the tab after
+  every change (`keepPlayingRound`), so `/play` with the same settings goes on with it
+  (same question and score, a new round id, so a duplicated tab never saves under the
+  same; `RoundView` `resumableRound`), also after a reload. Leaving while a question is
+  asked (unmount, `pagehide`) notes `leftAt`, and on return the engine's `resumeRound`
+  moves `askedAt` later by the time away; hiding the tab is not leaving (it notes the
+  time only in case the tab is discarded, and takes it back when shown). `GameScreen`
+  waits for the session before a round with a known player goes on. A mode's `Play`
+  must show feedback from its props alone, as it may mount mid-answer; `firstShown` is
+  the first question shown since the round came on screen (a map starts on its area).
 - Capital and flag questions (ADRs 0018, 0025): `GameMode.inset` (`country`, or
   `capital` to mark and name it) makes `RoundView` draw `game/inset/InsetMap` beside
   the question, once per round, outside `Play` (so never in a `Specimen`). The mode's
@@ -277,11 +290,12 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   `RoundSaveNote` `ready`; shown once saved), then
   "Play again", "Back to the atlas", "Leaderboard".
   A logged-out player's round is kept in `sessionStorage` (`game/pendingRound.ts`, one
-  slot); one whose save got a 401 is kept for that player only. `CredentialsForm`
+  slot, shared with the round being played: `kind` `finished` or `playing`, ADR 0029);
+  one whose save got a 401 is kept for that player only. `CredentialsForm`
   returns with `BACK_FROM_AUTH` router state; then `GameScreen` shows the kept round
   again (same mode, method and regions) instead of a new round, and the note saves it under its
   own id. It is dropped once saved or rejected (400), on "Play again", and whenever a
-  new round starts (so a reload gives a new round). `setupTests.ts` clears
+  new round starts (so a reload of finished results gives a new round). `setupTests.ts` clears
   `sessionStorage`.
 - Leaderboards (ADRs 0014, 0022): `data/leaderboards.ts` has `LeaderboardsApi`
   (`board(modeId, method, region, territories)`, region null for the world), got with `useLeaderboardsApi()`;

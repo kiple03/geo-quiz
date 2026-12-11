@@ -4,6 +4,7 @@ import {
   lastAnswer,
   nextQuestion,
   pickQuestions,
+  resumeRound,
   roundReducer,
   roundResult,
   score,
@@ -112,6 +113,34 @@ describe('round engine', () => {
 
   it('refuses to start a round without questions', () => {
     expect(() => startRound(config, [], 0)).toThrow(RangeError);
+  });
+});
+
+describe('resumeRound (ADR 0029)', () => {
+  it('leaves out the time away from a question being asked', () => {
+    let state = startRound(config, questions, 1000);
+    // Asked for 2 s, away for 60 s, then 1 s more.
+    state = resumeRound(state, 3000, 63000);
+    expect(state.askedAt).toBe(61000);
+    state = answerQuestion(state, 'AAA', true, 64000);
+    state = nextQuestion(state, 64500);
+    state = answerQuestion(state, 'BBB', true, 65000);
+    state = nextQuestion(state, 65000);
+    expect(roundResult(state)?.durationMs).toBe(3000 + 500);
+    // The server's order: each question asked after the answer before it.
+    expect(roundResult(state)?.answers[0].askedAt).toBeGreaterThanOrEqual(1000);
+  });
+
+  it('changes nothing while an answer shows, or when the clock stepped back', () => {
+    const asking = startRound(config, questions, 1000);
+    const showing = answerQuestion(asking, 'AAA', true, 2000);
+    expect(resumeRound(showing, 2500, 90000)).toBe(showing);
+    expect(resumeRound(asking, 5000, 4000)).toBe(asking);
+  });
+
+  it("is the reducer's resume action", () => {
+    const state = startRound(config, questions, 1000);
+    expect(roundReducer(state, { type: 'resume', leftAt: 2000, now: 7000 }).askedAt).toBe(6000);
   });
 });
 

@@ -223,6 +223,39 @@
   color: var(--color-muted);
 }
 
+/*
+ * A round the player left (ADR 0029): a slip of paper pinned to the tile's corner, a
+ * note tucked into the atlas. Above the picture, clear of the name. A child selector,
+ * to win over the tile's rule that lifts every child above its border.
+ */
+.home-tile > .home-tile-pin {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 2;
+  padding: 0.2rem 0.6rem;
+  border: 1.5px solid var(--color-frame);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--color-frame) 25%, transparent);
+  transform: rotate(-3deg);
+}
+
+/* The pin's head, red like the map's pin. */
+.home-tile-pin::before {
+  content: '';
+  position: absolute;
+  top: -0.3rem;
+  left: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--color-red);
+  translate: -50% 0;
+}
+
 .tile-picture {
   /* In the middle of the room above the tile's name, not at its top. */
   align-self: center;

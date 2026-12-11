@@ -105,6 +105,41 @@
   margin-top: var(--space-8);
 }
 
+.start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+}
+
+.start-new {
+  color: var(--color-ink);
+}
+
+/* A round the player left (ADR 0029): where it stands, above the buttons. */
+.start-waiting {
+  margin-top: var(--space-6);
+}
+
+.start-waiting p {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.start-waiting .figure {
+  font-style: normal;
+}
+
+.start-waiting-bar {
+  max-width: 22rem;
+}
+
+.start-dropped {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-muted);
+}
+
 .start-best {
   margin: 0;
   color: var(--color-muted);
