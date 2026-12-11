@@ -20,11 +20,21 @@ tab), and a globe with the game's red answer pin (the pin takes over at 16 px).
 
 - **The plain globe.** An orthographic globe seen from 25° N, 15° E (Europe and Africa),
   Natural Earth land from `world.topo.json` in the ochre tint with a coast line, a faint
-  graticule of three meridians and three parallels, blue-grey water and an ink rim, in a 32-unit view box.
-- **Worked out once and committed,** like `GlobeMark`'s graticule: the land was projected
-  with d3-geo, islands under 0.6 square pixels dropped, the coast simplified to
-  about a third of a pixel and snapped to half pixels (1.6 KB). It is not generated at
-  build time; redraw it by hand the same way if the look changes.
+  graticule of three meridians and three parallels, blue-grey water and an ink rim, in a
+  32-unit view box.
+- **Worked out once and committed,** like `GlobeMark`'s graticule (1.6 KB). It is not
+  generated at build time; to redraw it (or draw it larger, e.g. for a home-screen icon),
+  use the same settings:
+  - Land: all of `world.topo.json` merged, `geoOrthographic().rotate([-15, -25])`,
+    centred at (16, 16), `scale(14.5)`, `clipAngle(90)`, `precision(0.5)`. Polygons whose
+    projected area is under 0.6 square units dropped; each ring simplified with
+    Ramer-Douglas-Peucker at 0.35 units (split at its farthest point so both halves keep
+    their shape), then snapped to half units and written as relative path commands.
+  - Graticule: drawn by hand, not projected: the equator and central meridian as straight
+    lines, two parallels at y 9.5 and 22.5 and two meridians as curves.
+  - Strokes: coast 0.7 in `coast`, graticule 0.7 in `ink` at 35% opacity, rim radius 14.5
+    and 2.2 wide in `ink`, land clipped to the disc.
+  - Scale the numbers with the view box for a larger icon, and keep the same centre.
 - **Night follows the browser, not the theme setting.** The SVG carries the night tokens
   under `@media (prefers-color-scheme: dark)` (a lighter ochre, `#9c874a`, so the land
   still shows at 16 px). A favicon is a separate document and can't see the page's
