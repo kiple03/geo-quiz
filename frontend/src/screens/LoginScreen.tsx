@@ -43,7 +43,7 @@ function LoginScreen() {
       ) : (
         <>
           {resetFor && (
-            <p ref={resetNote} className="auth-note" tabIndex={-1}>
+            <p ref={resetNote} className="stamp-note" data-stamp="Password changed" tabIndex={-1}>
               Your password was changed. Log in with your new password.
             </p>
           )}

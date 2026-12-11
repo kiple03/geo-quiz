@@ -10,6 +10,7 @@ import { GameDataProvider } from '../data/GameDataProvider';
 import { fakeAuthApi, fixtureLoaders } from '../test/fixtures';
 import { renderApp } from '../test/renderApp';
 import { ACCOUNT_DELETED } from './accountDeleted';
+import { dateFormat } from './format';
 import MainMenu from './MainMenu';
 
 const loggedIn = () => Promise.resolve({ username: 'Ann' });
@@ -23,14 +24,16 @@ const account = () => screen.getByRole('navigation', { name: 'Account' });
 const deletePassword = () =>
   within(screen.getByRole('region', { name: 'Delete account' })).getByLabelText('Your password');
 
-const findDeletePassword = async () =>
-  within(await screen.findByRole('region', { name: 'Delete account' })).getByLabelText(
-    'Your password',
-  );
+/** Opens the restricted area's form, which starts closed, and returns its password field. */
+async function openDelete(user: ReturnType<typeof userEvent.setup>) {
+  const region = within(await screen.findByRole('region', { name: 'Delete account' }));
+  await user.click(region.getByRole('button', { name: 'Delete account…' }));
+  return region.getByLabelText('Your password');
+}
 
 async function deleteWith(password: string, confirm = 'Ann') {
   const user = userEvent.setup();
-  const input = await findDeletePassword();
+  const input = await openDelete(user);
   if (password) await user.type(input, password);
   if (confirm) await user.type(screen.getByLabelText('Type your username to confirm'), confirm);
   await user.click(screen.getByRole('button', { name: 'Delete my account' }));
@@ -50,10 +53,55 @@ describe('AccountScreen', () => {
     expect(screen.getByText(/You are logged in as/).closest('p')).toHaveTextContent(
       'You are logged in as Ann',
     );
+    // Every form starts closed.
+    expect(screen.queryByLabelText('Your password')).toBeNull();
+    await openDelete(user);
     expect(screen.getByRole('region', { name: 'Delete account' })).toHaveTextContent(
       /can’t be undone/,
     );
     expect(deletePassword()).toHaveAttribute('autocomplete', 'current-password');
+  });
+
+  it('says since when the player has been on the map, and how many rounds they saved', async () => {
+    renderApp('/account', {
+      auth: { getSession: loggedIn },
+      account: {
+        getAccount: () =>
+          Promise.resolve({
+            username: 'Ann',
+            email: null,
+            pendingEmail: null,
+            createdAt: Date.parse('2026-10-12T09:00:00Z'),
+            roundsSaved: 1,
+          }),
+      },
+    });
+
+    expect(await screen.findByText(/On the map since/)).toHaveTextContent(
+      `On the map since ${dateFormat.format(Date.parse('2026-10-12T09:00:00Z'))} · 1 round saved`,
+    );
+  });
+
+  it('opens one form at a time, with focus on its first field', async () => {
+    const user = userEvent.setup();
+    renderApp('/account', { auth: { getSession: loggedIn } });
+    const email = await screen.findByRole('button', { name: 'Add an address' });
+    const password = screen.getByRole('button', { name: 'Change password' });
+
+    await user.click(email);
+    expect(email).toHaveAttribute('aria-expanded', 'true');
+    expect(email).toHaveAttribute('aria-controls');
+    expect(screen.getByLabelText('Email address', { selector: 'input' })).toHaveFocus();
+
+    await user.click(password);
+    expect(email).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByLabelText('Email address', { selector: 'input' })).toBeNull();
+    expect(screen.getByLabelText('Current password')).toHaveFocus();
+
+    // Its button closes it again.
+    await user.click(password);
+    expect(password).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByLabelText('Current password')).toBeNull();
   });
 
   it('offers a logged-out player to log in, and comes back here', async () => {
@@ -66,7 +114,7 @@ describe('AccountScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
-    expect(await findDeletePassword()).toBeInTheDocument();
+    expect(await openDelete(user)).toBeInTheDocument();
   });
 
   it('says so when the server cannot be reached', async () => {

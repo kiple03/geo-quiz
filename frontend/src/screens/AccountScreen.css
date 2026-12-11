@@ -1,54 +1,178 @@
 /*
- * The account screen (ADR 0016, 0017, 0018): several forms, so no card. The player's
- * island and name, then sections under double-rule headings; deleting in a red box.
+ * The account screen (ADR 0016, 0017, 0018, issue #75): the player's island and name
+ * centred, then the account's key (a box with a double frame like the settings page's,
+ * "Account" lettered into its top edge, an entry per setting) and deleting in a
+ * restricted area below it: a red dashed boundary hatched on its inside, as on a map.
  */
 
 .account-screen {
-  max-width: 37.5rem;
+  max-width: 40rem;
   margin-inline: auto;
 }
 
 .account-player {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0;
-  font-size: var(--text-lg);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
 }
 
 .account-island {
-  flex: none;
-  width: 10rem;
+  width: min(14rem, 70%);
 }
 
 .account-player-name {
-  min-width: 0;
+  max-width: 100%;
+  margin: 0;
   overflow-wrap: anywhere;
+  font-family: var(--font-letter);
+  font-stretch: var(--letter-stretch);
+  font-weight: var(--letter-weight);
+  letter-spacing: var(--letter-spacing);
+  text-transform: uppercase;
+  font-size: var(--text-lg);
 }
 
-.account-section {
+.account-player-since {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+/* The key. */
+
+.account-key {
+  position: relative;
   margin-top: var(--space-8);
+  padding: var(--space-2) var(--space-6);
+  border: 2px solid var(--color-frame);
+  outline: 1px solid var(--color-frame);
+  outline-offset: -7px;
+  background: color-mix(in srgb, var(--color-sheet) 55%, transparent);
 }
 
-.account-section > h2 {
+.account-key-caption,
+.account-restricted-caption {
+  position: absolute;
+  top: -0.85em;
+  left: var(--space-4);
+  margin: 0;
+  padding: 0 var(--space-3);
+  background: var(--color-paper);
+  font-family: var(--font-letter);
+  font-stretch: var(--letter-stretch);
+  font-weight: var(--letter-weight);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  font-size: 0.9375rem;
+}
+
+.account-entry {
+  padding: var(--space-4) 0;
+}
+
+.account-entry + .account-entry {
+  border-top: 2px dotted color-mix(in srgb, var(--color-line) 85%, transparent);
+}
+
+/* The heading and how things stand, with the entry's button beside them. */
+.account-entry-line {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  justify-content: space-between;
+  gap: var(--space-4);
 }
 
-.account-section > h2::after {
-  content: '';
-  flex: 1;
-  min-width: var(--space-6);
-  height: 4px;
-  border-top: 2px solid var(--color-frame);
-  border-bottom: 1px solid var(--color-frame);
+.account-entry-text {
+  min-width: 0;
 }
 
-.account-section > p,
-.account-section [aria-live] > p {
-  margin: 0 0 var(--space-4);
+.account-entry-text > h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+/* Not the stamp after a removal, which looks as everywhere else (index.css). */
+.account-entry-text > p:not(.stamp-note),
+.account-entry-text [aria-live] > p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.account-entry-text > p:empty {
+  display: none;
+}
+
+.account-entry-text strong {
+  color: var(--color-ink);
+}
+
+.account-entry-text > .form-error {
+  margin-top: var(--space-3);
+  color: var(--color-ink);
+}
+
+.account-entry-text > .button {
+  margin-top: var(--space-3);
+}
+
+/* The entry's button: framed like a chip; solid ink while its form is open. */
+.account-toggle {
+  flex: none;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.9rem;
+  border: 1.5px solid var(--color-frame);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-toggle:hover {
+  border-color: var(--color-red);
+}
+
+/* A form is waiting for the server: nothing opens or closes until it has its answer. */
+.account-toggle[aria-disabled='true'] {
+  cursor: progress;
+}
+
+.account-toggle[aria-expanded='true'] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.account-toggle--danger {
+  border-color: var(--color-red);
+  color: var(--color-red);
+}
+
+.account-toggle--danger[aria-expanded='true'] {
+  border-color: var(--color-red);
+  background: var(--color-red);
+  color: var(--color-paper);
+}
+
+.account-entry-form {
+  margin-top: var(--space-4);
+  padding-bottom: var(--space-2);
+}
+
+/* On a phone the button goes under the text. */
+@media (max-width: 30rem) {
+  .account-entry-line {
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-3);
+  }
+
+  .account-key {
+    padding-inline: var(--space-4);
+  }
 }
 
 /* Removing the address: behind a disclosure, under the form to add one. */
@@ -74,22 +198,50 @@
   margin-bottom: var(--space-4);
 }
 
-/* Deleting: a red heading, the text and the form framed in red. */
-.account-section--danger > h2 {
+/* The restricted area: hatching between the dashed boundary and the paper inside. */
+.account-restricted {
+  position: relative;
+  margin-top: var(--space-8);
+  padding: var(--space-6);
+  border: 2px dashed var(--color-red);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--color-red) 35%, transparent) 0 1px,
+    transparent 1px 7px
+  );
+}
+
+.account-restricted::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  background: color-mix(in srgb, var(--color-paper) 92%, transparent);
+}
+
+.account-restricted > :not(.account-restricted-caption) {
+  position: relative;
+}
+
+.account-restricted-caption {
+  color: var(--color-red);
+  font-size: 0.8125rem;
+}
+
+.account-restricted .account-entry-text > h2 {
   color: var(--color-red);
 }
 
-.account-section--danger > h2::after {
-  border-color: var(--color-red);
-}
-
-.account-danger-box {
+.account-danger {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-4);
-  border: 2px solid var(--color-red);
 }
 
-.account-danger-box > p {
+.account-danger > p {
   margin: 0;
+}
+
+@media (max-width: 30rem) {
+  .account-restricted {
+    padding: var(--space-6) var(--space-4) var(--space-4);
+  }
 }

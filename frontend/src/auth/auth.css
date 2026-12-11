@@ -45,13 +45,6 @@
   margin-top: var(--space-2);
 }
 
-/* A one-time note, e.g. after a password reset. */
-.auth-note {
-  padding: var(--space-3) var(--space-4);
-  border-left: 4px solid var(--color-ok);
-  background: color-mix(in srgb, var(--color-found) 45%, transparent);
-}
-
 .credentials-form {
   display: grid;
   gap: 1.125rem;

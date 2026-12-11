@@ -43,6 +43,8 @@ interface AccountFormProps<F extends string> {
   onError?: (error: unknown) => boolean;
   /** The API answered 401: the session ended. Without it, a 401 shows above the form. */
   onSessionEnded?: () => void;
+  /** The request starts (true) and has its answer (false), e.g. to keep the form open. */
+  onPendingChange?: (pending: boolean) => void;
 }
 
 /**
@@ -62,6 +64,7 @@ export function AccountForm<F extends string>({
   onDone,
   onError,
   onSessionEnded,
+  onPendingChange,
 }: AccountFormProps<F>) {
   const id = useId();
   const empty = () => Object.fromEntries(fields.map((field) => [field.name, ''])) as FieldValues<F>;
@@ -96,11 +99,13 @@ export function AccountForm<F extends string>({
     if (Object.keys(invalid).length > 0) return fail({ fields: invalid });
 
     setPending(true);
+    onPendingChange?.(true);
     setErrors({ fields: {} });
     try {
       await submit(values);
     } catch (error) {
       setPending(false);
+      onPendingChange?.(false);
       if (onError?.(error)) return;
       if (error instanceof ApiError && error.status === 401 && onSessionEnded) {
         return onSessionEnded();
@@ -108,6 +113,7 @@ export function AccountForm<F extends string>({
       return fail(errorsFrom(error));
     }
     setPending(false);
+    onPendingChange?.(false);
     setValues(empty());
     onDone?.(values);
   }
