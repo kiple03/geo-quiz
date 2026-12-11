@@ -6,6 +6,13 @@
   justify-content: center;
   align-items: end;
   margin: var(--space-6) 0 var(--space-4);
+  /*
+   * Room for the outer hills' feet (each hill is 124% of its column), so they never
+   * reach past the page and make it scroll sideways; clipped where even that isn't
+   * enough (one hill on a very narrow screen).
+   */
+  padding-inline: 4%;
+  overflow-x: clip;
   border-bottom: 1.5px solid var(--color-frame);
 }
 
@@ -30,11 +37,24 @@
   line-height: 1.25;
 }
 
+/* A long name is cut with "…"; "(you)" after it never is. */
 .board-peak-name {
-  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
   font-weight: 800;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.board-peak-username {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.board-peak-you {
+  flex: none;
+  white-space: pre;
 }
 
 .board-peak-time {

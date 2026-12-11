@@ -57,8 +57,8 @@ function BoardPeaks({
           >
             <p className="board-peak-label">
               <span className="board-peak-name">
-                {entry.username}
-                {you && ' (you)'}
+                <span className="board-peak-username">{entry.username}</span>
+                {you && <span className="board-peak-you"> (you)</span>}
               </span>
               <span className="board-peak-time figure">
                 {entry.score < entry.total && `${entry.score}/${entry.total} · `}

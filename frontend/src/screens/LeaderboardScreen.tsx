@@ -337,10 +337,15 @@ function EntryRow({
       <td className="scores-lead">
         <span className="scores-lead-line">
           {you && <IslandMark name={entry.username} className="leaderboard-island" />}
-          <span className="scores-lead-text">
-            {entry.username}
-            {you && <span className="leaderboard-you-label"> (you)</span>}
-          </span>
+          {you ? (
+            // A long name is cut with "…" before "(you)" is.
+            <span className="scores-lead-text leaderboard-you-text">
+              <span className="leaderboard-you-name">{entry.username}</span>
+              <span className="leaderboard-you-label"> (you)</span>
+            </span>
+          ) : (
+            <span className="scores-lead-text">{entry.username}</span>
+          )}
         </span>
       </td>
       <td className="scores-number">
