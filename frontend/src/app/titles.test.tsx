@@ -11,6 +11,15 @@ describe('page titles', () => {
     ['/play/map-click?region=europe', 'Find the country · Europe — Geo Quiz'],
     ['/play/flag-name?region=europe&region=africa', 'Name the flag · Africa, Europe — Geo Quiz'],
     ['/leaderboard/capital?region=europe', 'Leaderboard · Name the capital · Europe — Geo Quiz'],
+    [
+      '/leaderboard/capital?region=europe&territories=on',
+      'Leaderboard · Name the capital · Europe · with territories — Geo Quiz',
+    ],
+    // Several regions are on no board, so the title doesn't name them.
+    [
+      '/leaderboard/map-click?region=europe&region=africa',
+      'Leaderboard · Find the country — Geo Quiz',
+    ],
     ['/leaderboard/nothing', 'Leaderboard — Geo Quiz'],
     ['/settings', 'Settings — Geo Quiz'],
     ['/login', 'Log in — Geo Quiz'],
