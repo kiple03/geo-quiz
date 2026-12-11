@@ -10,6 +10,9 @@ import {
   roundSearchFor,
 } from '../settings';
 import { usePlayerBests } from '../usePlayerBests';
+import { clearPendingRound, sameSettings } from '../pendingRound';
+import { roundProgress, useWaitingRound } from '../useWaitingRound';
+import ScaleBar from '../../ui/ScaleBar';
 import NotFound from '../../screens/NotFound';
 import { formatScoreAndTime } from '../../screens/format';
 import { regionsLabel } from '../regions';
@@ -26,7 +29,8 @@ import './StartScreen.css';
  * region chosen on the home page with a link back there to change it, the player's best
  * for exactly these settings and the start button. Every choice is in the URL, like the
  * round's own settings (ADR 0006), and the start button passes them on to
- * `/play/:modeId`.
+ * `/play/:modeId`. A round the player left with these settings is offered to go on
+ * with; with other settings, the screen says starting drops it (ADR 0029).
  */
 function StartScreen() {
   const { modeId } = useParams();
@@ -35,6 +39,7 @@ function StartScreen() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const bests = usePlayerBests();
+  const waiting = useWaitingRound();
 
   if (!mode || !tile) {
     return (
@@ -70,6 +75,9 @@ function StartScreen() {
   const atlas = { pathname: '/', search: roundSearchFor({ regions, territories }) };
 
   const best = bests && bestFor(bests, settings);
+  const play = { pathname: `/play/${mode.id}`, search };
+  const goOn = waiting && sameSettings(waiting.state.config, settings) ? waiting : undefined;
+  const dropped = waiting && !goOn ? waiting : undefined;
   const description = mode.descriptions[answerMethod];
   const [onlyMethod] = mode.answerMethods;
 
@@ -133,11 +141,26 @@ function StartScreen() {
           )}
         </p>
       )}
-      <Link className="button button--map" to={{ pathname: `/play/${mode.id}`, search }}>
-        Start the round
-      </Link>
+      {goOn ? (
+        <div className="start-actions">
+          <Link className="button button--map" to={play}>
+            Go on with the round
+          </Link>
+          {/* Drops the waiting round first, so the play page starts a new one. */}
+          <Link className="start-new" to={play} onClick={() => clearPendingRound(goOn.roundId)}>
+            Start a new round
+          </Link>
+        </div>
+      ) : (
+        <Link className="button button--map" to={play}>
+          Start the round
+        </Link>
+      )}
+      {dropped && <DroppedNote round={dropped.state.config} question={dropped.state.current + 1} />}
     </div>
   );
+
+  const waitingNote = goOn && <WaitingNote {...roundProgress(goOn)} />;
 
   const specimen = tile.start.kind === 'specimen';
   return (
@@ -160,18 +183,50 @@ function StartScreen() {
               <Specimen mode={mode} answerMethod={answerMethod} regions={regions} />
               <div>
                 {choices}
+                {waitingNote}
                 {foot}
               </div>
             </div>
           ) : (
             <>
               {choices}
+              {waitingNote}
               {foot}
             </>
           )}
         </div>
       </div>
     </section>
+  );
+}
+
+/** The round waiting with these settings: where it stands, in words and as a scale bar. */
+function WaitingNote({ question, total, right, segments }: ReturnType<typeof roundProgress>) {
+  return (
+    <div className="start-waiting">
+      <p className="note">
+        Your round is waiting at question <span className="figure">{question}</span> of{' '}
+        <span className="figure">{total}</span>, <span className="figure">{right}</span> right.
+      </p>
+      <ScaleBar className="start-waiting-bar" segments={segments} />
+    </div>
+  );
+}
+
+/** On another game's (or setting's) start screen: what starting a round here drops. */
+function DroppedNote({
+  round,
+  question,
+}: {
+  round: { modeId: string; regions: readonly string[] };
+  question: number;
+}) {
+  const title = findGameMode(round.modeId)?.title ?? round.modeId;
+  const region = regionsLabel(round.regions) ?? 'Whole world';
+  return (
+    <p className="start-dropped note">
+      Starting drops your waiting round: {title} · {region}, question {question}.
+    </p>
   );
 }
 

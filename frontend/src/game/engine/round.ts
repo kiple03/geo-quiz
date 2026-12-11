@@ -118,9 +118,24 @@ export function answeringTime(answers: readonly Pick<AnswerRecord, 'askedAt' | '
   return answers.reduce((sum, { askedAt, answeredAt }) => sum + (answeredAt - askedAt), 0);
 }
 
+/**
+ * Goes on with a round the player left at `leftAt` and came back to at `now` (issue
+ * #77): a question asked meanwhile moves later by the time away, so only the time it was
+ * really asked counts (ADR 0029). An answer showing, or a finished round, has no clock
+ * to stop.
+ */
+export function resumeRound(state: RoundState, leftAt: number, now: number): RoundState {
+  if (state.phase !== 'asking') return state;
+  const away = now - leftAt;
+  // A clock that stepped back meanwhile moves nothing earlier.
+  if (!(away > 0)) return state;
+  return { ...state, askedAt: state.askedAt + away };
+}
+
 export type RoundAction =
   | { type: 'answer'; answer: string; typed?: string; correct: boolean; now: number }
-  | { type: 'next'; now: number };
+  | { type: 'next'; now: number }
+  | { type: 'resume'; leftAt: number; now: number };
 
 /** The same transitions as a reducer, for `useReducer` (start with `startRound`). */
 export function roundReducer(state: RoundState, action: RoundAction): RoundState {
@@ -129,6 +144,8 @@ export function roundReducer(state: RoundState, action: RoundAction): RoundState
       return answerQuestion(state, action.answer, action.correct, action.now, action.typed);
     case 'next':
       return nextQuestion(state, action.now);
+    case 'resume':
+      return resumeRound(state, action.leftAt, action.now);
   }
 }
 

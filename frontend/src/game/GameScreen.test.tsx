@@ -481,6 +481,114 @@ describe('Map-click game in a region', () => {
   });
 });
 
+describe('Leaving a round and coming back (ADR 0029)', () => {
+  const asAnn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
+  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+  const waitingNote = () => document.querySelector('.start-waiting');
+
+  it('goes on with the same question from the start screen, the time away left out', async () => {
+    const save = vi.fn(fakeRoundsApi().save);
+    const user = await startGame('/play/map-click', { auth: asAnn, rounds: { save } });
+    const first = currentTargets();
+    await wait(1000);
+    await user.click(shape(first.target));
+    await clickNext();
+    const second = currentTargets();
+
+    // Two seconds on the second question, then a minute on the settings page.
+    await wait(2000);
+    await user.click(screen.getByRole('link', { name: 'Settings' }));
+    await wait(60_000);
+    await user.click(screen.getByRole('link', { name: 'Geo Quiz' }));
+    await user.click(screen.getByRole('link', { name: /find the country/i }));
+    expect(waitingNote()).toHaveTextContent('Your round is waiting at question 2 of 2, 1 right.');
+    expect(screen.queryByRole('link', { name: 'Start the round' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Go on with the round' }));
+
+    expect(await screen.findByText('Question 2 of 2')).toBeInTheDocument();
+    expect(currentTargets().target).toBe(second.target);
+    expect(screen.getByText(/^Score:/)).toHaveTextContent('Score: 1');
+    await wait(1000);
+    await user.click(shape(second.target));
+    await clickNext();
+    await screen.findByRole('heading', { name: /^Round complete: 2 of 2 right/ });
+
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const [[, result]] = save.mock.calls;
+    // 1 s, then 2 s + 1 s: the minute away doesn't count.
+    expect(result.durationMs).toBeGreaterThanOrEqual(4000);
+    expect(result.durationMs).toBeLessThan(5000);
+  });
+
+  it('goes on after a reload, with the answer that showed', async () => {
+    const user = await startGame('/play/map-click');
+    const first = currentTargets();
+    await user.click(shape(first.other));
+    expect(screen.getByRole('status')).toHaveTextContent(/^✗ That’s /);
+
+    cleanup();
+    await startGame('/play/map-click');
+    expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
+    expect(currentTargets().target).toBe(first.target);
+    expect(screen.getByRole('status')).toHaveTextContent(/^✗ That’s /);
+    expect(shape(first.other)).toHaveClass('world-map__shape--wrong');
+    await clickNext();
+    expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
+  });
+
+  it('keeps the round id, so a round saved after coming back is saved once', async () => {
+    const save = vi.fn(fakeRoundsApi().save);
+    await startGame('/play/map-click?region=europe', { auth: asAnn, rounds: { save } });
+    cleanup();
+    const user = await startGame('/play/map-click?region=europe', {
+      auth: asAnn,
+      rounds: { save },
+    });
+    await user.click(shape('AAA'));
+    await clickNext();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    cleanup();
+    // Finished and saved: opening the game again starts a new round.
+    await startGame('/play/map-click?region=europe', { auth: asAnn, rounds: { save } });
+    expect(screen.getByText('Question 1 of 1')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toHaveTextContent('');
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('pins the round to its tile while the home page shows its region', async () => {
+    const user = await startGame('/play/map-click?region=europe');
+    await user.click(screen.getByRole('link', { name: 'Geo Quiz' }));
+    expect(screen.getByRole('link', { name: /find the country/i })).toHaveTextContent(
+      'Your round is waiting at Question 1 of 1',
+    );
+    expect(screen.getByRole('link', { name: /capitals/i })).not.toHaveTextContent(/waiting/);
+    await user.click(screen.getByRole('radio', { name: 'Africa' }));
+    expect(screen.getByRole('link', { name: /find the country/i })).not.toHaveTextContent(
+      /waiting/,
+    );
+  });
+
+  it('says another game drops it, and starts a new round when asked', async () => {
+    const user = await startGame('/play/map-click');
+    await user.click(shape(currentTargets().target));
+    await user.click(screen.getByRole('link', { name: 'Geo Quiz' }));
+    await user.click(screen.getByRole('link', { name: /capitals/i }));
+    expect(
+      screen.getByText(
+        'Starting drops your waiting round: Find the country · Whole world, question 1.',
+      ),
+    ).toBeInTheDocument();
+    expect(waitingNote()).toBeNull();
+
+    await user.click(screen.getByRole('link', { name: 'Back to the atlas' }));
+    await user.click(screen.getByRole('link', { name: /find the country/i }));
+    await user.click(screen.getByRole('link', { name: 'Start a new round' }));
+    expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
+    expect(screen.getByText(/^Score:/)).toHaveTextContent('Score: 0');
+    expect(screen.queryByRole('button', { name: 'Next question' })).not.toBeInTheDocument();
+  });
+});
+
 describe('Saving rounds (ADR 0012)', () => {
   /** Answers every question right and waits for the results. */
   async function finishRound(user: ReturnType<typeof userEvent.setup>) {
