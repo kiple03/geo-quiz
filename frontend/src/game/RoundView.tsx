@@ -126,9 +126,6 @@ function NewRound(props: NewRoundProps) {
   useEffect(() => {
     if (empty) clearPendingRound();
   }, [empty]);
-  useEffect(() => {
-    mode.preload?.(questions, data);
-  }, [mode, questions, data]);
 
   if (questions.length === 0) {
     return (
@@ -167,9 +164,16 @@ function ActiveRound({
     return resumed.leftAt === undefined ? kept : resumeRound(kept, resumed.leftAt, Date.now());
   });
   // The id the round is saved under (ADR 0012): made once, so saving it again (a retry,
-  // StrictMode) never stores it twice; a round the player comes back to keeps its id.
-  // "Play again" mounts a new round with a new id.
-  const [roundId] = useState(() => resumed?.roundId ?? randomUuid());
+  // StrictMode) never stores it twice. "Play again" mounts a new round with a new id, and
+  // so does a round the player comes back to (ADR 0029): it was never saved, and a
+  // duplicated tab (which copies the kept round) must not finish it under the same id.
+  const [roundId] = useState(randomUuid);
+  // The question shown when this round came on screen: a map starts on the round's
+  // area there, not where the last map was (PlayProps.firstShown).
+  const [firstShown] = useState(() => state.current);
+  useEffect(() => {
+    mode.preload?.(questions, data);
+  }, [mode, questions, data]);
 
   // The round is kept in this tab after every change (ADR 0029), so a player who leaves
   // comes back to it. Its player is whoever was last logged in while playing it: one who
@@ -186,7 +190,10 @@ function ActiveRound({
   // Leaving while a question is asked stops its clock (ADR 0029): the time is noted for
   // the next visit. Leaving is this round going off screen (another page) or the page
   // itself going (a reload, closing the tab); hiding the tab is not. A page the browser
-  // brings back from its cache goes on here, with the time away left out.
+  // brings back from its cache goes on here, with the time away left out. A hidden tab
+  // notes the time too, in case the browser discards it (a phone does, without
+  // `pagehide`): then the reload leaves out the time from hiding. Shown again, it goes on
+  // counting as before, and the note is taken back.
   const latest = useRef(state);
   useEffect(() => {
     latest.current = state;
@@ -203,11 +210,20 @@ function ActiveRound({
       dispatch({ type: 'resume', leftAt, now: Date.now() });
       leftAt = undefined;
     };
+    const hide = () => {
+      if (document.visibilityState === 'hidden') {
+        if (latest.current.phase === 'asking') markRoundLeft(roundId, Date.now());
+      } else {
+        keepPlayingRound(roundId, latest.current, owner.current);
+      }
+    };
     window.addEventListener('pagehide', leave);
     window.addEventListener('pageshow', back);
+    document.addEventListener('visibilitychange', hide);
     return () => {
       window.removeEventListener('pagehide', leave);
       window.removeEventListener('pageshow', back);
+      document.removeEventListener('visibilitychange', hide);
       leave();
     };
   }, [roundId]);
@@ -312,6 +328,7 @@ function ActiveRound({
         config={config}
         question={question}
         history={state.answers.slice(0, state.current)}
+        firstShown={state.current === firstShown}
         feedback={feedback}
         onAnswer={answer}
         onTypedAnswer={answerTyped}

@@ -69,9 +69,11 @@ function MainMenu() {
   // The territories setting (ADR 0027) is chosen on a start screen; kept here, so a
   // player who turned it on finds it on in the next game too.
   const search = roundSearchFor({ regions, territories });
-  // A waiting round shows on this page only with the same region and setting.
+  // A waiting round shows on this page only with the same region and setting. Compared
+  // without its mode, so the search has no answer method in it, like this page's.
+  const kept = waiting?.state.config;
   const pinned =
-    waiting && roundSearchFor(waiting.state.config) === roundSearchFor({ regions, territories })
+    kept && roundSearchFor({ regions: kept.regions, territories: kept.territories }) === search
       ? waiting
       : undefined;
   // The tiles' pictures show one region: for several, the first. Drawn just after a

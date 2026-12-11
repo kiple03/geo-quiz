@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { AnswerMethod } from '../engine/types';
 import { bestFor } from '../../data/rounds';
@@ -146,8 +147,15 @@ function StartScreen() {
           <Link className="button button--map" to={play}>
             Go on with the round
           </Link>
-          {/* Drops the waiting round first, so the play page starts a new one. */}
-          <Link className="start-new" to={play} onClick={() => clearPendingRound(goOn.roundId)}>
+          {/* Drops the waiting round first, so the play page starts a new one; not when
+              it opens in another tab, which leaves this one on this screen. */}
+          <Link
+            className="start-new"
+            to={play}
+            onClick={(event) => {
+              if (isPlainClick(event)) clearPendingRound(goOn.roundId);
+            }}
+          >
             Start a new round
           </Link>
         </div>
@@ -199,6 +207,12 @@ function StartScreen() {
     </section>
   );
 }
+
+/** A click that follows the link here: no new tab or window (modifier keys, other buttons). */
+const isPlainClick = (event: MouseEvent) =>
+  event.button === 0 &&
+  !event.defaultPrevented &&
+  !(event.metaKey || event.altKey || event.ctrlKey || event.shiftKey);
 
 /** The round waiting with these settings: where it stands, in words and as a scale bar. */
 function WaitingNote({ question, total, right, segments }: ReturnType<typeof roundProgress>) {

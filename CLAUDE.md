@@ -165,11 +165,14 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `finishedAt - startedAt`.
 - Leaving a round (ADR 0029): `ActiveRound` keeps the round being played in the tab after
   every change (`keepPlayingRound`), so `/play` with the same settings goes on with it
-  (same question, score and round id; `RoundView` `resumableRound`), also after a reload.
-  Leaving while a question is asked (unmount, `pagehide`) notes `leftAt`, and on return
-  the engine's `resumeRound` moves `askedAt` later by the time away; hiding the tab is not
-  leaving. A mode's `Play` must show feedback from its props alone, as it may mount
-  mid-answer.
+  (same question and score, a new round id, so a duplicated tab never saves under the
+  same; `RoundView` `resumableRound`), also after a reload. Leaving while a question is
+  asked (unmount, `pagehide`) notes `leftAt`, and on return the engine's `resumeRound`
+  moves `askedAt` later by the time away; hiding the tab is not leaving (it notes the
+  time only in case the tab is discarded, and takes it back when shown). `GameScreen`
+  waits for the session before a round with a known player goes on. A mode's `Play`
+  must show feedback from its props alone, as it may mount mid-answer; `firstShown` is
+  the first question shown since the round came on screen (a map starts on its area).
 - Capital and flag questions (ADRs 0018, 0025): `GameMode.inset` (`country`, or
   `capital` to mark and name it) makes `RoundView` draw `game/inset/InsetMap` beside
   the question, once per round, outside `Play` (so never in a `Specimen`). The mode's

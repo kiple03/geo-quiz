@@ -5,6 +5,7 @@ import { isBackFromAuth } from '../auth/returnTo';
 import { useGameData, type GameDataState } from '../data/gameDataContext';
 import type { ExtraDatasetId } from '../data/load';
 import { findGameMode } from './modes/registry';
+import { playingRoundFor } from './pendingRound';
 import type { GameMode } from './modes/types';
 import { regionsLabel } from './regions';
 import RoundView from './RoundView';
@@ -46,6 +47,14 @@ function GameScreen() {
     [modeId, search, autoAdvanceMs],
   );
 
+  // A round left by a known player goes on only for them (ADR 0029): while the session
+  // is still loading (e.g. just after a reload), it isn't known who is playing, so the
+  // round waits for it rather than deciding without.
+  const waitForPlayer =
+    auth.status === 'loading' && playingRoundFor(config, undefined)?.owner !== undefined;
+  const roundState: GameDataState =
+    waitForPlayer && dataState.status === 'ready' ? { status: 'loading' } : dataState;
+
   if (!mode) {
     return (
       <NotFound>
@@ -69,22 +78,22 @@ function GameScreen() {
       <div className="round-card">
         <CornerGlobe />
         <div className="round-card-body">
-          {dataState.status === 'loading' && <p role="status">Loading the game…</p>}
-          {dataState.status === 'error' && (
+          {roundState.status === 'loading' && <p role="status">Loading the game…</p>}
+          {roundState.status === 'error' && (
             <div role="alert">
               <p>Could not load the game data.</p>
-              <p>{dataState.error.message}</p>
-              <button type="button" className="button" onClick={dataState.retry}>
+              <p>{roundState.error.message}</p>
+              <button type="button" className="button" onClick={roundState.retry}>
                 Try again
               </button>
             </div>
           )}
-          {dataState.status === 'ready' && (
+          {roundState.status === 'ready' && (
             <RoundView
               // A new key starts a fresh round, also when the settings change.
               key={`${mode.id}?${roundSearchFor(config)}#${roundNumber}`}
               mode={mode}
-              data={dataState.data}
+              data={roundState.data}
               config={config}
               resumeFor={resumeFor}
               onPlayAgain={() => setRoundNumber((n) => n + 1)}

@@ -23,6 +23,7 @@ function MapClickPlay({
   config,
   question,
   history,
+  firstShown,
   feedback,
   onAnswer,
   onTypedAnswer,
@@ -183,9 +184,9 @@ function MapClickPlay({
           answer={answer}
           revealIds={revealIds}
           ringIds={ringIds}
-          // Keep the player's zoom between questions; a new round starts on its region,
-          // or the whole world.
-          initialView={history.length === 0 ? 'home' : 'previous'}
+          // Keep the player's zoom between questions; a round starts on its region, or
+          // the whole world, also when the player comes back to it (ADR 0029).
+          initialView={history.length === 0 || firstShown ? 'home' : 'previous'}
           homeArea={homeArea}
           // Keyboard and screen-reader play (ADR 0005). Typing needs the field instead.
           description={typing ? 'Name the marked country' : `Find ${targetName}`}
