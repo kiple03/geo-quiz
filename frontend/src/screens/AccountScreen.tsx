@@ -22,6 +22,8 @@ import { Island } from '../ui/Island';
 import { ACCOUNT_DELETED } from './accountDeleted';
 import { dateFormat } from './format';
 import './AccountScreen.css';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
 
 /**
  * The logged-in player's account (ADR 0018, issue #75): their island and name, then the
@@ -76,6 +78,7 @@ function AccountScreen() {
   }
   return (
     <section className="auth-screen account-screen">
+      <PageTitle title={pageTitle('Account')} />
       <h1>Account</h1>
       {content}
     </section>

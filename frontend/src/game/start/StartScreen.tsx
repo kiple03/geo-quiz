@@ -15,6 +15,9 @@ import { clearPendingRound, sameSettings } from '../pendingRound';
 import { roundProgress, useWaitingRound } from '../useWaitingRound';
 import ScaleBar from '../../ui/ScaleBar';
 import NotFound from '../../screens/NotFound';
+import PageTitle from '../../ui/PageTitle';
+import { pageTitle } from '../../ui/titles';
+import { roundTitleParts } from '../roundTitle';
 import { formatScoreAndTime } from '../../screens/format';
 import { regionsLabel } from '../regions';
 import ChipPicker from '../../ui/ChipPicker';
@@ -173,6 +176,8 @@ function StartScreen() {
   const specimen = tile.start.kind === 'specimen';
   return (
     <section className={`start-screen start-screen--${tile.start.kind} tint-${tile.tint}`}>
+      {/* The question picked, not the tile's name (ADR 0031): "Name the capital · Asia". */}
+      <PageTitle title={pageTitle(...roundTitleParts(mode, settings))} />
       <div className="start-sheet">
         {tile.start.kind === 'globe' && <RegionGlobe regions={regions} marks={tile.start.marks} />}
         <div className="start-body">

@@ -8,6 +8,8 @@ import { Compass } from './motifs/Compass';
 import { shake } from './motifs/shake';
 import { passwordResetFor } from './passwordReset';
 import SignedInNote from './SignedInNote';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
 
 /**
  * Logging in. After a password reset (ADR 0017) a note says so, takes the focus (so
@@ -37,6 +39,7 @@ function LoginScreen() {
   return (
     <section ref={card} className="auth-screen auth-screen--card auth-screen--compass">
       <Compass lost={lost} />
+      <PageTitle title={pageTitle('Log in')} />
       <h1>Log in</h1>
       {state.status === 'user' ? (
         <SignedInNote username={state.user.username} />

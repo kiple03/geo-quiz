@@ -7,6 +7,7 @@ import type { Leaderboard, LeaderboardEntry } from '../data/leaderboards';
 import { useLeaderboardsApi } from '../data/leaderboardsContext';
 import { DEFAULT_QUESTION_COUNT } from '../game/engine/types';
 import { findGameMode, gameModes } from '../game/modes/registry';
+import { roundTitleParts } from '../game/roundTitle';
 import {
   ANSWER_METHOD_LABELS,
   defaultAnswerMethod,
@@ -24,6 +25,8 @@ import './LeaderboardScreen.css';
 import './scoresTable.css';
 import { REGION_OPTIONS, regionChoice, regionsForChoice } from './regionChoice';
 import { regionsText } from './scores/scoresLinks';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
 
 /** The answer to one request for a board. */
 type Loaded =
@@ -83,6 +86,7 @@ function LeaderboardScreen() {
   if (!mode) {
     return (
       <section className="leaderboard-screen">
+        <PageTitle title={pageTitle('Leaderboard')} />
         <h1>Leaderboard</h1>
         <p>There is no game called “{modeId}”.</p>
         <p>
@@ -184,6 +188,9 @@ function LeaderboardScreen() {
 
   return (
     <section className="leaderboard-screen">
+      <PageTitle
+        title={pageTitle('Leaderboard', ...roundTitleParts(mode, { answerMethod, regions }))}
+      />
       <h1 ref={headingRef} tabIndex={-1}>
         Leaderboard
       </h1>

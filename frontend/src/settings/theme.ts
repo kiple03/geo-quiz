@@ -10,6 +10,10 @@ import { storedChoice } from './storedChoice';
  * itself for `device`, so nothing here watches the device. An inline script in
  * `index.html` sets the same attribute before the first paint (no flash of day); keep
  * its key and values in step with these.
+ *
+ * The browser's bar follows it too (ADR 0031): `index.html` has two `theme-color` tags,
+ * one for a light and one for a dark device, which get the paper's colour for the
+ * setting (the same inline script sets them first).
  */
 export type ThemeChoice = 'day' | 'night' | 'device';
 
@@ -23,8 +27,17 @@ export const readThemeChoice = setting.read;
 
 export const saveThemeChoice = setting.save;
 
+/** The paper (`--color-paper`) the browser's bar is painted in; also in `index.html`. */
+export const THEME_COLORS = { day: '#ebe1c8', night: '#2b271e' } as const;
+
 function applyToDocument() {
-  document.documentElement.dataset.theme = readThemeChoice();
+  const choice = readThemeChoice();
+  document.documentElement.dataset.theme = choice;
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    const night =
+      choice === 'night' || (choice === 'device' && meta.getAttribute('media')?.includes('dark'));
+    meta.content = night ? THEME_COLORS.night : THEME_COLORS.day;
+  }
 }
 
 /**

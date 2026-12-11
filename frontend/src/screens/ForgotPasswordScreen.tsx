@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { AccountForm, type FormField } from '../auth/AccountForm';
 import { useAccountApi } from '../data/accountContext';
 import { Bottle } from './motifs/Bottle';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
 
 const FIELDS: readonly FormField<'account'>[] = [
   {
@@ -34,6 +36,7 @@ function ForgotPasswordScreen() {
 
   return (
     <section className="auth-screen auth-screen--card">
+      <PageTitle title={pageTitle('Forgot your password?')} />
       <h1>Forgot your password?</h1>
       <Bottle sent={sent} />
       {sent ? (

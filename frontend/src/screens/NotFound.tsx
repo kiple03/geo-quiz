@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router';
 import DegreeFrame from '../ui/DegreeFrame';
 import { Edge } from './motifs/Edge';
 import './NotFound.css';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
 
 interface NotFoundProps {
   /** What isn't there; by default, the page at the current path. */
@@ -17,6 +19,7 @@ function NotFound({ children }: NotFoundProps) {
   const { pathname } = useLocation();
   return (
     <section className="not-found">
+      <PageTitle title={pageTitle('Off the map')} />
       <h1>Off the map</h1>
       <p className="not-found-where note">
         {children ?? (

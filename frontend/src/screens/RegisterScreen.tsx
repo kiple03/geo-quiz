@@ -8,6 +8,8 @@ import type { Credentials } from '../data/auth';
 import { dropPendingRoundOwnedBy } from '../game/pendingRound';
 import { Island } from '../ui/Island';
 import SignedInNote from './SignedInNote';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
 
 /** The island waits for a pause in typing before it grows again. */
 const ISLAND_DELAY = 180;
@@ -32,6 +34,7 @@ function RegisterScreen() {
   };
   return (
     <section className="auth-screen auth-screen--card">
+      <PageTitle title={pageTitle('Register')} />
       <h1>Register</h1>
       {state.status === 'user' ? (
         <SignedInNote username={state.user.username} />
