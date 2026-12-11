@@ -7,13 +7,15 @@ import type { ExtraDatasetId } from '../data/load';
 import { findGameMode } from './modes/registry';
 import { playingRoundFor } from './pendingRound';
 import type { GameMode } from './modes/types';
-import { regionsLabel } from './regions';
 import RoundView from './RoundView';
-import { defaultAnswerMethod, roundConfigFromSearch, roundSearchFor } from './settings';
+import { roundTitleParts } from './roundTitle';
+import { roundConfigFromSearch, roundSearchFor } from './settings';
 import './game.css';
 import CornerGlobe from '../ui/CornerGlobe';
 import { autoAdvanceFor, useSpeedrun } from '../settings/speedrun';
 import NotFound from '../screens/NotFound';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
 
 /**
  * Runs one game mode, chosen by the `/play/:modeId` route, with the round settings
@@ -63,16 +65,20 @@ function GameScreen() {
     );
   }
 
-  const regionLabel = regionsLabel(config.regions);
-  // Only an answer method other than the game's own: "Find the country · typing".
-  const typing =
-    config.answerMethod === 'type' && defaultAnswerMethod(mode.id) !== 'type' ? 'typing' : null;
+  // "Find the country · Europe · typing" (ADR 0031): the heading and the tab's title.
+  const titleParts = roundTitleParts(mode, config);
+  const [title, ...settings] = titleParts;
   return (
     <section className="game-screen">
+      <PageTitle title={pageTitle(...titleParts)} />
       <h1>
-        {mode.title}
-        {regionLabel && <span className="game-region"> · {regionLabel}</span>}
-        {typing && <span className="game-region"> · {typing}</span>}
+        {title}
+        {settings.map((part) => (
+          <span key={part} className="game-region">
+            {' '}
+            · {part}
+          </span>
+        ))}
       </h1>
       {/* The round card: a calm page, only a faint globe in its corner (ADR 0018). */}
       <div className="round-card">

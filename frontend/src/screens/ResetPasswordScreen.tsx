@@ -7,6 +7,8 @@ import { ApiError } from '../data/api';
 import { useAccountApi } from '../data/accountContext';
 import { useLinkToken } from './linkToken';
 import { passwordResetState } from './passwordReset';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
 
 const FIELDS: readonly FormField<'password'>[] = [
   {
@@ -82,6 +84,7 @@ function ResetPasswordScreen() {
   }
   return (
     <section className="auth-screen auth-screen--card">
+      <PageTitle title={pageTitle('Set a new password')} />
       <h1>Set a new password</h1>
       {content}
     </section>

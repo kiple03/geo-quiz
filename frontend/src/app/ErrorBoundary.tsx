@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -38,6 +40,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     if (!this.state.error) return this.props.children;
     return (
       <section role="alert">
+        <PageTitle title={pageTitle('Something went wrong')} />
         <h1>Something went wrong</h1>
         <p>{this.state.error.message}</p>
         <Link to="/" className="button">

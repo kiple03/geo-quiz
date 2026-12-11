@@ -325,12 +325,26 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   outline) for removing and deleting. The favicon (ADR 0030) is `public/favicon.svg`, a
   globe worked out once with d3-geo (night colours under `prefers-color-scheme`, the
   browser's, not the theme setting), and `public/favicon-32.png` rendered from it: change
-  both together. Forms are ruled cards (`auth/auth.css`): fields on
+  both together. The home-screen icons (`apple-touch-icon.png`, `icon-192.png`,
+  `icon-512.png`, `icon-maskable-512.png`) and the share image `og-image.png` (ADR 0031)
+  are the same globe, drawn finer and committed as PNGs; redraw them with the ADR's
+  settings. Forms are ruled cards (`auth/auth.css`): fields on
   a rule; screens with one form add `auth-screen--card`, the account page has none.
   A one-time note ("Your account was deleted.") is a `.stamp-note` (`index.css`, issue
   #75): a rubber stamp with its caption in `data-stamp` (hidden from screen readers by
   `content: attr(data-stamp) / ''`), green, or `stamp-note--red` for a loss. (ADR
   0018's "rubber stamps were rejected" is about the Confirm email postmark only.)
+- Page titles and meta (ADR 0031): each screen puts a `ui/PageTitle` beside its heading,
+  titled with `ui/titles.ts` `pageTitle(...parts)`: the heading, then " — Geo Quiz"
+  (`Find the country · Europe — Geo Quiz`); game pages name the round with
+  `game/roundTitle.ts` `roundTitleParts` (also the game page's heading); the results
+  are `over` it with the score first; the home page has `HOME_TITLE`, name first.
+  `index.html` has the home title, the one description, `og:`/`twitter:` tags for link
+  previews (one card for every page) and two `theme-color` tags (light and dark device)
+  in the paper, set for the theme setting by its inline script and `settings/theme.ts`
+  `THEME_COLORS`; `public/site.webmanifest` repeats the description.
+  `app/indexHtml.test.ts` keeps these in step. `og:image` needs an absolute URL at
+  hosting.
 - Theme setting (ADR 0020): day by default; `settings/theme.ts`, `day` / `night` /
   `device` in `localStorage` (like the animation setting), chosen on the settings page
   (ADR 0026; each setting is a `settings/storedChoice`). `data-theme` on `<html>` sets `color-scheme` in `index.css`, so

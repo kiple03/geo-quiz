@@ -5,6 +5,8 @@ import { ApiError } from '../data/api';
 import { useAccountApi } from '../data/accountContext';
 import { useLinkToken } from './linkToken';
 import { Envelope } from './motifs/Envelope';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
 
 type Outcome =
   { kind: 'confirmed'; email: string; at: Date } | { kind: 'expired' } | { kind: 'taken' };
@@ -86,6 +88,7 @@ function ConfirmEmailScreen() {
   }
   return (
     <section className="auth-screen auth-screen--card">
+      <PageTitle title={pageTitle('Confirm your email address')} />
       <h1>Confirm your email address</h1>
       {token && outcome?.kind !== 'expired' && (
         <Envelope

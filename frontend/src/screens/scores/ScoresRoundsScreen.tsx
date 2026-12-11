@@ -5,6 +5,9 @@ import '../ScoresScreen.css';
 import '../scoresTable.css';
 import { MoreRounds, RoundsTable, ScoresNotReady } from './ScoresParts';
 import { useMyScores } from './useMyScores';
+import { gameTitle } from '../format';
+import PageTitle from '../../ui/PageTitle';
+import { pageTitle } from '../../ui/titles';
 
 /**
  * All the player's rounds, newest first, five more at a time (`/scores/rounds`, issue
@@ -26,6 +29,7 @@ function ScoresRoundsScreen() {
           <span aria-hidden="true">← </span>My scores
         </Link>
       </p>
+      <PageTitle title={pageTitle('All rounds', modeId && gameTitle(modeId), 'My scores')} />
       <h1 id="scores-rounds-heading" ref={headingRef} tabIndex={-1}>
         All rounds
       </h1>

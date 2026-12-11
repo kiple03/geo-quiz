@@ -8,6 +8,8 @@ import './scoresTable.css';
 import { Duration, RoundsTable, Score, ScoresNotReady } from './scores/ScoresParts';
 import { BY_METHOD, regionsText, type BackFromGame } from './scores/scoresLinks';
 import { useMyScores } from './scores/useMyScores';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
 
 /** How many of the latest rounds the contents page shows. */
 const LATEST = 3;
@@ -24,6 +26,7 @@ function ScoresScreen() {
   const { result } = scores;
   return (
     <section className="scores-screen">
+      <PageTitle title={pageTitle('My scores')} />
       <h1 ref={headingRef} tabIndex={-1}>
         My scores
       </h1>

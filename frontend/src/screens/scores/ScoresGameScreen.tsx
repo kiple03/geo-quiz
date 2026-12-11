@@ -13,6 +13,8 @@ import '../ScoresScreen.css';
 import '../scoresTable.css';
 import { MoreRounds, RoundsTable, ScoresNotReady } from './ScoresParts';
 import { useMyScores } from './useMyScores';
+import PageTitle from '../../ui/PageTitle';
+import { pageTitle } from '../../ui/titles';
 
 /** A record sheet's row: the whole world, one region, or any several together. */
 interface SheetRow {
@@ -65,6 +67,7 @@ function ScoresGameScreen() {
   if (!mode) {
     return (
       <section className="scores-screen">
+        <PageTitle title={pageTitle('My scores')} />
         <h1>My scores</h1>
         <p>There is no game called “{modeId}”.</p>
         <p>
@@ -99,6 +102,7 @@ function GameScores({ mode }: { mode: GameMode }) {
           <span aria-hidden="true">← </span>My scores
         </Link>
       </p>
+      <PageTitle title={pageTitle(mode.title, 'My scores')} />
       <h1 ref={headingRef} tabIndex={-1}>
         {mode.title}
       </h1>

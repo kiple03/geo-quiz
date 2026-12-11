@@ -4,6 +4,8 @@ import { THEME_CHOICES, useTheme, type ThemeChoice } from '../settings/theme';
 import ChipPicker from '../ui/ChipPicker';
 import { MotionSample, SpeedrunSample, ThemeSample } from './settings/KeySamples';
 import './SettingsScreen.css';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
   day: 'Day',
@@ -37,6 +39,7 @@ function SettingsScreen() {
   const speedrun = useSpeedrun();
   return (
     <section className="settings-screen">
+      <PageTitle title={pageTitle('Settings')} />
       <h1>Settings</h1>
       <p className="note settings-lede">
         Kept in this browser, for every round you play here. No account needed.

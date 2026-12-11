@@ -12,6 +12,8 @@ import RegionBook from './home/RegionBook';
 import TilePicture from './home/TilePicture';
 import './MainMenu.css';
 import { regionChoice, regionsForChoice, WORLD } from './regionChoice';
+import PageTitle from '../ui/PageTitle';
+import { HOME_TITLE } from '../ui/titles';
 
 /**
  * The player's best on a tile for exactly these regions and territories setting, over
@@ -91,6 +93,7 @@ function MainMenu() {
         <div className="home-card">
           <span className="home-card-ticks" aria-hidden="true" />
           <p className="home-over note">An atlas of the world’s countries, capitals and flags</p>
+          <PageTitle title={HOME_TITLE} />
           <h1 className="home-title">Geo Quiz</h1>
           {accountDeleted && (
             <p

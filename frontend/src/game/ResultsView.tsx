@@ -5,6 +5,8 @@ import type { GameData } from '../data/load';
 import { bestFor, type SettingsBest } from '../data/rounds';
 import CountryFlag from '../flags/CountryFlag';
 import { formatClock } from '../screens/format';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
 import ScaleBar from '../ui/ScaleBar';
 import type { AnswerMethod, AnswerRecord, RoundResult } from './engine/types';
 import type { GameMode } from './modes/types';
@@ -12,6 +14,7 @@ import { regionsFrame, regionsLabel } from './regions';
 import { newBest, type NewBest } from './results/newBest';
 import RoundMap from './results/RoundMap';
 import RoundSaveNote from './RoundSaveNote';
+import { roundTitleParts } from './roundTitle';
 import { ANSWER_METHOD_LABELS, leaderboardLink, roundSearchFor } from './settings';
 import './results/results.css';
 
@@ -85,6 +88,11 @@ function ResultsView({
       aria-labelledby="results-heading"
       style={{ '--count': count } as CSSProperties}
     >
+      {/* The score first, over the game page's title (ADR 0031). */}
+      <PageTitle
+        title={pageTitle(`${result.score} of ${result.total}`, ...roundTitleParts(mode, config))}
+        over
+      />
       <div className="results-head">
         <div>
           <p className="results-kicker" aria-hidden="true">
