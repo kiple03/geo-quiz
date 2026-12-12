@@ -1,7 +1,7 @@
 /*
  * Page motifs (ADR 0018, "A motif per page"): on the account cards the compass (Log in),
  * the message in a bottle (Forgot password) and the envelope (Confirm email); off the map
- * on the not found page (Edge). All are
+ * on the not found page (Edge); run aground on the error page (Wreck). All are
  * decoration, hidden from screen readers; with animations off they show their end state.
  */
 
@@ -325,6 +325,122 @@
 }
 
 @keyframes edge-letter {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Run aground (the error page): the course runs into a wreck. ---------- */
+.wreck {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.wreck-sea {
+  fill: var(--color-water);
+}
+
+.wreck-land {
+  fill: var(--tint-ochre);
+  stroke: var(--color-ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.wreck-depth {
+  fill: none;
+  stroke: var(--color-coast);
+  stroke-width: 1.2;
+  stroke-dasharray: 1 4;
+  stroke-linecap: round;
+}
+
+.wreck-depth--deep {
+  stroke-dasharray: 6 3 1 3;
+}
+
+.wreck-sounding {
+  fill: var(--color-coast);
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-size: 13px;
+}
+
+.wreck-lettering {
+  fill: var(--color-coast);
+  font-family: var(--font-letter);
+  font-stretch: var(--letter-stretch);
+  font-weight: var(--letter-weight);
+  font-size: 14px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.wreck-course {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.6;
+  stroke-dasharray: 8 5;
+}
+
+.wreck-danger {
+  fill: none;
+  stroke: var(--color-red);
+  stroke-width: 1.6;
+  stroke-dasharray: 1.5 4.5;
+  stroke-linecap: round;
+}
+
+.wreck-symbol {
+  fill: none;
+  stroke: var(--color-red);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.wreck-label {
+  fill: var(--color-red);
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-size: 16px;
+}
+
+/*
+ * When it first shows: the course draws in (a solid stroke in a mask, so the dashes stay
+ * put), the wreck shows where it ends, then the danger ring dots in round it. The
+ * animation setting shows the end state at once.
+ */
+.wreck-reveal {
+  fill: none;
+  stroke: #fff;
+  stroke-dasharray: 1;
+}
+
+.wreck-reveal--course {
+  stroke-width: 8;
+  animation: wreck-draw 1.2s ease-in-out both;
+}
+
+.wreck-reveal--ring {
+  stroke-width: 8;
+  animation: wreck-draw 0.8s 1.3s ease-out both;
+}
+
+.wreck-mark {
+  animation: wreck-mark 0.4s 1s ease-out both;
+}
+
+@keyframes wreck-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wreck-mark {
   from {
     opacity: 0;
   }

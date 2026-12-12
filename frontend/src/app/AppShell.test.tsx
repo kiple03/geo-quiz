@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 describe('AppShell error handling', () => {
-  it('recovers from a crash on "/" via "Back to menu", although the path stays the same', async () => {
+  it('recovers from a crash on "/" via "Back to the atlas", although the path stays the same', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const user = userEvent.setup();
     crash = true;
@@ -35,10 +35,10 @@ describe('AppShell error handling', () => {
         </MemoryRouter>
       </AuthProvider>,
     );
-    expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Run aground' })).toBeInTheDocument();
 
     crash = false;
-    await user.click(screen.getByRole('link', { name: 'Back to menu' }));
+    await user.click(screen.getByRole('link', { name: 'Back to the atlas' }));
     expect(screen.getByRole('heading', { name: 'Home works' })).toBeInTheDocument();
   });
 });

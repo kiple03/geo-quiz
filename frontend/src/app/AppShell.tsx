@@ -26,7 +26,7 @@ function AppShell() {
         {!inGame && <ContourPaper name={location.pathname} water={location.pathname === '/'} />}
         <main className="app-main">
           {/* location.key changes on every navigation (also to the same path, e.g. "Back
-              to menu" from a crashed menu), which clears the error. */}
+              to the atlas" from a crashed home page), which clears the error. */}
           <ErrorBoundary resetKey={location.key}>
             <Outlet />
           </ErrorBoundary>

@@ -58,7 +58,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error
   boundary clears a shown error on every navigation (`resetKey={location.key}`) but
   doesn't remount the screen: a remount on `setSearchParams` would drop the focus from a
-  chip the player just picked.
+  chip the player just picked. It shows `ErrorPage` (ADR 0032): "Run aground" with the
+  `Wreck` motif, focus on the heading, the raw message only in closed details, "Try
+  again" reloads (`app/reloadPage.ts`, mocked in tests), "Your round is kept" on a play
+  page holding one (`useWaitingRound`, so it needs the `AuthProvider`).
 - `screens/`: non-game screens (`MainMenu`, the home page (ADR 0024): title card with
   a scale bar, `home/RegionBook` (ADR 0028, the only place the region is chosen: the
   left page is a map key whose rows are the region radios, each a Rough.js swatch from
@@ -102,7 +105,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   drifts off once sent, whatever the server found), `Envelope` (Confirm email: a postmark
   inks in, `postmarkDate` "6 XII 26"), `Edge` (Not found: fixed land from `edgeShape.ts`
   whose coast runs out into a dotted line and hatching under "Terra incognita", in a
-  `DegreeFrame`). Each animates with CSS or the Web Animations API only when
+  `DegreeFrame`), `Wreck` (the error page: a sea chart whose dashed course runs into a
+  wreck in a dotted danger ring, in a `DegreeFrame`; CSS only). Each animates with CSS or the Web Animations API only when
   `motionEnabled()`, and is `aria-hidden`.
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
