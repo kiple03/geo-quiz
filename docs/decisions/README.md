@@ -39,4 +39,5 @@ supersede it with a new one.
 | [0030](0030-favicon.md)                               | The favicon: a small atlas globe                              | Accepted                              |
 | [0031](0031-page-titles-and-meta.md)                  | Page titles, description, theme-color, icons and share image  | Partly superseded by 0033             |
 | [0032](0032-error-page.md)                            | The error page: run aground, Try again reloads                | Accepted                              |
-| [0033](0033-hosting.md)                               | Hosting: one small server, Docker Compose, deploys from main  | Accepted                              |
+| [0033](0033-hosting.md)                               | Hosting: one small server, Docker Compose, deploys from main  | Partly superseded by 0034             |
+| [0034](0034-server-at-netcup.md)                      | The server is at netcup, not OVHcloud                         | Accepted                              |

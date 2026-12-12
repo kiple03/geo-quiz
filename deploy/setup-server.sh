@@ -19,7 +19,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get upgrade -yq
-apt-get install -yq age cron curl docker.io docker-compose-v2 rclone ufw unattended-upgrades
+apt-get install -yq age cron curl docker.io docker-compose-v2 nano rclone ufw unattended-upgrades
 
 # Security updates by themselves, with a restart at night when one needs it.
 cat >/etc/apt/apt.conf.d/60-paper-globe <<'CONF'
