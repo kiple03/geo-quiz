@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
+import { sameSettings } from '../game/pendingRound';
+import { roundConfigFromSearch } from '../game/settings';
 import { useWaitingRound } from '../game/useWaitingRound';
 import { Wreck } from '../screens/motifs/Wreck';
 import DegreeFrame from '../ui/DegreeFrame';
@@ -9,7 +11,14 @@ import './ErrorPage.css';
 import { reloadPage } from './reloadPage';
 
 interface ErrorPageProps {
-  error: Error;
+  /** What was thrown: usually an `Error`, but code may throw anything. */
+  error: unknown;
+}
+
+/** The thrown value's own words, for a bug report. */
+function describe(error: unknown): string {
+  if (error instanceof Error) return error.message || error.name;
+  return String(error);
 }
 
 /**
@@ -21,11 +30,19 @@ interface ErrorPageProps {
  */
 function ErrorPage({ error }: ErrorPageProps) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const { pathname } = useLocation();
-  // A round left on a play page goes on after the reload (ADR 0029). Only there: on any
-  // other page, trying again shows that page, not the round.
+  const { pathname, search } = useLocation();
+  // A round left on a play page goes on after the reload (ADR 0029), but only on the
+  // play page for its own game and settings, as GameScreen decides: anywhere else,
+  // trying again shows that page or starts another round.
   const round = useWaitingRound();
-  const roundKept = round !== undefined && matchPath('/play/:modeId', pathname) !== null;
+  const play = matchPath('/play/:modeId', pathname);
+  const roundKept =
+    round !== undefined &&
+    play?.params.modeId !== undefined &&
+    sameSettings(
+      round.state.config,
+      roundConfigFromSearch(play.params.modeId, new URLSearchParams(search)),
+    );
 
   useEffect(() => {
     heading.current?.focus();
@@ -54,7 +71,7 @@ function ErrorPage({ error }: ErrorPageProps) {
       </div>
       <details className="error-page-details">
         <summary>Details for a bug report</summary>
-        <code>{error.message || error.name}</code>
+        <code>{describe(error)}</code>
       </details>
     </section>
   );

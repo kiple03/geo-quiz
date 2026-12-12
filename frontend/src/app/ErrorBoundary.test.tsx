@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { AuthProvider } from '../auth/AuthProvider';
 import { startRound } from '../game/engine/round';
+import type { RoundConfig } from '../game/engine/types';
 import { keepPlayingRound } from '../game/pendingRound';
 import { fakeAuthApi } from '../test/fixtures';
 import ErrorBoundary from './ErrorBoundary';
@@ -14,19 +15,25 @@ function Broken(): never {
   throw new Error('Kaboom');
 }
 
-function renderBroken(path = '/') {
+function ThrowsAString(): never {
+  // Not an Error: code may throw anything.
+  throw 'Not an Error';
+}
+
+function renderBroken(path = '/', Crash: () => never = Broken) {
   return render(
     <AuthProvider api={fakeAuthApi()}>
       <MemoryRouter initialEntries={[path]}>
         <ErrorBoundary resetKey="1">
-          <Broken />
+          <Crash />
         </ErrorBoundary>
       </MemoryRouter>
     </AuthProvider>,
   );
 }
 
-function keepARound() {
+/** Keeps a map round on the whole world, without territories, unless `settings` say otherwise. */
+function keepARound(settings: Partial<RoundConfig> = {}) {
   const state = startRound(
     {
       modeId: 'map-click',
@@ -35,6 +42,7 @@ function keepARound() {
       autoAdvanceMs: null,
       regions: [],
       territories: false,
+      ...settings,
     },
     [{ targetId: 'AAA' }],
     1000,
@@ -88,6 +96,28 @@ describe('ErrorBoundary', () => {
     keepARound();
     renderBroken('/play/map-click');
     expect(screen.getByText(/Your round is kept/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['another game', { modeId: 'capital', answerMethod: 'pick' as const }],
+    ['another region', { regions: ['Europe'] }],
+    ['other countries', { territories: true }],
+  ])('says nothing of a kept round of %s than the play page', (_, settings) => {
+    keepARound(settings);
+    renderBroken('/play/map-click');
+    expect(screen.queryByText(/Your round is kept/)).not.toBeInTheDocument();
+  });
+
+  it('says a round is kept for the settings in the URL', () => {
+    keepARound({ regions: ['Europe'] });
+    renderBroken('/play/map-click?region=europe');
+    expect(screen.getByText(/Your round is kept/)).toBeInTheDocument();
+  });
+
+  it('shows what was thrown when it is not an Error', () => {
+    renderBroken('/', ThrowsAString);
+    expect(screen.getByRole('heading', { name: 'Run aground' })).toBeInTheDocument();
+    expect(screen.getByText('Not an Error')).toBeInTheDocument();
   });
 
   it('says nothing of a round on other pages, or without one', () => {

@@ -3,6 +3,11 @@
   max-width: 48rem;
 }
 
+/* Focused by script so screen readers say what happened; not a control, so no ring. */
+.error-page h1:focus {
+  outline: none;
+}
+
 .error-page-what {
   font-size: var(--text-lg);
 }
