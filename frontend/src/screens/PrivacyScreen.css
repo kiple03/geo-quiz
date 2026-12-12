@@ -1,0 +1,36 @@
+/* The privacy notice (ADR 0033): a page to read, so a narrow column and quiet headings. */
+
+.privacy-screen {
+  max-width: 42rem;
+  margin-inline: auto;
+}
+
+.privacy-lede {
+  color: var(--color-muted);
+  font-size: 1.125rem;
+}
+
+.privacy-screen h2 {
+  margin: var(--space-8) 0 var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-frame);
+  font-size: 1.0625rem;
+}
+
+.privacy-list dt {
+  margin-top: var(--space-3);
+  font-weight: 700;
+}
+
+.privacy-list dd {
+  margin: var(--space-1) 0 0;
+}
+
+.privacy-screen li + li {
+  margin-top: var(--space-1);
+}
+
+.privacy-date {
+  margin-top: var(--space-8);
+  color: var(--color-muted);
+}

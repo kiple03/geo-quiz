@@ -57,9 +57,19 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
   const [kept] = useState(() =>
     resumeFor === undefined ? undefined : pendingRoundFor(props.config, resumeFor),
   );
-  const [playing] = useState(() =>
+  const [playing, setPlaying] = useState(() =>
     kept ? undefined : resumableRound(props.config, username, props.data),
   );
+  // The round went on before it was known who is logged in (a slow server, see
+  // AuthProvider), and it is someone else: they get a new round. Logging in on purpose
+  // is another page, so it never ends a round here.
+  if (
+    playing?.owner !== undefined &&
+    username !== undefined &&
+    playing.owner.toLowerCase() !== username.toLowerCase()
+  ) {
+    setPlaying(undefined);
+  }
   // The player's bests as the round starts (a new round is a new mount), so the results
   // can say whether it beat them before its own save shows up there.
   const { bests, settled: bestsSettled } = usePlayerBestsState();

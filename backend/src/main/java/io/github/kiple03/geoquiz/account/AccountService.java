@@ -82,6 +82,10 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
   /**
    * Deletes the player's account if the password is theirs. Their rounds and answers go with it
    * ({@code ON DELETE CASCADE}), so they are on no leaderboard from the next read.
+   *
+   * <p>So do its login sessions, in the same transaction: they would end on their next request
+   * anyway ({@code SessionAccountFilter}), but until then, or their 7-day timeout, their rows would
+   * keep the username of an account that is gone (ADR 0016: nothing is kept).
    */
   public Deletion delete(AccountUser player, String password) {
     Optional<User> stored = users.findById(player.id()).filter(u -> isSameAccount(u, player));
@@ -89,8 +93,27 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
     if (!passwordEncoder.matches(password, stored.get().passwordHash())) {
       return Deletion.WRONG_PASSWORD;
     }
-    users.deleteById(player.id());
+    transactions.executeWithoutResult(status -> {
+      users.deleteById(player.id());
+      jdbc.sql("DELETE FROM spring_session WHERE principal_name = :name")
+          .param("name", player.getUsername())
+          .update();
+    });
     return Deletion.DELETED;
+  }
+
+  /**
+   * Deletes the sessions whose account is gone: a login that ran at the same time as {@link
+   * #delete} can store its session just after it. Returns how many.
+   */
+  int deleteLeftoverSessions() {
+    return jdbc.sql(
+            """
+            DELETE FROM spring_session
+            WHERE principal_name IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM users WHERE username = principal_name)
+            """)
+        .update();
   }
 
   /**

@@ -17,7 +17,7 @@ supersede it with a new one.
 | [0008](0008-flag-images-and-flag-modes.md)            | Flag images and flag modes                                    | Accepted                              |
 | [0009](0009-reverse-capital-mode.md)                  | Reverse capital mode: name the country from its capital       | Accepted                              |
 | [0010](0010-backend-stack.md)                         | Backend stack: Spring Boot, Maven, PostgreSQL, `/api`         | Accepted                              |
-| [0011](0011-accounts-and-authentication.md)           | Accounts: session cookies, usernames, anonymous play          | Partly superseded by 0016, 0017       |
+| [0011](0011-accounts-and-authentication.md)           | Accounts: session cookies, usernames, anonymous play          | Partly superseded by 0016, 0017, 0033 |
 | [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server            | Partly superseded by 0013, 0022, 0026 |
 | [0013](0013-paged-rounds-and-bests.md)                | A player's rounds: paged by round, best round per mode        | Partly superseded by 0022             |
 | [0014](0014-leaderboards.md)                          | Leaderboards: a board per mode and region                     | Partly superseded by 0022, 0026       |
@@ -37,5 +37,6 @@ supersede it with a new one.
 | [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Accepted                              |
 | [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Accepted                              |
 | [0030](0030-favicon.md)                               | The favicon: a small atlas globe                              | Accepted                              |
-| [0031](0031-page-titles-and-meta.md)                  | Page titles, description, theme-color, icons and share image  | Accepted                              |
+| [0031](0031-page-titles-and-meta.md)                  | Page titles, description, theme-color, icons and share image  | Partly superseded by 0033             |
 | [0032](0032-error-page.md)                            | The error page: run aground, Try again reloads                | Accepted                              |
+| [0033](0033-hosting.md)                               | Hosting: one small server, Docker Compose, deploys from main  | Accepted                              |

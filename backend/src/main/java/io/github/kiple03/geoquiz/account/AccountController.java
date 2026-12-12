@@ -94,9 +94,10 @@ class AccountController {
       @NotEmpty(message = "is required") @Size(max = 1000, message = "is wrong") String password) {}
 
   /**
-   * Deletes the account with its rounds, and ends this session like a logout: 204. The account's
-   * other sessions end on their next request ({@code SessionAccountFilter}). An account deleted
-   * meanwhile (e.g. from another session) is answered the same, since it is gone either way.
+   * Deletes the account with its rounds and all its sessions, and ends this one like a logout: 204.
+   * A request of another session that is already running ends on its own account check ({@code
+   * SessionAccountFilter}). An account deleted meanwhile (e.g. from another session) is answered
+   * the same, since it is gone either way.
    *
    * <p>A wrong password is a field error (400), not a 401: the session is still fine. It counts as
    * a failed login of the account (ADR 0015), so this can't be used to guess passwords past that
@@ -196,13 +197,7 @@ class AccountController {
     AccountUser updated = changed.player();
     var login =
         UsernamePasswordAuthenticationToken.authenticated(updated, null, updated.getAuthorities());
-    try {
-      sessionLogin.logIn(login, request, response);
-    } catch (IllegalStateException e) {
-      // Another request of this session, holding the old password version, ended the session
-      // between the change and this login (SessionAccountFilter): log in to a new one.
-      sessionLogin.logIn(login, request, response);
-    }
+    sessionLogin.logIn(login, request, response);
   }
 
   /**

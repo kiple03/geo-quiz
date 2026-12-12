@@ -8,8 +8,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
- * Deletes expired mail links every hour (ADR 0017), so an address that was never confirmed isn't
- * kept. Expired links already can't be used; this only removes the rows.
+ * Deletes what is left over every hour: expired mail links (ADR 0017), so an address that was never
+ * confirmed isn't kept, and login sessions of deleted accounts (ADR 0033). Neither can be used any
+ * more; this only removes the rows.
  */
 @Configuration
 @EnableScheduling
@@ -19,8 +20,11 @@ class TokenCleanup {
 
   private final AccountTokens tokens;
 
-  TokenCleanup(AccountTokens tokens) {
+  private final AccountService accounts;
+
+  TokenCleanup(AccountTokens tokens, AccountService accounts) {
     this.tokens = tokens;
+    this.accounts = accounts;
   }
 
   @Scheduled(initialDelay = 5, fixedDelay = 60, timeUnit = TimeUnit.MINUTES)
@@ -30,6 +34,16 @@ class TokenCleanup {
       if (deleted > 0) log.info("Deleted {} expired mail links", deleted);
     } catch (RuntimeException e) {
       log.warn("Could not delete expired mail links; trying again in an hour", e);
+    }
+  }
+
+  @Scheduled(initialDelay = 5, fixedDelay = 60, timeUnit = TimeUnit.MINUTES)
+  void deleteLeftoverSessions() {
+    try {
+      int deleted = accounts.deleteLeftoverSessions();
+      if (deleted > 0) log.info("Deleted {} sessions of deleted accounts", deleted);
+    } catch (RuntimeException e) {
+      log.warn("Could not delete sessions of deleted accounts; trying again in an hour", e);
     }
   }
 }

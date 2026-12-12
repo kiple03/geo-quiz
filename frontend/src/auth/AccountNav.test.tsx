@@ -228,7 +228,7 @@ describe('AccountNav', () => {
 
     await user.click(game);
     expect(name).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Paper Globe' })).toBeInTheDocument();
 
     await user.click(game); // the menu is closed: an ordinary click
     expect(await screen.findByRole('heading', { name: /find the country/i })).toBeInTheDocument();

@@ -7,8 +7,8 @@ import java.util.HexFormat;
 
 /**
  * The client address an address limit is keyed on (ADR 0015): the connection's address, never a
- * header the client could write itself. Behind a trusted proxy, Tomcat puts the player's address
- * there (hosting step).
+ * header the client could write itself. Behind the hosted site's proxy, Tomcat puts the player's
+ * address there (ADR 0033, {@code application-prod.properties}).
  *
  * @param host one client: an IPv4 address, or an IPv6 /64 block, which one home or phone usually
  *     gets whole

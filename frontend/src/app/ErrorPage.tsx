@@ -55,7 +55,7 @@ function ErrorPage({ error }: ErrorPageProps) {
         Run aground
       </h1>
       <p className="error-page-what note">
-        This page struck something in Geo Quiz and went down. It was nothing you did.
+        This page struck something in Paper Globe and went down. It was nothing you did.
       </p>
       <DegreeFrame className="error-page-plate">
         <Wreck />

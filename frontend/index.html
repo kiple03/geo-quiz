@@ -10,7 +10,7 @@
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Each screen sets its own title (ui/PageTitle); this one is the home page's (ui/titles.ts). -->
-    <title>Geo Quiz — An atlas of the world’s countries, capitals and flags</title>
+    <title>Paper Globe — An atlas of the world’s countries, capitals and flags</title>
     <meta
       name="description"
       content="An atlas of the world’s countries, capitals and flags. Find countries on the map, name their capitals and flags, region by region. No account needed."
@@ -20,20 +20,24 @@
     <meta name="theme-color" content="#ebe1c8" media="(prefers-color-scheme: dark)" />
     <!-- Link previews (ADR 0031): one card for every page, read before any script runs. -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Geo Quiz" />
+    <meta property="og:site_name" content="Paper Globe" />
     <meta
       property="og:title"
-      content="Geo Quiz — An atlas of the world’s countries, capitals and flags"
+      content="Paper Globe — An atlas of the world’s countries, capitals and flags"
     />
     <meta
       property="og:description"
       content="An atlas of the world’s countries, capitals and flags. Find countries on the map, name their capitals and flags, region by region. No account needed."
     />
-    <!-- Needs the site's address once it is hosted: an absolute URL. -->
-    <meta property="og:image" content="/og-image.png" />
+    <!-- Link previews need an absolute URL: VITE_SITE_URL is the site's address, set when
+         the hosted site is built (ADR 0033) and empty otherwise (.env). -->
+    <meta property="og:image" content="%VITE_SITE_URL%/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="A globe in an atlas frame beside the words Geo Quiz" />
+    <meta
+      property="og:image:alt"
+      content="A globe in an atlas frame beside the words Paper Globe"
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <script>
       // The theme setting (settings/theme.ts), set before the first paint so a night

@@ -57,14 +57,24 @@ Every endpoint is under `/api`: `web/ApiPathConfig` adds the prefix to each
 | `POST /api/auth/login`    | `{ username, password }`: logs in (username ignores case) |
 | `POST /api/auth/logout`   | Ends the session                                          |
 | `POST /api/rounds`        | Saves a finished round (login); the server scores it      |
-| `GET /api/rounds/mine`    | The player's last 50 rounds (login), newest first         |
+| `GET /api/rounds/mine`    | The player's rounds (login), newest first, 20 per page    |
 
-Login uses a session cookie. Every POST needs the CSRF token: read the `XSRF-TOKEN`
+This is only the start of the list: CLAUDE.md and the ADRs describe the rest (bests,
+leaderboards, account, email and password reset).
+
+Login uses a session cookie; sessions are stored in the database, so a restart keeps
+players logged in ([ADR 0033](../docs/decisions/0033-hosting.md)). Every POST needs the CSRF token: read the `XSRF-TOKEN`
 cookie (set by `GET /api/session`) and send it back in the `X-XSRF-TOKEN` header. Every
 endpoint needs a login unless `security/SecurityConfig` lists it as public. Errors are
 [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`),
 with invalid fields under `errors`; 503 means the database is unreachable (try again
 later), 500 a bug. The rules and their reasons are in ADR 0011.
+
+## Hosted
+
+The hosted backend runs with the `prod` profile (`application-prod.properties`), which
+takes the database, domain and mail settings from the environment. See
+[docs/hosting.md](../docs/hosting.md).
 
 ## With the frontend
 

@@ -1,0 +1,106 @@
+import { Link } from 'react-router';
+import PageTitle from '../ui/PageTitle';
+import { pageTitle } from '../ui/titles';
+import './PrivacyScreen.css';
+
+/** Who runs the site: the GDPR wants a name and a way to reach them (ADR 0033). */
+const OWNER = { name: 'Marius Kiplesund', email: 'mariuskip@hotmail.com' };
+
+/**
+ * The privacy notice (ADR 0033), linked in the footer. It says what the code and the
+ * hosting really do, so a change to either (a new field, a new provider, how long logs or
+ * backups are kept) changes this page too, and its date.
+ */
+function PrivacyScreen() {
+  return (
+    <article className="privacy-screen">
+      <PageTitle title={pageTitle('Privacy')} />
+      <h1>Privacy</h1>
+      <p className="note privacy-lede">
+        You can play without an account, and then nothing about your rounds leaves your browser.
+        There are no ads, no trackers and no visitor statistics.
+      </p>
+
+      <h2>Who is responsible</h2>
+      <p>
+        {OWNER.name} runs this site. Write to <a href={`mailto:${OWNER.email}`}>{OWNER.email}</a>{' '}
+        with any question about your data.
+      </p>
+
+      <h2>What is stored, and why</h2>
+      <dl className="privacy-list">
+        <dt>Your account</dt>
+        <dd>
+          Your username, the date you registered and a scrambled form of your password (a hash) that
+          can’t be read back. They are needed to give you an account.
+        </dd>
+        <dt>Your rounds</dt>
+        <dd>
+          The rounds you play while logged in: the questions, your answers and the times. They make
+          your scores and the leaderboards. <strong>Leaderboards are public</strong> and show your
+          username, so don’t pick a name you want to keep private.
+        </dd>
+        <dt>Your email address, if you add one</dt>
+        <dd>
+          Only used to reset your password and to tell you when your password or address changes.
+          Other players never see it. You can remove it at any time on your account page.
+        </dd>
+        <dt>Server logs</dt>
+        <dd>
+          Each request to the site, with its time, the page asked for and your IP address. Your IP
+          address is also used for a short while to slow down password guessing. This keeps the site
+          working and safe, which is a legitimate interest.
+        </dd>
+      </dl>
+      <p>
+        Your account, rounds and email address are used to give you the account you asked for (the
+        legal basis is our agreement with you). Without a username and password there is no account;
+        everything else is optional. No decisions are made about you automatically.
+      </p>
+
+      <h2>In your browser</h2>
+      <p>
+        Two cookies, used only to keep you logged in and to protect forms. Your settings and the
+        round you are playing are kept in the browser’s own storage and are not sent anywhere until
+        you save a round.
+      </p>
+
+      <h2>Who handles the data</h2>
+      <ul>
+        <li>
+          <strong>OVHcloud</strong> (France) runs the server, which is in the EU.
+        </li>
+        <li>
+          <strong>Lettermint</strong> (EU) sends the mail, and sees your address and the message.
+        </li>
+        <li>
+          <strong>Backblaze</strong> (a US company) stores the backups in the Netherlands. They are
+          encrypted before they get there, and Backblaze has no key.
+        </li>
+      </ul>
+      <p>Your data is not sold or given to anyone else.</p>
+
+      <h2>How long it is kept</h2>
+      <ul>
+        <li>
+          Your account and rounds: until you delete the account on your{' '}
+          <Link to="/account">account page</Link>. They then leave the site at once.
+        </li>
+        <li>Backups: up to 15 days, so a deleted account is gone from them after that.</li>
+        <li>Server logs: up to 14 days.</li>
+        <li>Sent mail: Lettermint keeps it for up to 28 days.</li>
+        <li>A login: it ends after 7 days without a visit.</li>
+      </ul>
+
+      <h2>Your rights</h2>
+      <p>
+        You can ask to see your data, get a copy of it, have it corrected or deleted, or object to
+        or limit how it is used. Write to the address above. If you think your data is handled
+        wrongly, you can also complain to the data protection authority where you live.
+      </p>
+      <p className="note privacy-date">Last changed on 12 December 2026.</p>
+    </article>
+  );
+}
+
+export default PrivacyScreen;

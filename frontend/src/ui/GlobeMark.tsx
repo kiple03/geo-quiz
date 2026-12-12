@@ -1,5 +1,5 @@
 /**
- * The small globe beside "Geo Quiz" in the header (ADR 0018, Components): an
+ * The small globe beside "Paper Globe" in the header (ADR 0018, Components): an
  * orthographic globe seen from 30° N, 15° E with a 30° graticule. The path was worked
  * out once with d3-geo (and simplified), so the header doesn't need d3 to draw it.
  * Decoration only: the text beside it says what it is.

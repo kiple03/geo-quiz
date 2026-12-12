@@ -1,0 +1,85 @@
+# The hosted site (ADR 0033): one origin, HTTPS only (Caddy gets the certificate and sends
+# http:// to https:// by itself). /api goes to the backend, the rest is the built frontend.
+{
+	# Nothing changes the configuration while Caddy runs.
+	admin off
+
+	# Caddy's other messages, e.g. about a request that failed: without headers, like the
+	# access log below.
+	log {
+		format filter {
+			request>headers delete
+		}
+	}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# Who asked for what, e.g. to find the cause of rate limit answers (ADR 0015). Without
+	# headers: they hold cookies and tokens. Kept for 14 days (journald, setup-server.sh),
+	# as the privacy page says.
+	log {
+		output stdout
+		format filter {
+			request>headers delete
+			resp_headers delete
+		}
+	}
+
+	# ">" replaces what the backend set, rather than sending a header twice.
+	header {
+		>Strict-Transport-Security "max-age=31536000"
+		>X-Content-Type-Options "nosniff"
+		>X-Frame-Options "DENY"
+		>Referrer-Policy "same-origin"
+		>Permissions-Policy "camera=(), geolocation=(), microphone=()"
+		-Server
+	}
+	import csp.caddy
+
+	@api path /api /api/*
+	handle @api {
+		request_body {
+			max_size 256KB
+		}
+		# Caddy writes X-Forwarded-For itself and drops what the client sent, which the
+		# rate limits need (ADR 0015).
+		reverse_proxy 127.0.0.1:8080 {
+			# A deploy restarts the backend: requests wait here until it is ready. The check is
+			# what makes a POST wait, too. Docker takes connections for a container whose app
+			# hasn't started, and drops them; a POST that got that far is never sent again.
+			lb_try_duration 25s
+			health_uri /api/health/readiness
+			health_interval 1s
+			health_timeout 3s
+		}
+	}
+
+	handle {
+		root * /srv
+
+		# Files with a hash in their name never change; everything else is checked each time.
+		@hashed {
+			path /assets/*
+			file
+		}
+		@unhashed not path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header @unhashed Cache-Control "no-cache"
+
+		# The app's own pages are all index.html; a missing file stays a 404.
+		@page {
+			not file
+			not path /assets/* /data/*
+		}
+		rewrite @page /index.html
+		file_server
+	}
+}
+
+# Only for the container's health check.
+http://127.0.0.1:8081 {
+	bind 127.0.0.1
+	respond 200
+}

@@ -8,6 +8,7 @@ import LeaderboardScreen, { LeaderboardIndex } from '../screens/LeaderboardScree
 import LoginScreen from '../screens/LoginScreen';
 import MainMenu from '../screens/MainMenu';
 import NotFound from '../screens/NotFound';
+import PrivacyScreen from '../screens/PrivacyScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import ResetPasswordScreen from '../screens/ResetPasswordScreen';
 import ScoresScreen from '../screens/ScoresScreen';
@@ -34,6 +35,7 @@ function App() {
         <Route path="scores/:modeId" element={<ScoresGameScreen />} />
         <Route path="account" element={<AccountScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
+        <Route path="privacy" element={<PrivacyScreen />} />
         <Route path="forgot-password" element={<ForgotPasswordScreen />} />
         <Route path="reset-password" element={<ResetPasswordScreen />} />
         <Route path="confirm-email" element={<ConfirmEmailScreen />} />

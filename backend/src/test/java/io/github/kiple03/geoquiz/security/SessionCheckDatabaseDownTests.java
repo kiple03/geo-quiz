@@ -25,8 +25,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
- * Where the session check sits in the security filters (ADR 0016), with the database down: logging
- * out still works, and the 503 has the security headers of every other answer.
+ * Where the session check sits in the security filters (ADR 0016), with the account check failing:
+ * logging out still works, and the 503 has the security headers of every other answer.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -46,7 +46,7 @@ class SessionCheckDatabaseDownTests {
   }
 
   @Test
-  void loggingOutDoesNotNeedTheDatabase() {
+  void loggingOutDoesNotCheckTheAccount() {
     assertThat(mvc.post().uri("/api/auth/logout").with(authentication(login)).with(csrf()))
         .hasStatus(204);
   }

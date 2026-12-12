@@ -81,7 +81,7 @@ class EmailApiTests {
     assertThat(account(browser).get("email").isNull()).isTrue();
     assertThat(account(browser).get("pendingEmail").asString()).isEqualTo(addressOf(name));
     Mail mail = mailer.last(addressOf(name)).orElseThrow();
-    assertThat(mail.subject()).isEqualTo("Confirm your email address for Geo Quiz");
+    assertThat(mail.subject()).isEqualTo("Confirm your email address for Paper Globe");
     assertThat(mail.text())
         .contains("within 24 hours")
         .contains("http://localhost:5173/confirm-email#token=" + token);
@@ -174,7 +174,7 @@ class EmailApiTests {
 
     assertThat(account(browser).get("email").asString()).isEqualTo(newAddress);
     Mail notice = mailer.last(addressOf(name)).orElseThrow();
-    assertThat(notice.subject()).isEqualTo("Your Geo Quiz email address was changed");
+    assertThat(notice.subject()).isEqualTo("Your Paper Globe email address was changed");
     // Masked: the old mailbox may be why the address changed.
     assertThat(notice.text()).contains("n…@example.org").doesNotContain(newAddress);
     Response reset =

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.withSettings;
 
 import io.github.kiple03.geoquiz.TestcontainersConfiguration;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -87,6 +88,55 @@ class AccountServiceTests {
             .updatePassword(user, "{x}y");
 
     assertThat(result).isSameAs(user);
+  }
+
+  /** All or nothing (ADR 0033): no "try again later" for an account that is already gone. */
+  @Test
+  void aDeletionThatCannotEndTheSessionsDeletesNothing() {
+    String name = "stay" + System.nanoTime() % 1_000_000_000L;
+    AccountUser player = AccountUser.of(accounts.register(name, "first password"));
+    JdbcClient failing = mock(JdbcClient.class);
+    when(failing.sql(anyString())).thenThrow(new CannotGetJdbcConnectionException("db down"));
+    AccountService service =
+        new AccountService(users, passwordEncoder, tokens, failing, transactions);
+
+    assertThatThrownBy(() -> service.delete(player, "first password"))
+        .isInstanceOf(CannotGetJdbcConnectionException.class);
+
+    assertThat(accounts.exists(player)).isTrue();
+  }
+
+  /** A login at the same moment as the deletion can store its session after it. */
+  @Test
+  void aSessionLeftByADeletedAccountIsCleanedUp() {
+    String kept = "kept" + System.nanoTime() % 1_000_000_000L;
+    accounts.register(kept, "first password");
+    storeSession(kept);
+    storeSession("gone");
+
+    accounts.deleteLeftoverSessions();
+
+    assertThat(storedSessions(kept)).isEqualTo(1);
+    assertThat(storedSessions("gone")).isZero();
+  }
+
+  private void storeSession(String username) {
+    jdbc.sql(
+            """
+            INSERT INTO spring_session (primary_id, session_id, creation_time, last_access_time,
+                max_inactive_interval, expiry_time, principal_name)
+            VALUES (:id, :id, 0, 0, 60, 9999999999999, :name)
+            """)
+        .param("id", UUID.randomUUID().toString())
+        .param("name", username)
+        .update();
+  }
+
+  private int storedSessions(String username) {
+    return jdbc.sql("SELECT count(*) FROM spring_session WHERE principal_name = :name")
+        .param("name", username)
+        .query(Integer.class)
+        .single();
   }
 
   /**

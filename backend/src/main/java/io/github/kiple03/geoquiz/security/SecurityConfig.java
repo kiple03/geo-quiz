@@ -18,6 +18,7 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.session.SessionRepository;
 
 /**
  * Authentication and request rules (ADR 0011): a session cookie, CSRF tokens for single-page apps,
@@ -32,7 +33,8 @@ public class SecurityConfig {
       HttpSecurity http,
       CsrfTokenRepository csrfTokenRepository,
       SecurityProblems problems,
-      AccountService accounts)
+      AccountService accounts,
+      SessionRepository<?> sessions)
       throws Exception {
     http.authorizeHttpRequests(requests ->
             requests
@@ -74,9 +76,9 @@ public class SecurityConfig {
         // A session whose account was deleted, or whose password changed, ends here, before
         // anything else reads the login.
         // After the logout filter: logging out never needs to know if the account still
-        // exists, so it works with the database down. After the header filter too, so its
+        // exists. After the header filter too, so its
         // answers get the same security headers as every other.
-        .addFilterAfter(new SessionAccountFilter(accounts, problems), LogoutFilter.class)
+        .addFilterAfter(new SessionAccountFilter(accounts, sessions, problems), LogoutFilter.class)
         .exceptionHandling(exceptions ->
             exceptions
                 .authenticationEntryPoint(problems::notLoggedIn)

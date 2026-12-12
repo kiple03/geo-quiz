@@ -15,8 +15,9 @@ import org.springframework.security.core.userdetails.UserDetails;
  * new one.
  *
  * <p>The password hash is only here while Spring Security checks a login; it is erased before the
- * login is stored in the session. Serializable (as every {@code UserDetails}), for sessions stored
- * in the database later.
+ * login is stored in the session. Sessions are stored in the database with Java serialization (ADR
+ * 0033): a change to the fields logs everyone out, unless {@code serialVersionUID} stays and the
+ * old form still reads well.
  */
 public final class AccountUser implements UserDetails, CredentialsContainer {
 

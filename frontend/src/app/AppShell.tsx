@@ -1,4 +1,4 @@
-import { Outlet, matchPath, useLocation } from 'react-router';
+import { Link, Outlet, matchPath, useLocation } from 'react-router';
 import AppHeader from './AppHeader';
 import './AppShell.css';
 import ErrorBoundary from './ErrorBoundary';
@@ -35,7 +35,8 @@ function AppShell() {
       <footer className="app-footer">
         <div className="app-footer-inner">
           <p className="app-colophon-title">
-            <span className="note">Geo Quiz</span>, an atlas to play
+            <span className="note">Paper Globe</span>, an atlas to play ·{' '}
+            <Link to="/privacy">Privacy</Link>
           </p>
           <p className="app-colophon-sources">
             Maps: <a href="https://www.naturalearthdata.com/">Natural Earth</a> · Countries:{' '}

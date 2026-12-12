@@ -121,7 +121,7 @@ class PasswordChangeApiTests {
     assertThat(change(browser, PASSWORD, NEW_PASSWORD).status()).isEqualTo(204);
 
     Mail notice = mailer.last(addressOf(name)).orElseThrow();
-    assertThat(notice.subject()).isEqualTo("Your Geo Quiz password was changed");
+    assertThat(notice.subject()).isEqualTo("Your Paper Globe password was changed");
     // This device stays logged in.
     assertThat(notice.text()).contains("every other device");
     Response reset =
