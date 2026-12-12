@@ -45,6 +45,8 @@ ufw default deny incoming
 ufw allow 22/tcp
 ufw allow 80/tcp
 ufw allow 443
+# It would log the address of everyone it stops to files that are kept for weeks (see below).
+ufw logging off
 ufw --force enable
 
 # Logs, with players' addresses, go after 14 days: the privacy page says so. Not to rsyslog,

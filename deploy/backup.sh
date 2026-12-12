@@ -5,7 +5,8 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$(readlink -f "$0")")"
-# Read like Docker Compose does, not run as shell: a secret may have any character.
+# Taken as it is, not run as shell. Plain values only (.env.example): Docker Compose would
+# read quotes and $ in another way.
 setting() { sed -n "s/^$1=//p" .env; }
 
 work="$(mktemp -d)"

@@ -60,7 +60,8 @@ merged change online without manual steps.
 - **A login starts a new session** and ends the old one, rather than changing its id:
   with stored sessions, two requests at once could otherwise lose one's changes.
 - **Deleting an account also deletes its sessions' rows.** `SessionAccountFilter` would end
-  them on their next request anyway, but the rows hold the username.
+  them on their next request anyway, but the rows hold the username. One stored by a login at
+  the same moment is deleted within the hour (`TokenCleanup`).
 - **A stored session that can't be read** (after an upgrade changed a class in it) counts
   as logged out, not as an error.
 - **With the database down**, every request with a session answers 503, also logging out
@@ -69,9 +70,9 @@ merged change online without manual steps.
 ### Deploys
 
 - **Merging to `main` deploys**, after both CI jobs pass: build the two images, push them to
-  GitHub's registry under the commit's id, start them on the server, and wait until they
-  are healthy and the page loads. If not, the last version that worked starts again and the
-  job fails. A cancelled job or a lost connection doesn't stop this halfway.
+  GitHub's registry under a new id for every run, start them on the server, and wait until
+  they are healthy and the page loads. If not, the last version that worked starts again and
+  the job fails. A cancelled job or a lost connection doesn't stop this halfway.
   `DEPLOY_ENABLED` turns it off.
 - **`dev` is the branch to work on** from the first deploy: pull requests go there, and
   one from `dev` to `main` is a release.
@@ -79,7 +80,8 @@ merged change online without manual steps.
   requests to the API until it is ready (about 10 seconds), so saving a round only takes
   longer. For that it asks the backend every second whether it is ready: without it, a POST
   sent while Java starts would fail at once. Then Caddy itself restarts, and for a second or
-  two nothing answers; a game being played goes on.
+  two nothing answers; a game being played goes on. The page waits at most 5 seconds to hear
+  who is logged in, then goes on without (`AuthProvider`).
 - **Migrations must leave the version before them working**, or going back wouldn't help:
   add first, remove in a later release.
 - The job logs in with its own SSH key, to a user who can use Docker. That is as good as
@@ -89,11 +91,15 @@ merged change online without manual steps.
 
 - **Logs without request headers** (they hold cookies and tokens). Mail links keep their
   token in the fragment (ADR 0017), which never reaches a server. All logs are kept 14
-  days by journald, and not passed on to rsyslog, which would keep them longer. Caddy's logs
-  have players' addresses, so a failed deploy never shows them on GitHub.
+  days by journald, and not passed on to rsyslog, which would keep them longer; the
+  firewall keeps no log. A failed deploy shows no log lines on GitHub, where the job's log is
+  public: they can hold players' addresses or data. The database driver leaves out the rows
+  PostgreSQL quotes in its errors.
 - **A dump every night**, encrypted with `age` for a key that isn't on the server, sent
-  with a key that can add files but not delete them: someone who takes over the server can
-  neither read old backups nor destroy them. Login sessions are left out.
+  with a key that can add files but not delete them. It can hide them, and hidden files are
+  deleted after a day, so the bucket also locks every file for 13 days (Object Lock). Someone
+  who takes over the server can neither read old backups nor destroy them. Login sessions are
+  left out.
 - **Backups are deleted after 15 days at most.** So a deleted account (ADR 0016) is gone
   from the site at once and from the last backup within 15 days. Restoring a backup brings
   back accounts deleted since; `docs/hosting.md` says what to do.

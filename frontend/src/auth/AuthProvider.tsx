@@ -2,6 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { authApi, type AuthApi, type SessionUser } from '../data/auth';
 import { AuthContext, type AuthContextValue, type AuthState } from './authContext';
 
+/**
+ * How long to wait for the first answer before going on without. The hosted site holds
+ * requests while the backend restarts (ADR 0033), and a kept round waits for the answer.
+ */
+const PATIENCE_MS = 5000;
+
 interface AuthProviderProps {
   children: ReactNode;
   /** Replaces the real API, e.g. in tests. Read once, when the provider mounts. */
@@ -12,7 +18,8 @@ interface AuthProviderProps {
  * Asks the API who is logged in when the app starts (ADR 0011), and keeps that up to
  * date as the player logs in and out. If the API can't be reached, the player is
  * `unavailable`: treated as logged out, with the account links hidden, and the provider
- * asks again each time the player returns to the tab.
+ * asks again each time the player returns to the tab. The same while the first answer takes
+ * long; it still counts when it comes.
  */
 export function AuthProvider({ children, api = authApi }: AuthProviderProps) {
   const [initialApi] = useState(api);
@@ -38,6 +45,17 @@ export function AuthProvider({ children, api = authApi }: AuthProviderProps) {
     started.current = true;
     void checkSession();
   }, [checkSession]);
+
+  const loading = state.status === 'loading';
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(
+      () =>
+        setState((current) => (current.status === 'loading' ? { status: 'unavailable' } : current)),
+      PATIENCE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [loading]);
 
   // The API may only have been down for a moment (e.g. the backend still starting in dev):
   // ask again when the player comes back to the tab, so the account links show up

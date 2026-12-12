@@ -103,6 +103,20 @@ public class AccountService implements UserDetailsService, UserDetailsPasswordSe
   }
 
   /**
+   * Deletes the sessions whose account is gone: a login that ran at the same time as {@link
+   * #delete} can store its session just after it. Returns how many.
+   */
+  int deleteLeftoverSessions() {
+    return jdbc.sql(
+            """
+            DELETE FROM spring_session
+            WHERE principal_name IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM users WHERE username = principal_name)
+            """)
+        .update();
+  }
+
+  /**
    * Whether the session is still valid: its account exists, with the same id and name (ADR 0016),
    * and the password it logged in with (ADR 0017). The name is checked too, so a session can't
    * outlive a database whose ids started again (e.g. a dev reset).

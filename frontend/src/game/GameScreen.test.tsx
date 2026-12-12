@@ -598,6 +598,25 @@ describe('Leaving a round and coming back (ADR 0029)', () => {
     expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
   });
 
+  // The hosted site holds requests while its backend is down (ADR 0033).
+  it('gives the round back after 5 seconds without an answer about the session', async () => {
+    const user = await startGame('/play/map-click', { auth: asAnn });
+    await user.click(shape(currentTargets().target));
+    await clickNext();
+    cleanup();
+
+    let answer: (user: { username: string }) => void = () => {};
+    const session = new Promise<{ username: string }>((resolve) => (answer = resolve));
+    renderApp('/play/map-click', { auth: { getSession: () => session } });
+    expect(await screen.findByText('Loading the game…')).toBeInTheDocument();
+    await wait(5000);
+    expect(await screen.findByText('Question 2 of 2')).toBeInTheDocument();
+    // A late answer still counts, and the round goes on.
+    await act(async () => answer({ username: 'Ann' }));
+    expect(await screen.findByRole('button', { name: 'Ann, account menu' })).toBeInTheDocument();
+    expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
+  });
+
   it('starts a new round when a kept answer names a country no longer in the data', async () => {
     const user = await startGame('/play/map-click');
     await user.click(shape(currentTargets().other));

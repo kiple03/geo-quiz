@@ -126,4 +126,11 @@ class HostedSiteTests {
                 "spring.mail.properties.mail.smtp.starttls.required", Boolean.class))
         .isTrue();
   }
+
+  /** PostgreSQL's detail lines quote whole rows: email addresses and password hashes. */
+  @Test
+  void databaseErrorsDoNotQuoteRows() {
+    assertThat(environment.getProperty("spring.datasource.url"))
+        .isEqualTo("jdbc:postgresql://unused:5432/geoquiz?logServerErrorDetail=false");
+  }
 }

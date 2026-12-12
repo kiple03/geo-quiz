@@ -88,13 +88,15 @@ tracked link would give away password reset links. The project's API token is
 ### 4. Backups
 
 1. Make a Backblaze account **in the EU Central region** (it can't be changed later), and
-   a **private** bucket.
+   a **private** bucket. Turn on **Object Lock** for it, with a default retention of **13**
+   days: the server's key can't delete files, but it can hide them, and the rule below would
+   then delete them early. A locked file stays until its 13 days are over.
 2. Give the bucket a custom lifecycle rule for all files (an empty prefix): hide after
    **13** days, delete **1** day after hiding. Rules run once a day, so a backup is gone
    after 15 days at most, as the privacy page says.
-3. **PC**: make a key that can only add files to that bucket. The website's own keys can
-   also delete, so a break-in on the server could wipe the backups. Docker Desktop has to
-   run. `account authorize` asks for a master key, made on the website and deleted there
+3. **PC**: make a key that can add files to that bucket but not delete or unlock them. The
+   website's own keys can do more, so a break-in on the server could wipe the backups.
+   Docker Desktop has to run. `account authorize` asks for a master key, made on the website and deleted there
    afterwards.
 
    ```powershell
@@ -173,10 +175,13 @@ the ruleset for `main`, so pull requests to it need the same two checks.
 
 - **Release**: work goes to `dev`; a pull request from `dev` to `main` is a release, and
   merging it deploys.
-- **A deploy failed**: the last version that worked is running again. The job's log says
-  why; what Caddy says about it is only on the server (below).
-- **Go back to an older version**: run the `deploy` job of its run on `main` again. This
-  doesn't undo database migrations, so a migration must leave the version before it
+- **A deploy failed**: the last version that worked is running again. Why is in the server's
+  log (below); the job's log on GitHub is public, so it only says that it failed.
+- **Go back to an older version**: run the `deploy` job of its run on `main` again, which
+  GitHub allows for 30 days. After that, or to keep it that way, press **Revert** on the merged
+  release pull request: that makes a pull request to `main`, and merging it deploys. Then merge
+  `main` into `dev`, and bring the change back there (revert the revert) once it is fixed.
+  Neither way undoes database migrations, so a migration must leave the version before it
   working: add first, remove in a later release.
 - **Look around** on the server (`ssh ubuntu@SERVER_IP`):
 
@@ -186,7 +191,13 @@ the ruleset for `main`, so pull requests to it need the same two checks.
   docker compose ps
   docker compose logs --tail 100 backend
   docker compose exec db psql -U geoquiz
-  journalctl CONTAINER_NAME=paper-globe-web-1 --since today
+  ```
+
+  And as `ubuntu`, also the logs of containers that are gone, e.g. of a failed deploy:
+
+  ```sh
+  sudo journalctl CONTAINER_NAME=paper-globe-backend-1 --since "30 min ago"
+  sudo journalctl CONTAINER_NAME=paper-globe-web-1 --since today
   ```
 
 - **Changed `.env`**: `docker compose up -d --wait` in that folder. A new `DB_PASSWORD`
@@ -197,7 +208,7 @@ the ruleset for `main`, so pull requests to it need the same two checks.
 
 Every night at 03:17 (server time); each deploy warns when the last good one is over two
 days old. By hand, as `deploy`: `/opt/paper-globe/backup.sh`. What the nightly one said:
-`journalctl -t paper-globe-backup`.
+`sudo journalctl -t paper-globe-backup` (as `ubuntu`).
 
 ### Restore
 

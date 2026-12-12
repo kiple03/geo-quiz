@@ -236,7 +236,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `state` (`loading` / `unavailable` / `anonymous` / `user`) and `login`, `register`,
   `logout`, `deleteAccount(password)`, and `sessionExpired()` for a 401 from a call that
   needs a login (the session ended on the server: show the player as logged out).
-  `unavailable` (API unreachable) hides the account links (`AccountNav` in the header);
+  `unavailable` (API unreachable, or no answer in 5 s; a late one still counts) hides the
+  account links (`AccountNav` in the header);
   the game never needs the API. `AccountNav` (ADR 0018): logged out, "Log in" and an
   outlined "Register"; logged in, the name (with their `IslandMark`) is a disclosure
   button, not an ARIA menu, opening My scores, Account, Log out. Escape (listened for on
@@ -431,7 +432,8 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 - Sessions are in the database (ADR 0033, Spring Session JDBC, `V10`): a login starts a
   new session and ends the old one (`auth/SessionLogin`), never `changeSessionId`; whatever
   is put in a session must stay serializable; one that can't be read counts as logged out
-  (`SessionStoreConfig`); `AccountService.delete` deletes the account's rows too;
+  (`SessionStoreConfig`); `AccountService.delete` deletes the account's rows too
+  (`TokenCleanup` any left over);
   `DatabaseDownFilter` answers 503 when sessions can't be read or written.
 - Hosted settings are in `application-prod.properties` (profile `prod`), from the
   environment without defaults; a new one goes in `deploy/compose.yaml`,
@@ -541,6 +543,7 @@ server, which goes back to the last version that worked if the new one doesn't.
   inline `<style>`, `style=""` in HTML, or script but the theme's, whose hash `csp.mjs`
   works out (React's `style` prop is fine). Dev has no CSP, so check a new kind of resource
   in the web image.
+- The repository and its job logs are public: a deploy prints no log lines of the server.
 - Caddy must stay on the host's network and the backend on `127.0.0.1` only: the rate
   limits trust the address Caddy passes on (ADR 0015, `HostedSiteTests`).
 - Scripts in `deploy/` are checked with ShellCheck, the workflow with actionlint (both run
@@ -593,8 +596,8 @@ merge.** Conventional commits (`feat:`, `fix:`, `chore:`, `ci:`, `docs:`, `test:
 Never commit directly to `main`.
 
 From the first deploy on, work goes to `dev`: feature branches start there and their PRs
-target it; a PR from `dev` to `main` is a release and deploys. `Closes #N` closes an issue
-only once it reaches `main`.
+target it; a PR from `dev` to `main` is a release and deploys. GitHub ignores
+`Closes #N` in a PR to `dev`: list it for every finished issue in the release PR to `main`.
 
 **The user does all git and GitHub actions** (issues, branches, commits, push, pull, PRs,
 merges). Do not run them unless asked. Read-only commands (`git status`, `git diff`,
@@ -606,6 +609,7 @@ merges). Do not run them unless asked. Read-only commands (`git status`, `git di
   commands and a conventional commit message
 - when a PR is due, write the title and description in a copyable markdown block
   following `.github/pull_request_template.md`, ending with `Closes #N`
+  (a PR to `dev`: `For #N`)
 
 After each merged PR (or earlier if the conversation gets long), recommend starting a
 new conversation, get everything ready for the switch, and give a paste-ready handoff

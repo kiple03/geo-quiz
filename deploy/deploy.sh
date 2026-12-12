@@ -42,12 +42,12 @@ deploy() {
   good="$(cat good/tag 2>/dev/null || true)"
 
   cp incoming/compose.yaml compose.yaml
-  install -m 755 incoming/backup.sh backup.sh
   use_tag "$tag"
   if ! { docker compose pull --quiet && start && page_loads; }; then
-    echo "Version $tag doesn't work. The backend's last log lines:" >&2
-    # Not Caddy's: they have players' addresses, and this goes to GitHub.
-    docker compose logs --tail 60 backend >&2 || true
+    # No log lines here: this goes to GitHub, where everyone can read it, and they can have
+    # players' data (a failed migration names the whole row).
+    echo "Version $tag doesn't work. Why is in the server's log (docs/hosting.md, Everyday):" >&2
+    echo "  sudo journalctl CONTAINER_NAME=paper-globe-backend-1 --since '30 min ago'" >&2
     if [[ -n "$good" ]]; then
       echo "Going back to $good" >&2
       cp good/compose.yaml compose.yaml
@@ -57,6 +57,8 @@ deploy() {
     fi
     return 1
   fi
+  # Only now: after going back, the nightly backup must still fit the version that runs.
+  install -m 755 incoming/backup.sh backup.sh
   mkdir -p good
   cp compose.yaml good/compose.yaml
   echo "$tag" >good/tag
