@@ -50,18 +50,21 @@ Keep in a password manager, as nothing else has them: the backup's private key (
    `ssh root@SERVER_IP` now has to work without the server's password, or the next step
    stops.
 
-5. **PC**: make the key GitHub deploys with (no passphrase: press Enter twice), and copy
-   the setup files.
+5. **PC**: make the key GitHub deploys with (no passphrase: press Enter twice).
 
    ```powershell
    ssh-keygen -t ed25519 -C deploy -f $HOME\.ssh\paper-globe-deploy
+   ```
+
+   Then copy the setup files, and put the command of the next step on the clipboard.
+
+   ```powershell
    scp -r deploy root@SERVER_IP:
    "bash deploy/setup-server.sh `"$((Get-Content $HOME\.ssh\paper-globe-deploy.pub).Trim())`"" | Set-Clipboard
    ```
 
-6. **Server**: run the setup with that public key: the last command above put the whole line
-   on the clipboard. It installs Docker, age and rclone,
-   turns on the firewall, security updates and 14-day logs, and turns off SSH passwords.
+6. **Server**: paste that command, which has the public key in it. It installs Docker, age and
+   rclone, turns on the firewall, security updates and 14-day logs, and turns off SSH passwords.
    **Keep this session open** until a second `ssh root@SERVER_IP` works.
 
    ```sh
@@ -92,10 +95,13 @@ Caddy gets the certificate by itself once these point at the server.
 ### 3. Mail
 
 At Lettermint, make a project, add the domain and turn on SMTP for the project. Add the
-DNS records it shows (SPF and DKIM; and DMARC, so others can't send mail in the site's
-name), then select **Verify all** on the domain's DNS page. Leave open and click tracking off: a
-tracked link would give away password reset links. The project's API token is
-`MAIL_PASSWORD`.
+DNS records it shows (SPF, DKIM and DMARC), then select **Verify all** on the domain's DNS
+page. Leave open and click tracking off: a tracked link would give away password reset links.
+The project's API token is `MAIL_PASSWORD`.
+
+DMARC starts as `p=none`, which stops nobody from sending mail in the site's name. Once the
+site's own mail arrives with SPF and DKIM passed (the mail's headers say so), change it to
+`v=DMARC1; p=quarantine`.
 
 ### 4. Backups
 
@@ -108,8 +114,9 @@ tracked link would give away password reset links. The project's API token is
    after 15 days at most, as the privacy page says.
 3. **PC**: make a key that can add files to that bucket but not delete or unlock them. The
    website's own keys can do more, so a break-in on the server could wipe the backups.
-   Docker Desktop has to run. `account authorize` asks for a master key, made on the website. It can't be
-   deleted there: generate another one afterwards, which ends the first, and don't save it.
+   Docker Desktop has to run. `account authorize` asks for a master key, made on the website.
+   It can't be deleted there: generate another one afterwards, which ends the first, and don't
+   save it. Run these one at a time, as the second one asks for that key.
 
    ```powershell
    docker run --rm -it --entrypoint sh backblazeit/b2
@@ -117,6 +124,9 @@ tracked link would give away password reset links. The project's API token is
 
    ```sh
    b2 account authorize
+   ```
+
+   ```sh
    b2 key create --bucket BUCKET paper-globe-server listBuckets,listFiles,writeFiles
    ```
 
@@ -129,17 +139,18 @@ tracked link would give away password reset links. The project's API token is
    age-keygen -pq=false -o $HOME\paper-globe-backup.key
    ```
 
-   `-pq=false` because Ubuntu 24.04's `age` can't use the newer, very long `age1pq1...` keys. The
-   printed public key (`age1...`, about 60 characters) is `BACKUP_PUBLIC_KEY`. Move the whole file to the
-   password manager and delete it from the PC. **Without it no backup can ever be
-   read**, and it must never be on the server.
+   `-pq=false` because Ubuntu 24.04's `age` can't use the newer, very long `age1pq1...` keys.
+   The printed public key (`age1...`, about 60 characters) is `BACKUP_PUBLIC_KEY`. Move the
+   whole file to the password manager and delete it from the PC. **Without it no backup can
+   ever be read**, and it must never be on the server.
 
 ### 5. Settings
 
-**Server**: fill in every line but `IMAGE_TAG`.
+**Server**: fill in every line but `IMAGE_TAG`. The first command leaves a file that is
+already there alone.
 
 ```sh
-install -o deploy -g deploy -m 600 deploy/.env.example /opt/paper-globe/.env
+[ -e /opt/paper-globe/.env ] || install -o deploy -g deploy -m 600 ~/deploy/.env.example /opt/paper-globe/.env
 openssl rand -hex 24   # DB_PASSWORD
 nano /opt/paper-globe/.env
 ```
