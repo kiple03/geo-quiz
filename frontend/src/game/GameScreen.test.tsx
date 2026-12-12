@@ -617,6 +617,36 @@ describe('Leaving a round and coming back (ADR 0029)', () => {
     expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
   });
 
+  it.each(['before', 'after'])(
+    "never gives a known player's round to someone else whose session answers late, %s its end",
+    async (when) => {
+      let user = await startGame('/play/map-click', { auth: asAnn });
+      await user.click(shape(currentTargets().target));
+      await clickNext();
+      cleanup();
+
+      let answer: (user: { username: string }) => void = () => {};
+      const session = new Promise<{ username: string }>((resolve) => (answer = resolve));
+      const save = vi.fn(fakeRoundsApi().save);
+      renderApp('/play/map-click', { auth: { getSession: () => session }, rounds: { save } });
+      user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await screen.findByText('Loading the game…');
+      await wait(5000);
+      expect(await screen.findByText('Question 2 of 2')).toBeInTheDocument();
+      if (when === 'after') {
+        await user.click(shape(currentTargets().target));
+        await clickNext();
+        await screen.findByRole('heading', { name: /^Round complete/ });
+      }
+      await act(async () => answer({ username: 'Bob' }));
+
+      expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
+      expect(screen.getByText(/^Score:/)).toHaveTextContent('Score: 0');
+      expect(save).not.toHaveBeenCalled();
+      expect(kept()).toMatchObject({ owner: 'Bob' });
+    },
+  );
+
   it('starts a new round when a kept answer names a country no longer in the data', async () => {
     const user = await startGame('/play/map-click');
     await user.click(shape(currentTargets().other));

@@ -177,7 +177,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   asked (unmount, `pagehide`) notes `leftAt`, and on return the engine's `resumeRound`
   moves `askedAt` later by the time away; hiding the tab is not leaving (it notes the
   time only in case the tab is discarded, and takes it back when shown). `GameScreen`
-  waits for the session before a round with a known player goes on. A mode's `Play`
+  waits for the session before a round with a known player goes on (5 s at most; if the
+  answer then names someone else, `RoundView` gives them a new round). A mode's `Play`
   must show feedback from its props alone, as it may mount mid-answer; `firstShown` is
   the first question shown since the round came on screen (a map starts on its area).
 - Capital and flag questions (ADRs 0018, 0025): `GameMode.inset` (`country`, or
