@@ -68,7 +68,7 @@ function PrivacyScreen() {
       <h2>Who handles the data</h2>
       <ul>
         <li>
-          <strong>OVHcloud</strong> (France) runs the server, which is in the EU.
+          <strong>netcup</strong> (Germany) runs the server, which is in the EU.
         </li>
         <li>
           <strong>Lettermint</strong> (EU) sends the mail, and sees your address and the message.

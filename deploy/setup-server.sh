@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Prepares a new Ubuntu server for the site (ADR 0033, docs/hosting.md). Run once, as root:
-#   sudo bash setup-server.sh "ssh-ed25519 AAAA... deploy"
+#   bash setup-server.sh "ssh-ed25519 AAAA... deploy"
 # with the public key the deploy job logs in with. Running it again changes nothing.
 set -euo pipefail
 
 deploy_key="${1:?usage: setup-server.sh \"<public key of the deploy job>\"}"
 [[ "$deploy_key" == ssh-* ]] || { echo "That is not a public key (ssh-...)" >&2; exit 2; }
-[[ "$(id -u)" == 0 ]] || { echo "Run this with sudo" >&2; exit 2; }
+[[ "$(id -u)" == 0 ]] || { echo "Run this as root" >&2; exit 2; }
 
 # Passwords are turned off below: without a key for your own login you would be locked out.
 admin="${SUDO_USER:-root}"
@@ -19,7 +19,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get upgrade -yq
-apt-get install -yq age cron curl docker.io docker-compose-v2 rclone ufw unattended-upgrades
+apt-get install -yq age cron curl docker.io docker-compose-v2 nano rclone ufw unattended-upgrades
 
 # Security updates by themselves, with a restart at night when one needs it.
 cat >/etc/apt/apt.conf.d/60-paper-globe <<'CONF'

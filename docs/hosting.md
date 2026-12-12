@@ -1,12 +1,13 @@
 # Hosting
 
 How the site runs, how to set it up from nothing, and what to do when something is wrong.
-The choices and their reasons are in [ADR 0033](decisions/0033-hosting.md).
+The choices and their reasons are in [ADR 0033](decisions/0033-hosting.md), and the server's
+provider in [ADR 0034](decisions/0034-server-at-netcup.md).
 
 | What       | Where                                                                     |
 | ---------- | ------------------------------------------------------------------------- |
 | Site       | `https://paperglobe.world`                                                |
-| Server     | OVHcloud VPS-1, Ubuntu 24.04, everything in `/opt/paper-globe`            |
+| Server     | netcup VPS 500 G12.5, Ubuntu 24.04, everything in `/opt/paper-globe`      |
 | Containers | `web` (Caddy with the frontend), `backend`, `db` (`deploy/compose.yaml`)  |
 | Settings   | `/opt/paper-globe/.env` on the server only (`deploy/.env.example`)        |
 | Mail       | Lettermint                                                                |
@@ -23,50 +24,64 @@ Keep in a password manager, as nothing else has them: the backup's private key (
 
 ### 1. Server
 
-1. Order an OVHcloud **VPS-1** without commitment, in Germany or France, with **Ubuntu
-   24.04**. The mail you get has the address, the user (`ubuntu`) and a link to a
-   temporary password.
-2. **PC**: make your own SSH key, if you have none, and put it on the server. The first
-   login asks for a new password and then closes; log in again.
+1. Order a netcup **VPS 500 G12.5** with a term of **1 month** (the page starts on 24), in
+   the EU ("Keine Präferenz Europa" is the cheapest), with **IPv4 and IPv6**. One mail has
+   the login for the Server Control Panel (SCP), where you change its password first; it isn't
+   the one of your customer account. A second mail says the server is ready. In the customer
+   account, under **Master Data → Order Processing**, make the data processing agreement.
+2. It comes with Debian. In the SCP, under **Media → Images → Official Images**, install
+   **Ubuntu 24.04 UEFI amd64** with the **large partition** and the locale **en_US.UTF-8**.
+   That wipes the server. The SCP then shows the new password of the user `root`, once.
+3. netcup's own firewall stops all mail at first. In the SCP, under **Firewall**, delete the
+   policy **netcup Mail block** and save.
+4. **PC**: only if `$HOME\.ssh\id_ed25519` doesn't exist yet, make your own SSH key. Never
+   overwrite one you have.
 
    ```powershell
    ssh-keygen -t ed25519
-   ssh ubuntu@SERVER_IP
-   Get-Content $HOME\.ssh\id_ed25519.pub | ssh ubuntu@SERVER_IP "mkdir -p -m 700 .ssh && cat >> .ssh/authorized_keys"
    ```
 
-   `ssh ubuntu@SERVER_IP` now has to work without the server's password, or the next step
+   Put it on the server, with the password from the SCP:
+
+   ```powershell
+   Get-Content $HOME\.ssh\id_ed25519.pub | ssh root@SERVER_IP "mkdir -p -m 700 .ssh && cat >> .ssh/authorized_keys"
+   ```
+
+   `ssh root@SERVER_IP` now has to work without the server's password, or the next step
    stops.
 
-3. **PC**: make the key GitHub deploys with (no passphrase: press Enter twice), and copy
-   the setup files.
+5. **PC**: make the key GitHub deploys with (no passphrase: press Enter twice).
 
    ```powershell
    ssh-keygen -t ed25519 -C deploy -f $HOME\.ssh\paper-globe-deploy
-   Get-Content $HOME\.ssh\paper-globe-deploy.pub
-   scp -r deploy ubuntu@SERVER_IP:
    ```
 
-4. **Server**: run the setup with that public key. It installs Docker, age and rclone,
-   turns on the firewall, security updates and 14-day logs, and turns off SSH passwords.
-   **Keep this session open** until a second `ssh ubuntu@SERVER_IP` works.
+   Then copy the setup files, and put the command of the next step on the clipboard.
+
+   ```powershell
+   scp -r deploy root@SERVER_IP:
+   "bash deploy/setup-server.sh `"$((Get-Content $HOME\.ssh\paper-globe-deploy.pub).Trim())`"" | Set-Clipboard
+   ```
+
+6. **Server**: paste that command, which has the public key in it. It installs Docker, age and
+   rclone, turns on the firewall, security updates and 14-day logs, and turns off SSH passwords.
+   **Keep this session open** until a second `ssh root@SERVER_IP` works.
 
    ```sh
-   sudo bash deploy/setup-server.sh "ssh-ed25519 AAAA... deploy"
+   bash deploy/setup-server.sh "ssh-ed25519 AAAA... deploy"
    ```
 
 ### 2. Domain
 
-First see if the server's IPv6 works; OVHcloud sets it up on some systems only. **Server**:
+First see if the server's IPv6 works. **Server**:
 
 ```sh
-curl -6 https://ifconfig.co
+curl -6 https://icanhazip.com
 ```
 
-This should print the IPv6 address OVHcloud shows for the server. If it fails, follow
-[their guide](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/configure-ipv6)
-first, or leave the `AAAA` record out for now: with a record that leads nowhere, the site is
-slow or broken for players on IPv6.
+This should print an IPv6 address in the server's range, which the SCP shows under
+**Network**. If it fails, set it up on the server first, or leave the `AAAA` record out for
+now: with a record that leads nowhere, the site is slow or broken for players on IPv6.
 
 At Porkbun, remove the parking records and add:
 
@@ -80,10 +95,13 @@ Caddy gets the certificate by itself once these point at the server.
 ### 3. Mail
 
 At Lettermint, make a project, add the domain and turn on SMTP for the project. Add the
-DNS records it shows (SPF and DKIM; and DMARC, so others can't send mail in the site's
-name) and wait until it calls the domain verified. Leave open and click tracking off: a
-tracked link would give away password reset links. The project's API token is
-`MAIL_PASSWORD`.
+DNS records it shows (SPF, DKIM and DMARC), then select **Verify all** on the domain's DNS
+page. Leave open and click tracking off: a tracked link would give away password reset links.
+The project's API token is `MAIL_PASSWORD`.
+
+DMARC starts as `p=none`, which stops nobody from sending mail in the site's name. Once the
+site's own mail arrives with SPF and DKIM passed (the mail's headers say so), change it to
+`v=DMARC1; p=quarantine`.
 
 ### 4. Backups
 
@@ -96,8 +114,9 @@ tracked link would give away password reset links. The project's API token is
    after 15 days at most, as the privacy page says.
 3. **PC**: make a key that can add files to that bucket but not delete or unlock them. The
    website's own keys can do more, so a break-in on the server could wipe the backups.
-   Docker Desktop has to run. `account authorize` asks for a master key, made on the website and deleted there
-   afterwards.
+   Docker Desktop has to run. `account authorize` asks for a master key, made on the website.
+   It can't be deleted there: generate another one afterwards, which ends the first, and don't
+   save it. Run these one at a time, as the second one asks for that key.
 
    ```powershell
    docker run --rm -it --entrypoint sh backblazeit/b2
@@ -105,6 +124,9 @@ tracked link would give away password reset links. The project's API token is
 
    ```sh
    b2 account authorize
+   ```
+
+   ```sh
    b2 key create --bucket BUCKET paper-globe-server listBuckets,listFiles,writeFiles
    ```
 
@@ -114,21 +136,23 @@ tracked link would give away password reset links. The project's API token is
 
    ```powershell
    winget install FiloSottile.age
-   age-keygen -o $HOME\paper-globe-backup.key
+   age-keygen -pq=false -o $HOME\paper-globe-backup.key
    ```
 
-   The printed public key (`age1...`) is `BACKUP_PUBLIC_KEY`. Move the whole file to the
-   password manager and delete it from the PC. **Without it no backup can ever be
-   read**, and it must never be on the server.
+   `-pq=false` because Ubuntu 24.04's `age` can't use the newer, very long `age1pq1...` keys.
+   The printed public key (`age1...`, about 60 characters) is `BACKUP_PUBLIC_KEY`. Move the
+   whole file to the password manager and delete it from the PC. **Without it no backup can
+   ever be read**, and it must never be on the server.
 
 ### 5. Settings
 
-**Server**: fill in every line but `IMAGE_TAG`.
+**Server**: fill in every line but `IMAGE_TAG`. The first command leaves a file that is
+already there alone.
 
 ```sh
-sudo install -o deploy -g deploy -m 600 deploy/.env.example /opt/paper-globe/.env
+[ -e /opt/paper-globe/.env ] || install -o deploy -g deploy -m 600 ~/deploy/.env.example /opt/paper-globe/.env
 openssl rand -hex 24   # DB_PASSWORD
-sudo nano /opt/paper-globe/.env
+nano /opt/paper-globe/.env
 ```
 
 ### 6. GitHub
@@ -183,21 +207,21 @@ the ruleset for `main`, so pull requests to it need the same two checks.
   `main` into `dev`, and bring the change back there (revert the revert) once it is fixed.
   Neither way undoes database migrations, so a migration must leave the version before it
   working: add first, remove in a later release.
-- **Look around** on the server (`ssh ubuntu@SERVER_IP`):
+- **Look around** on the server (`ssh root@SERVER_IP`):
 
   ```sh
-  sudo -iu deploy
+  su - deploy
   cd /opt/paper-globe
   docker compose ps
   docker compose logs --tail 100 backend
   docker compose exec db psql -U geoquiz
   ```
 
-  And as `ubuntu`, also the logs of containers that are gone, e.g. of a failed deploy:
+  And as `root`, also the logs of containers that are gone, e.g. of a failed deploy:
 
   ```sh
-  sudo journalctl CONTAINER_NAME=paper-globe-backend-1 --since "30 min ago"
-  sudo journalctl CONTAINER_NAME=paper-globe-web-1 --since today
+  journalctl CONTAINER_NAME=paper-globe-backend-1 --since "30 min ago"
+  journalctl CONTAINER_NAME=paper-globe-web-1 --since today
   ```
 
 - **Changed `.env`**: `docker compose up -d --wait` in that folder. A new `DB_PASSWORD`
@@ -208,7 +232,7 @@ the ruleset for `main`, so pull requests to it need the same two checks.
 
 Every night at 03:17 (server time); each deploy warns when the last good one is over two
 days old. By hand, as `deploy`: `/opt/paper-globe/backup.sh`. What the nightly one said:
-`sudo journalctl -t paper-globe-backup` (as `ubuntu`).
+`journalctl -t paper-globe-backup` (as `root`).
 
 ### Restore
 
@@ -220,10 +244,10 @@ This replaces everything in the database. On a new server, set it up and deploy 
 
    ```powershell
    age --decrypt -i $HOME\paper-globe-backup.key -o $HOME\restore.dump $HOME\Downloads\DOWNLOADED.dump.age
-   scp $HOME\restore.dump ubuntu@SERVER_IP:/tmp/
+   scp $HOME\restore.dump root@SERVER_IP:/tmp/
    ```
 
-2. **Server**, in `/opt/paper-globe` as root (`sudo -i`):
+2. **Server**, in `/opt/paper-globe` as `root`:
 
    ```sh
    docker compose stop backend

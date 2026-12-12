@@ -47,7 +47,7 @@ deploy() {
     # No log lines here: this goes to GitHub, where everyone can read it, and they can have
     # players' data (a failed migration names the whole row).
     echo "Version $tag doesn't work. Why is in the server's log (docs/hosting.md, Everyday):" >&2
-    echo "  sudo journalctl CONTAINER_NAME=paper-globe-backend-1 --since '30 min ago'" >&2
+    echo "  journalctl CONTAINER_NAME=paper-globe-backend-1 --since '30 min ago'" >&2
     if [[ -n "$good" ]]; then
       echo "Going back to $good" >&2
       cp good/compose.yaml compose.yaml
