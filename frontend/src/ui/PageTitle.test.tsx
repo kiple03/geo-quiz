@@ -4,9 +4,9 @@ import { HOME_TITLE, pageTitle } from './titles';
 
 describe('pageTitle', () => {
   it('puts the parts first and the site last, leaving out empty ones', () => {
-    expect(pageTitle('Find the country', 'Europe')).toBe('Find the country · Europe — Geo Quiz');
+    expect(pageTitle('Find the country', 'Europe')).toBe('Find the country · Europe — Paper Globe');
     expect(pageTitle('All rounds', undefined, 'My scores')).toBe(
-      'All rounds · My scores — Geo Quiz',
+      'All rounds · My scores — Paper Globe',
     );
     expect(pageTitle()).toBe(HOME_TITLE);
   });
@@ -14,11 +14,11 @@ describe('pageTitle', () => {
 
 describe('PageTitle', () => {
   it('sets the tab title while shown, and the home title once gone', () => {
-    const { rerender, unmount } = render(<PageTitle title="Settings — Geo Quiz" />);
-    expect(document.title).toBe('Settings — Geo Quiz');
+    const { rerender, unmount } = render(<PageTitle title="Settings — Paper Globe" />);
+    expect(document.title).toBe('Settings — Paper Globe');
 
-    rerender(<PageTitle title="Account — Geo Quiz" />);
-    expect(document.title).toBe('Account — Geo Quiz');
+    rerender(<PageTitle title="Account — Paper Globe" />);
+    expect(document.title).toBe('Account — Paper Globe');
 
     unmount();
     expect(document.title).toBe(HOME_TITLE);

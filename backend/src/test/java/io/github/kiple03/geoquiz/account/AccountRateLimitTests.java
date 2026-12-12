@@ -13,6 +13,7 @@ import io.github.kiple03.geoquiz.account.AccountService.Deletion;
 import io.github.kiple03.geoquiz.auth.SessionLogin;
 import io.github.kiple03.geoquiz.ratelimit.RateLimit;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
+import io.github.kiple03.geoquiz.security.AccountSessions;
 import io.github.kiple03.geoquiz.web.InvalidFieldsException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,7 @@ class AccountRateLimitTests {
           mock(AccountMails.class),
           limits,
           mock(SessionLogin.class),
+          mock(AccountSessions.class),
           mock(CsrfTokenRepository.class));
   private final AccountUser ann = new AccountUser(7L, "Ann", null, 0);
   private final DeleteAccountRequest body = new DeleteAccountRequest("secret12");

@@ -25,11 +25,11 @@ public class AccountMails {
   void passwordReset(String to, String username, String token) {
     send(
         to,
-        "Reset your Geo Quiz password",
+        "Reset your Paper Globe password",
         """
         Hi %s,
 
-        Someone asked to reset the password of your Geo Quiz account "%s". To choose a new \
+        Someone asked to reset the password of your Paper Globe account "%s". To choose a new \
         password, open this link within %s:
 
         %s
@@ -47,11 +47,11 @@ public class AccountMails {
   void confirmEmail(String to, String username, String token) {
     send(
         to,
-        "Confirm your email address for Geo Quiz",
+        "Confirm your email address for Paper Globe",
         """
         Hi %s,
 
-        To use this address for your Geo Quiz account "%s", open this link within %s and \
+        To use this address for your Paper Globe account "%s", open this link within %s and \
         confirm it:
 
         %s
@@ -74,11 +74,11 @@ public class AccountMails {
     String devices = fromAccountScreen ? "every other device" : "every device";
     send(
         to,
-        "Your Geo Quiz password was changed",
+        "Your Paper Globe password was changed",
         """
         Hi %s,
 
-        The password of your Geo Quiz account "%s" was just changed, and %s that was \
+        The password of your Paper Globe account "%s" was just changed, and %s that was \
         logged in has been logged out.
 
         If you didn't do this, reset your password at %s and check the email address on your \
@@ -91,12 +91,12 @@ public class AccountMails {
   public void emailChanged(String to, String username, String newAddress) {
     String what =
         newAddress == null
-            ? "This address was removed from your Geo Quiz account \"%s\".".formatted(username)
-            : "Your Geo Quiz account \"%s\" now uses another email address (%s)."
+            ? "This address was removed from your Paper Globe account \"%s\".".formatted(username)
+            : "Your Paper Globe account \"%s\" now uses another email address (%s)."
                 .formatted(username, masked(newAddress));
     send(
         to,
-        "Your Geo Quiz email address was changed",
+        "Your Paper Globe email address was changed",
         """
         Hi %s,
 

@@ -2,12 +2,12 @@ package io.github.kiple03.geoquiz.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextHolderStrategy;
-import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -31,12 +31,23 @@ public class SessionLogin {
   private final SessionAuthenticationStrategy sessionStrategy;
 
   SessionLogin(CsrfTokenRepository csrfTokenRepository) {
-    // A new session id (against session fixation) and a new CSRF token.
+    // A new session (against session fixation) and a new CSRF token.
     this.sessionStrategy =
         new CompositeSessionAuthenticationStrategy(
             List.of(
-                new ChangeSessionIdAuthenticationStrategy(),
+                (authentication, request, response) -> endOldSession(request),
                 new CsrfAuthenticationStrategy(csrfTokenRepository)));
+  }
+
+  /**
+   * A login always starts a new session rather than giving the old one a new id. Sessions are rows
+   * in the database (ADR 0033): if another request of the old one ended it meanwhile, e.g. because
+   * the password changed, updating its row would store nothing and lose this login without an
+   * error.
+   */
+  private static void endOldSession(HttpServletRequest request) {
+    HttpSession old = request.getSession(false);
+    if (old != null) old.invalidate();
   }
 
   /** Stores the login, with a new session id and a new CSRF token, both set in this response. */

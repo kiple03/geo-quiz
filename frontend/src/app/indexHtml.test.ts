@@ -42,6 +42,13 @@ describe('index.html', () => {
     );
   });
 
+  it('gives link previews the share image at the site’s own address', () => {
+    // Vite puts the address in when it builds (ADR 0033); previews ignore a relative URL.
+    expect(head.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(
+      '%VITE_SITE_URL%/og-image.png',
+    );
+  });
+
   it('describes the site in the manifest as in the page', () => {
     const manifest = JSON.parse(manifestText) as { description: string; theme_color: string };
     expect(manifest.description).toBe(

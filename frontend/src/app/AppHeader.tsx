@@ -7,7 +7,7 @@ import LeaderboardNavLink from './LeaderboardNavLink';
 import SettingsNavLink from './SettingsNavLink';
 
 /**
- * The header, an atlas page's running head (ADR 0018, Components): "Geo Quiz" with a
+ * The header, an atlas page's running head (ADR 0018, Components): "Paper Globe" with a
  * small globe, then Leaderboard, Settings (a compass rose, ADR 0026) and the account
  * links (the player's name opens a menu).
  * The home page's own title carries the name, so there the header has only the links.
@@ -26,7 +26,7 @@ function AppHeader() {
         {!home && (
           <Link to={{ pathname: '/', search: menuSearch }} className="app-brand">
             <GlobeMark className="app-brand-globe" />
-            <span className="app-brand-name">Geo Quiz</span>
+            <span className="app-brand-name">Paper Globe</span>
           </Link>
         )}
         <div className="app-header-links">

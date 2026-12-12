@@ -42,7 +42,7 @@ async function registerAs(username: string) {
   await user.type(screen.getByLabelText('Username'), username);
   await user.type(screen.getByLabelText('Password'), 'secret12');
   await user.click(screen.getByRole('button', { name: 'Register' }));
-  await screen.findByRole('heading', { level: 1, name: 'Geo Quiz' });
+  await screen.findByRole('heading', { level: 1, name: 'Paper Globe' });
 }
 
 describe('RegisterScreen', () => {
@@ -110,7 +110,9 @@ describe('RegisterScreen', () => {
     await fillIn('Ann', 'a long password');
 
     expect(register).toHaveBeenCalledWith({ username: 'Ann', password: 'a long password' });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Paper Globe' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Account' })).toHaveTextContent('Ann');
   });
 

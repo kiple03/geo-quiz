@@ -12,7 +12,13 @@ npm-debug.log*
 .env
 .env.*
 !.env.example
+# Vite defaults, no secrets
+!/frontend/.env
 *.local
+# Backups and their key (docs/hosting.md)
+*.key
+*.dump
+*.age
 
 # IDE / OS
 .idea/

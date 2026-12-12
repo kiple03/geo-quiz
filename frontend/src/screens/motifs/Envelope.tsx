@@ -37,7 +37,7 @@ export function Envelope({ postmarked }: { postmarked: { address: string; date: 
           <path id={arc} d="M-30 0a30 30 0 0 1 60 0" fill="none" />
           <text className="postmark-text postmark-text--arc">
             <textPath href={`#${arc}`} startOffset="50%" textAnchor="middle">
-              GEO QUIZ
+              PAPER GLOBE
             </textPath>
           </text>
           <text className="postmark-text postmark-text--date" y="4" textAnchor="middle">

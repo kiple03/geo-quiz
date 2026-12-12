@@ -174,7 +174,7 @@ describe('AccountScreen', () => {
     const note = await screen.findByText('Your account was deleted.');
     await act(async () => {});
     expect(note).toHaveFocus();
-    expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Paper Globe' })).toBeInTheDocument();
     expect(within(account()).getByRole('link', { name: 'Log in' })).toBeInTheDocument();
   });
 
@@ -257,7 +257,9 @@ describe('AccountScreen', () => {
 describe('MainMenu', () => {
   it('has no account note on a normal visit', async () => {
     renderApp('/');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Paper Globe' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText('Your account was deleted.')).not.toBeInTheDocument();
   });
 

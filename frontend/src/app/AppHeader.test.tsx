@@ -4,15 +4,15 @@ import { renderApp } from '../test/renderApp';
 const header = () => screen.getByRole('banner');
 
 describe('AppHeader', () => {
-  it('leaves "Geo Quiz" to the home page’s own title', async () => {
+  it('leaves "Paper Globe" to the home page’s own title', async () => {
     renderApp('/');
     await screen.findByRole('navigation', { name: 'Account' });
-    expect(within(header()).queryByRole('link', { name: 'Geo Quiz' })).not.toBeInTheDocument();
+    expect(within(header()).queryByRole('link', { name: 'Paper Globe' })).not.toBeInTheDocument();
   });
 
-  it('links "Geo Quiz" back to the menu with the chosen region on other pages', async () => {
+  it('links "Paper Globe" back to the menu with the chosen region on other pages', async () => {
     renderApp('/leaderboard/map-click?region=europe');
-    expect(within(header()).getByRole('link', { name: 'Geo Quiz' })).toHaveAttribute(
+    expect(within(header()).getByRole('link', { name: 'Paper Globe' })).toHaveAttribute(
       'href',
       '/?region=europe',
     );

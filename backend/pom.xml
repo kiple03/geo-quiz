@@ -14,7 +14,7 @@
   <artifactId>geo-quiz-backend</artifactId>
   <version>0.0.1-SNAPSHOT</version>
   <name>geo-quiz-backend</name>
-  <description>Geo Quiz API: accounts, saved scores and leaderboards (ADR 0010)</description>
+  <description>Paper Globe API: accounts, saved scores and leaderboards (ADR 0010)</description>
 
   <properties>
     <java.version>25</java.version>
@@ -40,6 +40,12 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security</artifactId>
+    </dependency>
+
+    <!-- Sessions in the database (ADR 0033), so a deploy logs nobody out. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-session-jdbc</artifactId>
     </dependency>
 
     <!-- Rate limits (ADR 0015): token buckets, kept in memory in Caffeine caches. -->

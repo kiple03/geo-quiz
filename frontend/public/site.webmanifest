@@ -1,6 +1,6 @@
 {
-  "name": "Geo Quiz",
-  "short_name": "Geo Quiz",
+  "name": "Paper Globe",
+  "short_name": "Paper Globe",
   "description": "An atlas of the world’s countries, capitals and flags. Find countries on the map, name their capitals and flags, region by region. No account needed.",
   "start_url": "/",
   "display": "browser",

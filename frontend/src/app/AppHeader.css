@@ -325,9 +325,9 @@
   }
 }
 
-/* The narrowest phones: the globe alone stands for the name (its text stays for screen
+/* Phones: the globe alone stands for the name (its text stays for screen
    readers). */
-@media (max-width: 400px) {
+@media (max-width: 500px) {
   .app-brand-name {
     position: absolute;
     width: 1px;

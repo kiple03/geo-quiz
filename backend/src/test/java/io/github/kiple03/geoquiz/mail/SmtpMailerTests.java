@@ -31,7 +31,7 @@ class SmtpMailerTests {
       new GenericContainer<>(MAILPIT_IMAGE).withExposedPorts(1025, 8025);
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final MailProperties PROPERTIES =
-      new MailProperties("Geo Quiz <no-reply@example.org>", "https://example.org");
+      new MailProperties("Paper Globe <no-reply@example.org>", "https://example.org");
 
   @BeforeAll
   static void start() {
@@ -80,12 +80,12 @@ class SmtpMailerTests {
     String text =
         "Hi Ann,\n\nOpen https://example.org/reset-password#token=abc within 30 minutes.\n";
 
-    mailer.send(new Mail("ann@example.org", "Reset your Geo Quiz password", text));
+    mailer.send(new Mail("ann@example.org", "Reset your Paper Globe password", text));
 
     JsonNode mail = received("ann@example.org");
-    assertThat(mail.get("Subject").asString()).isEqualTo("Reset your Geo Quiz password");
+    assertThat(mail.get("Subject").asString()).isEqualTo("Reset your Paper Globe password");
     assertThat(mail.get("From").get("Address").asString()).isEqualTo("no-reply@example.org");
-    assertThat(mail.get("From").get("Name").asString()).isEqualTo("Geo Quiz");
+    assertThat(mail.get("From").get("Name").asString()).isEqualTo("Paper Globe");
     assertThat(mail.get("Text").asString().replace("\r\n", "\n")).isEqualTo(text);
     assertThat(mail.get("HTML").asString()).isEmpty();
     mailer.close();

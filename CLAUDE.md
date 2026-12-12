@@ -4,7 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Geo Quiz: a browser geography quiz (country names, capitals, flags, locations). It is a
+Paper Globe: a browser geography quiz (country names, capitals, flags, locations). It was
+"Geo Quiz" until ADR 0033; the repo, packages, settings and storage keys keep that name. It is a
 personal learning project. Repo: `github.com/kiple03/geo-quiz`, default branch `main`.
 
 | Path              | Contents                                                                      |
@@ -12,6 +13,8 @@ personal learning project. Repo: `github.com/kiple03/geo-quiz`, default branch `
 | `frontend/`       | Vite 8 + React 19 + TypeScript 6.0, ESLint, Prettier, Vitest + RTL            |
 | `data/`           | `build.ts` generates `frontend/public/data/` (countries, world map, flags/)   |
 | `backend/`        | Spring Boot 4.1, Java 25, Maven wrapper (ADR 0010). Phase 4: accounts, scores |
+| `deploy/`         | Images, compose file, server setup, deploy and backup scripts (ADR 0033)      |
+| `docs/hosting.md` | How the site is hosted: setup, deploys, restore                               |
 | `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it        |
 | `docs/backlog.md` | Deferred design items for planned features (zoom, regions, subdivisions)      |
 
@@ -50,11 +53,11 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
 Keep it modular; new features should be additive. In `frontend/src/`:
 
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`, with `AppHeader`:
-  "Geo Quiz" with `ui/GlobeMark` (left out on `/`, whose title has the name), then
+  "Paper Globe" with `ui/GlobeMark` (left out on `/`, whose title has the name), then
   the "Main" nav (`LeaderboardNavLink`, hidden when the API can't be reached, and
   `SettingsNavLink`, a compass rose named "Settings") and `auth/AccountNav`; the footer
   is a colophon crediting the data sources; always one line, the brand shrinks to the
-  globe below 400px and the player's name is cut with "…"). The router is
+  globe below 500px and the player's name is cut with "…"). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error
   boundary clears a shown error on every navigation (`resetKey={location.key}`) but
   doesn't remount the screen: a remount on `setSearchParams` would drop the focus from a
@@ -339,16 +342,18 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   `content: attr(data-stamp) / ''`), green, or `stamp-note--red` for a loss. (ADR
   0018's "rubber stamps were rejected" is about the Confirm email postmark only.)
 - Page titles and meta (ADR 0031): each screen puts a `ui/PageTitle` beside its heading,
-  titled with `ui/titles.ts` `pageTitle(...parts)`: the heading, then " — Geo Quiz"
-  (`Find the country · Europe — Geo Quiz`); game pages name the round with
+  titled with `ui/titles.ts` `pageTitle(...parts)`: the heading, then " — Paper Globe"
+  (`Find the country · Europe — Paper Globe`); game pages name the round with
   `game/roundTitle.ts` `roundTitleParts` (also the game page's heading); the results
   are `over` it with the score first; the home page has `HOME_TITLE`, name first.
   `index.html` has the home title, the one description, `og:`/`twitter:` tags for link
   previews (one card for every page) and two `theme-color` tags (light and dark device)
   in the paper, set for the theme setting by its inline script and `settings/theme.ts`
   `THEME_COLORS`; `public/site.webmanifest` repeats the description.
-  `app/indexHtml.test.ts` keeps these in step. `og:image` needs an absolute URL at
-  hosting.
+  `app/indexHtml.test.ts` keeps these in step. `og:image` is made absolute by
+  `VITE_SITE_URL` (empty in `frontend/.env`, set when the web image is built).
+- Privacy page (ADR 0033): `PrivacyScreen` at `/privacy`, linked in the footer. It is a
+  promise: a new stored field, provider or keeping time changes it, and its date.
 - Theme setting (ADR 0020): day by default; `settings/theme.ts`, `day` / `night` /
   `device` in `localStorage` (like the animation setting), chosen on the settings page
   (ADR 0026; each setting is a `settings/storedChoice`). `data-theme` on `<html>` sets `color-scheme` in `index.css`, so
@@ -423,6 +428,14 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `X-XSRF-TOKEN` header on every POST/PUT/DELETE). `security/SecurityConfig` denies
   every endpoint unless listed there as public; a new public endpoint goes in that list.
   Playing never needs an account.
+- Sessions are in the database (ADR 0033, Spring Session JDBC, `V10`): a login starts a
+  new session and ends the old one (`auth/SessionLogin`), never `changeSessionId`; whatever
+  is put in a session must stay serializable; one that can't be read counts as logged out
+  (`SessionStoreConfig`); `AccountSessions` deletes a deleted account's rows;
+  `DatabaseDownFilter` answers 503 when sessions can't be read or written.
+- Hosted settings are in `application-prod.properties` (profile `prod`), from the
+  environment without defaults; a new one goes in `deploy/compose.yaml`,
+  `deploy/.env.example` and the server's `.env` (before the deploy).
 - The session's principal is `account/AccountUser` (ADR 0016): read the player's rows by
   `@AuthenticationPrincipal AccountUser user` and `user.id()`, never by username (a
   deleted account's name can be registered again). `security/SessionAccountFilter` ends
@@ -508,12 +521,30 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 
 ## CI
 
-`.github/workflows/ci.yml` has two jobs. `frontend (lint, typecheck, test)`:
+`.github/workflows/ci.yml` has two jobs to check a change, and `deploy` (below). `frontend (lint, typecheck, test)`:
 `npm ci` → lint → format check → typecheck → `vitest run` → build.
 `backend (build, test)`: `./mvnw -B verify`. `main` is protected by a ruleset that
 requires both checks. Renaming a job
 breaks its required check. Don't add path filters: a skipped required check stays
 pending.
+
+## Hosting (ADR 0033)
+
+One server, Docker Compose, files in `deploy/`; the guide (setup, everyday, restore) is
+`docs/hosting.md`. `deploy` in `ci.yml` runs after both checks on `main`, when the
+repository variable `DEPLOY_ENABLED` is `true`: builds both images, runs `deploy.sh` on the
+server, which goes back to the version before if the new one isn't healthy.
+
+- A migration must leave the version before it working (add first, remove in a later
+  release), or going back breaks the site.
+- Caddy (`deploy/web/Caddyfile`) sets the security headers and the CSP: this site only, no
+  inline `<style>`, `style=""` in HTML, or script but the theme's, whose hash `csp.mjs`
+  works out (React's `style` prop is fine). Dev has no CSP, so check a new kind of resource
+  in the web image.
+- Caddy must stay on the host's network and the backend on `127.0.0.1` only: the rate
+  limits trust the address Caddy passes on (ADR 0015, `HostedSiteTests`).
+- Scripts in `deploy/` are checked with ShellCheck, the workflow with actionlint (both run
+  from their Docker images).
 
 ## Gotchas
 
@@ -560,6 +591,10 @@ pending.
 Every feature follows: **issue → branch → plan → build → PR → /code-review → CI green →
 merge.** Conventional commits (`feat:`, `fix:`, `chore:`, `ci:`, `docs:`, `test:`).
 Never commit directly to `main`.
+
+From the first deploy on, work goes to `dev`: feature branches start there and their PRs
+target it; a PR from `dev` to `main` is a release and deploys. `Closes #N` closes an issue
+only once it reaches `main`.
 
 **The user does all git and GitHub actions** (issues, branches, commits, push, pull, PRs,
 merges). Do not run them unless asked. Read-only commands (`git status`, `git diff`,

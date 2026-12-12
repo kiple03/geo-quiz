@@ -3,6 +3,8 @@ package io.github.kiple03.geoquiz.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.kiple03.geoquiz.account.AccountService;
@@ -20,8 +22,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.context.SecurityContextImpl;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.session.SessionRepository;
 import org.springframework.transaction.CannotCreateTransactionException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -32,8 +33,10 @@ import tools.jackson.databind.json.JsonMapper;
 class SessionAccountFilterTests {
 
   private final AccountService accounts = mock(AccountService.class);
+  private final SessionRepository<?> sessions = mock(SessionRepository.class);
   private final SessionAccountFilter filter =
-      new SessionAccountFilter(accounts, new SecurityProblems(JsonMapper.builder().build()));
+      new SessionAccountFilter(
+          accounts, sessions, new SecurityProblems(JsonMapper.builder().build()));
   private final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/x");
   private final MockHttpServletResponse response = new MockHttpServletResponse();
   private final MockFilterChain chain = new MockFilterChain();
@@ -64,7 +67,7 @@ class SessionAccountFilterTests {
 
     assertThat(chain.getRequest()).isNotNull();
     assertThat(SecurityContextHolder.getContext().getAuthentication()).isNotNull();
-    assertThat(session.isInvalid()).isFalse();
+    verifyNoInteractions(sessions);
   }
 
   @Test
@@ -75,7 +78,7 @@ class SessionAccountFilterTests {
 
     assertThat(chain.getRequest()).isNotNull();
     assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
-    assertThat(session.isInvalid()).isTrue();
+    verify(sessions).deleteById(session.getId());
   }
 
   @Test
@@ -111,60 +114,34 @@ class SessionAccountFilterTests {
     assertThat(response.getStatus()).isEqualTo(500);
   }
 
-  /** Two requests of one session at once: the other one ended it first. */
   @Test
-  void aSessionEndedMeanwhileIsNotAnError() throws Exception {
-    logIn(ann());
-    when(accounts.exists(any())).thenReturn(false);
-    MockHttpSession ended =
-        new MockHttpSession() {
-          @Override
-          public void invalidate() {
-            throw new IllegalStateException("Session already invalidated");
-          }
-        };
-    request.setSession(ended);
+  void aSessionThatCannotBeReadIsA503() throws Exception {
+    SecurityContextHolder.getContextHolderStrategy()
+        .setDeferredContext(() -> {
+          throw new CannotGetJdbcConnectionException("db down");
+        });
 
     filter.doFilter(request, response, chain);
 
-    assertThat(chain.getRequest()).isNotNull();
-    assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    assertThat(chain.getRequest()).isNull();
+    assertThat(response.getStatus()).isEqualTo(503);
   }
 
   /**
-   * A request that read the session before another request of it changed the password: the session
-   * now holds the new login (same session, new id). Only this request goes on as anonymous; the
-   * session, and the player's login in it, stay.
+   * Only the row goes, not the cookie: this request may have read the session before another one of
+   * it changed the password and got a session of its own, whose cookie the browser now has.
    */
   @Test
-  void aStaleRequestDoesNotEndASessionThatLoggedInAgain() throws Exception {
+  void aStaleSessionIsRemovedWithoutTouchingTheCookie() throws Exception {
     logIn(ann());
-    AccountUser renewed = AccountUser.of(new User(7L, "Ann", "x", Instant.now(), null, 1));
-    session.setAttribute(
-        HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-        new SecurityContextImpl(
-            UsernamePasswordAuthenticationToken.authenticated(renewed, null, List.of())));
-    when(accounts.exists(any()))
-        .thenAnswer(call -> ((AccountUser) call.getArgument(0)).passwordVersion() == 1);
+    when(accounts.exists(any())).thenReturn(false);
 
     filter.doFilter(request, response, chain);
 
     assertThat(chain.getRequest()).isNotNull();
     assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    verify(sessions).deleteById(session.getId());
     assertThat(session.isInvalid()).isFalse();
-  }
-
-  @Test
-  void aSessionStillHoldingTheStaleLoginEnds() throws Exception {
-    logIn(ann());
-    session.setAttribute(
-        HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-        new SecurityContextImpl(
-            UsernamePasswordAuthenticationToken.authenticated(ann(), null, List.of())));
-    when(accounts.exists(any())).thenReturn(false);
-
-    filter.doFilter(request, response, chain);
-
-    assertThat(session.isInvalid()).isTrue();
+    assertThat(response.getCookies()).isEmpty();
   }
 }

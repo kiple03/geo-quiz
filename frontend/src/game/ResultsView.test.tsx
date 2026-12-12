@@ -90,7 +90,7 @@ describe('ResultsView', () => {
     expect(
       screen.getByRole('heading', { name: 'Round complete: 1 of 2 right in 0:41.3' }),
     ).toBeInTheDocument();
-    expect(document.title).toBe('1 of 2 · Find the country · Europe — Geo Quiz');
+    expect(document.title).toBe('1 of 2 · Find the country · Europe — Paper Globe');
     expect(screen.getByText(/, Europe, by/)).toHaveTextContent(
       'Find the country, Europe, by clicking the map',
     );

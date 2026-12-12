@@ -1,0 +1,201 @@
+# Hosting
+
+How the site runs, how to set it up from nothing, and what to do when something is wrong.
+The choices and their reasons are in [ADR 0033](decisions/0033-hosting.md).
+
+| What       | Where                                                                     |
+| ---------- | ------------------------------------------------------------------------- |
+| Site       | `https://paperglobe.world`                                                |
+| Server     | OVHcloud VPS-1, Ubuntu 24.04, everything in `/opt/paper-globe`            |
+| Containers | `web` (Caddy with the frontend), `backend`, `db` (`deploy/compose.yaml`)  |
+| Settings   | `/opt/paper-globe/.env` on the server only (`deploy/.env.example`)        |
+| Mail       | Lettermint                                                                |
+| Backups    | Every night, encrypted, to a Backblaze B2 bucket; deleted after 15 days   |
+| Deploys    | The `deploy` job in `.github/workflows/ci.yml`, after CI passes on `main` |
+
+## Setting it up
+
+Commands marked **PC** run in PowerShell in the repo's folder; **server** ones over SSH.
+`SERVER_IP` is the server's IPv4 address.
+
+Keep in a password manager, as nothing else has them: the backup's private key (step 4),
+`DB_PASSWORD`, the Lettermint token and the B2 keys.
+
+### 1. Server
+
+1. Order an OVHcloud **VPS-1** without commitment, in Germany or France, with **Ubuntu
+   24.04**. The mail you get has the address, the user (`ubuntu`) and a link to a
+   temporary password.
+2. **PC**: make your own SSH key, if you have none, and put it on the server. The first
+   login asks for a new password and then closes; log in again.
+
+   ```powershell
+   ssh-keygen -t ed25519
+   ssh ubuntu@SERVER_IP
+   Get-Content $HOME\.ssh\id_ed25519.pub | ssh ubuntu@SERVER_IP "mkdir -p -m 700 .ssh && cat >> .ssh/authorized_keys"
+   ```
+
+   `ssh ubuntu@SERVER_IP` now has to work without the server's password, or the next step
+   stops.
+
+3. **PC**: make the key GitHub deploys with (no passphrase: press Enter twice), and copy
+   the setup files.
+
+   ```powershell
+   ssh-keygen -t ed25519 -C deploy -f $HOME\.ssh\paper-globe-deploy
+   Get-Content $HOME\.ssh\paper-globe-deploy.pub
+   scp -r deploy ubuntu@SERVER_IP:
+   ```
+
+4. **Server**: run the setup with that public key. It installs Docker, age and rclone,
+   turns on the firewall, security updates and 14-day logs, and turns off SSH passwords.
+   **Keep this session open** until a second `ssh ubuntu@SERVER_IP` works.
+
+   ```sh
+   sudo bash deploy/setup-server.sh "ssh-ed25519 AAAA... deploy"
+   ```
+
+### 2. Domain
+
+At Porkbun, remove the parking records and add:
+
+| Type   | Host    | Value             |
+| ------ | ------- | ----------------- |
+| `A`    | (empty) | the server's IPv4 |
+| `AAAA` | (empty) | the server's IPv6 |
+
+Caddy gets the certificate by itself once these point at the server.
+
+### 3. Mail
+
+At Lettermint, make a project, add the domain and turn on SMTP for the project. Add the
+DNS records it shows (SPF and DKIM; and DMARC, so others can't send mail in the site's
+name) and wait until it calls the domain verified. Leave open and click tracking off: a
+tracked link would give away password reset links. The project's API token is
+`MAIL_PASSWORD`.
+
+### 4. Backups
+
+1. Make a Backblaze account **in the EU Central region** (it can't be changed later), and
+   a **private** bucket.
+2. Give the bucket a custom lifecycle rule for all files (an empty prefix): hide after
+   **13** days, delete **1** day after hiding. Rules run once a day, so a backup is gone
+   after 15 days at most, as the privacy page says.
+3. **PC**: make a key that can only add files to that bucket. The website's own keys can
+   also delete, so a break-in on the server could wipe the backups. Docker Desktop has to
+   run. `account authorize` asks for a master key, made on the website and deleted there
+   afterwards.
+
+   ```powershell
+   docker run --rm -it --entrypoint sh backblazeit/b2
+   ```
+
+   ```sh
+   b2 account authorize
+   b2 key create --bucket BUCKET paper-globe-server listBuckets,listFiles,writeFiles
+   ```
+
+   It prints the key's id (`B2_KEY_ID`) and the key (`B2_APPLICATION_KEY`), once.
+
+4. **PC**: make the key pair backups are encrypted with.
+
+   ```powershell
+   winget install FiloSottile.age
+   age-keygen -o $HOME\paper-globe-backup.key
+   ```
+
+   The printed public key (`age1...`) is `BACKUP_PUBLIC_KEY`. Move the whole file to the
+   password manager and delete it from the PC. **Without it no backup can ever be
+   read**, and it must never be on the server.
+
+### 5. Settings
+
+**Server**: fill in every line but `IMAGE_TAG`.
+
+```sh
+sudo install -o deploy -g deploy -m 600 deploy/.env.example /opt/paper-globe/.env
+openssl rand -hex 24   # DB_PASSWORD
+sudo nano /opt/paper-globe/.env
+```
+
+### 6. GitHub
+
+In the repository's settings:
+
+- **Environments**: make `production`, allow only the branch `main`, and add the secret
+  `DEPLOY_SSH_KEY`: the whole file `paper-globe-deploy` (the one without `.pub`). Then
+  delete both files from the PC.
+- **Secrets and variables → Actions → Variables**:
+
+  | Variable             | Value                                                                                                                                    |
+  | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+  | `SITE_DOMAIN`        | `paperglobe.world`                                                                                                                       |
+  | `DEPLOY_HOST`        | the server's IPv4                                                                                                                        |
+  | `DEPLOY_KNOWN_HOSTS` | what this prints on the **server** (with its address filled in): `echo "SERVER_IP $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"` |
+  | `DEPLOY_ENABLED`     | `true`, last: it turns deploys on                                                                                                        |
+
+### 7. First deploy
+
+Run the CI workflow on `main` by hand (Actions → CI → Run workflow). Then check:
+
+- The site plays at its domain, and `http://` goes to `https://`.
+- Register, add an email address, confirm it, reset the password, save a round.
+- Run the workflow again: you are still logged in.
+- Phone on mobile data and PC are told apart: `journalctl` (below) shows two addresses.
+- Make a backup by hand and restore it (below).
+
+## Everyday
+
+- **Release**: work goes to `dev`; a pull request from `dev` to `main` is a release, and
+  merging it deploys.
+- **A deploy failed**: the version before it is running again. The job's log says why.
+- **Go back to an older version**: run the `deploy` job of its run on `main` again. This
+  doesn't undo database migrations, so a migration must leave the version before it
+  working: add first, remove in a later release.
+- **Look around** on the server (`ssh ubuntu@SERVER_IP`):
+
+  ```sh
+  sudo -iu deploy
+  cd /opt/paper-globe
+  docker compose ps
+  docker compose logs --tail 100 backend
+  docker compose exec db psql -U geoquiz
+  journalctl CONTAINER_NAME=paper-globe-web-1 --since today
+  ```
+
+- **Changed `.env`**: `docker compose up -d --wait` in that folder. A new `DB_PASSWORD`
+  has to be set in the database first (`ALTER USER geoquiz PASSWORD '...'`).
+- **Stop deploys**: set `DEPLOY_ENABLED` to `false`.
+
+## Backups
+
+Every night at 03:17 (server time); each deploy warns when the last good one is over two
+days old. By hand, as `deploy`: `/opt/paper-globe/backup.sh`. What the nightly one said:
+`journalctl -t paper-globe-backup`.
+
+### Restore
+
+This replaces everything in the database. On a new server, set it up and deploy first.
+
+1. **PC**: download the newest `.dump.age` from the bucket on Backblaze's website, put the
+   private key from the password manager in your user folder, and decrypt it. Delete all three files
+   when done.
+
+   ```powershell
+   age --decrypt -i $HOME\paper-globe-backup.key -o $HOME\restore.dump $HOME\Downloads\DOWNLOADED.dump.age
+   scp $HOME\restore.dump ubuntu@SERVER_IP:/tmp/
+   ```
+
+2. **Server**, in `/opt/paper-globe` as root (`sudo -i`):
+
+   ```sh
+   docker compose stop backend
+   docker compose exec -T db psql -U geoquiz -d postgres -c 'DROP DATABASE geoquiz' -c 'CREATE DATABASE geoquiz'
+   docker compose exec -T db pg_restore -U geoquiz -d geoquiz --exit-on-error < /tmp/restore.dump
+   docker compose up -d --wait
+   rm /tmp/restore.dump
+   ```
+
+3. Everyone has to log in again (login sessions are not in the backup). Accounts deleted
+   since the backup are back: look for `POST /api/account/delete` answered 204 in the logs
+   since then, and delete those players again if you can tell who they were.

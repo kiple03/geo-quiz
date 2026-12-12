@@ -66,7 +66,7 @@ describe('ErrorBoundary', () => {
     const heading = screen.getByRole('heading', { name: 'Run aground' });
     await act(async () => {});
     expect(heading).toHaveFocus();
-    expect(document.title).toBe('Something went wrong — Geo Quiz');
+    expect(document.title).toBe('Something went wrong — Paper Globe');
     expect(screen.getByText(/It was nothing you did/)).toBeInTheDocument();
   });
 

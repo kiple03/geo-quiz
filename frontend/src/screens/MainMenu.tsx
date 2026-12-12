@@ -94,7 +94,7 @@ function MainMenu() {
           <span className="home-card-ticks" aria-hidden="true" />
           <p className="home-over note">An atlas of the world’s countries, capitals and flags</p>
           <PageTitle title={HOME_TITLE} />
-          <h1 className="home-title">Geo Quiz</h1>
+          <h1 className="home-title">Paper Globe</h1>
           {accountDeleted && (
             <p
               ref={deletedNote}

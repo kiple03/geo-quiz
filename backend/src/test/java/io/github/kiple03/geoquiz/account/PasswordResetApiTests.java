@@ -94,7 +94,7 @@ class PasswordResetApiTests {
     assertThat(isLoggedOut(resetting)).isTrue();
     // The account's address is told.
     Mail notice = mailer.last(addressOf(name)).orElseThrow();
-    assertThat(notice.subject()).isEqualTo("Your Geo Quiz password was changed");
+    assertThat(notice.subject()).isEqualTo("Your Paper Globe password was changed");
     assertThat(notice.text()).contains("every device").doesNotContain("other device");
   }
 
@@ -127,7 +127,7 @@ class PasswordResetApiTests {
     resetToken(name, addressOf(name));
 
     Mail mail = mailer.last(addressOf(name)).orElseThrow();
-    assertThat(mail.subject()).isEqualTo("Reset your Geo Quiz password");
+    assertThat(mail.subject()).isEqualTo("Reset your Paper Globe password");
     assertThat(mail.text())
         .contains("\"" + name + "\"")
         .contains("within 30 minutes")

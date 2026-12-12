@@ -7,6 +7,7 @@ import io.github.kiple03.geoquiz.account.AccountService.PasswordCheck;
 import io.github.kiple03.geoquiz.auth.MaxUtf8Bytes;
 import io.github.kiple03.geoquiz.auth.SessionLogin;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
+import io.github.kiple03.geoquiz.security.AccountSessions;
 import io.github.kiple03.geoquiz.web.InvalidFieldsException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -46,6 +47,7 @@ class AccountController {
   private final AccountMails mails;
   private final RateLimits limits;
   private final SessionLogin sessionLogin;
+  private final AccountSessions sessions;
   private final LogoutHandler endSession;
 
   AccountController(
@@ -54,12 +56,14 @@ class AccountController {
       AccountMails mails,
       RateLimits limits,
       SessionLogin sessionLogin,
+      AccountSessions sessions,
       CsrfTokenRepository csrfTokenRepository) {
     this.accounts = accounts;
     this.emails = emails;
     this.mails = mails;
     this.limits = limits;
     this.sessionLogin = sessionLogin;
+    this.sessions = sessions;
     // What logging out does (SecurityConfig): the session, its cookie and the CSRF token go.
     // The session may already be ended by another request of it (e.g. sent at the same time,
     // after the delete committed); the cookies are cleared either way.
@@ -94,9 +98,10 @@ class AccountController {
       @NotEmpty(message = "is required") @Size(max = 1000, message = "is wrong") String password) {}
 
   /**
-   * Deletes the account with its rounds, and ends this session like a logout: 204. The account's
-   * other sessions end on their next request ({@code SessionAccountFilter}). An account deleted
-   * meanwhile (e.g. from another session) is answered the same, since it is gone either way.
+   * Deletes the account with its rounds and all its sessions, and ends this one like a logout: 204.
+   * A request of another session that is already running ends on its own account check ({@code
+   * SessionAccountFilter}). An account deleted meanwhile (e.g. from another session) is answered
+   * the same, since it is gone either way.
    *
    * <p>A wrong password is a field error (400), not a 401: the session is still fine. It counts as
    * a failed login of the account (ADR 0015), so this can't be used to guess passwords past that
@@ -122,6 +127,7 @@ class AccountController {
       throw new InvalidFieldsException(Map.of("password", "is wrong"));
     }
     limits.loginAccount().giveBack(account);
+    sessions.deleteAll(player.getUsername());
     endSession.logout(request, response, SecurityContextHolder.getContext().getAuthentication());
   }
 
@@ -196,13 +202,7 @@ class AccountController {
     AccountUser updated = changed.player();
     var login =
         UsernamePasswordAuthenticationToken.authenticated(updated, null, updated.getAuthorities());
-    try {
-      sessionLogin.logIn(login, request, response);
-    } catch (IllegalStateException e) {
-      // Another request of this session, holding the old password version, ended the session
-      // between the change and this login (SessionAccountFilter): log in to a new one.
-      sessionLogin.logIn(login, request, response);
-    }
+    sessionLogin.logIn(login, request, response);
   }
 
   /**

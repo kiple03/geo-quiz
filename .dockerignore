@@ -1,0 +1,12 @@
+# The images are built from the repo root (deploy/*/Dockerfile): only what they copy.
+*
+!backend/.mvn
+!backend/mvnw
+!backend/pom.xml
+!backend/src/main
+!deploy/web
+!frontend
+frontend/node_modules
+frontend/dist
+**/.env.*
+**/*.local

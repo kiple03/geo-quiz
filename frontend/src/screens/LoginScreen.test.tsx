@@ -61,7 +61,9 @@ describe('LoginScreen', () => {
   it('goes to the menu after logging in when opened directly', async () => {
     renderApp('/login');
     await fillIn('ann', 'secret12');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Paper Globe' }),
+    ).toBeInTheDocument();
   });
 
   it('checks for empty fields before sending, and focuses the first', async () => {
@@ -172,7 +174,9 @@ describe('LoginScreen', () => {
     await user.type(screen.getByLabelText('Username'), 'ann');
     await user.type(screen.getByLabelText('Password'), 'secret12');
     await user.click(screen.getByRole('button', { name: 'Register' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Paper Globe' }),
+    ).toBeInTheDocument();
   });
 
   it('passes the page to go back to on to the register screen', async () => {

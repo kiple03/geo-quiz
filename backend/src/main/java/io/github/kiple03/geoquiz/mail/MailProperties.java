@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * Mail settings (ADR 0017), from {@code geoquiz.mail.*}: the sender, and the site's address that
  * starts every link in a mail. The SMTP server itself is {@code spring.mail.*}.
  *
- * @param from e.g. {@code Geo Quiz <no-reply@example.org>}
+ * @param from e.g. {@code Paper Globe <no-reply@example.org>}
  * @param siteUrl e.g. {@code https://example.org}; never taken from a request's Host header, which
  *     a client can set
  */

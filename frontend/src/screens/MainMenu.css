@@ -18,6 +18,8 @@
 
 /* The title card: a double frame, with graduated ticks along its top and bottom. */
 .home-card {
+  /* The title is sized from the card's width (.home-title). */
+  container-type: inline-size;
   position: relative;
   margin: 6px;
   padding: clamp(var(--space-6), 4vw, 2.75rem);
@@ -46,8 +48,9 @@
 
 .home-title {
   margin: 0;
-  /* Beside the book, in the narrower column; larger once the book goes below. */
-  font-size: clamp(3rem, 5.4vw, 5.5rem);
+  /* Beside the book, in the narrower column: "Globe" (4.4em wide) as wide as the card
+     allows; larger once the book goes below. */
+  font-size: min(5.5rem, 22cqi);
   line-height: 0.95;
   text-transform: uppercase;
   letter-spacing: 0.04em;

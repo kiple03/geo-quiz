@@ -7,7 +7,7 @@ import { renderApp } from '../test/renderApp';
 describe('App routing', () => {
   it('shows the home page with a tile per game', () => {
     renderApp('/');
-    expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Paper Globe' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /find the country/i })).toHaveAttribute(
       'href',
       '/games/map-click',
@@ -131,7 +131,7 @@ describe('App routing', () => {
 
   it('keeps the region when going back to the menu via the header', () => {
     renderApp('/play/map-click?region=europe&foo=bar');
-    expect(screen.getByRole('link', { name: 'Geo Quiz' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Paper Globe' })).toHaveAttribute(
       'href',
       '/?region=europe',
     );
@@ -144,8 +144,8 @@ describe('App routing', () => {
     await user.click(screen.getByRole('link', { name: /find the country/i }));
     expect(screen.getByRole('heading', { name: 'Find the country' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: 'Geo Quiz' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Paper Globe' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Paper Globe' })).toBeInTheDocument();
   });
 
   it('shows the off-the-map page for an unknown game, with contour paper', () => {
@@ -168,7 +168,7 @@ describe('App routing', () => {
     expect(container.querySelector('.edge')).toHaveAttribute('aria-hidden', 'true');
 
     await user.click(screen.getByRole('link', { name: 'Back to the atlas' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Paper Globe' })).toBeInTheDocument();
   });
 });
 

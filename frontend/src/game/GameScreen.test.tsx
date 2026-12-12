@@ -290,9 +290,9 @@ describe('Map-click game', () => {
   it('leaves focus alone if the player moved it out of the round', async () => {
     const user = await startGame();
     await user.click(shape(currentTargets().target));
-    screen.getByRole('link', { name: 'Geo Quiz' }).focus();
+    screen.getByRole('link', { name: 'Paper Globe' }).focus();
     await clickNext();
-    expect(screen.getByRole('link', { name: 'Geo Quiz' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Paper Globe' })).toHaveFocus();
   });
 
   it('ignores clicks on neutral land', async () => {
@@ -315,7 +315,7 @@ describe('Map-click game', () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Back to the atlas' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Geo Quiz' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Paper Globe' })).toBeInTheDocument();
   });
 });
 
@@ -472,7 +472,7 @@ describe('Map-click game in a region', () => {
   it('starts a new round when the region in the URL changes', async () => {
     const user = await startGame('/play/map-click?region=africa');
     expect(prompt()).toHaveTextContent('Find Betaland');
-    await user.click(screen.getByRole('link', { name: 'Geo Quiz' }));
+    await user.click(screen.getByRole('link', { name: 'Paper Globe' }));
     await user.click(screen.getByRole('radio', { name: 'Europe' }));
     await user.click(screen.getByRole('link', { name: /find the country/i }));
     await user.click(screen.getByRole('link', { name: 'Start the round' }));
@@ -507,7 +507,7 @@ describe('Leaving a round and coming back (ADR 0029)', () => {
     await wait(2000);
     await user.click(screen.getByRole('link', { name: 'Settings' }));
     await wait(60_000);
-    await user.click(screen.getByRole('link', { name: 'Geo Quiz' }));
+    await user.click(screen.getByRole('link', { name: 'Paper Globe' }));
     await user.click(screen.getByRole('link', { name: /find the country/i }));
     expect(waitingNote()).toHaveTextContent('Your round is waiting at question 2 of 2, 1 right.');
     expect(screen.queryByRole('link', { name: 'Start the round' })).not.toBeInTheDocument();
@@ -574,7 +574,7 @@ describe('Leaving a round and coming back (ADR 0029)', () => {
     expect(zoomLevel()).toMatch(/scale\(2\)$/);
 
     await user.click(screen.getByRole('link', { name: 'Settings' }));
-    await user.click(screen.getByRole('link', { name: 'Geo Quiz' }));
+    await user.click(screen.getByRole('link', { name: 'Paper Globe' }));
     await user.click(screen.getByRole('link', { name: /find the country/i }));
     await user.click(screen.getByRole('link', { name: 'Go on with the round' }));
     expect(await screen.findByText('Question 2 of 2')).toBeInTheDocument();
@@ -641,7 +641,7 @@ describe('Leaving a round and coming back (ADR 0029)', () => {
 
   it('keeps the round when "Start a new round" opens in another tab', async () => {
     const user = await startGame('/play/map-click');
-    await user.click(screen.getByRole('link', { name: 'Geo Quiz' }));
+    await user.click(screen.getByRole('link', { name: 'Paper Globe' }));
     await user.click(screen.getByRole('link', { name: /find the country/i }));
     const id = keptRoundId();
     await user.keyboard('{Control>}');
@@ -654,7 +654,7 @@ describe('Leaving a round and coming back (ADR 0029)', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderApp('/play/map-click?region=europe&answer=type');
     await screen.findByRole('textbox', { name: 'Name of the marked country' });
-    await user.click(screen.getByRole('link', { name: 'Geo Quiz' }));
+    await user.click(screen.getByRole('link', { name: 'Paper Globe' }));
     const tile = screen.getByRole('link', { name: /find the country/i });
     expect(tile).toHaveTextContent('Your round is waiting at Question 1 of 1');
     expect(tile).toHaveAttribute('href', '/games/map-click?region=europe&answer=type');
@@ -662,7 +662,7 @@ describe('Leaving a round and coming back (ADR 0029)', () => {
 
   it('pins the round to its tile while the home page shows its region', async () => {
     const user = await startGame('/play/map-click?region=europe');
-    await user.click(screen.getByRole('link', { name: 'Geo Quiz' }));
+    await user.click(screen.getByRole('link', { name: 'Paper Globe' }));
     expect(screen.getByRole('link', { name: /find the country/i })).toHaveTextContent(
       'Your round is waiting at Question 1 of 1',
     );
@@ -676,7 +676,7 @@ describe('Leaving a round and coming back (ADR 0029)', () => {
   it('says another game drops it, and starts a new round when asked', async () => {
     const user = await startGame('/play/map-click');
     await user.click(shape(currentTargets().target));
-    await user.click(screen.getByRole('link', { name: 'Geo Quiz' }));
+    await user.click(screen.getByRole('link', { name: 'Paper Globe' }));
     await user.click(screen.getByRole('link', { name: /capitals/i }));
     expect(
       screen.getByText(
