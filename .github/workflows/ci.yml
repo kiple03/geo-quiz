@@ -79,7 +79,7 @@ jobs:
         run: ./mvnw -B verify
 
   # Puts main on the hosted site (ADR 0033, docs/hosting.md): builds the images, starts them
-  # on the server, and goes back to the version before if they don't become healthy. Off until
+  # on the server, and goes back to the last version that worked if these don't. Off until
   # the repository variable DEPLOY_ENABLED is true. Runs on main wait for each other (the
   # concurrency group above), so deploys never overlap; running an old run's job again puts
   # that version back.
@@ -135,4 +135,4 @@ jobs:
         run: ssh "$SERVER" docker logout ghcr.io || true
 
       - name: Check the site from outside
-        run: curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 5 --max-time 15 "https://$SITE_DOMAIN/api/health"
+        run: curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 5 --max-time 15 "https://$SITE_DOMAIN/" "https://$SITE_DOMAIN/api/health"

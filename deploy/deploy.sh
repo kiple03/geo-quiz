@@ -2,48 +2,91 @@
 # Starts a version of the site on the server (ADR 0033). The deploy job in
 # .github/workflows/ci.yml uploads this folder's files to /opt/paper-globe/incoming and runs
 #   incoming/deploy.sh <image tag>
-# If the new version doesn't become healthy, the one before it is started again and this
-# fails, and so does the job.
+# If the new version doesn't work, the last one that did is started again and this fails, and
+# so does the job.
+# shellcheck disable=SC2329 # main hands the functions to another bash
 set -euo pipefail
 
-tag="${1:?usage: deploy.sh <image tag>}"
-[[ "$tag" =~ ^[0-9a-zA-Z._-]+$ ]] || { echo "Not an image tag: $tag" >&2; exit 2; }
-cd "$(dirname "$(readlink -f "$0")")/.."
+# Everything is in functions, and main exits: a deploy that uploads this file while an
+# earlier one still runs doesn't change what that one does.
 
-exec 9>.deploy.lock
-flock 9
-
-previous="$(sed -n 's/^IMAGE_TAG=//p' .env)"
+setting() { sed -n "s/^$1=//p" .env; }
 use_tag() { sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$1/" .env; }
-start() {
-  docker compose pull --quiet && docker compose up -d --remove-orphans --wait --wait-timeout 240
+up() { docker compose up -d --wait --wait-timeout 240 "$@"; }
+
+# The backend first, while the old Caddy holds its requests; Caddy's own restart is short.
+start() { up backend && up --remove-orphans; }
+
+# The site as a player gets it, through Caddy. The first time, Caddy has to get a certificate.
+page_loads() {
+  local domain
+  domain="$(setting SITE_DOMAIN)"
+  for _ in {1..30}; do
+    if curl --silent --fail --max-time 5 --resolve "$domain:443:127.0.0.1" "https://$domain/" |
+      grep '<div id="root"' >/dev/null; then
+      return 0
+    fi
+    sleep 2
+  done
+  echo "https://$domain/ doesn't show the site" >&2
+  return 1
 }
 
-if [[ -f compose.yaml ]]; then cp compose.yaml compose.previous.yaml; fi
-cp incoming/compose.yaml compose.yaml
-install -m 755 incoming/backup.sh backup.sh
+deploy() {
+  local tag="$1" good
+  exec 9>.deploy.lock
+  flock 9
 
-use_tag "$tag"
-if ! start; then
-  echo "Version $tag did not start. Its last log lines:" >&2
-  # Not the access log: it has players' addresses, and this goes to GitHub.
-  docker compose logs --tail 60 backend web | grep -v http.log.access >&2 || true
-  if [[ -n "$previous" && -f compose.previous.yaml ]]; then
-    echo "Going back to $previous" >&2
-    cp compose.previous.yaml compose.yaml
-    use_tag "$previous"
-    # Not start: its images are here already, and pulling them could be what fails.
-    docker compose up -d --remove-orphans --wait --wait-timeout 240 ||
-      echo "$previous doesn't start either" >&2
+  # The last version that worked, with its compose file: not what .env says, which after a
+  # deploy that was cut off is a version nobody has seen working.
+  good="$(cat good/tag 2>/dev/null || true)"
+
+  cp incoming/compose.yaml compose.yaml
+  install -m 755 incoming/backup.sh backup.sh
+  use_tag "$tag"
+  if ! { docker compose pull --quiet && start && page_loads; }; then
+    echo "Version $tag doesn't work. The backend's last log lines:" >&2
+    # Not Caddy's: they have players' addresses, and this goes to GitHub.
+    docker compose logs --tail 60 backend >&2 || true
+    if [[ -n "$good" ]]; then
+      echo "Going back to $good" >&2
+      cp good/compose.yaml compose.yaml
+      use_tag "$good"
+      # Without pulling: its images are here, and pulling could be what failed.
+      start || echo "$good doesn't start either" >&2
+    fi
+    return 1
   fi
-  exit 1
-fi
-echo "Running $tag"
+  mkdir -p good
+  cp compose.yaml good/compose.yaml
+  echo "$tag" >good/tag
+  echo "Running $tag"
 
-# Images of versions long gone; the ones in use stay.
-docker image prune --all --force --filter until=336h >/dev/null
+  # Images of versions long gone; the ones in use stay.
+  docker image prune --all --force --filter until=336h >/dev/null || true
 
-# Shown as a warning on the job: a backup that stopped working is easy to miss.
-if [[ -n "$previous" && -z "$(find . -maxdepth 1 -name .last-backup -mtime -2)" ]]; then
-  echo "::warning::No successful database backup in the last 2 days. See docs/hosting.md, Backups."
-fi
+  # Shown as a warning on the job: a backup that stopped working is easy to miss.
+  if [[ -n "$good" && -z "$(find . -maxdepth 1 -name .last-backup -mtime -2)" ]]; then
+    echo "::warning::No successful database backup in the last 2 days. See docs/hosting.md, Backups."
+  fi
+}
+
+main() {
+  local tag="${1:?usage: deploy.sh <image tag>}" log pid status=0
+  [[ "$tag" =~ ^[0-9a-zA-Z._-]+$ ]] || { echo "Not an image tag: $tag" >&2; exit 2; }
+  cd "$(dirname "$(readlink -f "$0")")/.."
+
+  # On its own, with its output in a file that is followed here: if the job is cancelled or the
+  # connection drops, the deploy still finishes, or goes back.
+  log="$(mktemp)"
+  export -f setting use_tag up start page_loads deploy
+  # shellcheck disable=SC2016 # expanded by the inner bash
+  setsid bash --norc -euo pipefail -c 'deploy "$1"' deploy "$tag" >"$log" 2>&1 </dev/null &
+  pid=$!
+  tail --pid="$pid" --follow --lines=+1 "$log"
+  wait "$pid" || status=$?
+  rm -f "$log"
+  exit "$status"
+}
+
+main "$@"

@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.core.convert.ConversionService;
 import org.springframework.core.convert.support.GenericConversionService;
 import org.springframework.core.serializer.support.DeserializingConverter;
@@ -38,7 +39,10 @@ class SessionStoreConfig {
           try {
             return reader.convert(bytes);
           } catch (SerializationFailedException e) {
-            log.warn("Stored session can't be read (an older version's?): logged out", e);
+            // One line, not the trace: it comes with every request until the player logs in again.
+            log.warn(
+                "Stored session can't be read (an older version's?): logged out. {}",
+                NestedExceptionUtils.getMostSpecificCause(e).toString());
             return null;
           }
         });

@@ -89,6 +89,22 @@ class AccountServiceTests {
     assertThat(result).isSameAs(user);
   }
 
+  /** All or nothing (ADR 0033): no "try again later" for an account that is already gone. */
+  @Test
+  void aDeletionThatCannotEndTheSessionsDeletesNothing() {
+    String name = "stay" + System.nanoTime() % 1_000_000_000L;
+    AccountUser player = AccountUser.of(accounts.register(name, "first password"));
+    JdbcClient failing = mock(JdbcClient.class);
+    when(failing.sql(anyString())).thenThrow(new CannotGetJdbcConnectionException("db down"));
+    AccountService service =
+        new AccountService(users, passwordEncoder, tokens, failing, transactions);
+
+    assertThatThrownBy(() -> service.delete(player, "first password"))
+        .isInstanceOf(CannotGetJdbcConnectionException.class);
+
+    assertThat(accounts.exists(player)).isTrue();
+  }
+
   /**
    * A login that checked the old password while a new one was set (ADR 0017) must not store the old
    * password again, re-hashed: the upgrade only applies to the password version it checked.

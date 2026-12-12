@@ -3,6 +3,14 @@
 {
 	# Nothing changes the configuration while Caddy runs.
 	admin off
+
+	# Caddy's other messages, e.g. about a request that failed: without headers, like the
+	# access log below.
+	log {
+		format filter {
+			request>headers delete
+		}
+	}
 }
 
 {$SITE_DOMAIN} {
@@ -38,8 +46,13 @@
 		# Caddy writes X-Forwarded-For itself and drops what the client sent, which the
 		# rate limits need (ADR 0015).
 		reverse_proxy 127.0.0.1:8080 {
-			# A deploy restarts the backend: wait for it rather than fail.
-			lb_try_duration 20s
+			# A deploy restarts the backend: requests wait here until it is ready. The check is
+			# what makes a POST wait, too. Docker takes connections for a container whose app
+			# hasn't started, and drops them; a POST that got that far is never sent again.
+			lb_try_duration 25s
+			health_uri /api/health/readiness
+			health_interval 1s
+			health_timeout 3s
 		}
 	}
 

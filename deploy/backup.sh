@@ -5,10 +5,8 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$(readlink -f "$0")")"
-set -a
-# shellcheck source=/dev/null
-. ./.env
-set +a
+# Read like Docker Compose does, not run as shell: a secret may have any character.
+setting() { sed -n "s/^$1=//p" .env; }
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -16,16 +14,17 @@ trap 'rm -rf "$work"' EXIT
 # Without the rows of the login sessions: their ids are as good as passwords.
 docker compose exec -T db pg_dump -U geoquiz -Fc \
   --exclude-table-data='spring_session*' geoquiz >"$work/dump"
-# A dump that was cut off can't be listed.
-docker compose exec -T db pg_restore --list <"$work/dump" >/dev/null
+# Read it whole: a dump that was cut off fails here, not when it is needed.
+docker compose exec -T db pg_restore -f /dev/null <"$work/dump"
 
 name="paper-globe-$(date -u +%Y-%m-%dT%H%M%SZ).dump.age"
-age --recipient "$BACKUP_PUBLIC_KEY" --output "$work/$name" "$work/dump"
+age --recipient "$(setting BACKUP_PUBLIC_KEY)" --output "$work/$name" "$work/dump"
 
 export RCLONE_CONFIG_B2_TYPE=b2
-export RCLONE_CONFIG_B2_ACCOUNT="$B2_KEY_ID"
-export RCLONE_CONFIG_B2_KEY="$B2_APPLICATION_KEY"
-rclone --config /dev/null copyto "$work/$name" "b2:$B2_BUCKET/$name"
+RCLONE_CONFIG_B2_ACCOUNT="$(setting B2_KEY_ID)"
+RCLONE_CONFIG_B2_KEY="$(setting B2_APPLICATION_KEY)"
+export RCLONE_CONFIG_B2_ACCOUNT RCLONE_CONFIG_B2_KEY
+rclone --config /dev/null copyto "$work/$name" "b2:$(setting B2_BUCKET)/$name"
 
 touch .last-backup
 echo "Backed up to $name ($(stat -c %s "$work/$name") bytes)"

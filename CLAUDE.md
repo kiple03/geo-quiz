@@ -431,7 +431,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 - Sessions are in the database (ADR 0033, Spring Session JDBC, `V10`): a login starts a
   new session and ends the old one (`auth/SessionLogin`), never `changeSessionId`; whatever
   is put in a session must stay serializable; one that can't be read counts as logged out
-  (`SessionStoreConfig`); `AccountSessions` deletes a deleted account's rows;
+  (`SessionStoreConfig`); `AccountService.delete` deletes the account's rows too;
   `DatabaseDownFilter` answers 503 when sessions can't be read or written.
 - Hosted settings are in `application-prod.properties` (profile `prod`), from the
   environment without defaults; a new one goes in `deploy/compose.yaml`,
@@ -533,7 +533,7 @@ pending.
 One server, Docker Compose, files in `deploy/`; the guide (setup, everyday, restore) is
 `docs/hosting.md`. `deploy` in `ci.yml` runs after both checks on `main`, when the
 repository variable `DEPLOY_ENABLED` is `true`: builds both images, runs `deploy.sh` on the
-server, which goes back to the version before if the new one isn't healthy.
+server, which goes back to the last version that worked if the new one doesn't.
 
 - A migration must leave the version before it working (add first, remove in a later
   release), or going back breaks the site.

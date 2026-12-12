@@ -70,12 +70,16 @@ merged change online without manual steps.
 
 - **Merging to `main` deploys**, after both CI jobs pass: build the two images, push them to
   GitHub's registry under the commit's id, start them on the server, and wait until they
-  are healthy. If they aren't, the version before starts again and the job fails.
+  are healthy and the page loads. If not, the last version that worked starts again and the
+  job fails. A cancelled job or a lost connection doesn't stop this halfway.
   `DEPLOY_ENABLED` turns it off.
 - **`dev` is the branch to work on** from the first deploy: pull requests go there, and
   one from `dev` to `main` is a release.
-- **A short break per deploy** (about 10 seconds for the backend) is accepted; Caddy holds
-  API requests meanwhile, and a game being played doesn't notice.
+- **A short break per deploy** is accepted. The backend restarts first, and Caddy holds
+  requests to the API until it is ready (about 10 seconds), so saving a round only takes
+  longer. For that it asks the backend every second whether it is ready: without it, a POST
+  sent while Java starts would fail at once. Then Caddy itself restarts, and for a second or
+  two nothing answers; a game being played goes on.
 - **Migrations must leave the version before them working**, or going back wouldn't help:
   add first, remove in a later release.
 - The job logs in with its own SSH key, to a user who can use Docker. That is as good as
@@ -83,9 +87,10 @@ merged change online without manual steps.
 
 ### Logs and backups
 
-- **An access log without headers** (they hold cookies and tokens). Mail links keep their
+- **Logs without request headers** (they hold cookies and tokens). Mail links keep their
   token in the fragment (ADR 0017), which never reaches a server. All logs are kept 14
-  days by journald.
+  days by journald, and not passed on to rsyslog, which would keep them longer. Caddy's logs
+  have players' addresses, so a failed deploy never shows them on GitHub.
 - **A dump every night**, encrypted with `age` for a key that isn't on the server, sent
   with a key that can add files but not delete them: someone who takes over the server can
   neither read old backups nor destroy them. Login sessions are left out.

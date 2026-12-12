@@ -7,7 +7,6 @@ import io.github.kiple03.geoquiz.account.AccountService.PasswordCheck;
 import io.github.kiple03.geoquiz.auth.MaxUtf8Bytes;
 import io.github.kiple03.geoquiz.auth.SessionLogin;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
-import io.github.kiple03.geoquiz.security.AccountSessions;
 import io.github.kiple03.geoquiz.web.InvalidFieldsException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -47,7 +46,6 @@ class AccountController {
   private final AccountMails mails;
   private final RateLimits limits;
   private final SessionLogin sessionLogin;
-  private final AccountSessions sessions;
   private final LogoutHandler endSession;
 
   AccountController(
@@ -56,14 +54,12 @@ class AccountController {
       AccountMails mails,
       RateLimits limits,
       SessionLogin sessionLogin,
-      AccountSessions sessions,
       CsrfTokenRepository csrfTokenRepository) {
     this.accounts = accounts;
     this.emails = emails;
     this.mails = mails;
     this.limits = limits;
     this.sessionLogin = sessionLogin;
-    this.sessions = sessions;
     // What logging out does (SecurityConfig): the session, its cookie and the CSRF token go.
     // The session may already be ended by another request of it (e.g. sent at the same time,
     // after the delete committed); the cookies are cleared either way.
@@ -127,7 +123,6 @@ class AccountController {
       throw new InvalidFieldsException(Map.of("password", "is wrong"));
     }
     limits.loginAccount().giveBack(account);
-    sessions.deleteAll(player.getUsername());
     endSession.logout(request, response, SecurityContextHolder.getContext().getAuthentication());
   }
 

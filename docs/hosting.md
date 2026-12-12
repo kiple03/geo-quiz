@@ -57,6 +57,17 @@ Keep in a password manager, as nothing else has them: the backup's private key (
 
 ### 2. Domain
 
+First see if the server's IPv6 works; OVHcloud sets it up on some systems only. **Server**:
+
+```sh
+curl -6 https://ifconfig.co
+```
+
+This should print the IPv6 address OVHcloud shows for the server. If it fails, follow
+[their guide](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/configure-ipv6)
+first, or leave the `AAAA` record out for now: with a record that leads nowhere, the site is
+slow or broken for players on IPv6.
+
 At Porkbun, remove the parking records and add:
 
 | Type   | Host    | Value             |
@@ -144,11 +155,26 @@ Run the CI workflow on `main` by hand (Actions → CI → Run workflow). Then ch
 - Phone on mobile data and PC are told apart: `journalctl` (below) shows two addresses.
 - Make a backup by hand and restore it (below).
 
+### 8. The `dev` branch
+
+Once the site works, **PC**:
+
+```powershell
+git switch main
+git pull
+git switch -c dev
+git push -u origin dev
+```
+
+In the repository's settings, under **Rules → Rulesets**, add `dev` to the target branches of
+the ruleset for `main`, so pull requests to it need the same two checks.
+
 ## Everyday
 
 - **Release**: work goes to `dev`; a pull request from `dev` to `main` is a release, and
   merging it deploys.
-- **A deploy failed**: the version before it is running again. The job's log says why.
+- **A deploy failed**: the last version that worked is running again. The job's log says
+  why; what Caddy says about it is only on the server (below).
 - **Go back to an older version**: run the `deploy` job of its run on `main` again. This
   doesn't undo database migrations, so a migration must leave the version before it
   working: add first, remove in a later release.
