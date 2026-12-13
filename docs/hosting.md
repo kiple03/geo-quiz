@@ -94,10 +94,16 @@ Caddy gets the certificate by itself once these point at the server.
 
 ### 3. Mail
 
-At Lettermint, make a project, add the domain and turn on SMTP for the project. Add the
+At Lettermint, make a project, add the domain and turn on SMTP for the project (on its
+**API tokens** tab; without it the server's login is refused). Add the
 DNS records it shows (SPF, DKIM and DMARC), then select **Verify all** on the domain's DNS
 page. Leave open and click tracking off: a tracked link would give away password reset links.
 The project's API token is `MAIL_PASSWORD`.
+
+Lettermint reviews every new account by hand before its first mail: fill in **Request
+verification** on its **Getting started** page (transactional mail, the site's address, the
+lowest volume, and that players add an address only if they want and can remove it). Mail sent
+before that is lost, not sent later.
 
 DMARC starts as `p=none`, which stops nobody from sending mail in the site's name. Once the
 site's own mail arrives with SPF and DKIM passed (the mail's headers say so), change it to
@@ -130,7 +136,9 @@ site's own mail arrives with SPF and DKIM passed (the mail's headers say so), ch
    b2 key create --bucket BUCKET paper-globe-server listBuckets,listFiles,writeFiles
    ```
 
-   It prints the key's id (`B2_KEY_ID`) and the key (`B2_APPLICATION_KEY`), once.
+   It prints the key's id (`B2_KEY_ID`) and the key (`B2_APPLICATION_KEY`), once. The
+   bucket's **Endpoint** on the website (`s3.eu-central-003.backblazeb2.com`) is
+   `B2_S3_ENDPOINT`.
 
 4. **PC**: make the key pair backups are encrypted with.
 
