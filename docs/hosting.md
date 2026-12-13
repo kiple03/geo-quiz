@@ -2,7 +2,8 @@
 
 How the site runs, how to set it up from nothing, and what to do when something is wrong.
 The choices and their reasons are in [ADR 0033](decisions/0033-hosting.md), and the server's
-provider in [ADR 0034](decisions/0034-server-at-netcup.md).
+provider in [ADR 0034](decisions/0034-server-at-netcup.md), and how it is watched in
+[ADR 0035](decisions/0035-watching-the-site.md).
 
 | What       | Where                                                                     |
 | ---------- | ------------------------------------------------------------------------- |
@@ -13,6 +14,7 @@ provider in [ADR 0034](decisions/0034-server-at-netcup.md).
 | Mail       | Lettermint                                                                |
 | Backups    | Every night, encrypted, to a Backblaze B2 bucket; deleted after 15 days   |
 | Deploys    | The `deploy` job in `.github/workflows/ci.yml`, after CI passes on `main` |
+| Watching   | Better Stack: the site, `/api/health`, backups and deploys                |
 
 ## Setting it up
 
@@ -203,6 +205,35 @@ git push -u origin dev
 In the repository's settings, under **Rules → Rulesets**, add `dev` to the target branches of
 the ruleset for `main`, so pull requests to it need the same two checks.
 
+### 9. Watching the site
+
+Better Stack mails you when the site is down, when a backup fails or doesn't happen, and when
+there has been no deploy for over a month (the monthly one brings new images with security
+fixes). It only sees the site's public pages and the server's address.
+
+1. Make a free account at Better Stack, with the address the mail should go to.
+2. In **Uptime → Monitors**, make two monitors, alerting when the URL becomes unavailable,
+   checking every 3 minutes, by e-mail: `https://paperglobe.world/` and
+   `https://paperglobe.world/api/health` (down when the backend or database is).
+3. In **Uptime → Heartbeats**, make two heartbeats, alerting by e-mail. Each has its own URL,
+   which is as good as a password for it: keep it out of chat and logs.
+
+   | Heartbeat | Expect one every | Grace period | Its URL goes to                                            |
+   | --------- | ---------------- | ------------ | ---------------------------------------------------------- |
+   | Backup    | 1 day            | 6 hours      | `BACKUP_HEARTBEAT_URL` in the server's `.env` (step 5)     |
+   | Deploy    | 31 days          | 7 days       | the secret `DEPLOY_HEARTBEAT_URL` of `production` (step 6) |
+
+4. Deploy (run the CI workflow on `main`), which also puts the new `backup.sh` on the server
+   and calls the deploy heartbeat. Then, as `deploy` on the **server**, try a backup that
+   fails: a copy of the script beside no `compose.yaml` stops at the dump.
+
+   ```sh
+   d="$(mktemp -d)"; cp /opt/paper-globe/backup.sh /opt/paper-globe/.env "$d"; "$d/backup.sh"; rm -rf "$d"
+   ```
+
+   The backup heartbeat turns red and you get a mail. Then make a real one, which turns it
+   green again: `/opt/paper-globe/backup.sh`.
+
 ## Everyday
 
 - **Release**: work goes to `dev`; a pull request from `dev` to `main` is a release, and
@@ -210,7 +241,7 @@ the ruleset for `main`, so pull requests to it need the same two checks.
 - **A deploy failed**: the last version that worked is running again. Why is in the server's
   log (below); the job's log on GitHub is public, so it only says that it failed.
 - **Go back to an older version**: run the `deploy` job of its run on `main` again, which
-  GitHub allows for 30 days. After that, or to keep it that way, press **Revert** on the merged
+  GitHub allows for 30 days, until the next deploy: the monthly one too. After that, or to keep it that way, press **Revert** on the merged
   release pull request: that makes a pull request to `main`, and merging it deploys. Then merge
   `main` into `dev`, and bring the change back there (revert the revert) once it is fixed.
   Neither way undoes database migrations, so a migration must leave the version before it
@@ -232,14 +263,25 @@ the ruleset for `main`, so pull requests to it need the same two checks.
   journalctl CONTAINER_NAME=paper-globe-web-1 --since today
   ```
 
+- **A mail from Better Stack**:
+  - _Monitor down_: look around (above). Only `/api/health` down: the backend or the database;
+    playing goes on, saving doesn't.
+  - _Backup heartbeat_: see what the backup said (Backups, below), fix it, and run one by hand.
+  - _Deploy heartbeat_: no deploy has worked for over a month. If the last runs of CI on `main`
+    failed, see why. If there were none, GitHub has turned the monthly run off, which it does
+    after 60 days without activity in the repository: **Actions → CI → Enable workflow**, then
+    **Run workflow** on `main`.
+- **Monthly deploy**: on the 3rd at 06:17 UTC CI runs on `main` by itself and deploys it again,
+  with the newest Caddy, Java and PostgreSQL images. A failed one goes back like any deploy, and
+  GitHub mails you.
 - **Changed `.env`**: `docker compose up -d --wait` in that folder. A new `DB_PASSWORD`
   has to be set in the database first (`ALTER USER geoquiz PASSWORD '...'`).
 - **Stop deploys**: set `DEPLOY_ENABLED` to `false`.
 
 ## Backups
 
-Every night at 03:17 (server time); each deploy warns when the last good one is over two
-days old. By hand, as `deploy`: `/opt/paper-globe/backup.sh`. What the nightly one said:
+Every night at 03:17 (server time); Better Stack mails you when one fails or none is heard of
+for a day (step 9), and each deploy warns when the last good one is over two days old. By hand, as `deploy`: `/opt/paper-globe/backup.sh`. What the nightly one said:
 `journalctl -t paper-globe-backup` (as `root`).
 
 ### Restore

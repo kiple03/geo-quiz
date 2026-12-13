@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Once a month, so the site gets the newest Caddy, Java and PostgreSQL images (and their
+  # security fixes) even without a release (ADR 0035). Only on the default branch.
+  schedule:
+    - cron: '17 6 3 * *'
 
 # Cancel superseded runs on the same PR, but let every main run finish.
 concurrency:
@@ -131,6 +135,7 @@ jobs:
         run: |
           scp -q deploy/compose.yaml deploy/deploy.sh deploy/backup.sh "$SERVER:/opt/paper-globe/incoming/"
           ssh "$SERVER" docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$REGISTRY_TOKEN"
+          # shellcheck disable=SC2029 # the tag is meant to be filled in here
           ssh "$SERVER" bash /opt/paper-globe/incoming/deploy.sh "$IMAGE_TAG"
 
       - name: Log the server out of the registry
@@ -143,3 +148,15 @@ jobs:
             curl --fail --silent --show-error --output /dev/null --retry 10 --retry-all-errors \
               --retry-delay 5 --max-time 15 "https://$SITE_DOMAIN$path"
           done
+
+      # Better Stack mails the owner when it hears of no deploy for over a month: GitHub turns
+      # the schedule above off in a public repository after 60 days without activity. Optional:
+      # nothing is sent without the secret.
+      - name: Tell Better Stack the deploy worked
+        env:
+          HEARTBEAT_URL: ${{ secrets.DEPLOY_HEARTBEAT_URL }}
+        run: |
+          if [[ -n "$HEARTBEAT_URL" ]]; then
+            curl --fail --silent --max-time 10 --retry 3 --output /dev/null "$HEARTBEAT_URL" ||
+              echo "::warning::Couldn't tell Better Stack about this deploy (curl exit $?)."
+          fi
