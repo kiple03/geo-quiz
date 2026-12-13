@@ -228,10 +228,13 @@ fixes). It only sees the site's public pages and the server's address.
 
 4. Deploy (run the CI workflow on `main`), which also puts the new `backup.sh` on the server
    and calls the deploy heartbeat. Then, as `deploy` on the **server**, try a backup that
-   fails: a copy of the script beside no `compose.yaml` stops at the dump.
+   fails: a copy of the script beside no `compose.yaml` stops at the dump. Its `.env` holds
+   only the heartbeat's URL, so no other secret is copied.
 
    ```sh
-   d="$(mktemp -d)"; cp /opt/paper-globe/backup.sh /opt/paper-globe/.env "$d"; "$d/backup.sh"; rm -rf "$d"
+   d="$(mktemp -d)"; cp /opt/paper-globe/backup.sh "$d"
+   grep '^BACKUP_HEARTBEAT_URL=' /opt/paper-globe/.env >"$d/.env"
+   "$d/backup.sh"; rm -rf "$d"
    ```
 
    The backup heartbeat turns red and you get a mail. Then make a real one, which turns it
@@ -244,11 +247,11 @@ fixes). It only sees the site's public pages and the server's address.
 - **A deploy failed**: the last version that worked is running again. Why is in the server's
   log (below); the job's log on GitHub is public, so it only says that it failed.
 - **Go back to an older version**: run the `deploy` job of its run on `main` again, which
-  GitHub allows for 30 days, until the next deploy: the monthly one too. After that, or to keep it that way, press **Revert** on the merged
-  release pull request: that makes a pull request to `main`, and merging it deploys. Then merge
-  `main` into `dev`, and bring the change back there (revert the revert) once it is fixed.
-  Neither way undoes database migrations, so a migration must leave the version before it
-  working: add first, remove in a later release.
+  GitHub allows for 30 days, until the next deploy: the monthly one too. After that, or to keep
+  it that way, press **Revert** on the merged release pull request: that makes a pull request
+  to `main`, and merging it deploys. Then merge `main` into `dev`, and bring the change back
+  there (revert the revert) once it is fixed. Neither way undoes database migrations, so a
+  migration must leave the version before it working: add first, remove in a later release.
 - **Look around** on the server (`ssh root@SERVER_IP`):
 
   ```sh
@@ -284,7 +287,8 @@ fixes). It only sees the site's public pages and the server's address.
 ## Backups
 
 Every night at 03:17 (server time); Better Stack mails you when one fails or none is heard of
-for a day (step 9), and each deploy warns when the last good one is over two days old. By hand, as `deploy`: `/opt/paper-globe/backup.sh`. What the nightly one said:
+for a day and 6 hours (step 9), and each deploy warns when the last good one is over two days
+old. By hand, as `deploy`: `/opt/paper-globe/backup.sh`. What the nightly one said:
 `journalctl -t paper-globe-backup` (as `root`).
 
 ### Restore

@@ -157,6 +157,7 @@ jobs:
           HEARTBEAT_URL: ${{ secrets.DEPLOY_HEARTBEAT_URL }}
         run: |
           if [[ -n "$HEARTBEAT_URL" ]]; then
-            curl --fail --silent --max-time 10 --retry 3 --output /dev/null "$HEARTBEAT_URL" ||
+            curl --fail --silent --max-time 10 --retry 3 --retry-all-errors --retry-delay 5 \
+              --output /dev/null "$HEARTBEAT_URL" ||
               echo "::warning::Couldn't tell Better Stack about this deploy (curl exit $?)."
           fi

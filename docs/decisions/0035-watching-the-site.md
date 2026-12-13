@@ -48,7 +48,9 @@ It has to be free and simple.
   look fine), so it stays in `.env` and a GitHub secret, and is never printed.
 - A version put back by running an old deploy job again lasts until the next deploy, the
   monthly one included: to keep it, revert on `main` or set `DEPLOY_ENABLED` to `false`.
-- A monthly deploy that fails goes back like any other, and GitHub mails the owner.
+- A monthly deploy that fails goes back like any other, and GitHub mails the owner. Going back
+  also puts back the database's image: its tag floats, so `deploy.sh` notes the image the
+  database ran on before pulling, and tags it again before starting the old version.
 - Better Stack, Inc. is a US company, which says it processes data mainly in the EU. It gets
   no player data, so that is acceptable here.
 - The free plan checks every 3 minutes, so a short outage can go unseen. That's acceptable for

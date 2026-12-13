@@ -16,7 +16,8 @@ heartbeat_url="$(setting BACKUP_HEARTBEAT_URL)"
 # The URL is as good as a password for the heartbeat: it is never printed.
 heartbeat() {
   [[ -z "$heartbeat_url" ]] ||
-    curl --fail --silent --max-time 10 --retry 3 --output /dev/null "$heartbeat_url$1" ||
+    curl --fail --silent --max-time 10 --retry 3 --retry-all-errors --retry-delay 5 \
+      --output /dev/null "$heartbeat_url$1" ||
     echo "Couldn't tell Better Stack (curl exit $?)" >&2
 }
 
