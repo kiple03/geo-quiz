@@ -87,12 +87,14 @@ now: with a record that leads nowhere, the site is slow or broken for players on
 
 At Porkbun, remove the parking records and add:
 
-| Type   | Host    | Value             |
-| ------ | ------- | ----------------- |
-| `A`    | (empty) | the server's IPv4 |
-| `AAAA` | (empty) | the server's IPv6 |
+| Type    | Host    | Value              |
+| ------- | ------- | ------------------ |
+| `A`     | (empty) | the server's IPv4  |
+| `AAAA`  | (empty) | the server's IPv6  |
+| `CNAME` | `www`   | `paperglobe.world` |
 
-Caddy gets the certificate by itself once these point at the server.
+Caddy gets the certificates by itself once these point at the server, and sends
+`www.paperglobe.world` on to the same page without `www`.
 
 ### 3. Mail
 
@@ -186,10 +188,11 @@ In the repository's settings:
 Run the CI workflow on `main` by hand (Actions → CI → Run workflow). Then check:
 
 - The site plays at its domain, and `http://` goes to `https://`.
+- `https://www.paperglobe.world/privacy` goes to `https://paperglobe.world/privacy`.
 - Register, add an email address, confirm it, reset the password, save a round.
 - Run the workflow again: you are still logged in.
 - Phone on mobile data and PC are told apart: `journalctl` (below) shows two addresses.
-- Make a backup by hand and restore it (below).
+- Make a backup by hand and test it (below, Test a backup).
 
 ### 8. The `dev` branch
 
@@ -310,3 +313,26 @@ This replaces everything in the database. On a new server, set it up and deploy 
 3. Everyone has to log in again (login sessions are not in the backup). Accounts deleted
    since the backup are back: look for `POST /api/account/delete` answered 204 in the logs
    since then, and delete those players again if you can tell who they were.
+
+### Test a backup
+
+This restores a backup into a second database, `restore_test`, next to `geoquiz`, and
+leaves the site running and its data alone.
+
+1. **PC**: as step 1 of Restore.
+
+2. **Server**, in `/opt/paper-globe` as `root`:
+
+   ```sh
+   docker compose exec -T db psql -U geoquiz -d postgres -c 'CREATE DATABASE restore_test'
+   docker compose exec -T db pg_restore -U geoquiz -d restore_test --exit-on-error < /tmp/restore.dump
+   for db in geoquiz restore_test; do
+     docker compose exec -T db psql -U geoquiz -d "$db" -Atc \
+       'SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM rounds)'
+   done
+   docker compose exec -T db psql -U geoquiz -d postgres -c 'DROP DATABASE restore_test'
+   rm /tmp/restore.dump
+   ```
+
+   `pg_restore` ends without an error, and the two lines of counts (players, then rounds)
+   match, or differ only by what players did since the backup.
