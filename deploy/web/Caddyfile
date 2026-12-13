@@ -78,6 +78,12 @@
 	}
 }
 
+# www. goes to the same page on the bare domain. Caddy gets this name's certificate too, so
+# its DNS record must exist before a deploy (docs/hosting.md, step 2).
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
 # Only for the container's health check.
 http://127.0.0.1:8081 {
 	bind 127.0.0.1

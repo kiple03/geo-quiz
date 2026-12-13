@@ -33,13 +33,17 @@ page_loads() {
 }
 
 deploy() {
-  local tag="$1" good
+  local tag="$1" good db_ref='' db_image=''
   exec 9>.deploy.lock
   flock 9
 
   # The last version that worked, with its compose file: not what .env says, which after a
   # deploy that was cut off is a version nobody has seen working.
   good="$(cat good/tag 2>/dev/null || true)"
+  # The database's image tag floats (postgres:18-alpine), so the pull below can bring a newer
+  # image under it. Noted here, so that going back also takes back the one it ran on.
+  read -r db_ref db_image < <(docker inspect --format '{{.Config.Image}} {{.Image}}' \
+    "$(docker compose ps -q db 2>/dev/null)" 2>/dev/null) || true
 
   cp incoming/compose.yaml compose.yaml
   use_tag "$tag"
@@ -52,6 +56,9 @@ deploy() {
       echo "Going back to $good" >&2
       cp good/compose.yaml compose.yaml
       use_tag "$good"
+      if [[ -n "$db_image" ]]; then
+        docker tag "$db_image" "$db_ref" || echo "Couldn't put back the database's image" >&2
+      fi
       # Without pulling: its images are here, and pulling could be what failed.
       start || echo "$good doesn't start either" >&2
     fi

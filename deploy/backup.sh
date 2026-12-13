@@ -2,6 +2,8 @@
 # Backs up the database (ADR 0033): a dump, encrypted for a key that is not on this server,
 # copied to Backblaze B2, where a rule of the bucket deletes it after 15 days at most.
 # Every night from /etc/cron.d/paper-globe (setup-server.sh); by hand: ./backup.sh
+# Tells Better Stack how it went, if BACKUP_HEARTBEAT_URL is set (ADR 0035): it mails the owner
+# when a backup fails, or when none is heard of for a day.
 set -euo pipefail
 umask 077
 cd "$(dirname "$(readlink -f "$0")")"
@@ -9,8 +11,23 @@ cd "$(dirname "$(readlink -f "$0")")"
 # read quotes and $ in another way.
 setting() { sed -n "s/^$1=//p" .env; }
 
+# Read now, so a failure further on can still be told.
+heartbeat_url="$(setting BACKUP_HEARTBEAT_URL)"
+# The URL is as good as a password for the heartbeat: it is never printed.
+heartbeat() {
+  [[ -z "$heartbeat_url" ]] ||
+    curl --fail --silent --max-time 10 --retry 3 --retry-all-errors --retry-delay 5 \
+      --output /dev/null "$heartbeat_url$1" ||
+    echo "Couldn't tell Better Stack (curl exit $?)" >&2
+}
+
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+finish() {
+  local status=$?
+  rm -rf "$work"
+  [[ $status == 0 ]] || heartbeat /fail
+}
+trap finish EXIT
 
 # Without the rows of the login sessions: their ids are as good as passwords.
 docker compose exec -T db pg_dump -U geoquiz -Fc \
@@ -37,3 +54,4 @@ rclone --config /dev/null --no-check-dest --s3-no-check-bucket --s3-no-head \
 
 touch .last-backup
 echo "Backed up to $name ($(stat -c %s "$work/$name") bytes)"
+heartbeat ''

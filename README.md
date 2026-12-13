@@ -38,13 +38,13 @@ are hidden and the game works as before.
 
 ## Roadmap
 
-| Phase | Scope                                                                 | Status  |
-| ----- | --------------------------------------------------------------------- | ------- |
-| 1     | Country dataset and world map geometry (`data/`)                      | Done    |
-| 2     | First playable map quiz, main menu, modular game structure            | Done    |
-| 3     | Capital and flag modes; map polish (zoom, markers for tiny countries) | Done    |
-| 4     | Spring Boot backend: accounts, saved scores, leaderboards             | Done    |
-| 5     | Hosting ([docs/hosting.md](docs/hosting.md))                          | Started |
+| Phase | Scope                                                                 | Status |
+| ----- | --------------------------------------------------------------------- | ------ |
+| 1     | Country dataset and world map geometry (`data/`)                      | Done   |
+| 2     | First playable map quiz, main menu, modular game structure            | Done   |
+| 3     | Capital and flag modes; map polish (zoom, markers for tiny countries) | Done   |
+| 4     | Spring Boot backend: accounts, saved scores, leaderboards             | Done   |
+| 5     | Hosting ([docs/hosting.md](docs/hosting.md))                          | Done   |
 
 ## Repository layout
 
