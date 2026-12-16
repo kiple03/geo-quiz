@@ -185,9 +185,10 @@ function MapClickPlay({
           answer={answer}
           revealIds={revealIds}
           ringIds={ringIds}
-          // Keep the player's zoom between questions; a round starts on its region, or
-          // the whole world, also when the player comes back to it (ADR 0029).
-          initialView={history.length === 0 || firstShown ? 'home' : 'previous'}
+          // Every question starts on the round's region, or the whole world (ADR 0037): the
+          // map glides back from where the last one ended, but not when the round has just
+          // come on screen (ADR 0029).
+          initialView={history.length === 0 || firstShown ? 'home' : 'return'}
           homeArea={homeArea}
           // Keyboard and screen-reader play (ADR 0005). Typing needs the field instead.
           description={typing ? 'Name the marked country' : `Find ${targetName}`}

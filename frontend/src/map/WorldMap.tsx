@@ -9,10 +9,20 @@ import {
   useState,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
 } from 'react';
 import type { WorldTopology } from '../data/types';
 import { getMapGeometry, projectBox, type GeoBox, type MapBounds, type MapShape } from './geometry';
 import { ARROW_KEYS, nearestTo, nextInDirection } from './keyboardNav';
+import PointedPicture from './PointedPicture';
+import {
+  DOT_RADIUS,
+  isSmallCountry,
+  layoutDots,
+  pickCountry,
+  type CountryPick,
+  type Dot,
+} from './smallCountries';
 import { useMapZoom, type MapView } from './useMapZoom';
 import './WorldMap.css';
 
@@ -23,30 +33,8 @@ import './WorldMap.css';
  */
 export type MapHighlight = 'asked' | 'correct' | 'wrong' | 'reveal' | 'past-correct' | 'past-wrong';
 
-/** Smallest shape (viewBox units², about px² on a desktop screen) that is easy to hit. */
-const MIN_CLICKABLE_AREA = 5;
-/** Zoom level a player can be expected to reach without hunting for a country. */
-const MARKER_ZOOM = 8;
-
-/**
- * Clickable shapes smaller than this also get a round marker: even at `MARKER_ZOOM`
- * they would be under `MIN_CLICKABLE_AREA`. That covers microstates and small islands
- * such as Vatican City, Monaco and Tuvalu (ADR 0004).
- */
-export const MARKER_MAX_AREA = MIN_CLICKABLE_AREA / MARKER_ZOOM ** 2;
-
-/** Marker radius in viewBox units, unless CSS sets `--marker-radius` on the map. */
-const DEFAULT_MARKER_RADIUS = 5;
-
-/**
- * A marker is hidden once its shape is this wide on screen (px): big enough to click by
- * itself. This also separates neighbouring markers (Saint Martin's two halves) when
- * zoomed in far enough.
- */
-const MARKER_HIDE_SIZE = 5;
-
-/** Rings are this many times a marker's radius, so a ring fits around a marker. */
-const RING_SCALE = 2.5;
+/** A ring's radius on screen, px: it fits around a dot. */
+const RING_RADIUS = 2.5 * DOT_RADIUS;
 
 /** A ring is hidden once its shape is this wide on screen (px): easy to spot by itself. */
 const RING_HIDE_SIZE = 24;
@@ -80,9 +68,16 @@ const HATCHED: Partial<Record<MapHighlight, 'ok' | 'wrong'>> = {
   'past-wrong': 'wrong',
 };
 
+/** Highlights of the question on screen, not of an earlier one. */
+const isCurrent = (highlight: MapHighlight | undefined) =>
+  highlight !== undefined && !highlight.startsWith('past-');
+
 /** Hatching: one line this wide every this many px, at any zoom. */
 const HATCH_SPACING = 5;
 const HATCH_LINE = 1.2;
+
+/** The pointed country's picture shows only once zoomed in this much from the home view. */
+const PICTURE_ZOOM = 1.2;
 
 /** Read out by screen readers after the map's name (ADR 0005). */
 const KEYBOARD_HELP =
@@ -90,7 +85,7 @@ const KEYBOARD_HELP =
 
 /**
  * The country the keyboard cursor was last on. Like the zoom, it carries over to the next
- * question's map (`initialView: 'previous'`), so arrow keys continue from there.
+ * question's map (`initialView: 'return'`), so arrow keys continue from there.
  */
 let rememberedCursor: string | null = null;
 
@@ -120,13 +115,13 @@ interface WorldMapProps {
    */
   ringIds?: readonly string[];
   /**
-   * `'previous'` keeps the view of the last map shown (e.g. the previous question);
-   * `'home'` starts on `homeArea`, or the whole map.
+   * `'home'` starts on `homeArea`, or the whole map; `'return'` glides there from the view
+   * of the last map shown (the previous question), and keeps the keyboard cursor.
    */
-  initialView?: 'home' | 'previous';
+  initialView?: 'home' | 'return';
   /**
-   * The area the map starts on (with `initialView: 'home'`) and the reset button and
-   * the 0 key return to, e.g. a region. The whole map if omitted.
+   * The area the map starts on, and the reset button and
+   * the 0 key go back to, e.g. a region. The whole map if omitted.
    */
   homeArea?: GeoBox;
   /** What to do on the map, e.g. "Find Norway". Screen readers read it with the map. */
@@ -224,6 +219,27 @@ function placeAnswerMark(svg: SVGSVGElement, pixelsPerUnit: number) {
   label.setAttribute('transform', `translate(${x} ${y}) ${unscale}`);
 }
 
+/** A mark for several small countries too close to draw apart: three dots together. */
+function crowdMark({ x, y }: Dot, scale: number): SVGGElement {
+  const element = (name: string, attributes: Record<string, string | number>) => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+    for (const [key, value] of Object.entries(attributes)) el.setAttribute(key, String(value));
+    return el;
+  };
+  const mark = element('g', {
+    class: 'world-map__crowd',
+    transform: `translate(${x} ${y}) scale(${1 / scale})`,
+  }) as SVGGElement;
+  mark.append(
+    ...[
+      [0, -4],
+      [-4, 3],
+      [4, 3],
+    ].map(([cx, cy]) => element('circle', { cx, cy, r: 4 })),
+  );
+  return mark;
+}
+
 /** The smallest bounds that contain all the given shapes, or null if there are none. */
 function unionBounds(boxes: readonly MapBounds[]): MapBounds | null {
   if (boxes.length === 0) return null;
@@ -269,20 +285,28 @@ function WorldMap({
   // and touch players never see it. A remembered cursor from another map (e.g. with
   // other clickable shapes) is ignored.
   const [cursorId, setCursorId] = useState<string | null>(() =>
-    initialView === 'previous' && rememberedCursor && clickableIds.has(rememberedCursor)
+    initialView === 'return' && rememberedCursor && clickableIds.has(rememberedCursor)
       ? rememberedCursor
       : null,
   );
   const [announcement, setAnnouncement] = useState('');
   // Enter or Space pressed down on the map; the answer is sent when it is released.
   const answerKeyRef = useRef<string | null>(null);
-  const viewRef = useRef<MapView>({ k: 1, pixelsPerUnit: 0 });
+  const viewRef = useRef<MapView>({ k: 1, pixelsPerUnit: 0, homeK: 1, deepest: false });
+
+  // Small countries in play, and the dots drawn for them at the current zoom (ADR 0037).
+  const small = useMemo(
+    () => shapes.filter((s) => clickableIds.has(s.id) && isSmallCountry(s)),
+    [shapes, clickableIds],
+  );
+  const dotsRef = useRef<Dot[]>([]);
+  const crowdsRef = useRef<SVGGElement>(null);
 
   /**
-   * Sizes markers and rings for the current view (ADR 0004). They keep the same size on
-   * screen, so their radius shrinks as the map zooms in, and they are hidden once their
-   * shape is big enough on screen to see and click by itself. Done here rather than in
-   * CSS, because Safari does not support the CSS `r` property.
+   * Places dots, crowds and rings for the current view (ADR 0037). They keep the same size
+   * on screen, so their radius shrinks as the map zooms in, and they are hidden once their
+   * shape is big enough on screen to see and click by itself. Done here, outside React and
+   * on every zoom frame; not in CSS, because Safari does not support the CSS `r` property.
    */
   const updateOverlays = useCallback(
     (view: MapView) => {
@@ -292,28 +316,42 @@ function WorldMap({
       const { k, pixelsPerUnit } = view;
       // Size unknown (jsdom): treat one map unit as one pixel.
       const scale = k * (pixelsPerUnit || 1);
-      const radius =
-        parseFloat(getComputedStyle(svg).getPropertyValue('--marker-radius')) ||
-        DEFAULT_MARKER_RADIUS;
-
-      const overlays = [
-        { selector: '.world-map__marker', idAttr: 'data-id', r: radius, hideAt: MARKER_HIDE_SIZE },
-        {
-          selector: '.world-map__ring',
-          idAttr: 'data-ring-for',
-          r: radius * RING_SCALE,
-          hideAt: RING_HIDE_SIZE,
-        },
-      ];
-      for (const { selector, idAttr, r, hideAt } of overlays) {
-        for (const el of svg.querySelectorAll(selector)) {
-          // How wide the shape is on screen, in px (as if it were a square).
-          const area = shapeById.get(el.getAttribute(idAttr) ?? '')?.area ?? 0;
-          const size = Math.sqrt(area) * scale;
-          el.setAttribute('r', String(r / k));
-          if (size >= hideAt) el.setAttribute('display', 'none');
-          else el.removeAttribute('display');
+      const show = (el: Element, radius: number | null) => {
+        if (radius === null) el.setAttribute('display', 'none');
+        else {
+          el.removeAttribute('display');
+          el.setAttribute('r', String(radius / scale));
         }
+      };
+
+      // The question's own countries (asked, right, wrong) keep a dot of their own.
+      const mapScale = { pxPerUnit: scale, deepest: view.deepest };
+      const markers = [...svg.querySelectorAll('.world-map__marker')];
+      const current = new Set(
+        markers
+          .filter((el) => el.hasAttribute('data-current'))
+          .map((el) => el.getAttribute('data-id')),
+      );
+      const dots = [
+        ...layoutDots(
+          small.filter((s) => !current.has(s.id)),
+          mapScale,
+        ),
+        ...small.filter((s) => current.has(s.id)).flatMap((s) => layoutDots([s], mapScale)),
+      ];
+      dotsRef.current = dots;
+      const radiusOf = new Map(
+        dots.filter((d) => d.shapes.length === 1).map((d) => [d.shapes[0].id, d.radius]),
+      );
+      for (const el of markers) show(el, radiusOf.get(el.getAttribute('data-id') ?? '') ?? null);
+      crowdsRef.current?.replaceChildren(
+        ...dots.filter((d) => d.shapes.length > 1).map((d) => crowdMark(d, scale)),
+      );
+
+      for (const el of svg.querySelectorAll('.world-map__ring')) {
+        // How wide the shape is on screen, in px (as if it were a square).
+        const area = shapeById.get(el.getAttribute('data-ring-for') ?? '')?.area ?? 0;
+        show(el, Math.sqrt(area) * scale < RING_HIDE_SIZE ? RING_RADIUS : null);
       }
 
       // Hatching is drawn in map units: shrink it as the map zooms, so it stays fine.
@@ -322,7 +360,7 @@ function WorldMap({
       }
       placeAnswerMark(svg, pixelsPerUnit || 1);
     },
-    [shapeById],
+    [shapeById, small],
   );
   const home = useMemo(() => homeArea && projectBox(world, homeArea), [world, homeArea]);
   const zoom = useMapZoom(svgRef, layerRef, {
@@ -331,9 +369,105 @@ function WorldMap({
     initialView,
     home,
     onZoom: updateOverlays,
+    onZoomEnd: () => pointAgain(),
   });
   // Also after every render, in case React has just added markers or rings.
   useLayoutEffect(() => updateOverlays(viewRef.current));
+  // Once answered, nothing is pointed at.
+  useEffect(() => {
+    if (onCountryClick) return;
+    const svg = svgRef.current;
+    svg?.removeAttribute('data-closer');
+    svg?.querySelectorAll('[data-pointed]').forEach((el) => el.removeAttribute('data-pointed'));
+  }, [onCountryClick]);
+
+  /** A point on screen in map units, or null where the browser can't tell (jsdom). */
+  const mapPoint = (x: number, y: number): MapPoint | null => {
+    const matrix = layerRef.current?.getScreenCTM?.();
+    if (!matrix) return null;
+    const point = new DOMPoint(x, y).matrixTransform(matrix.inverse());
+    return [point.x, point.y];
+  };
+
+  // Was the last press a finger? It covers more of the map than a mouse pointer.
+  const touchRef = useRef(false);
+
+  /** What a click there means (ADR 0037), given the element under it. */
+  const pickAt = (target: Element | null, point: MapPoint | null, touch: boolean) => {
+    const id = target?.closest('[data-id]')?.getAttribute('data-id');
+    const land = id && clickableIds.has(id) ? shapeById.get(id) : undefined;
+    if (!point) return land ? ({ kind: 'country', id: land.id } satisfies CountryPick) : null;
+    const { k, pixelsPerUnit, deepest } = viewRef.current;
+    const pxPerUnit = k * (pixelsPerUnit || 1);
+    return pickCountry({ point, land, small, dots: dotsRef.current, touch, pxPerUnit, deepest });
+  };
+
+  const handleClick = (event: MouseEvent<SVGSVGElement>) => {
+    if (!onCountryClick) return;
+    const target = event.target as Element;
+    const point = mapPoint(event.clientX, event.clientY);
+    const pick = pickAt(target, point, touchRef.current);
+    if (pick?.kind === 'zoom') zoom.zoomTo(pick.bounds, pick.pxPerUnit);
+    if (pick?.kind !== 'country') return;
+    // A click beside a small country counts as one on it, also for the pin.
+    const onIt = target.closest('path[data-id]')?.getAttribute('data-id') === pick.id;
+    const { labelPoint } = shapeById.get(pick.id)!;
+    onCountryClick(pick.id, onIt && point ? point : labelPoint);
+  };
+
+  // The country under a mouse pointer: what a click would answer. Marked outside React
+  // (`data-pointed`), since it changes as fast as the pointer moves.
+  const pointerRef = useRef<{ x: number; y: number } | null>(null);
+  const [picture, setPicture] = useState<{ id: string; view: MapBounds } | null>(null);
+  const point = (target: Element | null) => {
+    const svg = svgRef.current;
+    const pointer = pointerRef.current;
+    if (!svg) return;
+    const pick =
+      pointer && onCountryClick ? pickAt(target, mapPoint(pointer.x, pointer.y), false) : null;
+    const id = pick?.kind === 'country' ? pick.id : null;
+    svg.toggleAttribute('data-closer', pick?.kind === 'zoom');
+    for (const el of svg.querySelectorAll('[data-pointed]')) {
+      if (el.getAttribute('data-id') !== id) el.removeAttribute('data-pointed');
+    }
+    if (id) {
+      for (const el of svg.querySelectorAll(`[data-id="${id}"]`))
+        el.toggleAttribute('data-pointed', true);
+    }
+    const view = id ? pictureView(id) : null;
+    setPicture((now) => {
+      if (!id || !view) return null;
+      return now?.id === id && String(now.view) === String(view) ? now : { id, view };
+    });
+  };
+  /** What the map shows, if the player zoomed in and the country runs off the screen. */
+  const pictureView = (id: string): MapBounds | null => {
+    const { k, homeK } = viewRef.current;
+    const box = svgRef.current?.getBoundingClientRect();
+    if (!box || k < homeK * PICTURE_ZOOM) return null;
+    const from = mapPoint(box.left, box.top);
+    const to = mapPoint(box.right, box.bottom);
+    if (!from || !to) return null;
+    const [[x0, y0], [x1, y1]] = shapeById.get(id)!.labelBounds;
+    const whole = x0 >= from[0] && y0 >= from[1] && x1 <= to[0] && y1 <= to[1];
+    return whole ? null : [from, to];
+  };
+  const handlePointerMove = (event: PointerEvent<SVGSVGElement>) => {
+    // Not while dragging the map; a finger doesn't hover.
+    if (event.pointerType === 'touch' || event.buttons) return;
+    pointerRef.current = { x: event.clientX, y: event.clientY };
+    point(event.target as Element);
+  };
+  const handlePointerLeave = () => {
+    pointerRef.current = null;
+    point(null);
+  };
+  /** After the map moved under a pointer that stayed where it was. */
+  const pointAgain = () => {
+    const pointer = pointerRef.current;
+    // jsdom has no elementFromPoint.
+    if (pointer) point(document.elementFromPoint?.(pointer.x, pointer.y) ?? null);
+  };
 
   // A string, so a new array with the same ids does not move the map again.
   const revealKey = revealIds?.join(',');
@@ -408,6 +542,8 @@ function WorldMap({
       case '+':
       case '=':
         zoom.zoomIn();
+        // Closer to the country the cursor is on, not only to the middle.
+        if (cursorId) zoom.reveal(shapeById.get(cursorId)!.labelBounds);
         break;
       case '-':
         zoom.zoomOut();
@@ -430,14 +566,12 @@ function WorldMap({
     if (shape && clickableIds.has(shape.id)) onCountryClick?.(shape.id, shape.labelPoint);
   };
 
-  // Highlighted shapes go last, so their outline is drawn on top of their neighbours'.
+  // Highlighted shapes go last, so their outline is drawn on top of their neighbours':
+  // earlier answers first, then the current one's.
   const plain = shapes.filter((s) => !highlights[s.id]);
-  // Earlier answers first, so the current one's outline is drawn over its neighbours.
-  const isPast = (s: MapShape) => highlights[s.id]?.startsWith('past-') ?? false;
   const highlighted = shapes
     .filter((s) => highlights[s.id])
-    .sort((a, b) => Number(isPast(b)) - Number(isPast(a)));
-  const markers = shapes.filter((s) => clickableIds.has(s.id) && s.area < MARKER_MAX_AREA);
+    .sort((a, b) => Number(isCurrent(highlights[a.id])) - Number(isCurrent(highlights[b.id])));
   const rings = shapes.filter((s) => ringIds.includes(s.id));
   // The cursor is an outline on the shape, plus a ring while the shape is small.
   const cursorShape = cursorId ? shapeById.get(cursorId) : undefined;
@@ -465,21 +599,6 @@ function WorldMap({
     },
   ];
 
-  /** Where on the map a click landed, in viewBox units; the shape's label point if unknown. */
-  const clickPoint = (event: MouseEvent<SVGElement>, id: string): MapPoint => {
-    const matrix = layerRef.current?.getScreenCTM?.();
-    if (matrix) {
-      const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-      return [x, y];
-    }
-    return shapeById.get(id)?.labelPoint ?? [0, 0];
-  };
-
-  const clickHandler = (id: string) =>
-    clickableIds.has(id) && onCountryClick
-      ? (event: MouseEvent<SVGElement>) => onCountryClick(id, clickPoint(event, id))
-      : undefined;
-
   const renderShape = ({ id, d }: MapShape) => {
     const highlight = highlights[id];
     // The answer's country inks its border in: a dash as long as the whole outline.
@@ -491,17 +610,17 @@ function WorldMap({
         data-id={id}
         className={classesFor(id, 'world-map__shape')}
         pathLength={inks ? 1 : undefined}
-        onClick={clickHandler(id)}
       />
     );
   };
 
   // Hatching over found and missed countries: their own paths, never clicked.
-  const hatched = highlighted.flatMap((shape) => {
-    const highlight = highlights[shape.id];
+  const hatched = highlighted.flatMap(({ id, d }) => {
+    const highlight = highlights[id];
     const kind = highlight && HATCHED[highlight];
-    return kind ? [{ shape, kind, highlight }] : [];
+    return kind ? [{ id, d, kind, highlight }] : [];
   });
+  const pictured = picture && onCountryClick ? shapeById.get(picture.id) : undefined;
 
   return (
     <div className="world-map">
@@ -514,6 +633,10 @@ function WorldMap({
         aria-label="World map"
         aria-describedby={descriptionId}
         tabIndex={0}
+        onClick={handleClick}
+        onPointerDown={(event) => (touchRef.current = event.pointerType === 'touch')}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
         onKeyDown={handleKeyDown}
         onKeyUp={handleKeyUp}
         onBlur={() => (answerKeyRef.current = null)}
@@ -544,24 +667,30 @@ function WorldMap({
           <path className="world-map__ocean" d={sphere} />
           {plain.map(renderShape)}
           {highlighted.map(renderShape)}
-          {hatched.map(({ shape, kind, highlight }) => (
+          {hatched.map(({ id, d, kind, highlight }) => (
             <path
-              key={`hatch-${shape.id}`}
-              d={shape.d}
+              key={`hatch-${id}`}
+              d={d}
               className={`world-map__hatching world-map__hatching--${highlight}`}
               fill={`url(#${hatchId(kind)})`}
             />
           ))}
-          {markers.map(({ id, centroid: [cx, cy] }) => (
-            <circle
-              key={id}
-              cx={cx}
-              cy={cy}
-              data-id={id}
-              className={classesFor(id, 'world-map__shape world-map__marker')}
-              onClick={clickHandler(id)}
-            />
-          ))}
+          {/* Filled by updateOverlays, never by React. */}
+          <g ref={crowdsRef} />
+          {[...small]
+            .sort(
+              (a, b) => Number(isCurrent(highlights[a.id])) - Number(isCurrent(highlights[b.id])),
+            )
+            .map(({ id, labelPoint: [cx, cy] }) => (
+              <circle
+                key={id}
+                cx={cx}
+                cy={cy}
+                data-id={id}
+                data-current={isCurrent(highlights[id]) || undefined}
+                className={classesFor(id, 'world-map__shape world-map__marker')}
+              />
+            ))}
           {cursorShape && (
             // Its own outline on top of everything, so neighbours do not cover it. It
             // keeps a wrong answer's dashes (ADR 0005).
@@ -576,7 +705,7 @@ function WorldMap({
                 .join(' ')}
             />
           )}
-          {rings.map(({ id, centroid: [cx, cy] }) => (
+          {rings.map(({ id, labelPoint: [cx, cy] }) => (
             <circle
               key={`ring-${id}`}
               cx={cx}
@@ -636,6 +765,9 @@ function WorldMap({
           </g>
         )}
       </svg>
+      {picture && pictured && (
+        <PointedPicture shapes={shapes} shape={pictured} view={picture.view} />
+      )}
       <p id={descriptionId} className="visually-hidden">
         {description ? `${description}. ` : ''}
         {KEYBOARD_HELP}

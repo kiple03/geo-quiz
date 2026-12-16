@@ -34,7 +34,7 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
   `build.ts`'s hand-kept `CAPITAL_POSITIONS`; the build fails on a capital without one.
 - The core game mode is clicking the named country on a world map: Natural Earth 1:50m
   shapes, rendered as SVG with d3-geo (ADR 0002), with zoom and pan via d3-zoom and
-  markers for countries too small to click (ADR 0004). Each TopoJSON geometry `id` is a
+  dots for small countries (ADR 0037). Each TopoJSON geometry `id` is a
   `Country.id`; shapes with no matching country are neutral land, never asked about.
 - Countries and territories (ADR 0027): `Country.isCountry` is true for independent
   places plus Palestine, Taiwan and Kosovo (`build.ts` `COUNTED_AS_COUNTRIES`; 197 of
@@ -148,7 +148,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   its first mode's): rows Question (a tile's modes; keeps the method where offered) and
   Answer by, in the URL, then Countries (`CountriesChoice`, ADR 0027: "47 countries" /
   "All 52, with territories", counted from the mode's pool for the region, the
-  territories named above), and the region read-only with "Change" back to the home
+  territories named above), then "After a right answer" (the speedrun setting, not in the URL), and the region read-only with "Change" back to the home
   page; the best for exactly these settings
   (`usePlayerBests` + `bestFor`, logged in only); "Start the round" links to
   `/play/:modeId` with the same search. A round left unfinished (`useWaitingRound`, ADR 0029) with these settings replaces it with "Go on with the round" and "Start a new
@@ -204,6 +204,14 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   itself (`partBoundsAt`), at least 25 map units across); the wrong hatch fades in at the end; marks (capital, a ring under 20 px) are drawn in px
   outside it and fade in after it. `MultipleChoice` keys turn ✓/✗; the label line of a
   picture option is always there (a no-break space while asking).
+- Small countries (ADR 0037): `map/smallCountries.ts` (pure, no DOM) decides who is small
+  (largest part under 12 500 km² on the globe), lays out the dots (`layoutDots`: screen px,
+  they shrink, then join in a crowd mark) and what a click means (`pickCountry`: a country,
+  or a closer look where it could be several, never a guess). `WorldMap` has one click
+  handler on the SVG; dots and crowds take no pointer events and are placed outside React on
+  every zoom frame (`updateOverlays`). `data-pointed` marks what a mouse click would answer;
+  `PointedPicture` shows a country that runs off the screen, never its name. Every question
+  starts on the region's view (`initialView: 'return'` glides there).
 - The map round (ADR 0018, Quiz page): `onCountryClick(id, point)` gives where the
   player clicked in viewBox units (a keyboard answer: the country's `labelPoint`); the
   mode keeps it and passes `WorldMap` an `answer` (pin, and for a miss the dashed line to
