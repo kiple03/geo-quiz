@@ -84,6 +84,16 @@ function renderResults({ loggedIn = false, bests = null, rounds, mode, round }: 
 }
 
 describe('ResultsView', () => {
+  it('opens at the top, with "Play again" at its end focused', () => {
+    document.documentElement.scrollTop = 500;
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    renderResults();
+    expect(document.documentElement.scrollTop).toBe(0);
+    expect(screen.getByRole('button', { name: 'Play again' })).toHaveFocus();
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    focus.mockRestore();
+  });
+
   it('has the score and the time as its title, and the settings under them', async () => {
     renderResults();
     await act(async () => {});

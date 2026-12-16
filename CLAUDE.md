@@ -162,8 +162,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   there after each question (ADR 0005). The map is keyboard-playable through
   `WorldMap` (`description`, `nameOf`, `focusTarget`). `RoundView` shows the progress (a
   stretched `ScaleBar`, "Question N of M", the score for screen readers only) and puts
-  Next under the question; the map mode's parts join its grid (`display: contents`) so
-  Next sits beside the feedback sentence. Every answer waits for Next (focused), so the
+  Next under the question; the map mode's parts join its grid (`display: contents`). Every answer waits for Next (focused), so the
   player can study the map; `RoundConfig.autoAdvanceMs` moves on by itself after a right
   answer: `GameScreen` sets it from the speedrun setting (`settings/speedrun.ts`, 1000 ms
   when on, off by default, not in the URL). A round's time is how long its questions were
@@ -181,12 +180,24 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   answer then names someone else, `RoundView` gives them a new round). A mode's `Play`
   must show feedback from its props alone, as it may mount mid-answer; `firstShown` is
   the first question shown since the round came on screen (a map starts on its area).
+- A round fits on one screen (ADR 0036): `.app-main:has(.round)` is at least
+  `100svh - --header-height`, and the map (or the inset on phones) has the `1fr` row. Map
+  rounds (`MapClickPlay.css`): wide screens have the question in a column beside the map,
+  upright ones above it. Everything else has reserved heights, so nothing moves while
+  answering. Check a change to a round at 375×640 and 1280×650 (a phone's and a laptop's
+  screen with the browser's bars). `WorldMap` fills its container; `useMapZoom` fits views to
+  all of the frame (`visibleExtent`), and fits the home view again when the frame changes.
+- Scrolling (ADR 0036): `app/pageScroll.ts` (`usePageScroll`, in `AppShell`) opens links at the
+  top, puts the page back on back, forward and reload (but a round opens at the top), and leaves it alone for a setting in the
+  URL, so settings must navigate with `replace: true`. Move focus with `ui/focusInPlace` (no
+  jump), never `autoFocus`, for anything far down a page.
 - Capital and flag questions (ADRs 0018, 0025): `GameMode.inset` (`country`, or
   `capital` to mark and name it) makes `RoundView` draw `game/inset/InsetMap` beside
   the question, once per round, outside `Play` (so never in a `Specimen`). The mode's
   root has `round-question` (`display: contents` in `.round--inset`): its prompt spans
-  the card, the input, feedback (after the input) and Next go on the left. Heights are
-  reserved (feedback two lines, Next, a flag's name line); a new inset width jumps
+  the card, the input, feedback (after the input) and Next go on the left (on upright
+  phones the inset goes between the prompt and the input). Heights are
+  reserved (feedback, Next, a flag's name line); a new inset width jumps
   without the glide, a new height alone keeps gliding. The glide is one group's CSS
   transform (`insetView.ts`: `restView` for `regionArea`, `targetView` to the largest
   part's `labelBounds`, in capital games the part with the capital and the capital

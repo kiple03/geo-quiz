@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigationType } from 'react-router';
 import { bestAmong, roundTotals, type SavedRound, type SettingsBest } from '../data/rounds';
 import { gameModes } from '../game/modes/registry';
 import { tileGroups } from '../game/modes/tiles';
@@ -8,6 +8,7 @@ import './scoresTable.css';
 import { Duration, RoundsTable, Score, ScoresNotReady } from './scores/ScoresParts';
 import { BY_METHOD, regionsText, type BackFromGame } from './scores/scoresLinks';
 import { useMyScores } from './scores/useMyScores';
+import { focusInPlace } from '../ui/focusInPlace';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
 
@@ -47,15 +48,20 @@ function Contents({
   latest: readonly SavedRound[];
 }) {
   const location = useLocation();
+  const navigationType = useNavigationType();
   const gamesRef = useRef<HTMLDivElement>(null);
   const backFrom = (location.state as Partial<BackFromGame> | null)?.scoresGame;
 
-  // Back from a game's page: focus its line, where the player left.
+  // "← My scores" on a game's page: focus its line, where the player left. The browser's
+  // Back and a reload come here with the same state; they put the page where it was
+  // (app/pageScroll), so the focus mustn't move it.
   useEffect(() => {
     if (backFrom === undefined) return;
     const links = gamesRef.current?.querySelectorAll<HTMLAnchorElement>('a[data-mode]') ?? [];
-    [...links].find((link) => link.dataset.mode === backFrom)?.focus();
-  }, [backFrom]);
+    const line = [...links].find((link) => link.dataset.mode === backFrom);
+    if (navigationType === 'POP') line?.focus({ preventScroll: true });
+    else focusInPlace(line ?? null);
+  }, [backFrom, navigationType]);
 
   const totals = bests && roundTotals(bests);
   // Of today's games: one this version no longer has counts in the rounds, not here.

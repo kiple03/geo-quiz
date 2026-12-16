@@ -1,5 +1,14 @@
-import { useCallback, useId, useMemo, useState, type CSSProperties } from 'react';
+import {
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { Link } from 'react-router';
+import { scrollToTop } from '../app/pageScroll';
 import { useAuth } from '../auth/authContext';
 import type { GameData } from '../data/load';
 import { bestFor, type SettingsBest } from '../data/rounds';
@@ -81,6 +90,13 @@ function ResultsView({
   // One frame per round, so the map isn't worked out again on each hover.
   const frame = useMemo(() => regionsFrame(config.regions), [config.regions]);
   const count = result.answers.length;
+  // The results open at the top, on the score and the map. "Play again", at the end, has
+  // the focus all the same, for keyboard and screen-reader players (ADR 0005).
+  const playAgainRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    playAgainRef.current?.focus({ preventScroll: true });
+    scrollToTop();
+  }, []);
 
   return (
     <section
@@ -157,7 +173,12 @@ function ResultsView({
       <div className="results-foot">
         <RoundSaveNote roundId={roundId} result={result} ready={bestsSettled} onSaved={onSaved} />
         <div className="results-actions">
-          <button type="button" className="button button--map" onClick={onPlayAgain} autoFocus>
+          <button
+            ref={playAgainRef}
+            type="button"
+            className="button button--map"
+            onClick={onPlayAgain}
+          >
             Play again
           </button>
           {/* Back to the home page with the same region chosen. */}

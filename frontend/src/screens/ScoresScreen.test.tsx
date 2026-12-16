@@ -4,6 +4,7 @@ import { ApiError } from '../data/api';
 import type { RoundsApi, RoundsPage, SavedRound, SettingsBest } from '../data/rounds';
 import { logOutFromHeader } from '../test/accountMenu';
 import { renderApp } from '../test/renderApp';
+import { scoresBackState } from './scores/scoresLinks';
 
 const loggedIn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
 
@@ -198,6 +199,32 @@ describe('My scores contents (/scores)', () => {
     const line = await screen.findByRole('link', { name: 'Name the capital' });
     await act(async () => {});
     expect(line).toHaveFocus();
+  });
+
+  it("doesn't scroll to the game's line when the page is opened again by a reload", async () => {
+    // The history entry still has the state of "← My scores"; the page goes where it was.
+    // jsdom has no scrollIntoView: stand one in.
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    try {
+      renderApp(
+        { pathname: '/scores', state: scoresBackState('capital') },
+        {
+          auth: loggedIn,
+          rounds: { listMine: onePage(rounds), bests: () => Promise.resolve(bests) },
+        },
+      );
+      const line = await screen.findByRole('link', { name: 'Name the capital' });
+      await act(async () => {});
+      expect(line).toHaveFocus();
+      const calls = focus.mock.calls.filter((_, i) => focus.mock.contexts[i] === line);
+      expect(calls).toEqual([[{ preventScroll: true }]]);
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    } finally {
+      focus.mockRestore();
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
   });
 
   it('offers a logged-out player to log in, then comes back to the scores', async () => {

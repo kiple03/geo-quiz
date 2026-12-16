@@ -78,6 +78,6 @@ describe('missDistance', () => {
 describe('formatKm', () => {
   it('puts a thin space between thousands', () => {
     expect(formatKm(140)).toBe('140');
-    expect(formatKm(1240)).toBe('1 240');
+    expect(formatKm(1240)).toBe('1\u202f240');
   });
 });

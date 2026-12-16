@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, type InitialEntry } from 'react-router';
 import App from '../app/App';
 import type { AccountApi } from '../data/account';
 import { AccountApiContext } from '../data/accountContext';
@@ -34,7 +34,7 @@ interface RenderAppOptions {
 
 /** Renders the whole app at `path`, with the same providers as main.tsx. */
 export function renderApp(
-  path = '/',
+  path: InitialEntry = '/',
   { loaders, auth, rounds, leaderboards, account }: RenderAppOptions = {},
 ) {
   return render(

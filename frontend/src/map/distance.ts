@@ -104,7 +104,7 @@ export function missDistance(
   };
 }
 
-/** Km as maps print them: a thin space between thousands ("1 240"). */
+/** Km as maps print them: a thin space between thousands ("1 240"), never a line break. */
 export function formatKm(km: number): string {
-  return km.toLocaleString('en-GB').replace(/,/g, ' ');
+  return km.toLocaleString('en-GB').replace(/,/g, '\u202f');
 }

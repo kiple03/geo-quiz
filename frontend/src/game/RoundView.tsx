@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { countryName, type GameData } from '../data/load';
@@ -28,6 +28,7 @@ import { regionsFrame, regionsLabel } from './regions';
 import ResultsView from './ResultsView';
 import { roundSearchFor } from './settings';
 import { createRoundQuestions } from './setup';
+import { focusInPlace } from '../ui/focusInPlace';
 import ScaleBar, { type ScaleSegment } from '../ui/ScaleBar';
 import type { SettingsBest } from '../data/rounds';
 import { usePlayerBestsState } from './usePlayerBests';
@@ -256,13 +257,11 @@ function ActiveRound({
     const lost = !active || active === document.body;
     if (!lost && !round.contains(active)) return;
     const target = round.querySelector<HTMLElement | SVGElement>('[data-autofocus]') ?? round;
-    // No scrolling to the target: on a phone the tall map would push the prompt off
-    // screen. Instead bring the top of the round back, if "Next" (under the map) had
-    // scrolled it away, so the player sees what to find.
+    // No scrolling to the target. The round fits on the screen (ADR 0036), so normally
+    // nothing moves; where it can't (very large text), or the player scrolled to the
+    // footer, the top of the round is brought back, so they see what to find.
     target.focus({ preventScroll: true });
-    round
-      .querySelector('.round-progress')
-      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    round.querySelector('.round-scale')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [questionIndex]);
 
   // Every answer waits for "Next", so the player can study the map; a round set up
@@ -348,14 +347,9 @@ function ActiveRound({
       {/* Under the question, beside the map's feedback (game.css). */}
       <div className="round-next">
         {feedback && (
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={() => dispatch({ type: 'next', now: Date.now() })}
-            autoFocus
-          >
+          <NextButton onClick={() => dispatch({ type: 'next', now: Date.now() })}>
             {isLast ? 'See results' : 'Next question'}
-          </button>
+          </NextButton>
         )}
       </div>
       {/* Outside Play, so it lasts from question to question and can glide back. */}
@@ -369,6 +363,20 @@ function ActiveRound({
         />
       )}
     </div>
+  );
+}
+
+/**
+ * "Next question", focused as it appears, so Enter goes on and screen readers find it
+ * (ADR 0005), without moving the page (not `autoFocus`, which scrolls).
+ */
+function NextButton({ onClick, children }: { onClick: () => void; children: string }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => focusInPlace(ref.current), []);
+  return (
+    <button ref={ref} type="button" className="button button--primary" onClick={onClick}>
+      {children}
+    </button>
   );
 }
 
