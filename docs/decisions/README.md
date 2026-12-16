@@ -42,3 +42,4 @@ supersede it with a new one.
 | [0033](0033-hosting.md)                               | Hosting: one small server, Docker Compose, deploys from main  | Partly superseded by 0034             |
 | [0034](0034-server-at-netcup.md)                      | The server is at netcup, not OVHcloud                         | Accepted                              |
 | [0035](0035-watching-the-site.md)                     | Watching the site: Better Stack, and a monthly deploy         | Accepted                              |
+| [0036](0036-round-on-one-screen.md)                   | A round fits on one screen, and pages don't jump              | Accepted                              |

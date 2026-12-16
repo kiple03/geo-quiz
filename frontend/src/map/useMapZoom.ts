@@ -50,6 +50,8 @@ const PAN_EVENTS = new Set(['mousemove', 'touchmove']);
  * at a time, so one remembered view is enough.
  */
 let rememberedView: ZoomTransform = zoomIdentity;
+/** Whether that view was the home view: then the next map starts on its own home view. */
+let rememberedHome = true;
 
 export interface MapZoomControls {
   zoomIn(): void;
@@ -91,6 +93,32 @@ export interface MapZoomOptions {
 
 type Behavior = ZoomBehavior<SVGSVGElement, unknown>;
 
+/**
+ * What the map shows at zoom 1, in viewBox units: the viewBox, and the map beyond it when
+ * the SVG's box has another shape (it keeps its aspect ratio, "meet", centred). Gestures
+ * and views use all of it, so a region fills a frame of any shape (ADR 0036).
+ */
+export function visibleExtent(
+  box: { width: number; height: number },
+  width: number,
+  height: number,
+): MapBounds {
+  const pixelsPerUnit = Math.min(box.width / width, box.height / height);
+  // Size unknown (jsdom, or a map that isn't shown).
+  if (!(pixelsPerUnit > 0)) {
+    return [
+      [0, 0],
+      [width, height],
+    ];
+  }
+  const extraX = Math.max(0, box.width / pixelsPerUnit - width) / 2;
+  const extraY = Math.max(0, box.height / pixelsPerUnit - height) / 2;
+  return [
+    [0 - extraX, 0 - extraY], // never -0
+    [width + extraX, height + extraY],
+  ];
+}
+
 /** The view at zoom `k`, with map point `[x, y]` in the middle of the viewBox. */
 function centeredOn([x, y]: [number, number], k: number, width: number, height: number) {
   return zoomIdentity
@@ -100,13 +128,22 @@ function centeredOn([x, y]: [number, number], k: number, width: number, height: 
 }
 
 /**
- * The view that fits `bounds` (as large as they fit, centered), or the whole map
- * without bounds. Not yet clamped to the zoom and pan limits.
+ * The view that fits `bounds` into the visible `extent` (as large as they fit, centered),
+ * or the whole map without bounds. Not yet clamped to the zoom and pan limits.
  */
-function viewOf(bounds: MapBounds | undefined, width: number, height: number): ZoomTransform {
+function viewOf(
+  bounds: MapBounds | undefined,
+  extent: MapBounds,
+  width: number,
+  height: number,
+): ZoomTransform {
   if (!bounds) return zoomIdentity;
   const [[x0, y0], [x1, y1]] = bounds;
-  const k = Math.min(width / Math.max(x1 - x0, 1e-9), height / Math.max(y1 - y0, 1e-9));
+  const [[left, top], [right, bottom]] = extent;
+  const k = Math.min(
+    (right - left) / Math.max(x1 - x0, 1e-9),
+    (bottom - top) / Math.max(y1 - y0, 1e-9),
+  );
   return centeredOn([(x0 + x1) / 2, (y0 + y1) / 2], k, width, height);
 }
 
@@ -125,14 +162,25 @@ function acceptsGesture(event: MouseEvent | WheelEvent | TouchEvent): boolean {
  * `view` within the zoom and pan limits. zoom.transform() skips the limits that
  * gestures get, so views set from code go through this.
  */
-function clampView(behavior: Behavior, view: ZoomTransform, extent: MapBounds): ZoomTransform {
+function clampView(
+  behavior: Behavior,
+  view: ZoomTransform,
+  extent: MapBounds,
+  width: number,
+  height: number,
+): ZoomTransform {
   const [min, max] = behavior.scaleExtent();
   const k = Math.min(max, Math.max(min, view.k));
-  const [, [width, height]] = extent;
   // Keeps the middle of the view in the middle when the zoom is clamped.
   const middle = view.invert([width / 2, height / 2]);
-  return behavior.constrain()(centeredOn(middle, k, width, height), extent, extent);
+  return behavior.constrain()(centeredOn(middle, k, width, height), extent, [
+    [0, 0],
+    [width, height],
+  ]);
 }
+
+const sameView = (a: ZoomTransform, b: ZoomTransform) =>
+  Math.abs(a.k - b.k) < 1e-6 && Math.abs(a.x - b.x) < 1e-3 && Math.abs(a.y - b.y) < 1e-3;
 
 /**
  * Zoom and pan for an SVG map (wheel, drag, pinch, plus the returned controls), using
@@ -151,6 +199,12 @@ export function useMapZoom(
   // Where a running zoom animation is heading; null when none is running.
   const pendingRef = useRef<ZoomTransform | null>(null);
   const onZoomRef = useRef(onZoom);
+  // What the map shows at zoom 1 (visibleExtent) and its home view there, set by `measure`.
+  const extentRef = useRef<MapBounds>([
+    [0, 0],
+    [width, height],
+  ]);
+  const homeViewRef = useRef<ZoomTransform>(zoomIdentity);
   // A ref, so a new array with the same bounds does not set up the zoom again.
   const homeRef = useRef(home);
   // Declared before the setup effect below, so it runs first.
@@ -166,14 +220,13 @@ export function useMapZoom(
     const layer = layerRef.current;
     if (!svg || !layer) return;
 
-    const extent: MapBounds = [
-      [0, 0],
-      [width, height],
-    ];
     let pixelsPerUnit = 0;
     const behavior = zoom<SVGSVGElement, unknown>()
-      .extent(extent)
-      .translateExtent(extent)
+      .extent(() => extentRef.current)
+      .translateExtent([
+        [0, 0],
+        [width, height],
+      ])
       .scaleExtent([1, MAX_ZOOM])
       .clickDistance(CLICK_DISTANCE)
       .tapDistance(TAP_DISTANCE)
@@ -188,7 +241,10 @@ export function useMapZoom(
           layer.setAttribute('transform', transform.toString());
           // During an animation, keep remembering its end view (set in moveTo), so a map
           // that unmounts halfway (the next question) does not restore an in-between view.
-          if (!pendingRef.current) rememberedView = transform;
+          if (!pendingRef.current) {
+            rememberedView = transform;
+            rememberedHome = sameView(transform, homeViewRef.current);
+          }
           onZoomRef.current?.({ k: transform.k, pixelsPerUnit });
         },
       )
@@ -199,6 +255,14 @@ export function useMapZoom(
       const { width: w, height: h } = svg.getBoundingClientRect();
       pixelsPerUnit = Math.min(w / width, h / height) || 0;
       behavior.scaleExtent([1, maxZoomFor(pixelsPerUnit)]);
+      extentRef.current = visibleExtent({ width: w, height: h }, width, height);
+      homeViewRef.current = clampView(
+        behavior,
+        viewOf(homeRef.current, extentRef.current, width, height),
+        extentRef.current,
+        width,
+        height,
+      );
     };
     measure();
 
@@ -206,9 +270,9 @@ export function useMapZoom(
     // No double-click zoom: its first click would already have answered the question.
     selection.call(behavior).on('dblclick.zoom', null);
     const start =
-      initialViewRef.current === 'previous'
-        ? rememberedView
-        : clampView(behavior, viewOf(homeRef.current, width, height), extent);
+      initialViewRef.current === 'previous' && !rememberedHome
+        ? clampView(behavior, rememberedView, extentRef.current, width, height)
+        : homeViewRef.current;
     behavior.transform(selection, start);
     behaviorRef.current = behavior;
 
@@ -216,7 +280,19 @@ export function useMapZoom(
     const observer =
       typeof ResizeObserver === 'function'
         ? new ResizeObserver(() => {
+            const oldHome = homeViewRef.current;
             measure();
+            // A frame of a new shape (the window, a phone turned round): the home view is
+            // fitted to it again; a view the player chose only stays within its limits.
+            const view = pendingRef.current ?? zoomTransform(svg);
+            const next = sameView(view, oldHome)
+              ? homeViewRef.current
+              : clampView(behavior, view, extentRef.current, width, height);
+            if (!sameView(view, next)) {
+              selection.interrupt();
+              pendingRef.current = null;
+              behavior.transform(selection, next);
+            }
             onZoomRef.current?.({ k: zoomTransform(svg).k, pixelsPerUnit });
           })
         : null;
@@ -230,11 +306,6 @@ export function useMapZoom(
   }, [svgRef, layerRef, width, height]);
 
   return useMemo(() => {
-    const extent: MapBounds = [
-      [0, 0],
-      [width, height],
-    ];
-
     /** Moves to the view `next` computes from the current one, animated if allowed. */
     const moveTo = (next: (current: ZoomTransform) => ZoomTransform | null) => {
       const svg = svgRef.current;
@@ -244,7 +315,7 @@ export function useMapZoom(
       // quickly zooms 2 × 2 × 2, not by whatever the animation had reached.
       const target = next(pendingRef.current ?? zoomTransform(svg));
       if (!target) return;
-      const constrained = clampView(behavior, target, extent);
+      const constrained = clampView(behavior, target, extentRef.current, width, height);
       const selection = select(svg);
       if (!motionEnabled()) {
         pendingRef.current = null;
@@ -253,6 +324,7 @@ export function useMapZoom(
       }
       pendingRef.current = constrained;
       rememberedView = constrained;
+      rememberedHome = sameView(constrained, homeViewRef.current);
       // Ends, or is cut short by a gesture, a newer animation or unmounting.
       const settle = () => {
         if (pendingRef.current === constrained) pendingRef.current = null;
@@ -272,11 +344,12 @@ export function useMapZoom(
     return {
       zoomIn: () => zoomBy(BUTTON_ZOOM_STEP),
       zoomOut: () => zoomBy(1 / BUTTON_ZOOM_STEP),
-      reset: () => moveTo(() => viewOf(homeRef.current, width, height)),
+      reset: () => moveTo(() => homeViewRef.current),
       reveal: ([[x0, y0], [x1, y1]]) =>
         moveTo((t) => {
-          const [left, top] = t.invert([0, 0]);
-          const [right, bottom] = t.invert([width, height]);
+          const [topLeft, bottomRight] = extentRef.current;
+          const [left, top] = t.invert(topLeft);
+          const [right, bottom] = t.invert(bottomRight);
           if (x0 >= left && y0 >= top && x1 <= right && y1 <= bottom) return null;
 
           const padX = (x1 - x0) * REVEAL_PADDING;
@@ -286,6 +359,7 @@ export function useMapZoom(
               [x0 - padX, y0 - padY],
               [x1 + padX, y1 + padY],
             ],
+            extentRef.current,
             width,
             height,
           );

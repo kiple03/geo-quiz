@@ -14,6 +14,8 @@ import './InsetMap.css';
 
 /** Below this size (px) an answered country gets a ring round it, so it can be found. */
 const RING_BELOW = 20;
+/** Kept between the capital's name and the map's edge, px. */
+const NAME_MARGIN = 6;
 /** The ring's radius, px. */
 const RING_RADIUS = 12;
 
@@ -114,6 +116,36 @@ function InsetMap({ world, frame, targetId, answer, capital, caption }: InsetMap
     if (point) capitalAt = toInset(view, point);
   }
   const labelLeft = capitalAt !== null && size !== null && capitalAt[0] > size.width * 0.62;
+  const nameGap = ring ? RING_RADIUS + 4 : 11;
+
+  // A long name ("City of San Marino") on a narrow inset runs off it: then it goes on the
+  // mark's other side, or where neither has room, above it, kept inside the map.
+  const nameRef = useRef<SVGTextElement>(null);
+  const markX = capitalAt?.[0];
+  const insetWidth = size?.width;
+  useLayoutEffect(() => {
+    const name = nameRef.current;
+    if (!name || markX === undefined || insetWidth === undefined) return;
+    // jsdom can't measure text.
+    if (typeof name.getComputedTextLength !== 'function') return;
+    const width = name.getComputedTextLength();
+    const right = insetWidth - markX - NAME_MARGIN;
+    const left = markX - NAME_MARGIN;
+    const need = width + nameGap;
+    let x = labelLeft ? -need : nameGap;
+    let y = 5;
+    if (labelLeft ? need > left : need > right) {
+      if (need <= (labelLeft ? right : left)) {
+        x = labelLeft ? nameGap : -need;
+      } else {
+        x = Math.max(-left, Math.min(-width / 2, right - width));
+        y = -nameGap - 4;
+      }
+    }
+    name.setAttribute('text-anchor', 'start');
+    name.setAttribute('x', String(x));
+    name.setAttribute('y', String(y));
+  });
 
   return (
     <figure className="inset-map" aria-hidden="true">
@@ -168,8 +200,9 @@ function InsetMap({ world, frame, targetId, answer, capital, caption }: InsetMap
                       <circle className="inset-map-capital" r={6} />
                       <circle className="inset-map-capital-dot" r={2.4} />
                       <text
+                        ref={nameRef}
                         className="inset-map-capital-name"
-                        x={(labelLeft ? -1 : 1) * (ring ? RING_RADIUS + 4 : 11)}
+                        x={(labelLeft ? -1 : 1) * nameGap}
                         y={5}
                         textAnchor={labelLeft ? 'end' : 'start'}
                       >

@@ -1,6 +1,9 @@
 /*
- * The map round (ADR 0018, Quiz page). Its parts join the round's grid (game.css), so the
- * feedback sentence and RoundView's Next share the line under the map.
+ * The map round (ADR 0018, Quiz page; its layouts: ADR 0036). Its parts join the round's
+ * grid (game.css). On a wide screen the question, the feedback and RoundView's Next are in
+ * a column beside the map; on an upright phone or tablet they are above and under it. The
+ * map takes the height that is left, and everything else has a place of its own, so
+ * nothing moves while answering.
  */
 .map-click {
   display: contents;
@@ -34,20 +37,22 @@
 }
 
 .map-click-frame {
-  margin-block: var(--space-4);
+  /* The map fills it (WorldMap.css). */
+  display: grid;
+  align-self: stretch;
+  min-height: 11rem;
 }
 
-/* Typing: the field sits between the prompt and the map, its correction under it. */
+/* Typing: the field sits under the prompt, its correction under it. */
 .map-click .typed-answer {
   margin-top: var(--space-2);
 }
 
 .map-click .typed-answer-below {
-  min-height: 3.25rem;
+  min-height: 3.75rem;
 }
 
 .map-click-feedback {
-  grid-column: 1;
   margin: 0;
   font-family: var(--font-letter);
   font-style: italic;
@@ -85,18 +90,225 @@
   margin-inline: 0.15em 0.35em;
 }
 
-.round:has(.map-click) .round-next {
-  grid-column: 2;
+/* The card fills the screen under the header, and the round fills the card. */
+.game-screen:has(.map-click) .round-card,
+.game-screen:has(.map-click) .round-card-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
 }
 
-/* On a phone, Next goes under the sentence. */
-@media (max-width: 30em) {
-  .map-click-feedback,
-  .round:has(.map-click) .round-next {
-    grid-column: 1 / -1;
+.round:has(.map-click) {
+  flex: 1;
+}
+
+/* A large screen: a wider page than the others, so a tall map isn't mostly sea. */
+.app-main:has(.map-click) {
+  max-width: clamp(var(--content-width), 100svh * 1.55, 96rem);
+}
+
+/* Wide: a column for the question, the map beside it. Next ends level with the map. */
+@media (min-width: 40rem) and (orientation: landscape) {
+  .round:has(.map-click) {
+    grid-template-columns: minmax(12.5rem, 16rem) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    column-gap: var(--space-4);
+    align-items: start;
+  }
+
+  .round:has(.map-click) > *,
+  .map-click > * {
+    grid-column: 1;
+  }
+
+  .map-click .map-click-frame {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+
+  .round:has(.map-click) .round-progress {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    margin: 0;
+  }
+
+  .round:has(.map-click) .round-scale {
+    flex: none;
+  }
+
+  .round:has(.map-click) .round-scale-labels {
+    display: none;
+  }
+
+  .round:has(.map-click) .round-count {
+    font-size: var(--text-base);
+    line-height: 1.5;
+  }
+
+  .game-prompt.map-click-prompt {
+    margin: var(--space-4) 0 0;
+  }
+
+  /* Small enough for the longest one-word names in the column (Liechtenstein). */
+  .game-prompt.map-click-prompt strong {
+    gap: 0.45em;
+    font-size: 1.25rem;
+    letter-spacing: 0.06em;
+  }
+
+  .map-click .typed-answer-form {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .map-click .typed-answer-field {
+    flex: none;
+    width: 100%;
+    min-height: 3rem;
+  }
+
+  .map-click .typed-answer-button {
+    min-height: 2.75rem;
+  }
+
+  .map-click .map-click-feedback {
+    grid-row: 4;
+    margin: var(--space-4) 0;
   }
 
   .round:has(.map-click) .round-next {
+    grid-row: 5;
+    min-height: 2.75rem;
+  }
+
+  .round:has(.map-click) .round-next .button {
+    flex: 1;
+    min-height: 2.75rem;
+  }
+}
+
+/* A phone on its side: little height, so the column is tighter. */
+@media (min-width: 40rem) and (max-height: 30rem) and (orientation: landscape) {
+  .round:has(.map-click) .round-progress {
+    flex-flow: row nowrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .round:has(.map-click) .round-scale {
+    flex: 1 1 0;
+  }
+
+  .round:has(.map-click) .round-count {
+    font-size: 0.8125rem;
+  }
+
+  .game-prompt.map-click-prompt,
+  .map-click .typed-answer,
+  .map-click .map-click-feedback {
     margin-top: var(--space-2);
+  }
+
+  .map-click .map-click-feedback {
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+
+  .map-click .typed-answer-form {
+    flex-direction: row;
+  }
+
+  .map-click .typed-answer-field {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0 var(--space-2);
+    font-size: var(--text-base);
+  }
+
+  .map-click .typed-answer-button {
+    min-height: 2.5rem;
+    padding: 0 var(--space-2);
+  }
+
+  .map-click .typed-answer-below {
+    display: none;
+  }
+
+  .map-click .map-click-frame {
+    min-height: 9rem;
+  }
+}
+
+/* Upright, or too narrow for a column: the question, the map, the feedback, Next. */
+@media not all and (min-width: 40rem) and (orientation: landscape) {
+  .round:has(.map-click) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    /* The fifth row: four lines of feedback, as two long names need on a phone. */
+    grid-template-rows: auto auto auto minmax(0, 1fr) minmax(5.1rem, auto) auto;
+    row-gap: var(--space-2);
+    column-gap: var(--space-2);
+  }
+
+  .map-click .game-prompt {
+    grid-row: 2;
+    margin: 0;
+  }
+
+  .map-click .typed-answer {
+    grid-row: 3;
+    max-width: none;
+    margin: 0;
+  }
+
+  .map-click .typed-answer-form {
+    flex-wrap: nowrap;
+  }
+
+  .map-click .typed-answer-field {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 2.75rem;
+  }
+
+  .map-click .typed-answer-button {
+    min-height: 2.75rem;
+    padding: 0 var(--space-4);
+  }
+
+  /* The feedback sentence gives the right name too, so the map gets this room. The
+     spelling hint is still read out (aria-describedby). */
+  .map-click .typed-answer-below {
+    display: none;
+  }
+
+  .map-click .map-click-frame {
+    grid-row: 4;
+  }
+
+  .map-click .map-click-feedback {
+    grid-row: 5;
+    align-self: start;
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+
+  .round:has(.map-click) .round-count,
+  .round:has(.map-click) .round-next {
+    grid-row: 6;
+  }
+
+  .round:has(.map-click) .round-next {
+    grid-column: 2;
+  }
+}
+
+/* A tall screen: a map about as high as it is wide, rather than a tower of empty sea. Not
+   with a browser text size so large that the rest needs the height. */
+@media (min-width: 20em) and (orientation: portrait) {
+  .round-card:has(.map-click) {
+    max-height: max(38rem, 100vw + 14.5rem);
   }
 }

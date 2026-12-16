@@ -8,10 +8,17 @@
   background: var(--color-water);
 }
 
+/*
+ * Fills its container, whatever its shape: the SVG keeps the map's aspect ratio ("meet"),
+ * and the room beside or above it shows more of the map (useMapZoom's visibleExtent). Out
+ * of the flow, so the container decides the size (ADR 0036).
+ */
 .world-map__svg {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   user-select: none;
   /* d3-zoom handles touch: one finger pans the map, two fingers zoom it. */
   touch-action: none;
@@ -33,18 +40,19 @@
   outline-offset: -2px;
 }
 
-/*
- * On a phone held upright the whole world is a thin strip, so give the map more
- * height. The SVG keeps its aspect ratio ("meet"); the extra room shows more of the
- * map once the player zooms in.
- */
-@media (max-width: 40rem) and (orientation: portrait) {
+/* A smaller map draws its units smaller, so the markers take more of them. */
+@media (max-width: 40rem) and (orientation: portrait),
+  (max-height: 30rem) and (orientation: landscape) {
   .world-map {
     --marker-radius: 12;
   }
+}
 
-  .world-map__svg {
-    height: min(65vh, 32rem);
+/* Beside the question (MapClickPlay.css) the map is about three quarters of the page's
+   width: the same size on screen as 5 on the full width. */
+@media (min-height: 30.01rem) and (orientation: landscape) {
+  .world-map {
+    --marker-radius: 7;
   }
 }
 
