@@ -188,7 +188,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   screen with the browser's bars). `WorldMap` fills its container; `useMapZoom` fits views to
   all of the frame (`visibleExtent`), and fits the home view again when the frame changes.
 - Scrolling (ADR 0036): `app/pageScroll.ts` (`usePageScroll`, in `AppShell`) opens links at the
-  top, puts the page back on back, forward and reload, and leaves it alone for a setting in the
+  top, puts the page back on back, forward and reload (but a round opens at the top), and leaves it alone for a setting in the
   URL, so settings must navigate with `replace: true`. Move focus with `ui/focusInPlace` (no
   jump), never `autoFocus`, for anything far down a page.
 - Capital and flag questions (ADRs 0018, 0025): `GameMode.inset` (`country`, or

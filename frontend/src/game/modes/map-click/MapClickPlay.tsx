@@ -86,7 +86,8 @@ function MapClickPlay({
       highlights[feedback.answer] = 'wrong';
       highlights[question.targetId] = 'reveal';
       const miss = point && missDistance(world, question.targetId, point);
-      const km = miss && formatKm(miss.km);
+      // The number and its unit stay on one line.
+      const km = miss && `${formatKm(miss.km)}\u00a0km`;
       const answered = (
         <>
           <CountryFlag data={data} id={feedback.answer} />
@@ -98,7 +99,7 @@ function MapClickPlay({
         // The marked country is the one asked; say how far the named one is from it.
         where = miss ? (
           <>
-            That’s {target}; {answered} is {km} km away.
+            That’s {target}; {answered} is {km} away.
           </>
         ) : (
           <>
@@ -108,7 +109,7 @@ function MapClickPlay({
       } else {
         where = miss ? (
           <>
-            That’s {answered}. {target} is {km} km to the {miss.direction}.
+            That’s {answered}. {target} is {km} to the {miss.direction}.
           </>
         ) : (
           <>
@@ -128,7 +129,7 @@ function MapClickPlay({
         answer = {
           point,
           correct: false,
-          miss: miss ? { edge: miss.edge ?? undefined, label: `${km} km off` } : undefined,
+          miss: miss ? { edge: miss.edge ?? undefined, label: `${km} off` } : undefined,
         };
       }
     }

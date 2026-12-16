@@ -135,15 +135,24 @@
 }
 
 .round--inset .choices--media {
-  max-width: clamp(15rem, (100svh - 32.5rem) * 4 / 3 + 2.6rem, 30rem);
+  max-width: clamp(22rem, (100svh - 33.75rem) * 4 / 3 + 2.6rem, 30rem);
 }
 
-/* One line, so showing the names moves nothing. The feedback sentence has the two that
-   matter in full. */
+/* On a low screen the pictures are smaller than their options, which keep the width a long
+   name needs. */
+.round--inset .choices--media .flag {
+  width: min(100%, clamp(5rem, (100svh - 33.75rem) * 2 / 3, 14rem));
+  margin-inline: auto;
+}
+
+/* Two lines, kept while asking, so showing the names moves nothing and a long one
+   ("Saint Vincent and the Grenadines") isn't cut. */
 .round--inset .choices--media .choice-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: grid;
+  align-content: center;
+  min-height: 2.3em;
+  font-size: 0.8125rem;
+  line-height: 1.15;
 }
 
 /* Progress: the scale bar across the card, the question count in italic beside it. */
@@ -433,7 +442,7 @@
   .round--inset .choices--media .flag {
     width: auto;
     max-width: 100%;
-    height: clamp(3rem, 8svh, 7rem);
+    height: clamp(2.5rem, 7.5svh, 7rem);
     margin-inline: auto;
   }
 
@@ -480,5 +489,10 @@
 @media (max-width: 760px) and (min-width: 20em) and (orientation: portrait) {
   .round-card:has(.round--inset) {
     max-height: 38rem;
+  }
+
+  /* The flags grow with the screen: with room for them and a map worth looking at. */
+  .round-card:has(.choices--media) {
+    max-height: 50rem;
   }
 }

@@ -20,6 +20,7 @@ function Pages() {
       <Link to="/games/a">Open a game</Link>
       <button onClick={() => setSearchParams('region=europe', { replace: true })}>Chip</button>
       <button onClick={() => void navigate('/games/b', { replace: true })}>Mode chip</button>
+      <Link to="/play/a">Play</Link>
       <button onClick={() => void navigate('/login', { replace: true })}>Redirect</button>
       <button onClick={() => void navigate(-1)}>Back</button>
       <Routes>
@@ -72,6 +73,16 @@ describe('usePageScroll', () => {
     renderPages();
     scrollPage(200);
     await click('Redirect');
+    expect(page.scrollTop).toBe(0);
+  });
+
+  it('opens a round at the top on Back: its results may have been scrolled', async () => {
+    renderPages();
+    await click('Play');
+    scrollPage(900);
+    await click('Open a game');
+    scrollPage(120);
+    await click('Back');
     expect(page.scrollTop).toBe(0);
   });
 

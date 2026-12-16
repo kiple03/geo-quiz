@@ -205,7 +205,6 @@
   }
 
   .game-prompt.map-click-prompt,
-  .map-click .typed-answer,
   .map-click .map-click-feedback {
     margin-top: var(--space-2);
   }
@@ -232,12 +231,52 @@
     padding: 0 var(--space-2);
   }
 
-  .map-click .typed-answer-below {
-    display: none;
-  }
-
   .map-click .map-click-frame {
     min-height: 9rem;
+  }
+}
+
+/* Little room (a phone, or a narrow window): the spelling hint takes the feedback's place
+   while asking, and the right spelling is left to the feedback sentence, so the map gets
+   the room. */
+@media not all and (min-width: 40rem) and (min-height: 30.01rem) and (orientation: landscape) {
+  .map-click .typed-answer {
+    display: contents;
+  }
+
+  .map-click .typed-answer-form,
+  .map-click .typed-answer-below {
+    grid-column: 1 / -1;
+  }
+
+  .map-click .typed-answer-below {
+    display: none;
+    grid-row: 5;
+    align-self: start;
+    min-height: 0;
+    padding: 0;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+
+  .map-click .typed-answer--open .typed-answer-below {
+    display: block;
+  }
+}
+
+@media (min-width: 40rem) and (max-height: 30rem) and (orientation: landscape) {
+  .map-click .typed-answer-form,
+  .map-click .typed-answer-below {
+    grid-column: 1;
+  }
+
+  .map-click .typed-answer-form,
+  .map-click .typed-answer--open .typed-answer-below {
+    margin-top: var(--space-2);
+  }
+
+  .map-click .typed-answer-below {
+    grid-row: 4;
   }
 }
 
@@ -256,13 +295,8 @@
     margin: 0;
   }
 
-  .map-click .typed-answer {
-    grid-row: 3;
-    max-width: none;
-    margin: 0;
-  }
-
   .map-click .typed-answer-form {
+    grid-row: 3;
     flex-wrap: nowrap;
   }
 
@@ -275,12 +309,6 @@
   .map-click .typed-answer-button {
     min-height: 2.75rem;
     padding: 0 var(--space-4);
-  }
-
-  /* The feedback sentence gives the right name too, so the map gets this room. The
-     spelling hint is still read out (aria-describedby). */
-  .map-click .typed-answer-below {
-    display: none;
   }
 
   .map-click .map-click-frame {

@@ -58,6 +58,8 @@ const section = (pathname: string) => pathname.split('/')[1];
  * Scrolls like a site of separate pages (issue #95, ADR 0036): a link opens its page at
  * the top; back, forward and a reload put the page where it was. A setting kept in the URL
  * (a chip: it replaces the entry, within the same part of the site) leaves the page alone.
+ * A round always opens at the top: its entry may hold the position of finished results,
+ * where a new round now starts.
  * React Router's own ScrollRestoration needs a data router, which this app doesn't use.
  */
 export function usePageScroll() {
@@ -102,7 +104,8 @@ export function usePageScroll() {
       scrollToTop();
       positions.current.delete(key);
     } else if (type === 'POP') {
-      return restore(positions.current.get(key) ?? 0);
+      const isRound = section(pathname) === 'play';
+      return restore(isRound ? 0 : (positions.current.get(key) ?? 0));
     } else if (type === 'PUSH' || previous?.section !== section(pathname)) scrollToTop();
     else positions.current.set(key, currentY());
   }, [key, pathname, type]);

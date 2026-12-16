@@ -40,7 +40,8 @@ flag rounds, the reveal, was below the screen.
   element that is off screen. The results open at the top, with "Play again" focused.
 - **Our own scroll handling** (`app/pageScroll.ts`): a link opens its page at the top; back,
   forward and a reload put the page where it was; a setting in the URL (it replaces the
-  history entry, within the same part of the site) leaves the page alone.
+  history entry, within the same part of the site) leaves the page alone. A round always
+  opens at the top: its history entry may hold the position of finished results.
 
 ## Consequences
 
