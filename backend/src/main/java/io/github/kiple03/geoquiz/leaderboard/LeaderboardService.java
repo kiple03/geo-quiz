@@ -104,22 +104,7 @@ class LeaderboardService implements BoardPlaces {
    *     no territories setting, or a region without a board
    */
   Board board(String modeId, String method, String region, Boolean territories, Long userId) {
-    Map<String, String> problems = new LinkedHashMap<>();
-    if (!GameModes.IDS.contains(modeId)) {
-      problems.put("modeId", "is not a known game mode");
-    } else if (method == null) {
-      problems.put("method", "is required");
-    } else if (!GameModes.offers(modeId, method)) {
-      problems.put("method", "is not an answer method of this game mode");
-    }
-    if (territories == null) {
-      problems.put("territories", "is required");
-    }
-    // A region with fewer places to ask (Antarctic) can't have a round that counts.
-    if (region != null
-        && countries.countIn(region, territories == null || territories) < QUESTIONS) {
-      problems.put("region", "is not a region with a leaderboard");
-    }
+    Map<String, String> problems = boardProblems(modeId, method, region, territories);
     if (!problems.isEmpty()) {
       throw new InvalidFieldsException(problems);
     }
@@ -163,6 +148,73 @@ class LeaderboardService implements BoardPlaces {
             .findFirst()
             .orElse(null);
     return new Board(modeId, method, region, territories, entries, you);
+  }
+
+  /** What is wrong with the choice of a board, by field; empty if there is such a board. */
+  private Map<String, String> boardProblems(
+      String modeId, String method, String region, Boolean territories) {
+    Map<String, String> problems = new LinkedHashMap<>();
+    if (!GameModes.IDS.contains(modeId)) {
+      problems.put("modeId", "is not a known game mode");
+    } else if (method == null) {
+      problems.put("method", "is required");
+    } else if (!GameModes.offers(modeId, method)) {
+      problems.put("method", "is not an answer method of this game mode");
+    }
+    if (territories == null) {
+      problems.put("territories", "is required");
+    }
+    // A region with fewer places to ask (Antarctic) can't have a round that counts.
+    if (region != null
+        && countries.countIn(region, territories == null || territories) < QUESTIONS) {
+      problems.put("region", "is not a region with a leaderboard");
+    }
+    return problems;
+  }
+
+  /**
+   * The rank a round nobody saved would have on a board (ADR 0040), to tell a logged-out player
+   * what saving it is worth. The score and time are the browser's word; nothing is stored, so a
+   * made-up one only fools whoever sent it.
+   *
+   * @return null when the round is too fast to be ranked
+   * @throws InvalidFieldsException as {@link #board}, or for a score or time that can't be
+   */
+  Integer rankFor(
+      String modeId,
+      String method,
+      String region,
+      Boolean territories,
+      Integer score,
+      Long durationMs) {
+    Map<String, String> problems = boardProblems(modeId, method, region, territories);
+    if (score == null || score < 0 || score > QUESTIONS) {
+      problems.put("score", "must be from 0 to " + QUESTIONS);
+    }
+    if (durationMs == null || durationMs < 0) {
+      problems.put("durationMs", "must be 0 or more");
+    }
+    if (!problems.isEmpty()) {
+      throw new InvalidFieldsException(problems);
+    }
+    if (durationMs < MIN_TIME_PER_QUESTION.toMillis() * QUESTIONS) return null;
+    // Shared with players of the same score and time as shown, like every rank.
+    return ranked(
+            RANKED
+                + """
+                SELECT count(*) + 1 FROM ranked
+                WHERE score > :score
+                   OR (score = :score AND tenths < round(:durationMs / 100.0))
+                """,
+            modeId,
+            method,
+            regionsOf(region),
+            territories,
+            -1L)
+        .param("score", score)
+        .param("durationMs", durationMs)
+        .query(Integer.class)
+        .single();
   }
 
   private record Placed(long place, long userId, Entry entry) {}

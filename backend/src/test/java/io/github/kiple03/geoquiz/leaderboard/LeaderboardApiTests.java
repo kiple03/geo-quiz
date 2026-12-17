@@ -505,4 +505,59 @@ class LeaderboardApiTests {
     assertThat(again.json().get("place").get("rank").asInt()).isEqualTo(2);
     assertThat(again.json().get("place").get("thisRound").asBoolean()).isTrue();
   }
+
+  private Response wouldBe(String query) {
+    return new BrowserClient(port)
+        .get("/api/leaderboards/map-click/place?method=click&territories=false" + query);
+  }
+
+  private JsonNode rankFor(String query) {
+    Response response = wouldBe(query);
+    assertThat(response.status()).as(response.body()).isEqualTo(200);
+    return response.json().get("rank");
+  }
+
+  @Test
+  void tellsAnyoneWhereARoundWouldRank() {
+    assertThat(rankFor("&score=3&durationMs=90000").asInt()).as("empty board").isEqualTo(1);
+
+    long ann = player(uniqueName());
+    perfectRound(ann, Duration.ofSeconds(20));
+    perfectRound(ann, Duration.ofSeconds(21)); // only her best counts
+    perfectRound(player(uniqueName()), Duration.ofSeconds(30));
+    round(player(uniqueName()), "map-click", List.of(), 9, 10, Duration.ofSeconds(10));
+    long hidden = player(uniqueName());
+    perfectRound(hidden, Duration.ofSeconds(15));
+    jdbc.sql("UPDATE users SET hidden_from_leaderboards = true WHERE id = :id")
+        .param("id", hidden)
+        .update();
+
+    assertThat(rankFor("&score=10&durationMs=19000").asInt()).isEqualTo(1);
+    assertThat(rankFor("&score=10&durationMs=20040").asInt()).as("same tenth: a tie").isEqualTo(1);
+    assertThat(rankFor("&score=10&durationMs=20060").asInt()).isEqualTo(2);
+    assertThat(rankFor("&score=9&durationMs=9000").asInt()).isEqualTo(3);
+    assertThat(rankFor("&score=0&durationMs=9000").asInt()).isEqualTo(4);
+    assertThat(rankFor("&region=Europe&score=0&durationMs=9000").asInt())
+        .as("another board")
+        .isEqualTo(1);
+  }
+
+  @Test
+  void aRoundTooFastToBeRankedHasNoPlace() {
+    assertThat(rankFor("&score=10&durationMs=4999").isNull()).isTrue();
+    assertThat(rankFor("&score=10&durationMs=5000").asInt()).isEqualTo(1);
+  }
+
+  @Test
+  void refusesAPlaceForAScoreOrBoardThatCannotBe() {
+    Response nothing = wouldBe("");
+    assertThat(nothing.status()).isEqualTo(400);
+    assertThat(nothing.json().get("errors").has("score")).isTrue();
+    assertThat(nothing.json().get("errors").has("durationMs")).isTrue();
+    assertThat(wouldBe("&score=11&durationMs=9000").json().get("errors").has("score")).isTrue();
+    assertThat(wouldBe("&score=1&durationMs=-1").json().get("errors").has("durationMs")).isTrue();
+    assertThat(
+            wouldBe("&region=Antarctic&score=1&durationMs=9000").json().get("errors").has("region"))
+        .isTrue();
+  }
 }
