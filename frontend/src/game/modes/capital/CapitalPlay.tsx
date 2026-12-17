@@ -4,7 +4,8 @@ import CountryFlag from '../../../flags/CountryFlag';
 import MultipleChoice from '../../choice/MultipleChoice';
 import TypedAnswer from '../../typing/TypedAnswer';
 import type { PlayProps } from '../types';
-import { capitalOf, capitalsText } from './capitals';
+import { typedOtherCity } from '../../typing/names';
+import { capitalOf, capitalsText, typedCapital } from './capitals';
 
 /**
  * One capital question: "What is the capital of <country>?", with four options or a
@@ -19,12 +20,20 @@ function CapitalPlay({ data, config, question, feedback, onAnswer, onTypedAnswer
 
   let message: ReactNode = '';
   if (feedback?.correct) {
-    message = `Correct! The capital of ${name} is ${capitals}.`;
+    // A city that counts without being the capital (ADR 0039): say so, since the answer
+    // shown is another one.
+    const otherCity =
+      target && feedback.typed !== undefined ? typedOtherCity(target, feedback.typed) : undefined;
+    message = `Correct! The capital of ${name} is ${capitals}.${
+      otherCity ? ` ${otherCity} counts too.` : ''
+    }`;
   } else if (feedback?.answer === '') {
     // Typed text that is no country's capital.
     message = `Not quite: the capital of ${name} is ${capitals}.`;
   } else if (feedback) {
-    const picked = capitalOf(data, feedback.answer);
+    const other = data.countriesById.get(feedback.answer);
+    // The one that was typed, when the country has several.
+    const picked = other ? typedCapital(other, feedback.typed) : feedback.answer;
     const pickedCountry = countryName(data, feedback.answer);
     message = (
       <>

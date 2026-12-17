@@ -28,7 +28,8 @@ export const capitalCountryMode: GameMode = {
 
   // Options are country names, which are always different. Countries that share a
   // capital are never options together: "Kingston" would fit both Jamaica and Norfolk
-  // Island, "Georgetown" both Guyana and the Cayman Islands (George Town). Wrong options come from the target's region first, as in capital mode.
+  // Island, "Georgetown" both Guyana and the Cayman Islands (George Town).
+  // Wrong options are drawn from the countries near the asked one, as in capital mode.
   buildQuestions: (pool, config, data, rng) =>
     buildChoiceQuestions(pool, config, rng, {
       candidates: data.countries.filter(hasCapital),

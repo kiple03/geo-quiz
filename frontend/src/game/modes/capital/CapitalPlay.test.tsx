@@ -211,4 +211,38 @@ describe('Capital game, answered by typing (ADRs 0022, 0023)', () => {
     );
     expect(field()).toHaveValue(other);
   });
+
+  it('says which answer counted when it is not the capital shown, and marks it (ADR 0039)', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const several: Country = {
+      ...base,
+      name: 'Alphaland',
+      capitals: ['Alpha City', 'Second City'],
+      capitalPositions: [
+        [5, 5],
+        [6, 6],
+      ],
+      capitalNames: { 'Alpha City': ['Old Alpha'] },
+      otherCities: ['Big Port'],
+    };
+    const answer = async (text: string) => {
+      const { unmount } = renderApp('/play/capital?answer=type', {
+        loaders: { countries: () => Promise.resolve([several]), world: fixtureLoaders.world },
+      });
+      await user.type(await screen.findByRole('textbox', { name: /^Capital of/ }), text);
+      await user.keyboard('{Enter}');
+      const message = screen.getByRole('status').textContent;
+      const caption = screen.getByText(/, capital of Alphaland$/).textContent;
+      unmount();
+      sessionStorage.clear();
+      return [message, caption];
+    };
+    const right = 'Correct! The capital of Alphaland is Alpha City (also Second City).';
+    expect(await answer('old alpha')).toEqual([right, 'Alpha City, capital of Alphaland']);
+    expect(await answer('second city')).toEqual([right, 'Second City, capital of Alphaland']);
+    expect(await answer('big port')).toEqual([
+      `${right} Big Port counts too.`,
+      'Alpha City, capital of Alphaland',
+    ]);
+  });
 });

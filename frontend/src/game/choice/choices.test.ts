@@ -1,4 +1,6 @@
+import countriesRaw from '../../../public/data/countries.json?raw';
 import type { Country } from '../../data/types';
+import { parseCountries } from '../../data/validate';
 import { seededRng } from '../engine/random';
 import { defaultRoundConfig } from '../engine/types';
 import { buildChoiceQuestions, labelKey, pickOptions } from './choices';
@@ -135,6 +137,54 @@ describe('pickOptions', () => {
   });
 });
 
+describe('nearby options (ADR 0039), from the real data', () => {
+  const places = parseCountries(JSON.parse(countriesRaw)).filter((c) => c.capitals.length > 0);
+  const real = new Map(places.map((c) => [c.id, c]));
+  const candidates = places.filter((c) => c.isCountry);
+  /** How often each wrong option comes up for a country, in 300 questions. */
+  const drawn = (id: string) => {
+    const counts = new Map<string, number>();
+    for (let seed = 0; seed < 300; seed++) {
+      const options = pickOptions(real.get(id)!, { ...settings, candidates }, seededRng(seed));
+      for (const option of options) {
+        if (option !== id) counts.set(option, (counts.get(option) ?? 0) + 1);
+      }
+    }
+    return counts;
+  };
+
+  it('takes neighbours and the same subregion, when there are enough', () => {
+    const poland = real.get('POL')!;
+    const counts = drawn('POL');
+    for (const id of counts.keys()) {
+      const near = poland.borders!.includes(id) || real.get(id)!.subregion === poland.subregion;
+      expect(near, id).toBe(true);
+    }
+    // All of them come up, so the options vary.
+    expect(counts.size).toBe(10);
+  });
+
+  it('draws a land neighbour more often than another nearby country', () => {
+    const counts = drawn('POL');
+    // Belarus borders Poland; Slovenia is only in the same subregion.
+    expect(counts.get('BLR')!).toBeGreaterThan(counts.get('SVN')! * 1.2);
+  });
+
+  it('tops up with the closest countries where few are near', () => {
+    // Moldova borders Romania and Ukraine; its subregion adds Belarus and Russia.
+    const counts = drawn('MDA');
+    expect([...counts.keys()].sort()).toEqual(['BGR', 'BLR', 'HUN', 'ROU', 'RUS', 'UKR']);
+  });
+
+  it('gives every country four options in its region', () => {
+    for (const target of candidates) {
+      const options = pickOptions(target, { ...settings, candidates }, seededRng(1));
+      expect(options, target.id).toHaveLength(4);
+      for (const id of options) expect(real.get(id)!.region, target.id).toBe(target.region);
+    }
+  });
+});
+
 describe('buildChoiceQuestions', () => {
   const config = { ...defaultRoundConfig('test', 'pick'), questionCount: 3 };
 
@@ -157,5 +207,20 @@ describe('buildChoiceQuestions', () => {
     expect(buildChoiceQuestions(all, config, seededRng(3), settings)).toEqual(
       buildChoiceQuestions(all, config, seededRng(3), settings),
     );
+  });
+
+  it('offers territories only in a round that has them (ADR 0039)', () => {
+    const candidates = all.map((c) => ({ ...c, isCountry: c.id !== 'DNK' }));
+    const offered = (territories: boolean) =>
+      new Set(
+        Array.from({ length: 30 }, (_, seed) =>
+          buildChoiceQuestions([candidates[0]], { ...config, territories }, seededRng(seed), {
+            ...settings,
+            candidates,
+          }).flatMap((q) => q.options ?? []),
+        ).flat(),
+      );
+    expect(offered(false)).not.toContain('DNK');
+    expect(offered(true)).toContain('DNK');
   });
 });

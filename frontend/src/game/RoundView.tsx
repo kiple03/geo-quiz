@@ -33,6 +33,7 @@ import { focusInPlace } from '../ui/focusInPlace';
 import ScaleBar, { type ScaleSegment } from '../ui/ScaleBar';
 import type { SettingsBest } from '../data/rounds';
 import { usePlayerBestsState } from './usePlayerBests';
+import { typedCapitalIndex } from './typing/names';
 import { clipTyped } from './typing/typedKey';
 
 interface RoundViewProps {
@@ -410,8 +411,12 @@ function RoundInset({ kind, data, config, question, feedback, past, onExplore }:
   if (!world) return null;
   const country = data.countriesById.get(question.targetId);
   const name = countryName(data, question.targetId);
-  const capitalName = country?.capitals[0];
-  const capitalAt = country?.capitalPositions[0];
+  // The one the player typed, if the country has several: a right "La Paz" marks La Paz.
+  const typed = feedback?.correct ? feedback.typed : undefined;
+  const typedIndex = country && typed !== undefined ? typedCapitalIndex(country, typed) : -1;
+  const capitalIndex = Math.max(0, typedIndex);
+  const capitalName = country?.capitals[capitalIndex];
+  const capitalAt = country?.capitalPositions[capitalIndex];
   const capital =
     kind === 'capital' && capitalName && capitalAt
       ? { name: capitalName, lonLat: capitalAt }

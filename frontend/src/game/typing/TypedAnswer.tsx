@@ -69,7 +69,7 @@ function TypedAnswer({ label, feedback, rightAnswer, onAnswer }: TypedAnswerProp
           onKeyUp={handleKeyUp}
           readOnly={answered}
           maxLength={TYPED_MAX_LENGTH}
-          // Exact spelling counts, so the phone mustn't "correct" a name.
+          // The letters must be right, so the phone mustn't "correct" a name.
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="words"
@@ -96,7 +96,7 @@ function TypedAnswer({ label, feedback, rightAnswer, onAnswer }: TypedAnswerProp
           </p>
         ) : (
           <p id={`${inputId}-hint`} className="typed-answer-hint note">
-            {answered ? '' : 'Spelled in full; upper or lower case doesn’t matter, accents do.'}
+            {answered ? '' : 'Spelling counts, but not accents, hyphens or capital letters.'}
           </p>
         )}
       </div>

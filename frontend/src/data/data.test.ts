@@ -35,6 +35,15 @@ describe('countries.json', () => {
     });
   });
 
+  it('lists land borders both ways, between countries of the data (ADR 0039)', () => {
+    const borders = new Map(countries.map((c) => [c.id, c.borders ?? []]));
+    expect(borders.get('POL')).toEqual(['BLR', 'CZE', 'DEU', 'LTU', 'RUS', 'SVK', 'UKR']);
+    expect(borders.get('JPN')).toEqual([]);
+    for (const [id, ids] of borders) {
+      for (const other of ids) expect(borders.get(other), `${other} ${id}`).toContain(id);
+    }
+  });
+
   it('places every capital (backlog item 8), [longitude, latitude]', () => {
     const at = (id: string) => countries.find((c) => c.id === id)?.capitalPositions;
     const [[lon, lat]] = at('NOR')!;
@@ -73,6 +82,16 @@ describe('parseCountries', () => {
   it('rejects malformed entries with a useful message', () => {
     expect(() => parseCountries([{ id: 'NOR', name: 'Norway' }])).toThrow(/NOR: invalid iso2/);
     expect(() => parseCountries({})).toThrow(/expected an array/);
+  });
+
+  it('takes the optional lists left out, but not empty or of something else', () => {
+    const norway = countries.find((c) => c.id === 'NOR');
+    expect(() => parseCountries([{ ...norway, borders: undefined }])).not.toThrow();
+    expect(() => parseCountries([{ ...norway, borders: [] }])).toThrow(/NOR: invalid borders/);
+    expect(() => parseCountries([{ ...norway, otherNames: [1] }])).toThrow(/invalid otherNames/);
+    expect(() => parseCountries([{ ...norway, capitalNames: { Oslo: 'Kristiania' } }])).toThrow(
+      /invalid capitalNames/,
+    );
   });
 
   it('rejects coordinates that are not finite or out of range', () => {

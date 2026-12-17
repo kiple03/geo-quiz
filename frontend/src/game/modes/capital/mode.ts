@@ -7,6 +7,7 @@ import {
   hasCapital,
   mainCapital,
   matchTypedCapital,
+  sharesCapital,
 } from './capitals';
 
 /** Multiple choice (ADR 0007): the game names a country, the player picks its capital. */
@@ -23,12 +24,13 @@ export const capitalMode: GameMode = {
 
   questionPool: (data) => data.countries.filter(hasCapital),
 
-  // Wrong options can be any country with a capital, also outside the round's regions
-  // when a region has too few; they are picked from the target's region first.
+  // Wrong options are drawn from the countries near the asked one (ADR 0039). Never two
+  // that a city counts for: for Palestine, Jerusalem would be right too.
   buildQuestions: (pool, config, data, rng) =>
     buildChoiceQuestions(pool, config, rng, {
       candidates: data.countries.filter(hasCapital),
       labelOf: mainCapital,
+      conflicts: sharesCapital,
     }),
 
   // By country, not by name: Kingston is the capital of Jamaica and Norfolk Island.

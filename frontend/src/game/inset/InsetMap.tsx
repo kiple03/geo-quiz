@@ -23,6 +23,8 @@ import './InsetMap.css';
 const RING_BELOW = 20;
 /** Kept between the capital's name and the map's edge, px. */
 const NAME_MARGIN = 6;
+/** What the zoom buttons take at the map's left edge, with a little room, px (ZoomButtons.css). */
+const BUTTONS_WIDTH = 54;
 /** The ring's radius, px. */
 const RING_RADIUS = 12;
 
@@ -412,7 +414,8 @@ function globeView({ width, height }: BoxSize, bounds: MapBounds): InsetView {
 /**
  * Where a capital's name goes, from its mark at `x`: beside it, towards the middle of the
  * map. A long name ("City of San Marino") on a narrow map may run off it: then on the
- * mark's other side, or where neither has room, above it, kept inside the map.
+ * mark's other side, or where neither has room, above it, kept inside the map and, where
+ * it fits, clear of the zoom buttons ("Sri Jayawardenepura Kotte" on a phone).
  */
 function namePlace(x: number, boxWidth: number, width: number, gap: number) {
   const right = boxWidth - x - NAME_MARGIN;
@@ -421,7 +424,8 @@ function namePlace(x: number, boxWidth: number, width: number, gap: number) {
   const toLeft = x > boxWidth * 0.62;
   if (need <= (toLeft ? left : right)) return { x: toLeft ? -need : gap, y: 5 };
   if (need <= (toLeft ? right : left)) return { x: toLeft ? gap : -need, y: 5 };
-  return { x: Math.max(-left, Math.min(-width / 2, right - width)), y: -gap - 4 };
+  const clear = boxWidth - width - NAME_MARGIN >= BUTTONS_WIDTH ? BUTTONS_WIDTH - x : -left;
+  return { x: Math.max(clear, Math.min(-width / 2, right - width)), y: -gap - 4 };
 }
 
 /** Every shape, in map units: drawn once per world, whatever is asked. */

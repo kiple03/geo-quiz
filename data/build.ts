@@ -22,6 +22,7 @@ import mapshaper from 'mapshaper';
 // Shared with the frontend, so the output and the app agree on one schema.
 import type { Country } from '../frontend/src/data/types.ts';
 import { parseCountries, parseWorld } from '../frontend/src/data/validate.ts';
+import { nameProblems } from '../frontend/src/game/typing/names.ts';
 import { LOOK_ALIKE_FLAGS, NO_FLAG, SHARED_FLAGS } from '../frontend/src/data/flags.ts';
 
 // ---------------------------------------------------------------------------
@@ -107,6 +108,104 @@ const CAPITAL_POSITIONS: Record<string, Record<string, [number, number]>> = {
   WLF: { 'Mata-Utu': [-176.17, -13.28] },
 };
 
+/**
+ * Capitals set by hand where the source has only one of several (ADR 0039). The first is
+ * the one asked about and shown; all of them count when typed.
+ */
+const CAPITAL_OVERRIDES: Readonly<Record<string, string[]>> = {
+  BOL: ['Sucre', 'La Paz'], // constitutional; seat of government
+  LKA: ['Colombo', 'Sri Jayawardenepura Kotte'], // the one players know; legislative
+  SWZ: ['Mbabane', 'Lobamba'], // administrative; royal and legislative
+};
+
+/**
+ * Other names of countries that a typed answer may use (ADR 0039). Not needed here:
+ * official names, and names that differ only in what `typedKey` ignores (accents,
+ * hyphens, "St" for "Saint", ...). The build fails on a name that means two countries.
+ */
+const OTHER_NAMES: Readonly<Record<string, string[]>> = {
+  ARE: ['UAE', 'Emirates'],
+  BIH: ['Bosnia', 'Bosnia-Herzegovina'],
+  BRN: ['Brunei Darussalam'],
+  CAF: ['CAR'],
+  CIV: ["Côte d'Ivoire"],
+  COD: ['Democratic Republic of Congo', 'DRC', 'Congo-Kinshasa', 'Congo DR'],
+  COG: ['Republic of Congo', 'Congo-Brazzaville'],
+  CPV: ['Cabo Verde'],
+  GBR: ['UK', 'Great Britain', 'Britain'],
+  MKD: ['Macedonia'],
+  MMR: ['Burma'],
+  NLD: ['Holland'],
+  NZL: ['NZ'],
+  PNG: ['PNG'],
+  PRK: ['DPRK'],
+  SUR: ['Surinam'],
+  SWZ: ['Swaziland'],
+  TLS: ['East Timor'],
+  TUR: ['Turkey'],
+  USA: ['USA', 'US', 'America'],
+  VAT: ['Vatican', 'Holy See'],
+  // Short forms.
+  ATG: ['Antigua'],
+  KNA: ['Saint Kitts'],
+  STP: ['São Tomé'],
+  TTO: ['Trinidad'],
+  VCT: ['Saint Vincent'],
+  // Territories.
+  ATF: ['French Southern Territories'],
+  BLM: ['Saint Barts'],
+  CYM: ['Caymans'],
+  FLK: ['Falklands'],
+  FRO: ['Faeroe Islands', 'Faroes'],
+  HMD: ['Heard Island'],
+  MAC: ['Macao'],
+  MNP: ['Northern Marianas'],
+  PCN: ['Pitcairn'],
+  SHN: ['Saint Helena'],
+  SXM: ['Saint Maarten'],
+  TCA: ['Turks and Caicos'],
+  VIR: ['US Virgin Islands'],
+};
+
+/** Other names of capitals that a typed answer may use (ADR 0039), by capital. */
+const CAPITAL_NAMES: Readonly<Record<string, Record<string, string[]>>> = {
+  CHE: { Bern: ['Berne'] },
+  DJI: { Djibouti: ['Djibouti City'] },
+  IND: { 'New Delhi': ['Delhi'] },
+  KIR: { 'South Tarawa': ['Tarawa'] },
+  KWT: { 'Kuwait City': ['Kuwait'] },
+  LKA: { 'Sri Jayawardenepura Kotte': ['Kotte', 'Sri Jayewardenepura Kotte'] },
+  LUX: { Luxembourg: ['Luxembourg City'] },
+  MMR: { Naypyidaw: ['Nay Pyi Taw'] },
+  MNG: { 'Ulan Bator': ['Ulaanbaatar'] },
+  PLW: { Ngerulmud: ['Melekeok'] },
+  SMR: { 'City of San Marino': ['San Marino'] },
+  UKR: { Kyiv: ['Kiev'] },
+  USA: { 'Washington D.C.': ['Washington'] },
+  VAT: { 'Vatican City': ['Vatican'] },
+  // Territories.
+  ESH: { 'El Aaiún': ['Laayoune'] },
+  FLK: { Stanley: ['Port Stanley'] },
+  HKG: { 'City of Victoria': ['Victoria', 'Hong Kong'] },
+  MNP: { Saipan: ['Capitol Hill'] },
+  SGS: { 'King Edward Point': ['Grytviken'] },
+  TCA: { 'Cockburn Town': ['Grand Turk'] },
+};
+
+/**
+ * Cities that count when typed though the data doesn't call them the capital (ADR 0039):
+ * the capital until recently, the place the government sits, or a disputed capital, where
+ * the game takes no side. Not seats of government that are a known trap (The Hague).
+ */
+const OTHER_CITIES: Readonly<Record<string, string[]>> = {
+  BEN: ['Cotonou'],
+  CIV: ['Abidjan'],
+  GNQ: ['Malabo'], // the capital until January 2026
+  ISR: ['Tel Aviv'],
+  MSR: ['Brades'], // Plymouth is abandoned
+  PSE: ['Jerusalem', 'East Jerusalem'],
+};
+
 /** A capital may lie this far (degrees) outside its country's shape's bounding box. */
 const CAPITAL_BOX_MARGIN = 0.1;
 
@@ -147,6 +246,8 @@ interface MledozeCountry {
   unMember: boolean;
   area: number;
   latlng: [number, number];
+  /** cca3 codes of its land neighbours. */
+  borders: string[];
 }
 
 interface PlaceProperties {
@@ -216,14 +317,21 @@ const REGION_OVERRIDES: Readonly<Record<string, string>> = { TUR: 'Europe' };
  */
 const COUNTED_AS_COUNTRIES: ReadonlySet<string> = new Set(['PSE', 'TWN', 'UNK']);
 
+/** `{ [field]: value }`, or nothing when there is no value: empty fields are left out. */
+const optional = <K extends string, V>(field: K, value: V | undefined) =>
+  (value === undefined ? {} : { [field]: value }) as { [key in K]?: V };
+
 function toCountry(c: MledozeCountry): Country {
   return {
     id: c.cca3,
     iso2: c.cca2,
     name: c.name.common,
     officialName: c.name.official,
-    capitals: c.capital ?? [],
+    ...optional('otherNames', OTHER_NAMES[c.cca3]),
+    capitals: CAPITAL_OVERRIDES[c.cca3] ?? c.capital ?? [],
     capitalPositions: [], // filled in by placeCapitals
+    ...optional('capitalNames', CAPITAL_NAMES[c.cca3]),
+    ...optional('otherCities', OTHER_CITIES[c.cca3]),
     region: REGION_OVERRIDES[c.cca3] ?? c.region,
     subregion: c.subregion ?? '',
     unMember: c.unMember,
@@ -291,6 +399,35 @@ function join(world: FeatureCollection, metadata: MledozeCountry[]) {
   countries.sort((a, b) => a.name.localeCompare(b.name, 'en'));
   const shapesCollection: FeatureCollection = { type: 'FeatureCollection', features: shapes };
   return { countries, shapes: shapesCollection };
+}
+
+/**
+ * Gives every country its land neighbours among `countries`. The source's one-sided
+ * entries are dropped (it gives Sri Lanka a border with India, but not India one with Sri
+ * Lanka). `metadata` has a few places with no shape (French Guiana), which are left out.
+ */
+function addBorders(countries: Country[], metadata: MledozeCountry[]): void {
+  const listed = new Map(metadata.map((c) => [c.cca3, new Set(c.borders)]));
+  const ids = new Set(countries.map((c) => c.id));
+  for (const country of countries) {
+    const borders = [...(listed.get(country.id) ?? [])]
+      .filter((id) => ids.has(id) && listed.get(id)?.has(country.id))
+      .sort();
+    if (borders.length > 0) country.borders = borders;
+  }
+}
+
+/** Fails if the hand-kept names are for an unknown country, or can't be told apart. */
+function checkNames(countries: Country[]): void {
+  const ids = new Set(countries.map((c) => c.id));
+  const lists = { CAPITAL_OVERRIDES, OTHER_NAMES, CAPITAL_NAMES, OTHER_CITIES };
+  const errors = Object.entries(lists).flatMap(([list, entries]) =>
+    Object.keys(entries)
+      .filter((id) => !ids.has(id))
+      .map((id) => `${list}: ${id} is not in the data.`),
+  );
+  errors.push(...nameProblems(countries));
+  if (errors.length > 0) throw new Error(`Names failed:\n  ${errors.join('\n  ')}`);
 }
 
 /** How place names are compared: without accents, case, spaces or punctuation. */
@@ -503,8 +640,11 @@ const places = await download<FeatureCollection>(
 
 const { countries, shapes } = join(world, metadata);
 placeCapitals(countries, shapes, places);
+addBorders(countries, metadata);
+checkNames(countries);
 parseCountries(countries); // the same check the frontend applies; throws if invalid
-const countriesJson = JSON.stringify(countries, null, 2) + '\n';
+// One country per line: a third smaller than indented, and a change still shows as a line.
+const countriesJson = `[\n${countries.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`;
 const topoJson = await toTopoJson(shapes);
 parseWorld(JSON.parse(topoJson)); // likewise for the map; throws if invalid
 const flags = await buildFlags(countries);

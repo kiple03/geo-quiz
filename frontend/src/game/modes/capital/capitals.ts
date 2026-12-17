@@ -3,7 +3,7 @@ import type { Country } from '../../../data/types';
 import { labelKey } from '../../choice/choices';
 import type { Question } from '../../engine/types';
 import { matchTypedCountry } from '../../typing/matchCountry';
-import { matchName } from '../../typing/typedKey';
+import { typedCapitalIndex, typedOtherCity } from '../../typing/names';
 
 /**
  * Countries that can be asked about: those with a capital. Not Antarctica, Heard Island
@@ -20,13 +20,16 @@ export const mainCapital = (country: Country) => country.capitals[0] ?? '';
 /**
  * Whether two countries have a capital in common (Jamaica and Norfolk Island: Kingston),
  * compared as option labels are, so "George Town" (Cayman Islands) and "Georgetown"
- * (Guyana) count too. Two such countries are never options together when a capital is
- * asked, so the asked capital always has exactly one right answer among the options.
+ * (Guyana) count too, and so do the other cities that count as a capital (Jerusalem:
+ * Israel and Palestine, ADR 0039). Two such countries are never options together in the
+ * capital games, so a question always has exactly one right answer among the options.
  */
 export function sharesCapital(a: Country, b: Country): boolean {
-  const capitals = new Set(a.capitals.map(labelKey));
-  return b.capitals.some((capital) => capitals.has(labelKey(capital)));
+  const cities = new Set(countedCities(a).map(labelKey));
+  return countedCities(b).some((city) => cities.has(labelKey(city)));
 }
+
+const countedCities = (country: Country) => [...country.capitals, ...(country.otherCities ?? [])];
 
 /**
  * How a capital question reads in the results, the same in both capital modes:
@@ -54,24 +57,36 @@ export function capitalOf(data: GameData, id: string): string {
 }
 
 /**
- * The country a typed capital names (ADR 0023): the asked country when it is any of
- * its capitals (Bloemfontein counts for South Africa, Kingston for Norfolk Island),
- * else the first country it is a capital of, else '' (no country).
+ * The country a typed capital names (ADRs 0023, 0039): the asked country when it is any
+ * of its capitals (Bloemfontein counts for South Africa, Kingston for Norfolk Island) or
+ * another city that counts (Abidjan for Ivory Coast); else the first country it is a
+ * capital of, else the first it counts for, else '' (no country).
  */
 export function matchTypedCapital(text: string, question: Question, data: GameData): string {
-  const capitalsOf = (id: string) => data.countriesById.get(id)?.capitals ?? [];
-  const ids = [question.targetId, ...data.countries.map((country) => country.id)];
-  return matchName(text, ids, capitalsOf);
+  const isCapital = (country: Country) => typedCapitalIndex(country, text) !== -1;
+  const counts = (country: Country) => typedOtherCity(country, text) !== undefined;
+  const target = data.countriesById.get(question.targetId);
+  if (target && (isCapital(target) || counts(target))) return target.id;
+  return (data.countries.find(isCapital) ?? data.countries.find(counts))?.id ?? '';
+}
+
+/**
+ * The capital of `country` that `text` names, as the game writes it ("La Paz", or "Kyiv"
+ * for "Kiev"); its main capital when it names none, e.g. an option was picked.
+ */
+export function typedCapital(country: Country, text: string | undefined): string {
+  const index = text === undefined ? -1 : typedCapitalIndex(country, text);
+  return country.capitals[index] ?? mainCapital(country);
 }
 
 /**
  * Whether `country` has the capital a "Whose capital?" question about `target` names
  * (its main capital), compared as option labels are: Norfolk Island has Jamaica's
- * Kingston.
+ * Kingston, and Israel's Jerusalem counts for Palestine too (ADR 0039).
  */
 export function hasAskedCapital(country: Country, target: Country): boolean {
   const asked = labelKey(mainCapital(target));
-  return country.capitals.some((capital) => labelKey(capital) === asked);
+  return countedCities(country).some((city) => labelKey(city) === asked);
 }
 
 /**

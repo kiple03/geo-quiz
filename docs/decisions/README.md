@@ -13,7 +13,7 @@ supersede it with a new one.
 | [0004](0004-map-zoom-and-markers.md)                  | Map zoom and pan with d3-zoom; markers for tiny countries     | Partly superseded by 0036, 0037                   |
 | [0005](0005-map-keyboard-and-screen-reader-play.md)   | Keyboard and screen-reader play for the map game              | Accepted                                          |
 | [0006](0006-region-quizzes.md)                        | Region quizzes: settings in the URL, region as the field      | Partly superseded by 0037                         |
-| [0007](0007-multiple-choice-and-datasets-per-mode.md) | Multiple-choice modes and datasets loaded per mode            | Accepted                                          |
+| [0007](0007-multiple-choice-and-datasets-per-mode.md) | Multiple-choice modes and datasets loaded per mode            | Partly superseded by 0039                         |
 | [0008](0008-flag-images-and-flag-modes.md)            | Flag images and flag modes                                    | Accepted                                          |
 | [0009](0009-reverse-capital-mode.md)                  | Reverse capital mode: name the country from its capital       | Accepted                                          |
 | [0010](0010-backend-stack.md)                         | Backend stack: Spring Boot, Maven, PostgreSQL, `/api`         | Accepted                                          |
@@ -29,7 +29,7 @@ supersede it with a new one.
 | [0020](0020-day-theme-by-default.md)                  | Day by default, night as a choice                             | Partly superseded by 0026                         |
 | [0021](0021-compass-without-swing-north.md)           | The login compass doesn't swing north                         | Accepted                                          |
 | [0022](0022-answer-methods.md)                        | Answer methods: saved with rounds, own boards and bests       | Accepted                                          |
-| [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Accepted                                          |
+| [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Partly superseded by 0039                         |
 | [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028                         |
 | [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Partly superseded by 0038                         |
 | [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Accepted                                          |
@@ -45,3 +45,4 @@ supersede it with a new one.
 | [0036](0036-round-on-one-screen.md)                   | A round fits on one screen, and pages don't jump              | Partly superseded by 0037                         |
 | [0037](0037-small-countries-on-the-map.md)            | Small countries: dots, room for a finger, a fresh view        | Accepted                                          |
 | [0038](0038-globe-beside-the-question.md)             | A globe beside the question, and a map to explore after it    | Accepted                                          |
+| [0039](0039-names-that-count-and-nearby-options.md)   | Typed answers take other names; wrong options from nearby     | Accepted                                          |
