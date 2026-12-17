@@ -86,6 +86,10 @@
   line-height: 1.5;
   color: var(--color-ink);
   background: var(--color-paper);
+
+  /* Ink on paper (ADR 0040). Phones show their own. */
+  scrollbar-color: var(--color-frame) var(--color-paper);
+  scrollbar-width: thin;
 }
 
 /* Night, picked by the player or followed from the device: the grain lightens the paper. */

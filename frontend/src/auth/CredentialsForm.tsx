@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import Glide from '../ui/Glide';
 import { useLocation, useNavigate } from 'react-router';
 import type { Credentials } from '../data/auth';
 import './auth.css';
@@ -93,11 +94,13 @@ export function CredentialsForm({
 
   return (
     <form className="credentials-form" noValidate onSubmit={handleSubmit}>
-      {errors.form && (
-        <p ref={formError} className="form-error" tabIndex={-1}>
-          {errors.form}
-        </p>
-      )}
+      <Glide>
+        {errors.form && (
+          <p ref={formError} className="form-error" tabIndex={-1}>
+            {errors.form}
+          </p>
+        )}
+      </Glide>
       {FIELDS.map((field) => {
         const inputId = `${id}-${field}`;
         const hint = hints[field];
@@ -135,11 +138,13 @@ export function CredentialsForm({
             {field === 'password' && passwordAutoComplete === 'new-password' && (
               <PasswordScale password={values.password} />
             )}
-            {error && (
-              <p id={`${inputId}-error`} className="field-error">
-                {fieldMessage(LABELS[field], error)}
-              </p>
-            )}
+            <Glide>
+              {error && (
+                <p id={`${inputId}-error`} className="field-error">
+                  {fieldMessage(LABELS[field], error)}
+                </p>
+              )}
+            </Glide>
           </div>
         );
       })}

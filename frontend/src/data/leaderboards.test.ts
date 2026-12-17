@@ -112,3 +112,24 @@ describe('leaderboardsApi.board', () => {
     expect(error).toMatchObject({ status: 400, reachedApi: true });
   });
 });
+
+describe('leaderboardsApi.wouldRank (ADR 0040)', () => {
+  const round = { score: 9, durationMs: 23415.6 };
+
+  it('asks for the rank a round would have on a board', async () => {
+    fetchMock.mockResolvedValue(json({ rank: 4 }));
+    expect(await leaderboardsApi.wouldRank('capital', 'type', 'Europe', true, round)).toBe(4);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      '/api/leaderboards/capital/place?method=type&territories=true&region=Europe&score=9&durationMs=23416',
+    );
+  });
+
+  it('passes on that a round has none, and refuses any other answer', async () => {
+    fetchMock.mockResolvedValueOnce(json({ rank: null }));
+    expect(await leaderboardsApi.wouldRank('capital', 'type', null, false, round)).toBeNull();
+    fetchMock.mockResolvedValueOnce(json({}));
+    await expect(
+      leaderboardsApi.wouldRank('capital', 'type', null, false, round),
+    ).rejects.toBeInstanceOf(ApiError);
+  });
+});

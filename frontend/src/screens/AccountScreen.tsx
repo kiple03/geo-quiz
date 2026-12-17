@@ -18,6 +18,7 @@ import type { AccountDetails } from '../data/account';
 import { useAccountApi } from '../data/accountContext';
 import { ApiError } from '../data/api';
 import { clearPendingRound } from '../game/pendingRound';
+import Glide from '../ui/Glide';
 import { Island } from '../ui/Island';
 import { ACCOUNT_DELETED } from './accountDeleted';
 import { dateFormat } from './format';
@@ -298,30 +299,33 @@ function KeyEntry({
           {caption}
         </p>
       )}
-      <div className="account-entry-line">
-        <div className="account-entry-text">
-          <h2 id={`${id}-heading`}>{heading}</h2>
-          {status}
+      {/* The form opening, and what it changes above it, glide as one. */}
+      <Glide>
+        <div className="account-entry-line">
+          <div className="account-entry-text">
+            <h2 id={`${id}-heading`}>{heading}</h2>
+            {status}
+          </div>
+          {action && (
+            <button
+              ref={toggleRef}
+              type="button"
+              className={`account-toggle${danger ? ' account-toggle--danger' : ''}`}
+              aria-expanded={open}
+              aria-disabled={busy ? true : undefined}
+              aria-controls={open ? `${id}-form` : undefined}
+              onClick={onToggle}
+            >
+              {action}
+            </button>
+          )}
         </div>
-        {action && (
-          <button
-            ref={toggleRef}
-            type="button"
-            className={`account-toggle${danger ? ' account-toggle--danger' : ''}`}
-            aria-expanded={open}
-            aria-disabled={busy ? true : undefined}
-            aria-controls={open ? `${id}-form` : undefined}
-            onClick={onToggle}
-          >
-            {action}
-          </button>
+        {open && action && (
+          <div ref={formRef} id={`${id}-form`} className="account-entry-form">
+            {children}
+          </div>
         )}
-      </div>
-      {open && action && (
-        <div ref={formRef} id={`${id}-form`} className="account-entry-form">
-          {children}
-        </div>
-      )}
+      </Glide>
     </section>
   );
 }

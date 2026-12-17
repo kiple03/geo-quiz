@@ -62,7 +62,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   the "Main" nav (`LeaderboardNavLink`, hidden when the API can't be reached, and
   `SettingsNavLink`, a compass rose named "Settings") and `auth/AccountNav`; the footer
   is a colophon crediting the data sources; always one line, the brand shrinks to the
-  globe below 500px and the player's name is cut with "…"). The router is
+  globe below 500px and the player's name is cut with "…"; it stays at the top
+  (`app-header--fixed`, ADR 0040) except on the home page, in a round and on screens under
+  30rem high, with `scroll-padding-top` keeping focus below it). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error
   boundary clears a shown error on every navigation (`resetKey={location.key}`) but
   doesn't remount the screen: a remount on `setSearchParams` would drop the focus from a
@@ -77,7 +79,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   the name and its count (described by it, following the territories setting); the
   right page is `home/BookGlobe`, turning to the region in `TURN_MS` with the name
   lettered round the rim, the whole world turning once in `WORLD_SPIN_S`; paths set on
-  the elements each frame, not by React; one page on phones), then `tileGroups()` as
+  the elements each frame, not by React; on phones a small open book under a low title card,
+  so the first game is on the first screen; on larger ones the card's "Choose a game" button
+  goes to the games and the book keeps its height, ADR 0040), then `tileGroups()` as
   tinted tiles (`home/TilePicture`, drawn for the chosen region from
   `home/tileSamples.ts` and `home/atlasSketch.ts`, `ui/RoughBorder`, the best in the
   chosen region and territories setting via `bestAmong`; a round left unfinished with
@@ -93,7 +97,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   focus to the first new row) and `scores/ScoresParts`; "← My scores" from a game focuses
   its line via `scoresBackState`), `LeaderboardScreen` at `/leaderboard/:modeId` (the top
   three as hills above the table, `leaderboard/BoardPeaks`: podium order, height by
-  place, `aria-hidden`, a new `key` per board so they rise again), `SettingsScreen` at
+  place, `aria-hidden`, a new `key` per board so they rise again; on a phone
+  (`ui/useNarrow`) the choices fold into `leaderboard/FilterSlip`, which names the board, and
+  the rules go below it; while another board loads the last one stays, dimmed and `inert`,
+  ADR 0040), `SettingsScreen` at
   `/settings` (ADR 0026: the atlas's key, a sample per setting from
   `settings/KeySamples`),
   `AccountScreen` at `/account` (issue #75: the island and name, "On the map since";
@@ -138,7 +145,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   it is typed, lettered with the name and highest point; the account page);
   `IslandMark` is the largest piece of land's coast alone, the player's mark in the
   header's menu and on their leaderboard row; shapes are cached by name). d3-contour
-  loads through `ui/loadContours.ts` for all of these. Lazy chunks load with `ui/lazy.ts`
+  loads through `ui/loadContours.ts` for all of these. `Glide` (ADR 0040: a box that
+  glides to its content's new height, `glideHeight.ts`, one observer for all, outer boxes
+  follow inner ones; put anything that appears or grows in one, or reserve its height).
+  Lazy chunks load with `ui/lazy.ts`
   `loadOnce` (a failed load is tried again on the next call). `CornerGlobe` (the game
   pages' calm background: a faint orthographic globe, the same everywhere, in the corner
   of `GameScreen`'s `.round-card`, which clips it) and `DegreeFrame` (a map's degree
@@ -151,7 +161,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   start layout. A new mode needs a registry entry and a tile, nothing in the screens.
 - Start screens (ADR 0024), `game/start/`: `StartScreen` at `/games/:modeId` (a tile opens
   its first mode's): rows Question (a tile's modes; keeps the method where offered) and
-  Answer by, in the URL, then Countries (`CountriesChoice`, ADR 0027: "47 countries" /
+  Answer by (`AnswerChoice`, shared with the leaderboard: a row also for one method), in the URL, then Countries (`CountriesChoice`, ADR 0027: "47 countries" /
   "All 52, with territories", counted from the mode's pool for the region, the
   territories named above), then "After a right answer" (the speedrun setting, not in the URL), and the region read-only with "Change" back to the home
   page; the best for exactly these settings
@@ -332,6 +342,8 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   against the bests `RoundView` reads when the round starts; the save waits for them,
   `RoundSaveNote` `ready`; shown once saved), then
   "Play again", "Back to the atlas", "Leaderboard".
+  A logged-out player is told the place the round would have (`LeaderboardsApi.wouldRank`,
+  ADR 0040; left out for a round on no board or if it can't be had).
   A logged-out player's round is kept in `sessionStorage` (`game/pendingRound.ts`, one
   slot, shared with the round being played: `kind` `finished` or `playing`, ADR 0029);
   one whose save got a 401 is kept for that player only. `CredentialsForm`
@@ -534,7 +546,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   tenths of a second (as shown; ties share a rank), then first saved; top 20 plus the
   logged-in player's own entry (`you`). Only regions with at least 10 places asked
   (`CountryData.countIn(region, withTerritories)`). Worked out when read,
-  not stored. Hide a player by hand:
+  not stored. `GET /api/leaderboards/{modeId}/place?...&score=&durationMs=` (ADR 0040, public,
+  same rate limit) gives the `rank` a round would have, null if too fast; it takes the
+  browser's word, as nothing is stored. Hide a player by hand:
   `UPDATE users SET hidden_from_leaderboards = true WHERE ...`.
 - Rate limits (ADR 0015): `ratelimit/`, token buckets in memory (Bucket4j in Caffeine).
   `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,

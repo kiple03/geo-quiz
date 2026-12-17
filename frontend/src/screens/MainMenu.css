@@ -62,6 +62,12 @@
   font-size: clamp(1.15rem, 2vw, 1.45rem);
 }
 
+/* A way down to the games, which start below the book. */
+.home-to-games {
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
 /* A scale bar: alternate ink and paper segments, with its ratio in italic. */
 .home-scale {
   display: flex;
@@ -98,6 +104,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
   gap: clamp(var(--space-6), 3vw, 3rem);
+  scroll-margin-top: var(--space-4);
+}
+
+/* Focused by "Choose a game" only, to go on from there. */
+.home-groups:focus {
+  outline: none;
 }
 
 .home-group-title {
@@ -365,6 +377,8 @@
 
   position: relative;
   display: block;
+  /* Spread, the flags reach past the picture: shown whole, not cut off. */
+  overflow: visible;
 }
 
 .tile-flags img {
@@ -396,12 +410,37 @@
 
 .home-tile:hover .tile-flags img:nth-child(1),
 .home-tile:focus-visible .tile-flags img:nth-child(1) {
-  transform: translate(calc(-2.9rem * var(--fan)), calc(0.5rem * var(--fan))) rotate(-16deg);
+  transform: translate(calc(-2.3rem * var(--fan)), calc(0.2rem * var(--fan))) rotate(-13deg);
 }
 
 .home-tile:hover .tile-flags img:nth-child(3),
 .home-tile:focus-visible .tile-flags img:nth-child(3) {
-  transform: translate(calc(2.9rem * var(--fan)), calc(0.6rem * var(--fan))) rotate(15deg);
+  transform: translate(calc(2.3rem * var(--fan)), calc(0.25rem * var(--fan))) rotate(12deg);
+}
+
+/*
+ * Beside the book, which is as tall as the card: room for the button without stretching
+ * the book, and never so low that it looks pressed flat (ADR 0040).
+ */
+@media (min-width: 68.01rem) {
+  .home-card {
+    min-height: 29.85rem;
+    padding-block: 1.5rem;
+  }
+
+  .home-over {
+    font-size: 1.15rem;
+  }
+
+  .home-intro {
+    margin-top: var(--space-3);
+    font-size: 1.3rem;
+  }
+
+  .home-to-games,
+  .home-scale {
+    margin-top: var(--space-4);
+  }
 }
 
 @media (max-width: 53.75rem) {
@@ -426,10 +465,6 @@
     --fan: 1;
   }
 
-  .home-scale-bar {
-    width: 6rem;
-  }
-
   .home-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
@@ -447,5 +482,51 @@
 
   .home-group-title::after {
     display: none;
+  }
+}
+
+/*
+ * Phone (ADR 0040): a low title card over the book, which is small but open
+ * (RegionBook.css), so the first game starts on the first screen.
+ */
+@media (max-width: 37.5rem) {
+  .home {
+    gap: 1.1rem;
+    margin-top: calc(-1 * var(--space-4));
+  }
+
+  .home-card {
+    padding: var(--space-4) 1.1rem;
+  }
+
+  .home-over {
+    margin-bottom: var(--space-1);
+    font-size: 0.95rem;
+  }
+
+  .home-title {
+    font-size: min(2rem, 8.6vw);
+    white-space: nowrap;
+  }
+
+  .home-intro {
+    max-width: none;
+    margin-top: var(--space-2);
+    font-size: 0.95rem;
+  }
+
+  .home-intro-question,
+  .home-intro-where,
+  .home-to-games,
+  .home-scale {
+    display: none;
+  }
+
+  .home-group-title {
+    margin-bottom: var(--space-2);
+  }
+
+  .home-tile-wide .tile-picture {
+    height: 7rem;
   }
 }

@@ -11,12 +11,58 @@
   color: var(--color-muted);
 }
 
-.leaderboard-region-picker {
-  margin-top: var(--space-4);
-}
-
 .leaderboard-board {
   margin-top: var(--space-8);
+}
+
+/* The slip is the board's heading there. */
+@media (max-width: 37.5rem) {
+  .leaderboard-board {
+    margin-top: var(--space-4);
+  }
+
+  .leaderboard-board + .leaderboard-rules {
+    margin-top: var(--space-6);
+  }
+}
+
+/*
+ * Another board is loading: the last one stays, dimmed, so nothing jumps, with the note
+ * over it. Both wait a moment, so a quick answer doesn't flicker.
+ */
+.leaderboard-loading {
+  position: relative;
+}
+
+.leaderboard-loading:has(.leaderboard-last) > p {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  padding: 0 var(--space-2) 0 0;
+  background: var(--color-paper);
+  animation: leaderboard-wait 0.2s 0.25s backwards;
+}
+
+@keyframes leaderboard-wait {
+  from {
+    opacity: 0;
+  }
+}
+
+.leaderboard-last {
+  opacity: 0.35;
+  animation: leaderboard-dim 0.2s 0.25s backwards;
+}
+
+@keyframes leaderboard-dim {
+  from {
+    opacity: 1;
+  }
+}
+
+/* Already up: they rise when the board first shows, not again as it dims. */
+:root[data-motion='on'] .leaderboard-last :is([class^='board-peak'], .highlighter *) {
+  animation: none;
 }
 
 /* The player's own row: their island and "(you)" in text, the highlighter behind it. */

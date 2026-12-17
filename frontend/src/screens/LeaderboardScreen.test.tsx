@@ -522,4 +522,64 @@ describe('Leaderboard link in the header', () => {
     // The settings are kept in this browser: their link stays.
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
   });
+
+  it('keeps the last board, out of reach, while another one loads (ADR 0040)', async () => {
+    const user = userEvent.setup();
+    let answer = () => {};
+    const board = vi.fn<LeaderboardsApi['board']>((modeId, method, region, territories) => {
+      const found = { modeId, method, region, territories, entries, you: null };
+      return region === null
+        ? Promise.resolve(found)
+        : new Promise((resolve) => (answer = () => resolve({ ...found, entries: [entries[2]] })));
+    });
+    renderApp('/leaderboard/map-click', { leaderboards: { board } });
+    await screen.findByRole('table');
+
+    await user.click(screen.getByRole('radio', { name: 'Europe' }));
+    expect(screen.getByText('Loading the leaderboard…')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    const last = document.querySelector('.leaderboard-last');
+    expect(last).toHaveAttribute('inert');
+    expect(last).toHaveTextContent('Bo');
+
+    await act(async () => answer());
+    expect(rowTexts(screen.getByRole('table'))).toHaveLength(1);
+    expect(document.querySelector('.leaderboard-last')).not.toBeInTheDocument();
+  });
+
+  it('keeps the "Answer by" row for a game with one method', () => {
+    renderApp('/leaderboard/flag-pick');
+    expect(
+      screen.getByText('Picking from four, the only way for this question'),
+    ).toBeInTheDocument();
+  });
+
+  it('folds the choices into a slip on a phone (issue #103)', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width') || query.includes('reduce'),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    try {
+      const user = userEvent.setup();
+      renderApp('/leaderboard/map-click', { leaderboards: { board: boardWith(entries) } });
+      await screen.findByRole('table');
+      const slip = () => screen.getByRole('button', { name: /Find the country|Pick the flag/ });
+      expect(slip()).toHaveAttribute('aria-expanded', 'false');
+      expect(slip()).toHaveTextContent('Clicking the map · Whole world');
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+
+      await user.click(slip());
+      expect(slip()).toHaveAttribute('aria-expanded', 'true');
+      // Several choices in a row: it stays open.
+      await user.click(screen.getByRole('radio', { name: 'Pick the flag' }));
+      await user.click(screen.getByRole('radio', { name: 'Europe' }));
+      expect(slip()).toHaveTextContent('Picking from four · Europe');
+      await user.click(slip());
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      expect(await screen.findByRole('table', { name: 'Pick the flag: Europe' })).toBeVisible();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

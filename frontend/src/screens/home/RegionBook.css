@@ -310,55 +310,91 @@
   }
 }
 
-/* Phone: one page, the key above the globe. */
+/*
+ * Phone: the same open book, smaller (ADR 0040): a region a line, its count left to
+ * screen readers, beside the globe.
+ */
 @media (max-width: 37.5rem) {
   .book-cover {
-    padding: 0.7rem;
+    padding: 0.6rem 0.65rem 0.7rem;
   }
 
   .book-leaves {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     aspect-ratio: auto;
   }
 
   .book-leaves::after {
-    display: none;
-  }
-
-  .book-page--left,
-  .book-page--right {
-    border-radius: 5px;
-    box-shadow: none;
+    left: 54.5%;
+    width: 26px;
   }
 
   .book-page--left {
-    padding: 1.25rem 1.25rem 0.5rem;
+    padding: 0.7rem 0.9rem 0.8rem 0.6rem;
   }
 
   .book-key {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.35rem 0.75rem;
+    gap: 0;
+    padding: 0.1rem 0.5rem 0.4rem;
+  }
+
+  .book-key-title {
+    font-size: 0.8rem;
   }
 
   .book-key-row {
-    grid-template-columns: 2.2rem minmax(0, 1fr);
+    grid-template-columns: 1.7rem minmax(0, 1fr);
     column-gap: 0.5rem;
+    min-height: 1.9rem;
+    padding: 0;
   }
 
   .book-swatch {
-    width: 2.2rem;
-    height: 1.6rem;
+    grid-row: auto;
+    width: 1.7rem;
+    height: 1.2rem;
   }
 
   .book-key-name {
-    font-size: 1rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
   }
 
   .book-key-count {
-    font-size: 0.75rem;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .book-globe {
-    width: min(85%, 18rem);
+    width: 100%;
+    padding: 0;
+  }
+}
+
+/* The narrowest phones: "Whole world" still fits its line. */
+@media (max-width: 22rem) {
+  .book-page--left {
+    padding-inline: 0.45rem 0.7rem;
+  }
+
+  .book-key {
+    padding-inline: 0.4rem;
+  }
+
+  .book-key-row {
+    grid-template-columns: 1.3rem minmax(0, 1fr);
+    column-gap: 0.35rem;
+  }
+
+  .book-swatch {
+    width: 1.3rem;
+    height: 0.95rem;
+  }
+
+  .book-key-name {
+    font-size: 0.8rem;
   }
 }

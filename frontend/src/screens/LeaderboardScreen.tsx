@@ -15,11 +15,14 @@ import {
   roundSearchFor,
 } from '../game/settings';
 import type { AnswerMethod } from '../game/engine/types';
+import AnswerChoice from '../game/start/AnswerChoice';
 import CountriesChoice from '../game/start/CountriesChoice';
 import ChipPicker from '../ui/ChipPicker';
+import { useNarrow } from '../ui/useNarrow';
 import Highlighter from '../ui/Highlighter';
 import { IslandMark } from '../ui/Island';
 import BoardPeaks from './leaderboard/BoardPeaks';
+import FilterSlip from './leaderboard/FilterSlip';
 import { dateFormat, formatBehind, formatClock, isoDuration } from './format';
 import './LeaderboardScreen.css';
 import './scoresTable.css';
@@ -39,7 +42,9 @@ const GAME_OPTIONS = gameModes.map(({ id, title }) => ({ value: id, label: title
  * A leaderboard (ADR 0014): each player's best round in one game, on the whole world
  * or one region, countries only or with territories too (ADR 0027), chosen on the screen and kept in the URL
  * (`/leaderboard/map-click?region=europe`). Public; a logged-in player sees their own
- * row marked, and their place below the top when they aren't in it.
+ * row marked, and their place below the top when they aren't in it. On a phone the choices
+ * fold up into a slip that names the board (ADR 0040). While another board loads, the last
+ * one stays, dimmed, so the page keeps its height.
  */
 function LeaderboardScreen() {
   const { modeId = '' } = useParams();
@@ -56,6 +61,7 @@ function LeaderboardScreen() {
   // Bumped by "Try again": a new request, so the board loads again.
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const narrow = useNarrow();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Which board the screen shows, for whom (the server adds the player's own entry). An
@@ -110,11 +116,11 @@ function LeaderboardScreen() {
       { replace: true },
     );
   };
-  const chooseMethod = (value: string) =>
+  const chooseMethod = (method: AnswerMethod) =>
     setSearchParams(
       roundSearchFor({
         modeId: mode.id,
-        answerMethod: value as AnswerMethod,
+        answerMethod: method,
         regions,
         territories,
       }),
@@ -134,10 +140,6 @@ function LeaderboardScreen() {
     setSearchParams(roundSearchFor({ modeId: mode.id, answerMethod, regions, territories: on }), {
       replace: true,
     });
-  const methodOptions = mode.answerMethods.map((method) => ({
-    value: method,
-    label: ANSWER_METHOD_LABELS[method],
-  }));
 
   function retry() {
     // "Try again" is about to disappear: keep focus on the screen instead of the page.
@@ -165,7 +167,22 @@ function LeaderboardScreen() {
       <p>Rounds on several regions aren’t ranked. Choose the whole world or one region above.</p>
     );
   } else if (result === null) {
-    content = <p>Loading the leaderboard…</p>;
+    const last = loaded?.status === 'ready' && loaded.board.entries.length > 0 ? loaded : null;
+    content = (
+      <div className="leaderboard-loading">
+        <p>Loading the leaderboard…</p>
+        {last && (
+          <div className="leaderboard-last" inert aria-hidden="true">
+            <BoardPeaks
+              key={last.request}
+              entries={last.board.entries}
+              isYou={isPlayer(username)}
+            />
+            <BoardTable board={last.board} title="" isYou={isPlayer(username)} />
+          </div>
+        )}
+      </div>
+    );
   } else if (result.status === 'error') {
     content = (
       <div role="alert">
@@ -194,29 +211,27 @@ function LeaderboardScreen() {
     );
   }
 
-  return (
-    <section className="leaderboard-screen">
-      <PageTitle title={leaderboardTitle} />
-      <h1 ref={headingRef} tabIndex={-1}>
-        Leaderboard
-      </h1>
-      <p className="leaderboard-rules">
-        Each player’s best round of {DEFAULT_QUESTION_COUNT} questions: the most right answers
-        first, then the fastest. Rounds on several regions don’t count.
-        {state.status === 'anonymous' && (
-          <>
-            {' '}
-            <Link to="/login" state={authLinkState(location)}>
-              Log in
-            </Link>{' '}
-            or{' '}
-            <Link to="/register" state={authLinkState(location)}>
-              register
-            </Link>{' '}
-            to get on the board.
-          </>
-        )}
-      </p>
+  const rules = (
+    <p className="leaderboard-rules">
+      Each player’s best round of {DEFAULT_QUESTION_COUNT} questions: the most right answers first,
+      then the fastest. Rounds on several regions don’t count.
+      {state.status === 'anonymous' && (
+        <>
+          {' '}
+          <Link to="/login" state={authLinkState(location)}>
+            Log in
+          </Link>{' '}
+          or{' '}
+          <Link to="/register" state={authLinkState(location)}>
+            register
+          </Link>{' '}
+          to get on the board.
+        </>
+      )}
+    </p>
+  );
+  const choices = (
+    <>
       <ChipPicker
         legend="Game"
         name="game"
@@ -224,22 +239,13 @@ function LeaderboardScreen() {
         checked={mode.id}
         onChoose={chooseGame}
       />
-      {methodOptions.length > 1 && (
-        <ChipPicker
-          legend="Answer by"
-          name="answer"
-          options={methodOptions}
-          checked={answerMethod}
-          onChoose={chooseMethod}
-        />
-      )}
+      <AnswerChoice mode={mode} answerMethod={answerMethod} onChoose={chooseMethod} />
       <ChipPicker
         legend="Region"
         name="region"
         options={REGION_OPTIONS}
         checked={regionChoice(regions)}
         onChoose={chooseRegion}
-        className="leaderboard-region-picker"
       />
       <CountriesChoice
         mode={mode}
@@ -247,10 +253,36 @@ function LeaderboardScreen() {
         territories={territories}
         onChoose={chooseTerritories}
       />
+    </>
+  );
+
+  return (
+    <section className="leaderboard-screen">
+      <PageTitle title={leaderboardTitle} />
+      <h1 ref={headingRef} tabIndex={-1}>
+        Leaderboard
+      </h1>
+      {narrow ? (
+        <FilterSlip
+          title={mode.title}
+          details={`${ANSWER_METHOD_LABELS[answerMethod]} · ${regionsText(regions, territories)}`}
+        >
+          {choices}
+        </FilterSlip>
+      ) : (
+        <>
+          {rules}
+          {choices}
+        </>
+      )}
       <section className="leaderboard-board" aria-labelledby="leaderboard-board-heading">
-        <h2 id="leaderboard-board-heading">{boardTitle}</h2>
+        {/* On a phone the slip names the board already. */}
+        <h2 id="leaderboard-board-heading" className={narrow ? 'visually-hidden' : undefined}>
+          {boardTitle}
+        </h2>
         {content}
       </section>
+      {narrow && rules}
     </section>
   );
 }

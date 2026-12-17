@@ -46,17 +46,45 @@ export interface LeaderboardsApi {
     region: string | null,
     territories: boolean,
   ): Promise<Leaderboard>;
+  /**
+   * The rank a round that isn't saved would have on that board (ADR 0040); null if it was
+   * too fast to be ranked.
+   */
+  wouldRank(
+    modeId: string,
+    method: AnswerMethod,
+    region: string | null,
+    territories: boolean,
+    round: { score: number; durationMs: number },
+  ): Promise<number | null>;
 }
 
 export const leaderboardsApi: LeaderboardsApi = {
   async board(modeId, method, region, territories) {
-    const params = new URLSearchParams({ method, territories: String(territories) });
-    if (region !== null) params.set('region', region);
+    const params = boardParams(method, region, territories);
     return parseLeaderboard(
       await apiFetch(`/leaderboards/${encodeURIComponent(modeId)}?${params.toString()}`),
     );
   },
+  async wouldRank(modeId, method, region, territories, { score, durationMs }) {
+    const params = boardParams(method, region, territories);
+    params.set('score', String(score));
+    params.set('durationMs', String(Math.round(durationMs)));
+    const body = await apiFetch(
+      `/leaderboards/${encodeURIComponent(modeId)}/place?${params.toString()}`,
+    );
+    if (typeof body === 'object' && body !== null && 'rank' in body) {
+      if (body.rank === null || typeof body.rank === 'number') return body.rank;
+    }
+    throw unreachable(200);
+  },
 };
+
+function boardParams(method: AnswerMethod, region: string | null, territories: boolean) {
+  const params = new URLSearchParams({ method, territories: String(territories) });
+  if (region !== null) params.set('region', region);
+  return params;
+}
 
 /** A board from the API. Anything in another shape didn't come from the API. */
 function parseLeaderboard(value: unknown): Leaderboard {

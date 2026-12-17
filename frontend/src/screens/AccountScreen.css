@@ -15,6 +15,29 @@
   justify-items: center;
   gap: var(--space-1);
   text-align: center;
+  position: relative;
+  isolation: isolate;
+}
+
+/*
+ * Ground of their own (ADR 0040): the page's contour lines fade out round the island, so
+ * its own lines stand alone. Plain paper, with the page's grain on it.
+ */
+.account-player::before,
+.account-player::after {
+  content: '';
+  position: absolute;
+  inset: -2.5rem 0 -1.75rem;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--color-paper);
+  mask-image: radial-gradient(closest-side, #000 68%, transparent);
+}
+
+.account-player::after {
+  background: var(--grain) 0 0 / 220px 220px;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
 }
 
 .account-island {
