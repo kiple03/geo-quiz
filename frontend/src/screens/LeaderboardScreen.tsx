@@ -33,7 +33,7 @@ import { pageTitle } from '../ui/titles';
 
 /** The answer to one request for a board. */
 type Loaded =
-  | { request: string; status: 'ready'; board: Leaderboard }
+  | { request: string; status: 'ready'; board: Leaderboard; username: string | null }
   | { request: string; status: 'error'; message: string };
 
 const GAME_OPTIONS = gameModes.map(({ id, title }) => ({ value: id, label: title }));
@@ -76,7 +76,7 @@ function LeaderboardScreen() {
     let current = true;
     api.board(mode.id, answerMethod, region, territories).then(
       (board) => {
-        if (current) setLoaded({ request, status: 'ready', board });
+        if (current) setLoaded({ request, status: 'ready', board, username });
       },
       (error: unknown) => {
         if (current) setLoaded({ request, status: 'error', message: errorMessage(error) });
@@ -85,7 +85,7 @@ function LeaderboardScreen() {
     return () => {
       current = false;
     };
-  }, [api, request, mode, answerMethod, region, territories]);
+  }, [api, request, mode, answerMethod, region, territories, username]);
 
   const result = loaded?.request === request ? loaded : null;
 
@@ -167,7 +167,11 @@ function LeaderboardScreen() {
       <p>Rounds on several regions aren’t ranked. Choose the whole world or one region above.</p>
     );
   } else if (result === null) {
-    const last = loaded?.status === 'ready' && loaded.board.entries.length > 0 ? loaded : null;
+    // Not a board loaded for someone else: it may have their own row, marked "(you)".
+    const last =
+      loaded?.status === 'ready' && loaded.username === username && loaded.board.entries.length > 0
+        ? loaded
+        : null;
     content = (
       <div className="leaderboard-loading">
         <p>Loading the leaderboard…</p>

@@ -10,6 +10,12 @@
   margin-inline: auto;
 }
 
+/* Over the paper round the island, which reaches up to it. */
+.account-screen > h1 {
+  position: relative;
+  z-index: 1;
+}
+
 .account-player {
   display: grid;
   justify-items: center;

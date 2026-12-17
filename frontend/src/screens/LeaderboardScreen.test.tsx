@@ -522,7 +522,9 @@ describe('Leaderboard link in the header', () => {
     // The settings are kept in this browser: their link stays.
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
   });
+});
 
+describe('LeaderboardScreen’s fixed heights and slip (ADR 0040)', () => {
   it('keeps the last board, out of reach, while another one loads (ADR 0040)', async () => {
     const user = userEvent.setup();
     let answer = () => {};
@@ -545,6 +547,24 @@ describe('Leaderboard link in the header', () => {
     await act(async () => answer());
     expect(rowTexts(screen.getByRole('table'))).toHaveLength(1);
     expect(document.querySelector('.leaderboard-last')).not.toBeInTheDocument();
+  });
+
+  it('does not keep the last board for another player: it may have their "(you)" row', async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    const you = entry({ rank: 31, username: 'Ann', score: 4 });
+    const board = vi.fn<LeaderboardsApi['board']>((modeId, method, region, territories) =>
+      ++calls === 1
+        ? Promise.resolve({ modeId, method, region, territories, entries, you })
+        : new Promise(() => {}),
+    );
+    renderApp('/leaderboard/map-click', { auth: loggedIn, leaderboards: { board } });
+    await screen.findByRole('table');
+
+    await logOutFromHeader(user);
+    expect(await screen.findByText('Loading the leaderboard…')).toBeInTheDocument();
+    expect(document.querySelector('.leaderboard-last')).not.toBeInTheDocument();
+    expect(screen.queryByText('(you)')).not.toBeInTheDocument();
   });
 
   it('keeps the "Answer by" row for a game with one method', () => {
