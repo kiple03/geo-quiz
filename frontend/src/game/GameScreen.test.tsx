@@ -204,7 +204,7 @@ describe('Map-click game', () => {
     expect(screen.getByRole('button', { name: 'See results' })).toBeInTheDocument();
   });
 
-  it('keeps the zoom between questions, and starts the next round on the whole map', async () => {
+  it('keeps the zoom while the answer shows, and goes back to the whole map for the next question', async () => {
     const user = await startGame();
     const zoomLevel = () =>
       document.querySelector('.world-map__svg > g')?.getAttribute('transform') ?? '';
@@ -217,11 +217,6 @@ describe('Map-click game', () => {
     await user.click(shape(currentTargets().other));
     expect(zoomLevel()).toMatch(/scale\(2\)$/);
     await user.click(screen.getByRole('button', { name: 'Next question' }));
-    expect(zoomLevel()).toMatch(/scale\(2\)$/);
-
-    await user.click(shape(currentTargets().target));
-    await clickNext();
-    await user.click(screen.getByRole('button', { name: 'Play again' }));
     expect(zoomLevel()).toMatch(/scale\(1\)$/);
   });
 
@@ -582,9 +577,9 @@ describe('Leaving a round and coming back (ADR 0029)', () => {
 
   it("starts the map on the round's area when the player comes back", async () => {
     const user = await startGame();
-    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
     await user.click(shape(currentTargets().target));
     await clickNext();
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
     expect(zoomLevel()).toMatch(/scale\(2\)$/);
 
     await user.click(screen.getByRole('link', { name: 'Settings' }));

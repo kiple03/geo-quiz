@@ -1,8 +1,8 @@
-import { geoArea } from 'd3-geo';
+import { geoArea, geoOrthographic, geoPath } from 'd3-geo';
 import worldRaw from '../../../public/data/world.topo.json?raw';
 import { parseWorld } from '../../data/validate';
 import { fixtureCountries, fixtureWorld } from '../../test/fixtures';
-import { centreFor, drawGlobe, globeScene, globeShapes } from './globeDrawing';
+import { centreFor, drawGlobe, globeScene, globeShapes, landPath } from './globeDrawing';
 
 describe('the start screen globe', () => {
   it('faces a region, the whole world, or the middle of several regions', () => {
@@ -54,5 +54,36 @@ describe('the start screen globe', () => {
     const scene = globeScene(fixtureWorld, fixtureCountries, [], 'capitals');
     expect(drawGlobe(scene, [5, 5]).capitalDots).not.toBe('');
     expect(drawGlobe(scene, [-175, -5]).capitalDots).toBe('');
+  });
+
+  it('draws each shape where d3-geo would, from any side', () => {
+    const box = (d: string) => {
+      const numbers = (d.match(/-?[\d.]+/g) ?? []).map(Number);
+      const xs = numbers.filter((_, i) => i % 2 === 0);
+      const ys = numbers.filter((_, i) => i % 2 === 1);
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    };
+    const shapes = globeShapes(parseWorld(JSON.parse(worldRaw)));
+    for (const centre of [
+      [10, 20],
+      [-100, 45],
+      [170, -20],
+    ] as [number, number][]) {
+      const path = geoPath(
+        geoOrthographic()
+          .rotate([-centre[0], -centre[1]])
+          .scale(480)
+          .translate([500, 500])
+          .precision(1),
+      ).digits(1);
+      for (const shape of shapes) {
+        const expected = path(shape) ?? '';
+        const drawn = landPath([shape], centre);
+        expect(drawn === '', String(shape.id)).toBe(expected === '');
+        if (!expected) continue;
+        const [a, b] = [box(drawn), box(expected)];
+        a.forEach((v, i) => expect(Math.abs(v - b[i]), String(shape.id)).toBeLessThan(1.5));
+      }
+    }
   });
 });

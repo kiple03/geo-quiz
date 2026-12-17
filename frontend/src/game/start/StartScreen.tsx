@@ -18,6 +18,7 @@ import NotFound from '../../screens/NotFound';
 import PageTitle from '../../ui/PageTitle';
 import { pageTitle } from '../../ui/titles';
 import { roundTitleParts } from '../roundTitle';
+import { SPEEDRUN_CHOICES, useSpeedrun, type SpeedrunChoice } from '../../settings/speedrun';
 import { formatScoreAndTime } from '../../screens/format';
 import { regionsLabel } from '../regions';
 import ChipPicker from '../../ui/ChipPicker';
@@ -26,13 +27,18 @@ import RegionGlobe from './RegionGlobe';
 import Specimen from './Specimen';
 import './StartScreen.css';
 
+const SPEEDRUN_LABELS: Record<SpeedrunChoice, string> = {
+  off: 'Wait for Next',
+  on: 'Go on by itself',
+};
+
 /**
  * A game's start screen (ADR 0018, Screens; ADR 0024), `/games/:modeId`: what the game
  * is, the choices (the question for a tile with two directions, the answer method,
  * countries only or territories too: ADR 0027), the
- * region chosen on the home page with a link back there to change it, the player's best
- * for exactly these settings and the start button. Every choice is in the URL, like the
- * round's own settings (ADR 0006), and the start button passes them on to
+ * speedrun setting, the region chosen on the home page with a link back there to change it,
+ * the player's best for exactly these settings and the start button. Every choice but
+ * speedrun is in the URL, like the round's own settings (ADR 0006), and the start button passes them on to
  * `/play/:modeId`. A round the player left with these settings is offered to go on
  * with; with other settings, the screen says starting drops it (ADR 0029).
  */
@@ -44,6 +50,7 @@ function StartScreen() {
   const navigate = useNavigate();
   const bests = usePlayerBests();
   const waiting = useWaitingRound();
+  const speedrun = useSpeedrun();
 
   if (!mode || !tile) {
     return (
@@ -118,6 +125,15 @@ function StartScreen() {
         regions={regions}
         territories={territories}
         onChoose={chooseTerritories}
+      />
+      {/* The settings page's speedrun, offered where a round starts (ADR 0037): a setting of
+          this browser, so not in the URL. */}
+      <ChipPicker
+        legend="After a right answer"
+        name="speedrun"
+        options={SPEEDRUN_CHOICES.map((value) => ({ value, label: SPEEDRUN_LABELS[value] }))}
+        checked={speedrun.choice}
+        onChoose={(value) => speedrun.setChoice(value as SpeedrunChoice)}
       />
       <div className="start-only">
         <p className="chip-picker-legend">Region</p>

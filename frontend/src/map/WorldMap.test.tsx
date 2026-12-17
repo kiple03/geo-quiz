@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import worldRaw from '../../public/data/world.topo.json?raw';
 import { parseWorld } from '../data/validate';
 import { fixtureWorld } from '../test/fixtures';
@@ -8,6 +9,7 @@ import { MAX_ZOOM, maxZoomFor } from './useMapZoom';
 import WorldMap from './WorldMap';
 
 const world = fixtureWorld;
+const realWorld = parseWorld(JSON.parse(worldRaw));
 const countryIds = new Set(['AAA', 'BBB']);
 
 /** Where a keyboard answer is placed: the middle of the country's main part. */
@@ -80,25 +82,23 @@ describe('WorldMap', () => {
     expect(order).toEqual(['NEU', 'BBB', 'AAA']);
   });
 
-  it('puts a clickable marker on countries too small to click, and only on those', async () => {
+  it('puts a clickable dot on small countries, and only on those', async () => {
     const user = userEvent.setup();
-    const realWorld = parseWorld(JSON.parse(worldRaw));
-    const ids = new Set(['VAT', 'MCO', 'NOR']);
+    const ids = new Set(['VAT', 'MLT', 'NOR']);
     const onCountryClick = vi.fn();
     const { container } = render(
       <WorldMap world={realWorld} clickableIds={ids} onCountryClick={onCountryClick} />,
     );
 
     const markers = [...container.querySelectorAll('circle.world-map__marker')];
-    expect(markers.map((m) => m.getAttribute('data-id')).sort()).toEqual(['MCO', 'VAT']);
+    expect(markers.map((m) => m.getAttribute('data-id')).sort()).toEqual(['MLT', 'VAT']);
 
     await user.click(markers.find((m) => m.getAttribute('data-id') === 'VAT')!);
     expect(onCountryClick).toHaveBeenCalledWith('VAT', expect.any(Array));
   });
 
-  it('shrinks markers as the map zooms in, so they keep their size on screen', async () => {
+  it('shrinks dots as the map zooms in, so they keep their size on screen', async () => {
     const user = userEvent.setup();
-    const realWorld = parseWorld(JSON.parse(worldRaw));
     const { container } = render(<WorldMap world={realWorld} clickableIds={new Set(['VAT'])} />);
     const marker = container.querySelector('.world-map__marker')!;
     expect(marker.getAttribute('r')).toBe('5');
@@ -108,23 +108,36 @@ describe('WorldMap', () => {
     expect(marker.getAttribute('r')).toBe('1.25');
   });
 
-  it('hides a marker once its country is big enough on screen to click by itself', async () => {
+  it('hides a dot once its country is big enough on screen to click by itself', async () => {
     const user = userEvent.setup();
-    const realWorld = parseWorld(JSON.parse(worldRaw));
     const { container } = render(
-      <WorldMap world={realWorld} clickableIds={new Set(['JEY', 'VAT'])} />,
+      <WorldMap world={realWorld} clickableIds={new Set(['CYP', 'VAT'])} />,
     );
     const marker = (id: string) => container.querySelector(`.world-map__marker[data-id="${id}"]`)!;
-    expect(marker('JEY')).not.toHaveAttribute('display');
+    expect(marker('CYP')).not.toHaveAttribute('display');
 
-    // At full zoom Jersey is several pixels wide; Vatican City still is not.
-    for (let i = 0; i < 5; i++) await user.click(screen.getByRole('button', { name: 'Zoom in' }));
-    expect(marker('JEY')).toHaveAttribute('display', 'none');
+    for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(marker('CYP')).toHaveAttribute('display', 'none');
     expect(marker('VAT')).not.toHaveAttribute('display');
   });
 
+  it('draws one mark for a crowd, but the answer always has a dot of its own', () => {
+    const caribbean = new Set(['LCA', 'VCT', 'BRB', 'GRD']);
+    const { container, rerender } = render(<WorldMap world={realWorld} clickableIds={caribbean} />);
+    const shown = () =>
+      [...container.querySelectorAll('.world-map__marker:not([display])')].map((el) =>
+        el.getAttribute('data-id'),
+      );
+    expect(container.querySelectorAll('.world-map__crowd')).toHaveLength(1);
+    expect(shown()).toEqual([]);
+
+    rerender(
+      <WorldMap world={realWorld} clickableIds={caribbean} highlights={{ LCA: 'reveal' }} />,
+    );
+    expect(shown()).toEqual(['LCA']);
+  });
+
   it('circles small ring shapes, but not ones that are easy to see', () => {
-    const realWorld = parseWorld(JSON.parse(worldRaw));
     const { container } = render(
       <WorldMap
         world={realWorld}
@@ -166,7 +179,7 @@ describe('WorldMap', () => {
   it('thins the hatching as the map zooms in, so it keeps its size on screen', async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <WorldMap world={world} clickableIds={countryIds} highlights={{ AAA: 'past-correct' }} />,
+      <WorldMap world={world} clickableIds={countryIds} highlights={{ AAA: 'correct' }} />,
     );
     const transform = () =>
       container.querySelector('.world-map__hatch')!.getAttribute('patternTransform');
@@ -370,7 +383,6 @@ describe('WorldMap zoom', () => {
 
   it("reveals a shape's main part only, not its far-off parts", async () => {
     // France: Europe, not French Guiana, Réunion or the islands of the Pacific.
-    const realWorld = parseWorld(JSON.parse(worldRaw));
     const geometry = getMapGeometry(realWorld);
     const fra = geometry.shapes.find((s) => s.id === 'FRA')!;
     const user = userEvent.setup();
@@ -388,20 +400,14 @@ describe('WorldMap zoom', () => {
     expect(k).toBeGreaterThan(4);
   });
 
-  it("keeps the last map's view when asked to, e.g. for the next question", async () => {
+  it('goes back to its home view for the next question', async () => {
     const user = userEvent.setup();
     const first = render(<WorldMap world={world} clickableIds={countryIds} />);
     await user.click(screen.getByRole('button', { name: 'Zoom in' }));
     first.unmount();
 
-    const next = render(
-      <WorldMap world={world} clickableIds={countryIds} initialView="previous" />,
-    );
-    expect(view(next.container).k).toBe(2);
-    next.unmount();
-
-    const fresh = render(<WorldMap world={world} clickableIds={countryIds} />);
-    expect(view(fresh.container).k).toBe(1);
+    const next = render(<WorldMap world={world} clickableIds={countryIds} initialView="return" />);
+    expect(view(next.container)).toEqual({ x: 0, y: 0, k: 1 });
   });
 
   describe('with a home area (e.g. a region)', () => {
@@ -454,17 +460,17 @@ describe('WorldMap zoom', () => {
       expect(view(container)).toEqual(start);
     });
 
-    it("keeps the last map's view instead when asked to", async () => {
+    it('goes back there for the next question', async () => {
       const user = userEvent.setup();
       const first = render(<WorldMap world={world} clickableIds={countryIds} homeArea={home} />);
+      const start = view(first.container);
       await user.click(screen.getByRole('button', { name: 'Zoom in' }));
-      const zoomed = view(first.container);
       first.unmount();
 
       const next = render(
-        <WorldMap world={world} clickableIds={countryIds} homeArea={home} initialView="previous" />,
+        <WorldMap world={world} clickableIds={countryIds} homeArea={home} initialView="return" />,
       );
-      expect(view(next.container)).toEqual(zoomed);
+      expect(view(next.container)).toEqual(start);
     });
   });
 
@@ -486,18 +492,118 @@ describe('WorldMap zoom', () => {
       await waitFor(() => expect(view(container).k).toBe(8));
     });
 
-    it('remembers where an animation was heading if the map unmounts halfway', async () => {
+    it('glides home from where the last question left the map', async () => {
       const user = userEvent.setup();
       const first = render(<WorldMap world={world} clickableIds={countryIds} />);
       await user.click(screen.getByRole('button', { name: 'Zoom in' }));
-      expect(view(first.container).k).toBeLessThan(2);
+      // Unmounted halfway: the glide starts from where that zoom was going.
       first.unmount();
 
       const next = render(
-        <WorldMap world={world} clickableIds={countryIds} initialView="previous" />,
+        <StrictMode>
+          <WorldMap world={world} clickableIds={countryIds} initialView="return" />
+        </StrictMode>,
       );
-      expect(view(next.container).k).toBe(2);
+      expect(view(next.container).k).toBeGreaterThan(1.5);
+      await waitFor(() => expect(view(next.container).k).toBe(1));
     });
+  });
+});
+
+/** Where things are on screen, which jsdom doesn't know: one map unit is one px. */
+function stubScreen() {
+  const layerOf = (el: Element) =>
+    /translate\(([^,]+),([^)]+)\) scale\(([^)]+)\)/.exec(el.getAttribute('transform') ?? '')!;
+  vi.stubGlobal(
+    'DOMPoint',
+    class {
+      x: number;
+      y: number;
+      constructor(x: number, y: number) {
+        this.x = x;
+        this.y = y;
+      }
+      matrixTransform(inverse: (x: number, y: number) => [number, number]) {
+        const [x, y] = inverse(this.x, this.y);
+        return { x, y };
+      }
+    },
+  );
+  Object.defineProperty(SVGElement.prototype, 'getScreenCTM', {
+    configurable: true,
+    value(this: Element) {
+      const [x, y, k] = layerOf(this).slice(1).map(Number);
+      return { inverse: () => (px: number, py: number) => [(px - x) / k, (py - y) / k] };
+    },
+  });
+}
+
+describe('WorldMap clicks near small countries (ADR 0037)', () => {
+  beforeEach(stubScreen);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(SVGElement.prototype, 'getScreenCTM');
+  });
+
+  const real = getMapGeometry(realWorld).shapes;
+  const spot = (id: string) => real.find((s) => s.id === id)!.labelPoint;
+  const ocean = (container: HTMLElement) => container.querySelector('.world-map__ocean')!;
+  const press = (el: Element, [x, y]: [number, number], pointerType: string) => {
+    fireEvent(el, Object.assign(new MouseEvent('pointerdown', { bubbles: true }), { pointerType }));
+    fireEvent.click(el, { clientX: x, clientY: y });
+  };
+
+  it('answers with an island a finger lands near, at its middle; a mouse must be closer', () => {
+    const onCountryClick = vi.fn();
+    const { container } = render(
+      <WorldMap
+        world={realWorld}
+        clickableIds={new Set(['MLT'])}
+        onCountryClick={onCountryClick}
+      />,
+    );
+    const [x, y] = spot('MLT');
+    press(ocean(container), [x, y + 16], 'mouse');
+    expect(onCountryClick).not.toHaveBeenCalled();
+    press(ocean(container), [x, y + 16], 'touch');
+    expect(onCountryClick).toHaveBeenCalledExactlyOnceWith('MLT', [x, y]);
+  });
+
+  it('zooms in on a crowd instead of answering', () => {
+    const onCountryClick = vi.fn();
+    const { container } = render(
+      <WorldMap
+        world={realWorld}
+        clickableIds={new Set(['LCA', 'VCT'])}
+        onCountryClick={onCountryClick}
+      />,
+    );
+    press(ocean(container), spot('LCA'), 'mouse');
+    expect(onCountryClick).not.toHaveBeenCalled();
+    expect(view(container).k).toBeGreaterThan(5);
+    expect(container.querySelector('.world-map__crowd')).toBeNull();
+  });
+
+  it('shows what a mouse points at, until the answer', () => {
+    const map = (onCountryClick?: () => void) => (
+      <WorldMap world={realWorld} clickableIds={new Set(['MLT'])} onCountryClick={onCountryClick} />
+    );
+    const { container, rerender } = render(map(() => {}));
+    const [x, y] = spot('MLT');
+    const move = (pointerType: string) =>
+      fireEvent(
+        ocean(container),
+        Object.assign(
+          new MouseEvent('pointermove', { bubbles: true, clientX: x, clientY: y + 5 }),
+          { pointerType },
+        ),
+      );
+    move('touch');
+    expect(container.querySelector('[data-pointed]')).toBeNull();
+    move('mouse');
+    expect(shape(container, 'MLT')).toHaveAttribute('data-pointed');
+    rerender(map());
+    expect(container.querySelector('[data-pointed]')).toBeNull();
   });
 });
 
@@ -598,7 +704,7 @@ describe('WorldMap keyboard play', () => {
     first.unmount();
 
     const other = render(
-      <WorldMap world={world} clickableIds={new Set(['AAA'])} initialView="previous" />,
+      <WorldMap world={world} clickableIds={new Set(['AAA'])} initialView="return" />,
     );
     expect(cursorIds(other.container)).toEqual([]);
   });

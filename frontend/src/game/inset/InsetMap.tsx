@@ -1,15 +1,22 @@
-import { memo, useId, useLayoutEffect, useMemo, useRef } from 'react';
+import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { WorldTopology } from '../../data/types';
 import {
   getMapGeometry,
   partBoundsAt,
+  toLonLat,
   toMapPoint,
   type GeoBox,
   type MapBounds,
 } from '../../map/geometry';
+import ZoomButtons from '../../map/ZoomButtons';
+import { useMotion } from '../../settings/motion';
 import DegreeFrame from '../../ui/DegreeFrame';
 import { useBoxSize, type BoxSize } from '../../ui/useBoxSize';
+import type { Centre } from '../start/globeDrawing';
+import InsetGlobe, { GLOBE_UNITS } from './InsetGlobe';
 import { regionArea, restView, targetView, toInset, type InsetView } from './insetView';
+import type { InsetMark, MarkKind } from './marks';
+import { useInsetZoom } from './useInsetZoom';
 import './InsetMap.css';
 
 /** Below this size (px) an answered country gets a ring round it, so it can be found. */
@@ -19,45 +26,97 @@ const NAME_MARGIN = 6;
 /** The ring's radius, px. */
 const RING_RADIUS = 12;
 
+/** The flat map glides in on the answer. */
+const GLIDE_MS = 1300;
+/** The same in a round that goes on by itself, without the globe's turn before it. */
+const QUICK_GLIDE_MS = 600;
+/** After a miss: in on the country picked, a look at it, then over to the answer. */
+const PICKED_GLIDE_MS = 700;
+const PICKED_HOLD_MS = 550;
+const ACROSS_MS = 1700;
+
+const HATCH_OF: Record<MarkKind, InsetMark['hatch']> = {
+  right: 'ok',
+  reveal: 'ok',
+  picked: undefined,
+  'past-right': 'ok',
+  'past-wrong': 'wrong',
+};
+
+/** An earlier question's country, and whether it was answered right. */
+export interface PastAnswer {
+  id: string;
+  correct: boolean;
+}
+
 interface InsetMapProps {
   world: WorldTopology;
   /** The round's area in degrees (`regionsFrame`); undefined for the whole world. */
   frame: GeoBox | undefined;
+  /** Where the globe faces for the round's area (`centreFor`). */
+  centre: Centre;
   /** The country asked. */
   targetId: string;
   /** How the question was answered; undefined while asking. */
   answer: 'right' | 'wrong' | undefined;
+  /** After a miss: the country answered instead, if it named one. */
+  pickedId?: string;
+  /** The round goes on by itself soon: the flat map comes at once, with a short glide. */
+  quick?: boolean;
+  /** Earlier questions' countries, which stay marked. */
+  past?: readonly PastAnswer[];
   /** In capital games: the capital to mark once answered, with where it is. */
   capital?: { name: string; lonLat: [number, number] };
   /** Under the map, e.g. "Vaduz, capital of Liechtenstein". */
   caption: string;
+  /** The player took hold of the map. */
+  onExplore?: () => void;
 }
 
+const middleOf = ([[x0, y0], [x1, y1]]: MapBounds): [number, number] => [
+  (x0 + x1) / 2,
+  (y0 + y1) / 2,
+];
+const spanOf = ([[x0, y0], [x1, y1]]: MapBounds) => Math.max(x1 - x0, y1 - y0);
+
 /**
- * The inset map beside a capital or flag question (ADR 0018, Inset map): the round's
- * area in a degree-bar frame. After an answer it glides to the country, green or
- * red-hatched, with the capital marked in capital games and a ring round countries too
- * small to see; for the next question it glides back. Before the answer it shows the
- * area only, never the answer.
+ * The map beside a capital or flag question (ADR 0038). While a question is asked it is a
+ * globe that turns a little and rests, never showing the answer. Answered, the globe turns
+ * to the country, then the flat map takes over and glides in; after a miss first to the
+ * country picked, then across to the answer. From then on the player can zoom and move it,
+ * and taking hold of it stops whatever is moving. With animations off the globe stands
+ * still and the map is there at once.
  *
- * The glide is a CSS transition of one group's transform, so the map is built once per
- * size: answers and questions only change the transform and the marks. A new width (a
- * window resized) jumps straight to the current view, as does the animation setting
- * turned off (index.css); a new height alone keeps gliding, to the new place. In
- * capital games it zooms to the part with the capital. Decorative: the feedback
- * sentence says the same in words.
+ * The zoom is set on the elements each frame, not through React, and the marks in px
+ * (capital, rings) are placed along with it. The pictures are hidden from screen readers:
+ * the feedback sentence says the same in words.
  */
-function InsetMap({ world, frame, targetId, answer, capital, caption }: InsetMapProps) {
+function InsetMap({
+  world,
+  frame,
+  centre,
+  targetId,
+  answer,
+  pickedId,
+  quick = false,
+  past,
+  capital,
+  caption,
+  onExplore,
+}: InsetMapProps) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const zoomRef = useRef<SVGGElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const size = useBoxSize(boxRef);
-  const hatchId = `${useId()}-hatch`;
+  const hatchId = useId();
+  const { enabled: motion } = useMotion();
 
   const geometry = getMapGeometry(world);
+  const shapeById = useMemo(() => new Map(geometry.shapes.map((s) => [s.id, s])), [geometry]);
   const area = useMemo(() => regionArea(world, frame), [world, frame]);
-  const shape = useMemo(() => geometry.shapes.find((s) => s.id === targetId), [geometry, targetId]);
+  const shape = shapeById.get(targetId);
+  const picked = pickedId === undefined ? undefined : shapeById.get(pickedId);
 
-  // Where the inset zooms to: the largest part, never the box round all the parts (France's
+  // Where the map zooms to: the largest part, never the box round all the parts (France's
   // would be in the Atlantic); in capital games the part with the capital, and the
   // capital itself, so its mark is always in view (Kiribati's South Tarawa).
   const capitalLon = capital?.lonLat[0];
@@ -76,149 +135,293 @@ function InsetMap({ world, frame, targetId, answer, capital, caption }: InsetMap
     ];
   }, [world, shape, targetId, capitalLon, capitalLat]);
 
+  const answered = answer !== undefined && target !== undefined;
+  // The question whose flat map is showing: the globe has turned to it, or the player has
+  // taken hold of the map.
+  const [flatFor, setFlatFor] = useState<string>();
+  const flat = answered && (!motion || quick || flatFor === targetId);
+  // The question whose map the player has moved: nothing moves by itself there any more.
+  const explored = useRef<string>(undefined);
+
+  const marks = useMemo(() => {
+    const kinds = new Map<string, MarkKind>();
+    for (const { id, correct } of past ?? []) kinds.set(id, correct ? 'past-right' : 'past-wrong');
+    if (answered) {
+      // Last, so their borders are drawn over the others'.
+      for (const id of [pickedId, targetId]) if (id !== undefined) kinds.delete(id);
+      if (pickedId !== undefined) kinds.set(pickedId, 'picked');
+      kinds.set(targetId, answer === 'right' ? 'right' : 'reveal');
+    }
+    return [...kinds].flatMap(([id, kind]): InsetMark[] => {
+      const bounds = id === targetId && target ? target : shapeById.get(id)?.labelBounds;
+      const lonLat = bounds && toLonLat(world, middleOf(bounds));
+      if (!lonLat) return [];
+      const current = !kind.startsWith('past-');
+      return [{ id, kind, hatch: HATCH_OF[kind], current, lonLat, span: spanOf(bounds) }];
+    });
+  }, [past, answered, answer, pickedId, targetId, target, shapeById, world]);
+
+  // The first stop: the country picked after a miss, else the answer.
+  const firstStop = picked?.labelBounds ?? target;
+  const face = useMemo(
+    () => (answered && firstStop ? (toLonLat(world, middleOf(firstStop)) ?? undefined) : undefined),
+    [answered, firstStop, world],
+  );
+  // On the globe a missed answer isn't shown yet: that comes after the country picked.
+  const globeMarks = useMemo(
+    () => (picked ? marks.filter((m) => m.kind !== 'reveal') : marks),
+    [marks, picked],
+  );
+
   const ready = size !== null && size.width > 0 && size.height > 0;
-  let view: InsetView | null = null;
-  if (ready) {
-    view = answer && target ? targetView(size, area, target) : restView(size, area);
-  }
 
-  // The transform is set here rather than through React, so a new width can skip the
-  // transition: only answers and questions glide. A new height alone (the question
-  // column growing as feedback wraps) keeps the glide going, to the new place.
-  const lastSize = useRef<BoxSize | null>(null);
-  const transform = view ? `translate(${view.x}px, ${view.y}px) scale(${view.k})` : '';
-  useLayoutEffect(() => {
-    const group = zoomRef.current;
-    if (!group || !transform) return;
-    const resized = lastSize.current === null || lastSize.current.width !== size?.width;
-    lastSize.current = size;
-    if (resized) {
-      group.style.transition = 'none';
-      group.style.transform = transform;
-      group.getBoundingClientRect(); // apply it before the transition comes back
-      group.style.transition = '';
-    } else {
-      group.style.transform = transform;
-    }
-  }, [transform, size]);
-
-  // Marks in px at the zoomed view, outside the zoomed group, so they keep their size.
-  let ring: [number, number] | null = null;
-  let capitalAt: [number, number] | null = null;
-  if (view && answer && shape && target) {
-    const [[x0, y0], [x1, y1]] = target;
-    if (Math.max(x1 - x0, y1 - y0) * view.k < RING_BELOW) {
-      ring = toInset(view, [(x0 + x1) / 2, (y0 + y1) / 2]);
-    }
-  }
-  if (view && answer && capital) {
-    const point = toMapPoint(world, capital.lonLat);
-    if (point) capitalAt = toInset(view, point);
-  }
-  const labelLeft = capitalAt !== null && size !== null && capitalAt[0] > size.width * 0.62;
-  const nameGap = ring ? RING_RADIUS + 4 : 11;
-
-  // A long name ("City of San Marino") on a narrow inset runs off it: then it goes on the
-  // mark's other side, or where neither has room, above it, kept inside the map.
-  const nameRef = useRef<SVGTextElement>(null);
-  const markX = capitalAt?.[0];
-  const insetWidth = size?.width;
-  useLayoutEffect(() => {
-    const name = nameRef.current;
-    if (!name || markX === undefined || insetWidth === undefined) return;
-    // jsdom can't measure text.
-    if (typeof name.getComputedTextLength !== 'function') return;
-    const width = name.getComputedTextLength();
-    const right = insetWidth - markX - NAME_MARGIN;
-    const left = markX - NAME_MARGIN;
-    const need = width + nameGap;
-    let x = labelLeft ? -need : nameGap;
-    let y = 5;
-    if (labelLeft ? need > left : need > right) {
-      if (need <= (labelLeft ? right : left)) {
-        x = labelLeft ? nameGap : -need;
-      } else {
-        x = Math.max(-left, Math.min(-width / 2, right - width));
-        y = -nameGap - 4;
+  /** Puts everything that depends on the zoom in its place, every frame. */
+  const nameWidth = useRef<{ name: string; width: number } | null>(null);
+  const place = useCallback(
+    (view: InsetView) => {
+      const svg = svgRef.current;
+      if (!svg) return;
+      svg
+        .querySelector('.inset-map-zoom')
+        ?.setAttribute('transform', `translate(${view.x}, ${view.y}) scale(${view.k})`);
+      for (const pattern of svg.querySelectorAll('pattern')) {
+        pattern.setAttribute('patternTransform', `rotate(45) scale(${1 / view.k})`);
       }
-    }
-    name.setAttribute('text-anchor', 'start');
-    name.setAttribute('x', String(x));
-    name.setAttribute('y', String(y));
+      let ringed = false;
+      for (const ring of svg.querySelectorAll<SVGCircleElement>('[data-ring]')) {
+        const id = ring.dataset.ring;
+        const bounds = id === targetId ? target : shapeById.get(id ?? '')?.labelBounds;
+        const small = bounds !== undefined && spanOf(bounds) * view.k < RING_BELOW;
+        ring.setAttribute('visibility', small ? 'visible' : 'hidden');
+        if (!small) continue;
+        if (id === targetId) ringed = true;
+        const [x, y] = toInset(view, middleOf(bounds));
+        ring.setAttribute('transform', `translate(${x}, ${y})`);
+      }
+      const mark = svg.querySelector('.inset-map-capital-mark');
+      const name = svg.querySelector<SVGTextElement>('.inset-map-capital-name');
+      if (!mark || !name || !size || capitalLon === undefined || capitalLat === undefined) return;
+      const point = toMapPoint(world, [capitalLon, capitalLat]);
+      if (!point) return;
+      const [x, y] = toInset(view, point);
+      mark.setAttribute('transform', `translate(${x}, ${y})`);
+      // jsdom can't measure text.
+      const text = name.textContent;
+      if (nameWidth.current?.name !== text) {
+        nameWidth.current = { name: text, width: name.getComputedTextLength?.() ?? 0 };
+      }
+      const at = namePlace(x, size.width, nameWidth.current.width, ringed ? RING_RADIUS + 4 : 11);
+      name.setAttribute('x', String(at.x));
+      name.setAttribute('y', String(at.y));
+    },
+    [world, size, target, targetId, shapeById, capitalLon, capitalLat],
+  );
+
+  const explore = () => {
+    explored.current = targetId;
+    setFlatFor(targetId);
+    onExplore?.();
+  };
+  const zoom = useInsetZoom(svgRef, {
+    size,
+    geometry,
+    enabled: answered,
+    onView: place,
+    onGrab: explore,
   });
 
+  // The answer's sequence, after the globe's turn: in on the answer, or first on the
+  // country picked and then across to it.
+  const sizeNow = useRef(size);
+  useLayoutEffect(() => {
+    sizeNow.current = size;
+  }, [size]);
+  useLayoutEffect(() => {
+    const box = sizeNow.current;
+    if (!ready || !box || !answered || !target || !firstStop) return;
+    if (explored.current === targetId) return;
+    const end = () => targetView(sizeNow.current ?? box, area, target);
+    if (!motion) {
+      zoom.show(end());
+      return;
+    }
+    if (!flat) {
+      zoom.show(globeView(box, firstStop));
+      return;
+    }
+    let hold: ReturnType<typeof setTimeout> | undefined;
+    if (quick) {
+      zoom.show(globeView(box, firstStop));
+      zoom.glide(end(), QUICK_GLIDE_MS);
+    } else if (firstStop === target) {
+      zoom.glide(end(), GLIDE_MS);
+    } else {
+      zoom.glide(targetView(box, area, firstStop), PICKED_GLIDE_MS, () => {
+        hold = setTimeout(() => {
+          // Not if the player took hold of the map meanwhile.
+          if (explored.current !== targetId) zoom.glide(end(), ACROSS_MS);
+        }, PICKED_HOLD_MS);
+      });
+    }
+    return () => {
+      clearTimeout(hold);
+      zoom.stop();
+    };
+  }, [ready, answered, target, firstStop, targetId, area, motion, quick, flat, zoom]);
+
+  // A new size: the player's view keeps its middle, the sequence jumps to where it ends.
+  const lastSize = useRef<BoxSize | null>(null);
+  useLayoutEffect(() => {
+    const old = lastSize.current;
+    lastSize.current = size;
+    if (!old || !size || old === size || !answered || !target || !firstStop) return;
+    if (explored.current === targetId) {
+      const { x, y, k } = zoom.current();
+      zoom.show({ x: x + (size.width - old.width) / 2, y: y + (size.height - old.height) / 2, k });
+    } else {
+      zoom.show(flat ? targetView(size, area, target) : globeView(size, firstStop));
+    }
+  }, [size, answered, target, firstStop, targetId, flat, area, zoom]);
+
+  // New marks are placed too, before they are painted.
+  useLayoutEffect(() => {
+    if (answered) place(zoom.current());
+  }, [answered, marks, place, zoom]);
+
+  const showFlat = useCallback(() => setFlatFor(targetId), [targetId]);
+
   return (
-    <figure className="inset-map" aria-hidden="true">
+    <figure
+      className={`inset-map ${flat ? 'inset-map--flat' : 'inset-map--globe'}${answered ? ' inset-map--answered' : ''}`}
+    >
       <DegreeFrame className="inset-map-frame">
         <div ref={boxRef} className="inset-map-box">
-          {ready && view && (
-            <svg
-              className="inset-map-svg"
-              width={size.width}
-              height={size.height}
-              viewBox={`0 0 ${size.width} ${size.height}`}
-              focusable="false"
-            >
-              <defs>
-                {/* Drawn in map units inside the zoomed group: scaled back to px. */}
-                <pattern
-                  id={hatchId}
-                  patternUnits="userSpaceOnUse"
-                  width="5"
-                  height="5"
-                  patternTransform={`rotate(45) scale(${1 / view.k})`}
-                >
-                  <rect className="inset-map-hatch-ground" width="5" height="5" />
-                  <rect className="inset-map-hatch-line" width="1.4" height="5" />
-                </pattern>
-              </defs>
-              <rect className="inset-map-water" width={size.width} height={size.height} />
-              <g ref={zoomRef} className="inset-map-zoom">
-                <Land world={world} />
-                {answer && shape && (
-                  <path
-                    key={`${targetId}-${answer}`}
-                    className={`inset-map-answer inset-map-answer--${answer}`}
-                    d={shape.d}
-                    fill={answer === 'wrong' ? `url(#${hatchId})` : undefined}
-                  />
-                )}
-              </g>
-              {answer && (
-                // A new question is a new key, so the marks fade in again after the glide.
-                <g key={targetId} className="inset-map-marks">
-                  {ring && (
-                    <circle
-                      className={`inset-map-ring inset-map-ring--${answer}`}
-                      cx={ring[0]}
-                      cy={ring[1]}
-                      r={RING_RADIUS}
-                    />
-                  )}
-                  {capital && capitalAt && (
-                    <g transform={`translate(${capitalAt[0]}, ${capitalAt[1]})`}>
-                      <circle className="inset-map-capital" r={6} />
-                      <circle className="inset-map-capital-dot" r={2.4} />
-                      <text
-                        ref={nameRef}
-                        className="inset-map-capital-name"
-                        x={(labelLeft ? -1 : 1) * nameGap}
-                        y={5}
-                        textAnchor={labelLeft ? 'end' : 'start'}
-                      >
-                        {capital.name}
-                      </text>
+          {ready && (
+            <>
+              <svg
+                ref={svgRef}
+                className="inset-map-svg"
+                width={size.width}
+                height={size.height}
+                viewBox={`0 0 ${size.width} ${size.height}`}
+                aria-hidden="true"
+                focusable="false"
+              >
+                <defs>
+                  {/* Drawn in map units inside the zoomed group: scaled back to px. */}
+                  {(['ok', 'wrong'] as const).map((kind) => (
+                    <pattern
+                      key={kind}
+                      id={`${hatchId}-${kind}`}
+                      patternUnits="userSpaceOnUse"
+                      width="5"
+                      height="5"
+                    >
+                      <rect className={`inset-map-hatch-line--${kind}`} width="1.4" height="5" />
+                    </pattern>
+                  ))}
+                </defs>
+                <g className="inset-map-zoom">
+                  <Land world={world} />
+                  {marks.map(({ id, kind, hatch }) => (
+                    <g key={id}>
+                      <path
+                        className={`inset-map-answer inset-map-answer--${kind}${kind === 'reveal' && picked ? ' inset-map-answer--after-picked' : ''}`}
+                        d={shapeById.get(id)?.d}
+                      />
+                      {hatch && (
+                        <path
+                          className="inset-map-hatching"
+                          d={shapeById.get(id)?.d}
+                          fill={`url(#${hatchId}-${hatch})`}
+                        />
+                      )}
                     </g>
-                  )}
+                  ))}
                 </g>
+                {answered && (
+                  <g key={targetId} className="inset-map-marks">
+                    {marks
+                      .filter((m) => m.current)
+                      .map(({ id, kind }) => (
+                        <circle
+                          key={id}
+                          data-ring={id}
+                          className={`inset-map-ring inset-map-ring--${kind}`}
+                          r={RING_RADIUS}
+                        />
+                      ))}
+                    {capital && (
+                      <g className="inset-map-capital-mark">
+                        <circle className="inset-map-capital" r={6} />
+                        <circle className="inset-map-capital-dot" r={2.4} />
+                        <text className="inset-map-capital-name">{capital.name}</text>
+                      </g>
+                    )}
+                  </g>
+                )}
+              </svg>
+              <InsetGlobe
+                world={world}
+                centre={centre}
+                wholeWorld={frame === undefined}
+                question={targetId}
+                marks={globeMarks}
+                face={face}
+                hidden={flat}
+                side={Math.min(size.width, size.height)}
+                onFaced={showFlat}
+              />
+              {answered && (
+                <ZoomButtons
+                  resetLabel={frame ? 'Show the whole region' : 'Show the whole map'}
+                  onZoomIn={() => {
+                    explore();
+                    zoom.zoomIn();
+                  }}
+                  onZoomOut={() => {
+                    explore();
+                    zoom.zoomOut();
+                  }}
+                  onReset={() => {
+                    explore();
+                    zoom.glide(restView(size, area), RESET_MS);
+                  }}
+                />
               )}
-            </svg>
+            </>
           )}
         </div>
       </DegreeFrame>
-      <figcaption className="inset-map-caption note">{caption}</figcaption>
+      <figcaption className="inset-map-caption note" aria-hidden="true">
+        {caption}
+      </figcaption>
     </figure>
   );
+}
+
+const RESET_MS = 500;
+
+/** The flat map as the globe leaves off: the country in the middle, at the same size. */
+function globeView({ width, height }: BoxSize, bounds: MapBounds): InsetView {
+  const k = GLOBE_UNITS * Math.min(width, height);
+  const [x, y] = middleOf(bounds);
+  return { x: width / 2 - k * x, y: height / 2 - k * y, k };
+}
+
+/**
+ * Where a capital's name goes, from its mark at `x`: beside it, towards the middle of the
+ * map. A long name ("City of San Marino") on a narrow map may run off it: then on the
+ * mark's other side, or where neither has room, above it, kept inside the map.
+ */
+function namePlace(x: number, boxWidth: number, width: number, gap: number) {
+  const right = boxWidth - x - NAME_MARGIN;
+  const left = x - NAME_MARGIN;
+  const need = width + gap;
+  const toLeft = x > boxWidth * 0.62;
+  if (need <= (toLeft ? left : right)) return { x: toLeft ? -need : gap, y: 5 };
+  if (need <= (toLeft ? right : left)) return { x: toLeft ? gap : -need, y: 5 };
+  return { x: Math.max(-left, Math.min(-width / 2, right - width)), y: -gap - 4 };
 }
 
 /** Every shape, in map units: drawn once per world, whatever is asked. */

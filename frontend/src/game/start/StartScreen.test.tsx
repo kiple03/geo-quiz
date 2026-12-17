@@ -71,6 +71,21 @@ describe('StartScreen (ADR 0018, Screens)', () => {
     );
   });
 
+  it('offers speedrun, as the setting of this browser and not in the URL (ADR 0037)', async () => {
+    const user = userEvent.setup();
+    renderApp('/games/flag-pick');
+    const group = within(screen.getByRole('group', { name: 'After a right answer' }));
+    expect(group.getByRole('radio', { name: 'Wait for Next' })).toBeChecked();
+    await user.click(group.getByRole('radio', { name: 'Go on by itself' }));
+    expect(group.getByRole('radio', { name: 'Go on by itself' })).toBeChecked();
+    expect(localStorage.getItem('geoquiz.speedrun')).toBe('on');
+    expect(startLink()).toHaveAttribute('href', '/play/flag-pick');
+
+    await user.click(screen.getByRole('link', { name: 'Settings' }));
+    const speedrun = within(screen.getByRole('group', { name: 'Speedrun' }));
+    expect(speedrun.getByRole('radio', { name: 'On' })).toBeChecked();
+  });
+
   it('says so when a region has no territories', async () => {
     renderApp('/games/map-click?region=africa');
     expect(await screen.findByText('No territories here.')).toBeInTheDocument();

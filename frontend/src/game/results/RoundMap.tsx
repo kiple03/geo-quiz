@@ -1,29 +1,38 @@
-import { memo, useId, useMemo, useRef, type CSSProperties } from 'react';
+import { memo, useId, useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
 import type { WorldTopology } from '../../data/types';
 import { getMapGeometry, type GeoBox, type MapShape } from '../../map/geometry';
 import DegreeFrame from '../../ui/DegreeFrame';
 import { useBoxSize } from '../../ui/useBoxSize';
 import type { AnswerRecord } from '../engine/types';
 import { regionArea, restView, toInset } from '../inset/insetView';
+import { pointsAt } from './pointsAt';
+
+/** The numbers' radius, px. */
+const NUMBER_RADIUS = 9;
+/** A tap this close to a number (px) is on it: the numbers are smaller than a finger. */
+const NUMBER_REACH = 22;
 
 interface RoundMapProps {
   world: WorldTopology;
   /** The round's area in degrees (`regionsFrame`); undefined for the whole world. */
   frame: GeoBox | undefined;
   answers: readonly AnswerRecord[];
-  /** The question picked out (pointed at or focused here or in the log), if any. */
+  /** The question picked out (pointed at, focused or selected, here or in the log), if any. */
   active: number | null;
   onActive: (index: number | null) => void;
+  /** A click or tap: on a question's number or country, or (null) on none. */
+  onSelect: (index: number | null) => void;
 }
 
 /**
  * The map of a finished round (ADR 0018, Results), for every game: each asked country
  * green or red-hatched with its question number on its largest part, replayed in order
  * as the screen opens (CSS, about 0.16 s a question; all at once with animations off).
- * Pointing at a country picks out its row in the log, and the other way round. Hidden
+ * Pointing at a country picks out its row in the log, and the other way round; a click
+ * selects it, so it stays picked out (there is no pointing on a touch screen). Hidden
  * from screen readers: the log says the same in words.
  */
-function RoundMap({ world, frame, answers, active, onActive }: RoundMapProps) {
+function RoundMap({ world, frame, answers, active, onActive, onSelect }: RoundMapProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const size = useBoxSize(boxRef);
   const hatchId = `${useId()}-hatch`;
@@ -45,6 +54,28 @@ function RoundMap({ world, frame, answers, active, onActive }: RoundMapProps) {
   const activeId = active === null ? undefined : answers[active]?.question.targetId;
   const activeShape = activeId === undefined ? undefined : shapesById.get(activeId);
 
+  const numberAt = (i: number) => {
+    const shape = shapesById.get(answers[i].question.targetId);
+    return view && shape ? toInset(view, shape.labelPoint) : null;
+  };
+  // Numbers crowd together on a world map, so a click goes to the nearest one, not to the
+  // one drawn on top; a country counts where no number is under the pointer.
+  const select = (event: MouseEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const [x, y] = [event.clientX - box.left, event.clientY - box.top];
+    let nearest: number | null = null;
+    let distance = Infinity;
+    answers.forEach((_, i) => {
+      const at = numberAt(i);
+      const d = at ? Math.hypot(at[0] - x, at[1] - y) : Infinity;
+      if (d < distance) [nearest, distance] = [i, d];
+    });
+    const country = event.target instanceof SVGElement ? event.target.dataset.question : undefined;
+    if (distance > NUMBER_RADIUS && country !== undefined) onSelect(Number(country));
+    else onSelect(distance <= NUMBER_REACH ? nearest : null);
+  };
+  const activeAt = active === null ? null : numberAt(active);
+
   return (
     <div className="round-map" aria-hidden="true">
       <DegreeFrame className="round-map-frame">
@@ -56,6 +87,7 @@ function RoundMap({ world, frame, answers, active, onActive }: RoundMapProps) {
               height={size.height}
               viewBox={`0 0 ${size.width} ${size.height}`}
               focusable="false"
+              onClick={select}
             >
               <defs>
                 <pattern
@@ -85,24 +117,33 @@ function RoundMap({ world, frame, answers, active, onActive }: RoundMapProps) {
                   <path d={activeShape.d} />
                 </g>
               )}
-              {answers.map((record, i) => {
-                const shape = shapesById.get(record.question.targetId);
-                if (!shape) return null;
-                const [x, y] = toInset(view, shape.labelPoint);
+              {answers.map((_, i) => {
+                const at = numberAt(i);
+                if (!at) return null;
                 return (
                   <g
                     key={i}
-                    className={`round-map-number${active === i ? ' round-map-number--on' : ''}`}
-                    transform={`translate(${x}, ${y})`}
+                    className="round-map-number"
+                    transform={`translate(${at[0]}, ${at[1]})`}
                     style={{ '--i': i } as CSSProperties}
-                    onPointerEnter={() => onActive(i)}
+                    onPointerEnter={(e) => pointsAt(e) && onActive(i)}
                     onPointerLeave={() => onActive(null)}
                   >
-                    <circle r={9} />
+                    <circle r={NUMBER_RADIUS} />
                     <text y={4}>{i + 1}</text>
                   </g>
                 );
               })}
+              {active !== null && activeAt && (
+                // Again on top: other numbers may cover it.
+                <g
+                  className="round-map-number round-map-number--on"
+                  transform={`translate(${activeAt[0]}, ${activeAt[1]})`}
+                >
+                  <circle r={NUMBER_RADIUS + 2} />
+                  <text y={4}>{active + 1}</text>
+                </g>
+              )}
             </svg>
           )}
         </div>
@@ -139,10 +180,11 @@ const RoundLand = memo(function RoundLand({
           <path
             key={shape.id}
             d={shape.d}
+            data-question={i}
             className={`round-map-asked round-map-asked--${right ? 'right' : 'wrong'}`}
             // A style, as the land's CSS fill would beat an attribute.
             style={{ '--i': i, fill: right ? undefined : `url(#${hatchId})` } as CSSProperties}
-            onPointerEnter={() => onActive(i)}
+            onPointerEnter={(e) => pointsAt(e) && onActive(i)}
             onPointerLeave={() => onActive(null)}
           />
         );

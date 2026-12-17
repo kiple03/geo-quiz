@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { countryName, type GameData } from '../data/load';
@@ -13,7 +13,7 @@ import {
 } from './engine/round';
 import { randomUuid } from './engine/random';
 import type { AnswerRecord, Question, RoundConfig } from './engine/types';
-import InsetMap from './inset/InsetMap';
+import InsetMap, { type PastAnswer } from './inset/InsetMap';
 import type { GameMode } from './modes/types';
 import {
   clearPendingRound,
@@ -25,6 +25,7 @@ import {
   type PlayingRound,
 } from './pendingRound';
 import { regionsFrame, regionsLabel } from './regions';
+import { centreFor } from './start/globeDrawing';
 import ResultsView from './ResultsView';
 import { roundSearchFor } from './settings';
 import { createRoundQuestions } from './setup';
@@ -266,12 +267,21 @@ function ActiveRound({
 
   // Every answer waits for "Next", so the player can study the map; a round set up
   // with `autoAdvanceMs` moves on by itself after a right one ("Next" early cancels it).
-  const autoAdvanceMs = feedback?.correct ? config.autoAdvanceMs : null;
+  // Taking hold of the map beside the question keeps it too (ADR 0038): `held` is the
+  // question it was done on.
+  const [held, setHeld] = useState<number>();
+  const autoAdvanceMs = feedback?.correct && held !== state.current ? config.autoAdvanceMs : null;
   useEffect(() => {
     if (autoAdvanceMs === null) return;
     const timer = setTimeout(() => dispatch({ type: 'next', now: Date.now() }), autoAdvanceMs);
     return () => clearTimeout(timer);
   }, [autoAdvanceMs, state.answers.length]);
+
+  const { answers, questions: asked, current } = state;
+  const past = useMemo(
+    () => answers.slice(0, current).map(({ correct }, i) => ({ id: asked[i].targetId, correct })),
+    [answers, asked, current],
+  );
 
   const result = roundResult(state);
   if (result) {
@@ -360,6 +370,8 @@ function ActiveRound({
           config={config}
           question={question}
           feedback={feedback}
+          past={past}
+          onExplore={() => setHeld(state.current)}
         />
       )}
     </div>
@@ -386,10 +398,14 @@ interface RoundInsetProps {
   config: RoundConfig;
   question: Question;
   feedback: AnswerRecord | undefined;
+  past: readonly PastAnswer[];
+  onExplore: () => void;
 }
 
-/** The inset map for the current question (ADR 0018), with its caption. */
-function RoundInset({ kind, data, config, question, feedback }: RoundInsetProps) {
+/** The map beside the current question (ADR 0038), with its caption. */
+function RoundInset({ kind, data, config, question, feedback, past, onExplore }: RoundInsetProps) {
+  const frame = useMemo(() => regionsFrame(config.regions), [config.regions]);
+  const centre = useMemo(() => centreFor(config.regions), [config.regions]);
   const world = data.datasets.world;
   if (!world) return null;
   const country = data.countriesById.get(question.targetId);
@@ -408,11 +424,18 @@ function RoundInset({ kind, data, config, question, feedback }: RoundInsetProps)
   return (
     <InsetMap
       world={world}
-      frame={regionsFrame(config.regions)}
+      frame={frame}
+      centre={centre}
       targetId={question.targetId}
       answer={feedback ? (feedback.correct ? 'right' : 'wrong') : undefined}
+      // '' when a typed answer named no country.
+      pickedId={feedback && !feedback.correct && feedback.answer ? feedback.answer : undefined}
+      // Speedrun moves on before the globe has turned (ADR 0038).
+      quick={feedback?.correct === true && config.autoAdvanceMs !== null}
+      past={past}
       capital={capital}
       caption={caption}
+      onExplore={onExplore}
     />
   );
 }

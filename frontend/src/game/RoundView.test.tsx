@@ -77,6 +77,24 @@ describe('RoundView', () => {
     }
   });
 
+  it('waits for Next once the player takes hold of the map beside the question (ADR 0038)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ width: 400, height: 300 }),
+    );
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderRound({ ...rightMode, inset: 'country' }, { ...config, autoAdvanceMs: 1000 });
+      await user.click(screen.getByRole('button', { name: 'Answer right' }));
+      await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+      await act(() => vi.advanceTimersByTime(5000));
+      expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
+    } finally {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
+  });
+
   it('shows a message instead of crashing when no questions match', () => {
     renderRound(mapClickMode, { ...config, regions: ['Nowhere'] });
     expect(screen.getByRole('alert')).toHaveTextContent('No questions match these settings');
