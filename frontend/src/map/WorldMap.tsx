@@ -30,7 +30,8 @@ import './WorldMap.css';
 /**
  * How a shape is marked: `correct` = clicked and right, `wrong` = clicked and wrong,
  * `reveal` = the right answer, shown after a wrong click. `past-correct` and
- * `past-wrong` are softer versions for earlier answers that stay on the map.
+ * `past-wrong` are earlier answers, which stay on the map: the same colours, with a thinner
+ * border (ADR 0037).
  */
 export type MapHighlight = 'asked' | 'correct' | 'wrong' | 'reveal' | 'past-correct' | 'past-wrong';
 

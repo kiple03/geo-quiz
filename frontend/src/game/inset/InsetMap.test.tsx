@@ -110,6 +110,13 @@ describe('InsetMap', () => {
     expect(transform()).toBe(held);
   });
 
+  it('shows the flat map at once in a round that goes on by itself', () => {
+    saveMotionChoice('on');
+    const { rerender } = render(<InsetMap {...props} />);
+    rerender(<InsetMap {...props} answer="right" quick />);
+    expect(figure()).toHaveClass('inset-map--flat');
+  });
+
   it('has zoom buttons once answered', () => {
     saveMotionChoice('off');
     const onExplore = vi.fn();

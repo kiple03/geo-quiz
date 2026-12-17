@@ -84,6 +84,15 @@ describe('layoutDots', () => {
 });
 
 describe('pickCountry', () => {
+  it('zooms in for a finger on a small country with another one under it too', () => {
+    const play = [shape('QAT'), shape('BHR')];
+    const point = shape('QAT').labelPoint;
+    expect(pick(play, point, at(2.2), true)).toMatchObject({ kind: 'zoom' });
+    // A mouse points exactly, and zoomed in a finger has room.
+    expect(pick(play, point, at(2.2), false)).toEqual({ kind: 'country', id: 'QAT' });
+    expect(pick(play, point, at(15), true)).toEqual({ kind: 'country', id: 'QAT' });
+  });
+
   const europe = countries.filter((c) => c.region === 'Europe' && c.isCountry);
   const play = europe.map((c) => shape(c.id));
   const beside = (id: string, px: number, pxPerUnit: number): [number, number] => {

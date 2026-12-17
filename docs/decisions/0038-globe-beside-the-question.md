@@ -33,6 +33,9 @@ For the rest of the round only the countries asked stay marked, on both, as on t
 green for found, red for missed. The one picked by mistake doesn't. A typed answer that names no
 country goes straight to the right one.
 
+With speedrun on, a right answer skips the globe's turn: the round goes on after a second, so
+the flat map comes at once and glides in faster (0.6 s).
+
 ### The player's hand
 
 Once answered, the map zooms and moves by wheel, drag, pinch and buttons, with the map game's

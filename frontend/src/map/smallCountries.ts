@@ -39,7 +39,7 @@ const FINGER = 44;
 const TOO_CLOSE = 22;
 /** A neighbour narrower than this is mostly under the dot, so a mouse can't choose either. */
 const MOUSE_ROOM = 12;
-/** Land of a small country this wide is clicked like any other land. */
+/** Land of a small country this wide is clicked like any other land (see TOO_CLOSE). */
 const DIRECT_BREADTH = 6;
 
 export interface MapScale {
@@ -148,6 +148,13 @@ export function pickCountry({
 }: PickOptions): CountryPick | null {
   const onSmall = land !== undefined && isSmallCountry(land);
   if (onSmall && (deepest || land.breadth * pxPerUnit >= DIRECT_BREADTH)) {
+    // A finger may have meant a small neighbour it covers too (Bahrain, beside Qatar).
+    if (touch && !deepest && land.breadth * pxPerUnit < FINGER) {
+      const rivals = small.filter(
+        (s) => s.id !== land.id && between(s, land) * pxPerUnit < TOO_CLOSE,
+      );
+      if (rivals.length > 0) return closerLook([land, ...rivals]);
+    }
     return { kind: 'country', id: land.id };
   }
 

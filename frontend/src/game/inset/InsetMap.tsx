@@ -28,6 +28,8 @@ const RING_RADIUS = 12;
 
 /** The flat map glides in on the answer. */
 const GLIDE_MS = 1300;
+/** The same in a round that goes on by itself, without the globe's turn before it. */
+const QUICK_GLIDE_MS = 600;
 /** After a miss: in on the country picked, a look at it, then over to the answer. */
 const PICKED_GLIDE_MS = 700;
 const PICKED_HOLD_MS = 550;
@@ -59,6 +61,8 @@ interface InsetMapProps {
   answer: 'right' | 'wrong' | undefined;
   /** After a miss: the country answered instead, if it named one. */
   pickedId?: string;
+  /** The round goes on by itself soon: the flat map comes at once, with a short glide. */
+  quick?: boolean;
   /** Earlier questions' countries, which stay marked. */
   past?: readonly PastAnswer[];
   /** In capital games: the capital to mark once answered, with where it is. */
@@ -94,6 +98,7 @@ function InsetMap({
   targetId,
   answer,
   pickedId,
+  quick = false,
   past,
   capital,
   caption,
@@ -134,7 +139,7 @@ function InsetMap({
   // The question whose flat map is showing: the globe has turned to it, or the player has
   // taken hold of the map.
   const [flatFor, setFlatFor] = useState<string>();
-  const flat = answered && (!motion || flatFor === targetId);
+  const flat = answered && (!motion || quick || flatFor === targetId);
   // The question whose map the player has moved: nothing moves by itself there any more.
   const explored = useRef<string>(undefined);
 
@@ -245,18 +250,24 @@ function InsetMap({
       return;
     }
     let hold: ReturnType<typeof setTimeout> | undefined;
-    if (firstStop === target) {
+    if (quick) {
+      zoom.show(globeView(box, firstStop));
+      zoom.glide(end(), QUICK_GLIDE_MS);
+    } else if (firstStop === target) {
       zoom.glide(end(), GLIDE_MS);
     } else {
       zoom.glide(targetView(box, area, firstStop), PICKED_GLIDE_MS, () => {
-        hold = setTimeout(() => zoom.glide(end(), ACROSS_MS), PICKED_HOLD_MS);
+        hold = setTimeout(() => {
+          // Not if the player took hold of the map meanwhile.
+          if (explored.current !== targetId) zoom.glide(end(), ACROSS_MS);
+        }, PICKED_HOLD_MS);
       });
     }
     return () => {
       clearTimeout(hold);
       zoom.stop();
     };
-  }, [ready, answered, target, firstStop, targetId, area, motion, flat, zoom]);
+  }, [ready, answered, target, firstStop, targetId, area, motion, quick, flat, zoom]);
 
   // A new size: the player's view keeps its middle, the sequence jumps to where it ends.
   const lastSize = useRef<BoxSize | null>(null);

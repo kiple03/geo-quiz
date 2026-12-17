@@ -430,6 +430,8 @@ function RoundInset({ kind, data, config, question, feedback, past, onExplore }:
       answer={feedback ? (feedback.correct ? 'right' : 'wrong') : undefined}
       // '' when a typed answer named no country.
       pickedId={feedback && !feedback.correct && feedback.answer ? feedback.answer : undefined}
+      // Speedrun moves on before the globe has turned (ADR 0038).
+      quick={feedback?.correct === true && config.autoAdvanceMs !== null}
       past={past}
       capital={capital}
       caption={caption}

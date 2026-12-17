@@ -243,6 +243,15 @@ describe('ResultsView', () => {
       await user.keyboard('{Enter}');
       act(() => row.blur());
       expect(row).toHaveClass('results-row--on');
+
+      // A right-click on the focused row must not cost it its next keyboard focus.
+      act(() => row.focus());
+      await user.keyboard('{Enter}');
+      fireEvent.mouseDown(row, { button: 2 });
+      act(() => row.blur());
+      expect(row).not.toHaveClass('results-row--on');
+      act(() => row.focus());
+      expect(row).toHaveClass('results-row--on');
     });
   });
 

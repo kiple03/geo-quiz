@@ -428,7 +428,9 @@
   gap: var(--space-3);
 }
 
-@media (max-width: 820px) {
+/* One under the other; a phone on its side keeps them side by side, so a number on the
+   map and its row can show together. */
+@media (max-width: 500px), (max-width: 820px) and (orientation: portrait) {
   .results-body {
     grid-template-columns: minmax(0, 1fr);
   }

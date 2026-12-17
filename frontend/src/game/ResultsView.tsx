@@ -293,7 +293,10 @@ function LogRow({
         if (!pressed.current) onActive(index);
         pressed.current = false;
       }}
-      onBlur={() => onActive(null)}
+      onBlur={() => {
+        pressed.current = false; // a press that never became a click, e.g. a right-click
+        onActive(null);
+      }}
       onClick={() => {
         pressed.current = false; // no focus came: the row had it already
         onSelect(index);

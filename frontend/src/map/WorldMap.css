@@ -59,8 +59,8 @@
 }
 
 /* Under the mouse: what a click would answer (WorldMap.tsx). Clearly darker, as zoomed in
-   there may be little else on screen to compare it with. */
-/* Earlier answers stay clickable, but keep their colour under the pointer. */
+   there may be little else on screen to compare it with. Earlier answers stay clickable,
+   but keep their colour under the pointer. */
 .world-map__shape[data-pointed]:not(.world-map__shape--past-correct, .world-map__shape--past-wrong),
 .world-map__picture-land[data-pointed] {
   fill: color-mix(in srgb, var(--color-paper) 78%, var(--color-ink));
