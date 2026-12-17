@@ -14,6 +14,9 @@ describe('typedKey (ADR 0039)', () => {
   it('ignores what the keyboard changes: curly apostrophes, an accent typed as two', () => {
     expect(typedKey('N’Djamena')).toBe(typedKey("N'Djamena"));
     expect(typedKey('Nuku‘alofa')).toBe(typedKey("Nuku'alofa"));
+    // The modifier letters that look like one: the apostrophe and the Pacific okina.
+    expect(typedKey('N\u02bcDjamena')).toBe(typedKey("N'Djamena"));
+    expect(typedKey('Nuku\u02bbalofa')).toBe(typedKey("Nuku'alofa"));
     // "é" as one character and as "e" plus a combining accent.
     expect(typedKey(`Yaound${String.fromCodePoint(0xe9)}`)).toBe(
       typedKey(`Yaounde${String.fromCodePoint(0x301)}`),

@@ -22,7 +22,8 @@ questions of a round without territories still offered one.
 `game/typing/typedKey.ts` ignores case, accents, spaces, hyphens, apostrophes and other
 punctuation, reads "&" as "and" and "Saint" as "St", and drops a "the" in front. This makes
 no two countries' names the same. Two pairs of capitals share one: Kingston, and
-Georgetown with George Town; the asked country comes first, as before.
+Georgetown with George Town; the asked country comes first, as before, then countries
+before territories (Guyana before the Cayman Islands).
 
 **No help with misspellings.** One letter separates Iran from Iraq, Gambia from Zambia and
 Kingston from Kingstown. Help for everyone would need exceptions for those; help as a

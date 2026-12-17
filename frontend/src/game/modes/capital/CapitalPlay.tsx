@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { countryName } from '../../../data/load';
+import type { Country } from '../../../data/types';
 import CountryFlag from '../../../flags/CountryFlag';
 import MultipleChoice from '../../choice/MultipleChoice';
 import TypedAnswer from '../../typing/TypedAnswer';
@@ -18,12 +19,14 @@ function CapitalPlay({ data, config, question, feedback, onAnswer, onTypedAnswer
   // Plain capitals, no flags: a flag would tell whose capital an option is (ADR 0008).
   const options = (question.options ?? []).map((id) => ({ id, label: capitalOf(data, id) }));
 
+  /** The typed city, when it counts for `country` without being its capital (ADR 0039). */
+  const otherCityOf = (country: Country | undefined) =>
+    country && feedback?.typed !== undefined ? typedOtherCity(country, feedback.typed) : undefined;
+
   let message: ReactNode = '';
   if (feedback?.correct) {
-    // A city that counts without being the capital (ADR 0039): say so, since the answer
-    // shown is another one.
-    const otherCity =
-      target && feedback.typed !== undefined ? typedOtherCity(target, feedback.typed) : undefined;
+    // Say so, since the answer shown is another one.
+    const otherCity = otherCityOf(target);
     message = `Correct! The capital of ${name} is ${capitals}.${
       otherCity ? ` ${otherCity} counts too.` : ''
     }`;
@@ -35,9 +38,11 @@ function CapitalPlay({ data, config, question, feedback, onAnswer, onTypedAnswer
     // The one that was typed, when the country has several.
     const picked = other ? typedCapital(other, feedback.typed) : feedback.answer;
     const pickedCountry = countryName(data, feedback.answer);
+    const otherCity = otherCityOf(other);
     message = (
       <>
-        Not quite: {picked} is the capital of <CountryFlag data={data} id={feedback.answer} />
+        Not quite: {otherCity ? `${otherCity} counts for` : `${picked} is the capital of`}{' '}
+        <CountryFlag data={data} id={feedback.answer} />
         {pickedCountry}. The capital of {name} is {capitals}.
       </>
     );

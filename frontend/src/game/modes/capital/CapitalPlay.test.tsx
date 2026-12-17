@@ -245,4 +245,20 @@ describe('Capital game, answered by typing (ADRs 0022, 0023)', () => {
       'Alpha City, capital of Alphaland',
     ]);
   });
+
+  it('names the typed city when it only counts for another country', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const two = countries
+      .filter((c) => c.region === 'Europe')
+      .map((c) => ({ ...c, otherCities: [`Port of ${c.name}`] }));
+    renderApp('/play/capital?answer=type', {
+      loaders: { countries: () => Promise.resolve(two), world: fixtureLoaders.world },
+    });
+    await screen.findByRole('textbox', { name: /^Capital of/ });
+    const other = askedCountry() === 'Alphaland' ? 'Gammaland' : 'Alphaland';
+    await user.type(field(), `port of ${other}{Enter}`);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      `Not quite: Port of ${other} counts for ${other}. The capital of`,
+    );
+  });
 });

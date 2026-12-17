@@ -6,14 +6,17 @@
  * separates Iran from Iraq. Shared with data/build.ts, so it imports nothing.
  */
 export function typedKey(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/&/g, ' and ')
-    .replace(/^\s*the\s+/, '')
-    .replace(/\bsaint\b/g, 'st')
-    .replace(/[^\p{L}\p{N}]/gu, '');
+  return (
+    text
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace(/&/g, ' and ')
+      .replace(/^\s*the\s+/, '')
+      .replace(/\bsaint\b/g, 'st')
+      // Apostrophes too, also those Unicode calls letters (Lm): NʼDjamena, Nukuʻalofa.
+      .replace(/[^\p{L}\p{N}]|\p{Lm}/gu, '')
+  );
 }
 
 /** The most characters a typed answer keeps, as the API stores (ADR 0022). */

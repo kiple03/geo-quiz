@@ -75,7 +75,12 @@ describe('names in the data (ADR 0039)', () => {
   it('gives a city asked for elsewhere as the country it is the capital of', () => {
     // Jerusalem also counts for Palestine, Victoria for Hong Kong.
     expect(capital('Jerusalem', 'NOR')).toBe('ISR');
+    expect(capital('Victoria', 'KEN')).toBe('SYC');
     expect(capital('Abidjan', 'NOR')).toBe('CIV');
+    // Not the Cayman Islands' George Town, which comes first by name.
+    expect(capital('Georgetown', 'SUR')).toBe('GUY');
+    expect(capital('George Town', 'CYM')).toBe('CYM');
+    expect(capital('Kingston', 'CUB')).toBe('JAM');
     expect(capital('The Hague', 'NLD')).toBe('');
     expect(capital('Nur-Sultan', 'KAZ')).toBe('');
   });

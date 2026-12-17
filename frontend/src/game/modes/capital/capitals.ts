@@ -4,6 +4,7 @@ import { labelKey } from '../../choice/choices';
 import type { Question } from '../../engine/types';
 import { matchTypedCountry } from '../../typing/matchCountry';
 import { typedCapitalIndex, typedOtherCity } from '../../typing/names';
+import { typedKey } from '../../typing/typedKey';
 
 /**
  * Countries that can be asked about: those with a capital. Not Antarctica, Heard Island
@@ -59,15 +60,26 @@ export function capitalOf(data: GameData, id: string): string {
 /**
  * The country a typed capital names (ADRs 0023, 0039): the asked country when it is any
  * of its capitals (Bloemfontein counts for South Africa, Kingston for Norfolk Island) or
- * another city that counts (Abidjan for Ivory Coast); else the first country it is a
- * capital of, else the first it counts for, else '' (no country).
+ * another city that counts (Abidjan for Ivory Coast); else the country it is best known
+ * for, or '' for none: one it is a capital of before one it only counts for, countries
+ * before territories (Georgetown: Guyana, not the Cayman Islands), and a capital's own name
+ * before another name (Victoria: Seychelles, not Hong Kong).
  */
 export function matchTypedCapital(text: string, question: Question, data: GameData): string {
   const isCapital = (country: Country) => typedCapitalIndex(country, text) !== -1;
   const counts = (country: Country) => typedOtherCity(country, text) !== undefined;
   const target = data.countriesById.get(question.targetId);
   if (target && (isCapital(target) || counts(target))) return target.id;
-  return (data.countries.find(isCapital) ?? data.countries.find(counts))?.id ?? '';
+  const key = typedKey(text);
+  const owners = data.countries.filter(isCapital);
+  const byOwnName = owners.filter((c) => c.capitals.some((capital) => typedKey(capital) === key));
+  const best =
+    byOwnName.find((country) => country.isCountry) ??
+    owners.find((country) => country.isCountry) ??
+    byOwnName[0] ??
+    owners[0] ??
+    data.countries.find(counts);
+  return best?.id ?? '';
 }
 
 /**
