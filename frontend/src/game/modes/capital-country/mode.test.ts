@@ -30,6 +30,8 @@ describe('capital-country mode', () => {
     // Any of South Africa's capitals counts, not only the first.
     const other = { ...country('NOR'), capitals: [' cape town'] };
     expect(sharesCapital(country('ZAF'), other)).toBe(true);
+    // Jerusalem counts for Palestine too (ADR 0039).
+    expect(sharesCapital(country('ISR'), country('PSE'))).toBe(true);
   });
 
   it('checks the answer by country', () => {
@@ -76,7 +78,7 @@ describe('capital-country mode', () => {
       for (let seed = 0; seed < 20; seed++) {
         const questions = capitalCountryMode.buildQuestions!(
           few.countries,
-          { ...config, questionCount: 4 },
+          { ...config, questionCount: 4, territories: true },
           few,
           seededRng(seed),
         );

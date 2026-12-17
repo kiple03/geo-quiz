@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router';
+import { scrollToTop } from '../app/pageScroll';
 import { useAuth } from '../auth/authContext';
 import { isBackFromAuth } from '../auth/returnTo';
 import { useGameData, type GameDataState } from '../data/gameDataContext';
@@ -102,7 +103,11 @@ function GameScreen() {
               data={roundState.data}
               config={config}
               resumeFor={resumeFor}
-              onPlayAgain={() => setRoundNumber((n) => n + 1)}
+              onPlayAgain={() => {
+                // From the end of the results to the new round's first question.
+                scrollToTop();
+                setRoundNumber((n) => n + 1);
+              }}
             />
           )}
         </div>

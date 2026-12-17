@@ -6,6 +6,10 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 const isString = (v: unknown): v is string => typeof v === 'string';
 
+/** A list of at least one name or id: these fields are left out rather than empty. */
+const isStringList = (v: unknown): boolean =>
+  Array.isArray(v) && v.length > 0 && v.every((item) => isString(item) && item.length > 0);
+
 const isInRange = (v: unknown, limit: number): boolean =>
   typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= limit;
 
@@ -37,6 +41,14 @@ function countryProblems(v: unknown): string[] {
       Array.isArray(v.capitals) &&
       v.capitalPositions.length === v.capitals.length,
     'capitalPositions',
+  );
+  for (const field of ['otherNames', 'otherCities', 'borders']) {
+    expect(v[field] === undefined || isStringList(v[field]), field);
+  }
+  expect(
+    v.capitalNames === undefined ||
+      (isRecord(v.capitalNames) && Object.values(v.capitalNames).every(isStringList)),
+    'capitalNames',
   );
   expect(isString(v.region) && v.region.length > 0, 'region');
   expect(isString(v.subregion), 'subregion');

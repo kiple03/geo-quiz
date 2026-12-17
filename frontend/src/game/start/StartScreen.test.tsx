@@ -50,6 +50,15 @@ describe('StartScreen (ADR 0018, Screens)', () => {
     expect(startLink()).toHaveAttribute('href', '/play/map-click?answer=type');
   });
 
+  it('keeps the height of the longest description, so the rows below stay put (ADR 0040)', () => {
+    renderApp('/games/map-click');
+    const kept = [...document.querySelectorAll('.start-description [data-text]')];
+    expect(kept.map((span) => span.getAttribute('data-text'))).toContain(
+      'A country is marked on the map. Type its name.',
+    );
+    expect(kept.every((span) => span.getAttribute('aria-hidden') === 'true')).toBe(true);
+  });
+
   it('asks about countries only by default; territories are one chip away (ADR 0027)', async () => {
     // Gammaland: a territory in Europe, next to the fixture's Alphaland.
     const gammaland = { ...fixtureCountries[0], id: 'GGG', name: 'Gammaland', isCountry: false };
@@ -69,6 +78,21 @@ describe('StartScreen (ADR 0018, Screens)', () => {
       'href',
       '/?region=europe&territories=on',
     );
+  });
+
+  it('offers speedrun, as the setting of this browser and not in the URL (ADR 0037)', async () => {
+    const user = userEvent.setup();
+    renderApp('/games/flag-pick');
+    const group = within(screen.getByRole('group', { name: 'After a right answer' }));
+    expect(group.getByRole('radio', { name: 'Wait for Next' })).toBeChecked();
+    await user.click(group.getByRole('radio', { name: 'Go on by itself' }));
+    expect(group.getByRole('radio', { name: 'Go on by itself' })).toBeChecked();
+    expect(localStorage.getItem('geoquiz.speedrun')).toBe('on');
+    expect(startLink()).toHaveAttribute('href', '/play/flag-pick');
+
+    await user.click(screen.getByRole('link', { name: 'Settings' }));
+    const speedrun = within(screen.getByRole('group', { name: 'Speedrun' }));
+    expect(speedrun.getByRole('radio', { name: 'On' })).toBeChecked();
   });
 
   it('says so when a region has no territories', async () => {

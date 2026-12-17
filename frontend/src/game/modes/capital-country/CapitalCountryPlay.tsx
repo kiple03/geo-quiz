@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { countryName } from '../../../data/load';
 import CountryFlag from '../../../flags/CountryFlag';
+import { labelKey } from '../../choice/choices';
 import MultipleChoice from '../../choice/MultipleChoice';
 import { matchTypedCountry } from '../../typing/matchCountry';
 import TypedAnswer from '../../typing/TypedAnswer';
@@ -38,7 +39,7 @@ function CapitalCountryPlay({
     </>
   );
   // A typed name of the other country with this capital counts (Norfolk Island for
-  // Kingston): say so, since the answer shown is the asked country.
+  // Kingston, Palestine for Jerusalem): say so, since the answer shown is the asked country.
   const typedOther =
     feedback?.correct && feedback.typed !== undefined
       ? data.countriesById.get(matchTypedCountry(feedback.typed, question, data))
@@ -49,7 +50,12 @@ function CapitalCountryPlay({
       <>
         Correct! The capital of {asked} is {capitals}.
         {typedOther && typedOther.id !== question.targetId && (
-          <> It is also the capital of {typedOther.name}.</>
+          <>
+            {' '}
+            {typedOther.capitals.some((other) => labelKey(other) === labelKey(capital))
+              ? `It is also the capital of ${typedOther.name}.`
+              : `${typedOther.name} counts too.`}
+          </>
         )}
       </>
     );

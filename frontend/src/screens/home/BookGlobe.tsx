@@ -117,7 +117,9 @@ function BookGlobe({ regions, territories, name }: BookGlobeProps) {
     const start = performance.now();
     let raf = 0;
     const step = (now: number) => {
-      const t = (now - start) / turnMs;
+      // A frame's time can lie just before `start`, and turnMs can be 0: without this,
+      // t was -Infinity and the globe was drawn with NaN.
+      const t = turnMs === 0 ? 1 : Math.max(0, (now - start) / turnMs);
       if (t < 1) {
         draw(turn(easeInOut(t)) as Centre);
       } else if (world) {

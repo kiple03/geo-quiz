@@ -1,4 +1,5 @@
 import {
+  geoArea,
   geoCentroid,
   geoContains,
   geoDistance,
@@ -41,6 +42,13 @@ export interface MapShape {
   labelPoint: [number, number];
   /** Bounds of the shape's largest part; what the map moves into view for the cursor. */
   labelBounds: MapBounds;
+  /**
+   * How wide the shape's largest part looks, in viewBox units: 4 × area / outline, so a
+   * square's side, a circle's diameter and about twice the width of a thin strip (Gambia).
+   */
+  breadth: number;
+  /** Area of the shape's largest part on the globe, in km²: the same on any map. */
+  mainKm2: number;
   bounds: MapBounds;
 }
 
@@ -51,6 +59,9 @@ export interface MapGeometry {
   sphere: string;
   shapes: MapShape[];
 }
+
+/** Mean radius of the Earth, km. */
+export const EARTH_RADIUS_KM = 6371;
 
 /** Degrees between the sample points along a box edge in `projectBox`. */
 const BOX_SAMPLE_STEP = 5;
@@ -187,6 +198,7 @@ function compute(world: WorldTopology): Cached {
     sphere: path({ type: 'Sphere' }) ?? '',
     shapes: collection.features.map((f) => {
       const main = largestPart(f, path);
+      const outline = path.measure(main);
       return {
         id: String(f.id),
         d: path(f) ?? '',
@@ -194,6 +206,8 @@ function compute(world: WorldTopology): Cached {
         centroid: path.centroid(f),
         labelPoint: path.centroid(main),
         labelBounds: path.bounds(main),
+        breadth: outline > 0 ? (4 * path.area(main)) / outline : 0,
+        mainKm2: geoArea(main) * EARTH_RADIUS_KM ** 2,
         bounds: path.bounds(f),
       };
     }),

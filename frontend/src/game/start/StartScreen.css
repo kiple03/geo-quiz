@@ -73,6 +73,21 @@
   max-width: 36ch;
   font-size: clamp(1.15rem, 2vw, 1.4rem);
   line-height: 1.35;
+  display: grid;
+}
+
+/* The other descriptions, unseen in the same place: they keep its height. */
+.start-description > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.start-description > span {
+  visibility: hidden;
+}
+
+.start-description > span::before {
+  content: attr(data-text);
 }
 
 .start-choices {

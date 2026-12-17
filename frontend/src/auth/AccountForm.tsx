@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent } from 'react';
+import Glide from '../ui/Glide';
 import { ApiError } from '../data/api';
 import './auth.css';
 import { fieldMessage, formErrorsFrom } from './formErrors';
@@ -133,11 +134,13 @@ export function AccountForm<F extends string>({
 
   return (
     <form className="credentials-form" noValidate onSubmit={handleSubmit}>
-      {errors.form && (
-        <p ref={formError} className="form-error" tabIndex={-1}>
-          {errors.form}
-        </p>
-      )}
+      <Glide>
+        {errors.form && (
+          <p ref={formError} className="form-error" tabIndex={-1}>
+            {errors.form}
+          </p>
+        )}
+      </Glide>
       {fields.map((field) => {
         const inputId = `${id}-${field.name}`;
         const error = errors.fields[field.name];
@@ -167,11 +170,13 @@ export function AccountForm<F extends string>({
               {...field.input}
             />
             {field.passwordScale && <PasswordScale password={values[field.name]} />}
-            {error && (
-              <p id={`${inputId}-error`} className="field-error">
-                {fieldMessage(field.errorLabel ?? field.label, error)}
-              </p>
-            )}
+            <Glide>
+              {error && (
+                <p id={`${inputId}-error`} className="field-error">
+                  {fieldMessage(field.errorLabel ?? field.label, error)}
+                </p>
+              )}
+            </Glide>
           </div>
         );
       })}

@@ -8,7 +8,9 @@ import { ApiError } from '../data/api';
 import type { AuthApi, SessionUser } from '../data/auth';
 import type { RoundsApi } from '../data/rounds';
 import { RoundsApiContext } from '../data/roundsContext';
-import { fakeAuthApi, fakeRoundsApi } from '../test/fixtures';
+import type { LeaderboardsApi } from '../data/leaderboards';
+import { LeaderboardsApiContext } from '../data/leaderboardsContext';
+import { fakeAuthApi, fakeLeaderboardsApi, fakeRoundsApi } from '../test/fixtures';
 import type { RoundResult } from './engine/types';
 import { keepPendingRound, pendingRoundFor } from './pendingRound';
 import RoundSaveNote from './RoundSaveNote';
@@ -279,5 +281,53 @@ describe('RoundSaveNote', () => {
 
     finishSave();
     expect(await screen.findByRole('link', { name: 'your scores' })).toBeInTheDocument();
+  });
+
+  describe('the place a logged-out player would have (ADR 0040)', () => {
+    async function offer(
+      wouldRank: LeaderboardsApi['wouldRank'],
+      { regions = [], total = 10 }: { regions?: string[]; total?: number } = {},
+    ) {
+      const asked = vi.fn(wouldRank);
+      const played = { ...result, config: { ...result.config, regions }, score: 9, total };
+      render(
+        <AuthProvider api={fakeAuthApi()}>
+          <LeaderboardsApiContext value={{ ...fakeLeaderboardsApi(), wouldRank: asked }}>
+            <MemoryRouter>
+              <RoundSaveNote roundId="round-1" result={played} />
+            </MemoryRouter>
+          </LeaderboardsApiContext>
+        </AuthProvider>,
+      );
+      await screen.findByRole('link', { name: 'register' });
+      await act(async () => {});
+      return { asked, note: document.querySelector('.results-save') };
+    }
+
+    it('says it before the offer to log in, for the round’s own board', async () => {
+      const { asked, note } = await offer(() => Promise.resolve(4), { regions: ['Europe'] });
+      expect(note).toHaveTextContent(
+        'That would put you 4th on the Europe leaderboard. Log in or register to save this round.',
+      );
+      expect(asked).toHaveBeenCalledExactlyOnceWith('map-click', 'click', 'Europe', false, {
+        score: 9,
+        durationMs: 1000,
+      });
+    });
+
+    it('is left out for a round too fast to rank, or if the server can’t say', async () => {
+      const plain = /^Log in or register to save this round\.$/;
+      expect((await offer(() => Promise.resolve(null))).note).toHaveTextContent(plain);
+      document.body.innerHTML = '';
+      const failed = await offer(() => Promise.reject(apiError(429)));
+      expect(failed.note).toHaveTextContent(plain);
+    });
+
+    it('is not asked for a round on no board', async () => {
+      const rank = () => Promise.resolve(1);
+      expect((await offer(rank, { regions: ['Asia', 'Europe'] })).asked).not.toHaveBeenCalled();
+      document.body.innerHTML = '';
+      expect((await offer(rank, { total: 5 })).asked).not.toHaveBeenCalled();
+    });
   });
 });

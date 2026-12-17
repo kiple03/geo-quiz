@@ -204,7 +204,7 @@ describe('Map-click game', () => {
     expect(screen.getByRole('button', { name: 'See results' })).toBeInTheDocument();
   });
 
-  it('keeps the zoom between questions, and starts the next round on the whole map', async () => {
+  it('keeps the zoom while the answer shows, and goes back to the whole map for the next question', async () => {
     const user = await startGame();
     const zoomLevel = () =>
       document.querySelector('.world-map__svg > g')?.getAttribute('transform') ?? '';
@@ -217,11 +217,6 @@ describe('Map-click game', () => {
     await user.click(shape(currentTargets().other));
     expect(zoomLevel()).toMatch(/scale\(2\)$/);
     await user.click(screen.getByRole('button', { name: 'Next question' }));
-    expect(zoomLevel()).toMatch(/scale\(2\)$/);
-
-    await user.click(shape(currentTargets().target));
-    await clickNext();
-    await user.click(screen.getByRole('button', { name: 'Play again' }));
     expect(zoomLevel()).toMatch(/scale\(1\)$/);
   });
 
@@ -269,8 +264,8 @@ describe('Map-click game', () => {
   });
 
   it('brings the top of the round back into view for the next question', async () => {
-    // "Next" sits under the map and scrolls the page to it; the next question's prompt
-    // must not stay above the screen. jsdom has no scrollIntoView: stand one in.
+    // Where a round can't fit (very large text), reaching "Next" scrolls the page; the
+    // next question's prompt must not stay above the screen. jsdom has no scrollIntoView: stand one in.
     const scrolled: Element[] = [];
     Element.prototype.scrollIntoView = function (this: Element) {
       scrolled.push(this);
@@ -281,9 +276,23 @@ describe('Map-click game', () => {
       await user.click(shape(currentTargets().target));
       await clickNext();
       expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
-      expect(scrolled.map((el) => el.className)).toContain('round-progress');
+      expect(scrolled.map((el) => el.className)).toContain('round-scale');
     } finally {
       delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
+  it('moves focus to "Next question" without the browser scrolling to it', async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    try {
+      const user = await startGame();
+      await user.click(shape(currentTargets().target));
+      const next = screen.getByRole('button', { name: 'Next question' });
+      expect(next).toHaveFocus();
+      const calls = focus.mock.calls.filter((_, i) => focus.mock.contexts[i] === next);
+      expect(calls).toEqual([[{ preventScroll: true }]]);
+    } finally {
+      focus.mockRestore();
     }
   });
 
@@ -568,9 +577,9 @@ describe('Leaving a round and coming back (ADR 0029)', () => {
 
   it("starts the map on the round's area when the player comes back", async () => {
     const user = await startGame();
-    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
     await user.click(shape(currentTargets().target));
     await clickNext();
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
     expect(zoomLevel()).toMatch(/scale\(2\)$/);
 
     await user.click(screen.getByRole('link', { name: 'Settings' }));

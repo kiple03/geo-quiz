@@ -1,0 +1,12 @@
+/* A box whose height glides when its content changes it (Glide.tsx). */
+
+/* Margins inside count in the height, so nothing jumps by them at the end. */
+.glide-inner {
+  display: flow-root;
+}
+
+/* While gliding: what doesn't fit yet is cut, with room at the sides for focus rings. */
+.glide[data-gliding] {
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}

@@ -27,9 +27,39 @@
 }
 
 /*
- * The round: progress, the mode's question, Next. Next sits beside the map's feedback
- * sentence (the map mode's parts join this grid, MapClickPlay.css); in other modes it
- * goes on its own line at the end.
+ * A round fits on one screen (ADR 0036): while a question is on screen, the page under the
+ * header is at least as tall as what is left of it, and the round's map takes the height
+ * the rest leaves free (a `1fr` row). svh: the screen with a phone's browser bars showing,
+ * so it fits with and without them. All are minimum heights, so with very large text the
+ * page grows and scrolls instead of cutting something off. The footer is below.
+ */
+.app-main:has(.round) {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-height: calc(100svh - var(--header-height));
+  padding-block: var(--space-2);
+}
+
+.game-screen:has(.round) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.game-screen:has(.round) h1 {
+  margin: 0 0 var(--space-1);
+  font-size: 0.9375rem;
+}
+
+.game-screen:has(.round) .round-card-body {
+  padding: clamp(var(--space-3), 1.6vw, 1.25rem);
+}
+
+/*
+ * The round: progress, the mode's question, Next. The map mode's parts join this grid
+ * (MapClickPlay.css has its two layouts); in other modes Next goes on its own line at the
+ * end.
  */
 .round {
   display: grid;
@@ -83,13 +113,13 @@
 }
 
 .round--inset .round-question > .game-prompt {
-  margin-bottom: var(--space-4);
+  margin: 0 0 var(--space-3);
 }
 
 .round--inset .game-feedback {
   /* Two lines, kept while asking, so the column's height doesn't change. */
   min-height: 3em;
-  margin: var(--space-3) 0 var(--space-2);
+  margin: var(--space-2) 0;
 }
 
 .round--inset .round-next {
@@ -97,20 +127,32 @@
   align-items: flex-start;
 }
 
+/* Flags as large as the screen's height allows: the rest of the round (prompt, options,
+   feedback, Next, the page around them) takes about the rem subtracted here. */
 .round--inset .flag--large {
-  margin-bottom: var(--space-4);
+  width: clamp(7rem, (100svh - 32.5rem) * 4 / 3, 18rem);
+  margin: 0 0 var(--space-3);
 }
 
-@media (max-width: 760px) {
-  .round--inset {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.round--inset .choices--media {
+  max-width: clamp(22rem, (100svh - 33.75rem) * 4 / 3 + 2.6rem, 30rem);
+}
 
-  .round--inset > .inset-map {
-    grid-column: 1;
-    grid-row: auto;
-    margin-top: var(--space-4);
-  }
+/* On a low screen the pictures are smaller than their options, which keep the width a long
+   name needs. */
+.round--inset .choices--media .flag {
+  width: min(100%, clamp(5rem, (100svh - 33.75rem) * 2 / 3, 14rem));
+  margin-inline: auto;
+}
+
+/* Two lines, kept while asking, so showing the names moves nothing and a long one
+   ("Saint Vincent and the Grenadines") isn't cut. */
+.round--inset .choices--media .choice-label {
+  display: grid;
+  align-content: center;
+  min-height: 2.3em;
+  font-size: 0.8125rem;
+  line-height: 1.15;
 }
 
 /* Progress: the scale bar across the card, the question count in italic beside it. */
@@ -210,4 +252,247 @@
 
 .game-feedback[data-correct='false'] {
   color: var(--color-red);
+}
+
+/* A narrower column: a third line of feedback. */
+@media (max-width: 64em) {
+  .round--inset .game-feedback {
+    min-height: 4.5em;
+  }
+}
+
+/* A phone on its side: as low as it goes, with Next level with the prompt, so it and the
+   reveal are in view. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .round--inset .round-scale-labels {
+    display: none;
+  }
+
+  .round--inset .round-question > .game-prompt {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .round--inset > .round-next {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+    min-height: 2.75rem;
+  }
+
+  .round--inset .game-prompt {
+    font-size: var(--text-base);
+  }
+
+  .round--inset .game-prompt strong {
+    font-size: 1.5rem;
+  }
+
+  .round--inset .round-question > .game-prompt,
+  .round .round-progress {
+    margin-bottom: var(--space-2);
+  }
+
+  .round--inset .choice {
+    min-height: 2.75rem;
+  }
+
+  .round--inset .game-feedback {
+    min-height: 3em;
+    margin: var(--space-1) 0;
+    font-size: 0.9375rem;
+  }
+}
+
+/*
+ * Upright phones and tablets (ADR 0036): one column that fills the screen. The inset map
+ * goes between the prompt and the answers, so the reveal is in view, and takes the height
+ * that is left; the options are two by two; the question count sits beside Next. "Name
+ * the flag" has the flag and the inset side by side.
+ */
+@media (max-width: 760px) and (orientation: portrait) {
+  .app-main:has(.round) {
+    padding-inline: var(--space-2);
+  }
+
+  /* "Find the country · Europe · typing" on one line. */
+  .game-screen:has(.round) h1 {
+    font-size: 0.8125rem;
+  }
+
+  .game-screen:has(.round) .round-card {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .game-screen:has(.round) .round-card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .round {
+    flex: 1;
+    row-gap: var(--space-2);
+  }
+
+  .round .round-progress {
+    display: contents;
+  }
+
+  .round .round-scale {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .round .round-scale-labels {
+    display: none;
+  }
+
+  .round .round-count {
+    grid-column: 1;
+    align-self: center;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .round .round-next {
+    grid-column: 2;
+    min-width: 12.75rem;
+    min-height: 2.75rem;
+    align-items: center;
+  }
+
+  .round .round-next .button {
+    min-height: 2.75rem;
+    white-space: nowrap;
+  }
+
+  .round .game-prompt {
+    grid-row: 2;
+    margin: 0;
+    font-size: var(--text-base);
+  }
+
+  .round--inset {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(5rem, 1fr) auto auto auto;
+    column-gap: var(--space-2);
+  }
+
+  .round--inset > .inset-map {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .round--inset .choices,
+  .round--inset .typed-answer {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    max-width: none;
+    margin: 0;
+  }
+
+  .round--inset .typed-answer-form {
+    flex-wrap: nowrap;
+  }
+
+  .round--inset .typed-answer-field {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 2.75rem;
+  }
+
+  .round--inset .typed-answer-button {
+    min-height: 2.75rem;
+    padding: 0 var(--space-4);
+  }
+
+  .round--inset .typed-answer-below {
+    min-height: 3rem;
+    padding-top: var(--space-1);
+  }
+
+  .round--inset .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .round--inset .choice {
+    min-height: 3.25rem;
+    padding: var(--space-1) var(--space-2) var(--space-1) 0.375rem;
+    gap: var(--space-2);
+    font-size: var(--text-base);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .round--inset .choices--media .choice {
+    padding: 0.375rem;
+  }
+
+  .round--inset .choices--media .choice-content {
+    gap: 0.125rem;
+  }
+
+  /* Pictures by height, so two rows of them leave room for the inset. */
+  .round--inset .choices--media .flag {
+    width: auto;
+    max-width: 100%;
+    height: clamp(2.5rem, 7.5svh, 7rem);
+    margin-inline: auto;
+  }
+
+  .round--inset .game-feedback {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    /* Three lines. */
+    min-height: 3.8rem;
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+
+  .round--inset .round-count,
+  .round--inset .round-next {
+    grid-row: 6;
+  }
+
+  .round--inset:has(.flag--large) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .round--inset:has(.flag--large) .flag--large {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: center;
+    width: 100%;
+    margin: 0;
+  }
+
+  .round--inset:has(.flag--large) > .inset-map {
+    grid-column: 2 / -1;
+  }
+
+  /* Wider than its half of the card. */
+  .round--inset:has(.flag--large) .round-next {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+/* A tall screen: the card ends under its content rather than stretching the map into a
+   tower. Not with a browser text size so large that the content needs the height. */
+@media (max-width: 760px) and (min-width: 20em) and (orientation: portrait) {
+  .round-card:has(.round--inset) {
+    max-height: 38rem;
+  }
+
+  /* The flags grow with the screen: with room for them and a map worth looking at. */
+  .round-card:has(.choices--media) {
+    max-height: 50rem;
+  }
 }

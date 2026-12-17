@@ -1,17 +1,29 @@
-import { useCallback, useId, useMemo, useState, type CSSProperties } from 'react';
+import {
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { Link } from 'react-router';
+import { scrollToTop } from '../app/pageScroll';
 import { useAuth } from '../auth/authContext';
 import type { GameData } from '../data/load';
 import { bestFor, type SettingsBest } from '../data/rounds';
 import CountryFlag from '../flags/CountryFlag';
 import { formatClock } from '../screens/format';
+import { motionEnabled } from '../settings/motion';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
+import Glide from '../ui/Glide';
 import ScaleBar from '../ui/ScaleBar';
 import type { AnswerMethod, AnswerRecord, RoundResult } from './engine/types';
 import type { GameMode } from './modes/types';
 import { regionsFrame, regionsLabel } from './regions';
 import { newBest, type NewBest } from './results/newBest';
+import { pointsAt } from './results/pointsAt';
 import RoundMap from './results/RoundMap';
 import RoundSaveNote from './RoundSaveNote';
 import { roundTitleParts } from './roundTitle';
@@ -58,7 +70,22 @@ function ResultsView({
   onPlayAgain,
 }: ResultsViewProps) {
   const { state } = useAuth();
-  const [active, setActive] = useState<number | null>(null);
+  // The question pointed at or focused, and the one selected by a click or tap, which
+  // stays picked out; pointing at another shows that one meanwhile.
+  const [pointed, setActive] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const active = pointed ?? selected;
+  const logRef = useRef<HTMLOListElement>(null);
+  const toggle = (index: number | null) => setSelected((old) => (index === old ? null : index));
+  const selectOnMap = (index: number | null) => {
+    toggle(index);
+    if (index === null || index === selected) return;
+    // Its row may be off the screen, on a phone or with a long log.
+    logRef.current?.children[index]?.scrollIntoView?.({
+      block: 'nearest',
+      behavior: motionEnabled() ? 'smooth' : 'auto',
+    });
+  };
   // When the results showed, and how long after that the round was saved (s), so the
   // cartouche presses in at the end of the replay, not a replay's length after a slow save.
   const [shownAt] = useState(() => performance.now());
@@ -81,6 +108,13 @@ function ResultsView({
   // One frame per round, so the map isn't worked out again on each hover.
   const frame = useMemo(() => regionsFrame(config.regions), [config.regions]);
   const count = result.answers.length;
+  // The results open at the top, on the score and the map. "Play again", at the end, has
+  // the focus all the same, for keyboard and screen-reader players (ADR 0005).
+  const playAgainRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    playAgainRef.current?.focus({ preventScroll: true });
+    scrollToTop();
+  }, []);
 
   return (
     <section
@@ -134,12 +168,18 @@ function ResultsView({
             answers={result.answers}
             active={active}
             onActive={setActive}
+            onSelect={selectOnMap}
           />
         )}
         <p id={hintId} className="visually-hidden">
-          Focus a question to find it on the map.
+          Focus a question to find it on the map, Enter keeps it marked there.
         </p>
-        <ol className="results-log" aria-label="Every question" aria-describedby={hintId}>
+        <ol
+          ref={logRef}
+          className="results-log"
+          aria-label="Every question"
+          aria-describedby={hintId}
+        >
           {result.answers.map((record, i) => (
             <LogRow
               key={i}
@@ -149,15 +189,25 @@ function ResultsView({
               data={data}
               method={config.answerMethod}
               active={active === i}
+              selected={selected === i}
               onActive={setActive}
+              onSelect={toggle}
             />
           ))}
         </ol>
       </div>
       <div className="results-foot">
-        <RoundSaveNote roundId={roundId} result={result} ready={bestsSettled} onSaved={onSaved} />
+        {/* Its text changes once the server has answered. */}
+        <Glide>
+          <RoundSaveNote roundId={roundId} result={result} ready={bestsSettled} onSaved={onSaved} />
+        </Glide>
         <div className="results-actions">
-          <button type="button" className="button button--map" onClick={onPlayAgain} autoFocus>
+          <button
+            ref={playAgainRef}
+            type="button"
+            className="button button--map"
+            onClick={onPlayAgain}
+          >
             Play again
           </button>
           {/* Back to the home page with the same region chosen. */}
@@ -208,26 +258,58 @@ interface LogRowProps {
   data: GameData;
   method: AnswerMethod;
   active: boolean;
+  selected: boolean;
   onActive: (index: number | null) => void;
+  onSelect: (index: number) => void;
 }
 
 /**
  * One question in the log: its number (as on the map), flag, what was asked and, for a
  * wrong answer, what the player answered, struck through. Pointing at it or tabbing to
- * it picks out its country on the map.
+ * it picks out its country on the map; a click, or Enter or Space, selects it, so it stays
+ * picked out until it is clicked again.
  */
-function LogRow({ index, record, mode, data, method, active, onActive }: LogRowProps) {
+function LogRow({
+  index,
+  record,
+  mode,
+  data,
+  method,
+  active,
+  selected,
+  onActive,
+  onSelect,
+}: LogRowProps) {
   const { question, answer, typed, correct } = record;
+  const pressed = useRef(false);
   return (
     <li
       className={`results-row results-row--${correct ? 'right' : 'wrong'}${active ? ' results-row--on' : ''}`}
       // Focusable, so keyboard players can pick out its country too.
       tabIndex={0}
       style={{ '--i': index } as CSSProperties}
-      onPointerEnter={() => onActive(index)}
+      aria-current={selected || undefined}
+      onPointerEnter={(e) => pointsAt(e) && onActive(index)}
       onPointerLeave={() => onActive(null)}
-      onFocus={() => onActive(index)}
-      onBlur={() => onActive(null)}
+      // Not the focus a click or tap gives: the click selects, and a second one undoes it.
+      onMouseDown={() => (pressed.current = true)}
+      onFocus={() => {
+        if (!pressed.current) onActive(index);
+        pressed.current = false;
+      }}
+      onBlur={() => {
+        pressed.current = false; // a press that never became a click, e.g. a right-click
+        onActive(null);
+      }}
+      onClick={() => {
+        pressed.current = false; // no focus came: the row had it already
+        onSelect(index);
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault(); // Space would scroll the page
+        if (!e.repeat) onSelect(index);
+      }}
     >
       <span className="results-row-number">{index + 1}</span>
       {/* The round is over, so flags give nothing away (ADR 0008). */}

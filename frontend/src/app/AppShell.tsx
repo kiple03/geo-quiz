@@ -3,6 +3,7 @@ import AppHeader from './AppHeader';
 import './AppShell.css';
 import ErrorBoundary from './ErrorBoundary';
 import HatchPatterns from './HatchPatterns';
+import { usePageScroll } from './pageScroll';
 import ContourPaper from '../ui/ContourPaper';
 import { findGameMode } from '../game/modes/registry';
 
@@ -13,6 +14,7 @@ import { findGameMode } from '../game/modes/registry';
  */
 function AppShell() {
   const location = useLocation();
+  usePageScroll();
   // Only a game's pages, its start screen and its round: /play, /play/a/b and a game
   // that doesn't exist are "not found", which has paper.
   const game =

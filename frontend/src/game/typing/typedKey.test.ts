@@ -5,24 +5,43 @@ import { matchTypedCapital } from '../modes/capital/capitals';
 import { matchTypedCountry } from './matchCountry';
 import { clipTyped, matchName, TYPED_MAX_LENGTH, typedKey } from './typedKey';
 
-describe('typedKey (ADR 0023)', () => {
+describe('typedKey (ADR 0039)', () => {
   it('ignores case and extra spaces', () => {
     expect(typedKey('  saint   JOHN’S ')).toBe(typedKey("Saint John's"));
-    expect(typedKey('Costa\tRica')).toBe('costa rica');
+    expect(typedKey('Costa\tRica')).toBe('costarica');
   });
 
   it('ignores what the keyboard changes: curly apostrophes, an accent typed as two', () => {
     expect(typedKey('N’Djamena')).toBe(typedKey("N'Djamena"));
     expect(typedKey('Nuku‘alofa')).toBe(typedKey("Nuku'alofa"));
+    // The modifier letters that look like one: the apostrophe and the Pacific okina.
+    expect(typedKey('N\u02bcDjamena')).toBe(typedKey("N'Djamena"));
+    expect(typedKey('Nuku\u02bbalofa')).toBe(typedKey("Nuku'alofa"));
     // "é" as one character and as "e" plus a combining accent.
     expect(typedKey(`Yaound${String.fromCodePoint(0xe9)}`)).toBe(
       typedKey(`Yaounde${String.fromCodePoint(0x301)}`),
     );
   });
 
-  it('keeps accents and every letter', () => {
-    expect(typedKey('Bogota')).not.toBe(typedKey('Bogotá'));
-    expect(typedKey('Guinea Bissau')).not.toBe(typedKey('Guinea-Bissau'));
+  it('ignores accents, spaces, hyphens and other punctuation', () => {
+    expect(typedKey('Bogota')).toBe(typedKey('Bogotá'));
+    expect(typedKey('Guinea Bissau')).toBe(typedKey('Guinea-Bissau'));
+    expect(typedKey('Washington DC')).toBe(typedKey('Washington D.C.'));
+    // The s with a cedilla many keyboards type, and the one with a comma in the data.
+    expect(typedKey('Chi\u015finau')).toBe(typedKey('Chi\u0219in\u0103u'));
+  });
+
+  it('reads "&" as "and", "Saint" as "St" and drops a "the" in front', () => {
+    expect(typedKey('Trinidad & Tobago')).toBe(typedKey('Trinidad and Tobago'));
+    expect(typedKey('St. Lucia')).toBe(typedKey('Saint Lucia'));
+    expect(typedKey('The Gambia')).toBe(typedKey('Gambia'));
+    // Only whole words.
+    expect(typedKey('Thessaly')).toBe('thessaly');
+  });
+
+  it('keeps every letter: misspellings are other names', () => {
+    expect(typedKey('Iran')).not.toBe(typedKey('Iraq'));
+    expect(typedKey('Kingston')).not.toBe(typedKey('Kingstown'));
   });
 });
 
@@ -74,7 +93,7 @@ describe('typed answers per mode', () => {
     expect(ask('Ivory Coast')).toBe('');
   });
 
-  it('matches country names exactly, as the game shows them', () => {
+  it('matches country names, and only names the data has', () => {
     const ask = (text: string) => matchTypedCountry(text, { targetId: 'CIV' }, data);
     expect(ask(' ivory  coast ')).toBe('CIV');
     expect(ask('South Africa')).toBe('ZAF');

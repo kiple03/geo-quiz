@@ -86,7 +86,8 @@ function MapClickPlay({
       highlights[feedback.answer] = 'wrong';
       highlights[question.targetId] = 'reveal';
       const miss = point && missDistance(world, question.targetId, point);
-      const km = miss && formatKm(miss.km);
+      // The number and its unit stay on one line.
+      const km = miss && `${formatKm(miss.km)}\u00a0km`;
       const answered = (
         <>
           <CountryFlag data={data} id={feedback.answer} />
@@ -98,7 +99,7 @@ function MapClickPlay({
         // The marked country is the one asked; say how far the named one is from it.
         where = miss ? (
           <>
-            That’s {target}; {answered} is {km} km away.
+            That’s {target}; {answered} is {km} away.
           </>
         ) : (
           <>
@@ -108,7 +109,7 @@ function MapClickPlay({
       } else {
         where = miss ? (
           <>
-            That’s {answered}. {target} is {km} km to the {miss.direction}.
+            That’s {answered}. {target} is {km} to the {miss.direction}.
           </>
         ) : (
           <>
@@ -128,7 +129,7 @@ function MapClickPlay({
         answer = {
           point,
           correct: false,
-          miss: miss ? { edge: miss.edge ?? undefined, label: `${km} km off` } : undefined,
+          miss: miss ? { edge: miss.edge ?? undefined, label: `${km} off` } : undefined,
         };
       }
     }
@@ -184,9 +185,10 @@ function MapClickPlay({
           answer={answer}
           revealIds={revealIds}
           ringIds={ringIds}
-          // Keep the player's zoom between questions; a round starts on its region, or
-          // the whole world, also when the player comes back to it (ADR 0029).
-          initialView={history.length === 0 || firstShown ? 'home' : 'previous'}
+          // Every question starts on the round's region, or the whole world (ADR 0037): the
+          // map glides back from where the last one ended, but not when the round has just
+          // come on screen (ADR 0029).
+          initialView={history.length === 0 || firstShown ? 'home' : 'return'}
           homeArea={homeArea}
           // Keyboard and screen-reader play (ADR 0005). Typing needs the field instead.
           description={typing ? 'Name the marked country' : `Find ${targetName}`}

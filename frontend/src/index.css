@@ -70,6 +70,8 @@
   --space-8: 2rem;
   --radius: 2px;
   --content-width: 72rem;
+  /* The header's height (AppHeader.css): one line of links, its padding and its rule. */
+  --header-height: calc(3.75rem + 3px);
 
   /* Paper grain: fine noise in the ink's colour by day, the paper's light at night. */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .18 0 0 0 0 .13 0 0 0 0 .08 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -84,6 +86,10 @@
   line-height: 1.5;
   color: var(--color-ink);
   background: var(--color-paper);
+
+  /* Ink on paper (ADR 0040). Phones show their own. */
+  scrollbar-color: var(--color-frame) var(--color-paper);
+  scrollbar-width: thin;
 }
 
 /* Night, picked by the player or followed from the device: the grain lightens the paper. */

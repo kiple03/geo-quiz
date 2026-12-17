@@ -5,40 +5,45 @@ Short records of significant decisions and why they were made. Number them seque
 review finds a bug in the decision). Once it is merged to `main`, never rewrite it:
 supersede it with a new one.
 
-| ADR                                                   | Title                                                         | Status                                |
-| ----------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------- |
-| [0001](0001-static-data-first.md)                     | Static country data first                                     | Partly superseded by 0010             |
-| [0002](0002-map-click-core-mode.md)                   | Map-click quiz as core mode; Natural Earth + d3-geo           | Accepted                              |
-| [0003](0003-frontend-structure.md)                    | Frontend structure: routing, mode registry, engine            | Accepted                              |
-| [0004](0004-map-zoom-and-markers.md)                  | Map zoom and pan with d3-zoom; markers for tiny countries     | Accepted                              |
-| [0005](0005-map-keyboard-and-screen-reader-play.md)   | Keyboard and screen-reader play for the map game              | Accepted                              |
-| [0006](0006-region-quizzes.md)                        | Region quizzes: settings in the URL, region as the field      | Accepted                              |
-| [0007](0007-multiple-choice-and-datasets-per-mode.md) | Multiple-choice modes and datasets loaded per mode            | Accepted                              |
-| [0008](0008-flag-images-and-flag-modes.md)            | Flag images and flag modes                                    | Accepted                              |
-| [0009](0009-reverse-capital-mode.md)                  | Reverse capital mode: name the country from its capital       | Accepted                              |
-| [0010](0010-backend-stack.md)                         | Backend stack: Spring Boot, Maven, PostgreSQL, `/api`         | Accepted                              |
-| [0011](0011-accounts-and-authentication.md)           | Accounts: session cookies, usernames, anonymous play          | Partly superseded by 0016, 0017, 0033 |
-| [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server            | Partly superseded by 0013, 0022, 0026 |
-| [0013](0013-paged-rounds-and-bests.md)                | A player's rounds: paged by round, best round per mode        | Partly superseded by 0022             |
-| [0014](0014-leaderboards.md)                          | Leaderboards: a board per mode and region                     | Partly superseded by 0022, 0026       |
-| [0015](0015-rate-limiting.md)                         | Rate limiting: token buckets per address and account          | Accepted                              |
-| [0016](0016-account-deletion.md)                      | Account deletion: password again, all sessions end            | Accepted                              |
-| [0017](0017-email-and-password-reset.md)              | Email and password reset: confirmed addresses, one-time links | Accepted                              |
-| [0018](0018-design-system-atlas-page.md)              | Design system: an atlas page                                  | Partly superseded by 0019, 0020, 0021 |
-| [0019](0019-roboto-serif-without-optical-size.md)     | Roboto Serif without its optical-size axis                    | Accepted                              |
-| [0020](0020-day-theme-by-default.md)                  | Day by default, night as a choice                             | Partly superseded by 0026             |
-| [0021](0021-compass-without-swing-north.md)           | The login compass doesn't swing north                         | Accepted                              |
-| [0022](0022-answer-methods.md)                        | Answer methods: saved with rounds, own boards and bests       | Accepted                              |
-| [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Accepted                              |
-| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028             |
-| [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Accepted                              |
-| [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Accepted                              |
-| [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Accepted                              |
-| [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Accepted                              |
-| [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Accepted                              |
-| [0030](0030-favicon.md)                               | The favicon: a small atlas globe                              | Accepted                              |
-| [0031](0031-page-titles-and-meta.md)                  | Page titles, description, theme-color, icons and share image  | Partly superseded by 0033             |
-| [0032](0032-error-page.md)                            | The error page: run aground, Try again reloads                | Accepted                              |
-| [0033](0033-hosting.md)                               | Hosting: one small server, Docker Compose, deploys from main  | Partly superseded by 0034             |
-| [0034](0034-server-at-netcup.md)                      | The server is at netcup, not OVHcloud                         | Accepted                              |
-| [0035](0035-watching-the-site.md)                     | Watching the site: Better Stack, and a monthly deploy         | Accepted                              |
+| ADR                                                   | Title                                                         | Status                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------- |
+| [0001](0001-static-data-first.md)                     | Static country data first                                     | Partly superseded by 0010                         |
+| [0002](0002-map-click-core-mode.md)                   | Map-click quiz as core mode; Natural Earth + d3-geo           | Accepted                                          |
+| [0003](0003-frontend-structure.md)                    | Frontend structure: routing, mode registry, engine            | Accepted                                          |
+| [0004](0004-map-zoom-and-markers.md)                  | Map zoom and pan with d3-zoom; markers for tiny countries     | Partly superseded by 0036, 0037                   |
+| [0005](0005-map-keyboard-and-screen-reader-play.md)   | Keyboard and screen-reader play for the map game              | Accepted                                          |
+| [0006](0006-region-quizzes.md)                        | Region quizzes: settings in the URL, region as the field      | Partly superseded by 0037                         |
+| [0007](0007-multiple-choice-and-datasets-per-mode.md) | Multiple-choice modes and datasets loaded per mode            | Partly superseded by 0039                         |
+| [0008](0008-flag-images-and-flag-modes.md)            | Flag images and flag modes                                    | Accepted                                          |
+| [0009](0009-reverse-capital-mode.md)                  | Reverse capital mode: name the country from its capital       | Accepted                                          |
+| [0010](0010-backend-stack.md)                         | Backend stack: Spring Boot, Maven, PostgreSQL, `/api`         | Accepted                                          |
+| [0011](0011-accounts-and-authentication.md)           | Accounts: session cookies, usernames, anonymous play          | Partly superseded by 0016, 0017, 0033             |
+| [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server            | Partly superseded by 0013, 0022, 0026             |
+| [0013](0013-paged-rounds-and-bests.md)                | A player's rounds: paged by round, best round per mode        | Partly superseded by 0022                         |
+| [0014](0014-leaderboards.md)                          | Leaderboards: a board per mode and region                     | Partly superseded by 0022, 0026                   |
+| [0015](0015-rate-limiting.md)                         | Rate limiting: token buckets per address and account          | Accepted                                          |
+| [0016](0016-account-deletion.md)                      | Account deletion: password again, all sessions end            | Accepted                                          |
+| [0017](0017-email-and-password-reset.md)              | Email and password reset: confirmed addresses, one-time links | Accepted                                          |
+| [0018](0018-design-system-atlas-page.md)              | Design system: an atlas page                                  | Partly superseded by 0019, 0020, 0021, 0036, 0038 |
+| [0019](0019-roboto-serif-without-optical-size.md)     | Roboto Serif without its optical-size axis                    | Accepted                                          |
+| [0020](0020-day-theme-by-default.md)                  | Day by default, night as a choice                             | Partly superseded by 0026                         |
+| [0021](0021-compass-without-swing-north.md)           | The login compass doesn't swing north                         | Accepted                                          |
+| [0022](0022-answer-methods.md)                        | Answer methods: saved with rounds, own boards and bests       | Accepted                                          |
+| [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Partly superseded by 0039                         |
+| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028                         |
+| [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Partly superseded by 0038                         |
+| [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Accepted                                          |
+| [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Accepted                                          |
+| [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Partly superseded by 0040                         |
+| [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Accepted                                          |
+| [0030](0030-favicon.md)                               | The favicon: a small atlas globe                              | Accepted                                          |
+| [0031](0031-page-titles-and-meta.md)                  | Page titles, description, theme-color, icons and share image  | Partly superseded by 0033                         |
+| [0032](0032-error-page.md)                            | The error page: run aground, Try again reloads                | Accepted                                          |
+| [0033](0033-hosting.md)                               | Hosting: one small server, Docker Compose, deploys from main  | Partly superseded by 0034                         |
+| [0034](0034-server-at-netcup.md)                      | The server is at netcup, not OVHcloud                         | Accepted                                          |
+| [0035](0035-watching-the-site.md)                     | Watching the site: Better Stack, and a monthly deploy         | Accepted                                          |
+| [0036](0036-round-on-one-screen.md)                   | A round fits on one screen, and pages don't jump              | Partly superseded by 0037                         |
+| [0037](0037-small-countries-on-the-map.md)            | Small countries: dots, room for a finger, a fresh view        | Accepted                                          |
+| [0038](0038-globe-beside-the-question.md)             | A globe beside the question, and a map to explore after it    | Accepted                                          |
+| [0039](0039-names-that-count-and-nearby-options.md)   | Typed answers take other names; wrong options from nearby     | Accepted                                          |
+| [0040](0040-page-polish.md)                           | Page polish: fixed header, gliding boxes, leaderboard slip    | Accepted                                          |

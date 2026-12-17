@@ -1,17 +1,21 @@
 /* Colours come from the design tokens in index.css. */
 .world-map {
-  /* Marker radius in map units at the full view; WorldMap.tsx reads it (ADR 0004). */
-  --marker-radius: 5;
-
   position: relative;
   overflow: hidden;
   background: var(--color-water);
 }
 
+/*
+ * Fills its container, whatever its shape: the SVG keeps the map's aspect ratio ("meet"),
+ * and the room beside or above it shows more of the map (useMapZoom's visibleExtent). Out
+ * of the flow, so the container decides the size (ADR 0036).
+ */
 .world-map__svg {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   user-select: none;
   /* d3-zoom handles touch: one finger pans the map, two fingers zoom it. */
   touch-action: none;
@@ -31,21 +35,6 @@
 .world-map__svg:focus-visible {
   outline: 2px solid var(--color-red);
   outline-offset: -2px;
-}
-
-/*
- * On a phone held upright the whole world is a thin strip, so give the map more
- * height. The SVG keeps its aspect ratio ("meet"); the extra room shows more of the
- * map once the player zooms in.
- */
-@media (max-width: 40rem) and (orientation: portrait) {
-  .world-map {
-    --marker-radius: 12;
-  }
-
-  .world-map__svg {
-    height: min(65vh, 32rem);
-  }
 }
 
 .world-map__ocean {
@@ -69,19 +58,32 @@
   fill: var(--color-land-quiet);
 }
 
-/* Earlier answers stay clickable, but keep their colour under the pointer. */
-.world-map__shape--clickable:not(
-    .world-map__shape--past-correct,
-    .world-map__shape--past-wrong
-  ):hover {
-  fill: color-mix(in srgb, var(--color-paper) 88%, var(--color-ink));
+/* Under the mouse: what a click would answer (WorldMap.tsx). Clearly darker, as zoomed in
+   there may be little else on screen to compare it with. Earlier answers stay clickable,
+   but keep their colour under the pointer. */
+.world-map__shape[data-pointed]:not(.world-map__shape--past-correct, .world-map__shape--past-wrong),
+.world-map__picture-land[data-pointed] {
+  fill: color-mix(in srgb, var(--color-paper) 78%, var(--color-ink));
 }
 
-/* A dot on top of a country too small to click; WorldMap.tsx sets its radius and
-   hides it once the country is big enough on screen. */
+/* Several small countries here: a click takes a closer look first. */
+.world-map__svg[data-closer] {
+  cursor: zoom-in;
+}
+
+/* A dot on a small country; WorldMap.tsx sets its radius, and hides it once the country is
+   big enough on screen. Clicks go by distance, so dots don't take them (smallCountries.ts). */
 .world-map__marker {
-  stroke-width: 1;
-  fill-opacity: 0.85;
+  stroke: var(--color-ink);
+  stroke-width: 1.2;
+  pointer-events: none;
+}
+
+.world-map__crowd {
+  fill: var(--color-paper);
+  stroke: var(--color-ink);
+  stroke-width: 1.2;
+  pointer-events: none;
 }
 
 /* A circle around a shape that may be too small to see, e.g. the right answer. */
@@ -147,6 +149,11 @@
   stroke: var(--color-red);
   stroke-width: 1.8;
   stroke-dasharray: 5 4;
+}
+
+/* Finer dashes on a dot: the country's would leave only a few pieces of its outline. */
+.world-map__marker.world-map__shape--wrong {
+  stroke-dasharray: 3 2;
 }
 
 /* Hatching over found and missed countries: lines only, spaced in screen px. */
@@ -318,47 +325,29 @@ path.world-map__shape--reveal {
   stroke-dasharray: 4 2;
 }
 
-/* Zoom buttons, stacked in the top-right corner like on a chart table. */
-
-.world-map__controls {
+/* The whole of the country under the pointer, when it runs off the screen. */
+.world-map__picture {
   position: absolute;
-  top: var(--space-2);
   right: var(--space-2);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  overflow: hidden;
+  bottom: var(--space-2);
+  width: 7rem;
+  height: 5.25rem;
   border: 1.5px solid var(--color-frame);
   border-radius: var(--radius);
-  background: var(--color-frame);
+  background: var(--color-water);
+  pointer-events: none;
 }
 
-.world-map__control {
-  display: grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  padding: 0;
-  border: 0;
-  background: var(--color-paper);
-  color: var(--color-ink);
-  cursor: pointer;
+.world-map__picture-land {
+  fill: var(--color-paper);
+  stroke: var(--color-muted);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
 }
 
-.world-map__control:hover {
-  background: color-mix(in srgb, var(--color-paper) 80%, var(--color-ink));
-}
-
-.world-map__control:focus-visible {
-  outline: 2px solid var(--color-red);
-  outline-offset: -2px;
-}
-
-.world-map__control svg {
-  width: 1rem;
-  height: 1rem;
+.world-map__picture-view {
   fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
+  stroke: var(--color-red);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
 }

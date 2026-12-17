@@ -34,8 +34,13 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
   `build.ts`'s hand-kept `CAPITAL_POSITIONS`; the build fails on a capital without one.
 - The core game mode is clicking the named country on a world map: Natural Earth 1:50m
   shapes, rendered as SVG with d3-geo (ADR 0002), with zoom and pan via d3-zoom and
-  markers for countries too small to click (ADR 0004). Each TopoJSON geometry `id` is a
+  dots for small countries (ADR 0037). Each TopoJSON geometry `id` is a
   `Country.id`; shapes with no matching country are neutral land, never asked about.
+- Names that count when typed (ADR 0039) are hand-kept in `build.ts` (`OTHER_NAMES`,
+  `CAPITAL_NAMES`, `OTHER_CITIES`, `CAPITAL_OVERRIDES`) and land in `Country.otherNames`,
+  `capitalNames`, `otherCities`; `Country.borders` has the land neighbours. All four are left
+  out when empty. The build fails on a name that means two countries. The first of `capitals`
+  is asked and shown; all of them count.
 - Countries and territories (ADR 0027): `Country.isCountry` is true for independent
   places plus Palestine, Taiwan and Kosovo (`build.ts` `COUNTED_AS_COUNTRIES`; 197 of
   them). A round asks only about countries unless `RoundConfig.territories` (in the URL
@@ -57,7 +62,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   the "Main" nav (`LeaderboardNavLink`, hidden when the API can't be reached, and
   `SettingsNavLink`, a compass rose named "Settings") and `auth/AccountNav`; the footer
   is a colophon crediting the data sources; always one line, the brand shrinks to the
-  globe below 500px and the player's name is cut with "…"). The router is
+  globe below 500px and the player's name is cut with "…"; it stays at the top
+  (`app-header--fixed`, ADR 0040) except on the home page, in a round and on screens under
+  30rem high, with `scroll-padding-top` keeping focus below it). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error
   boundary clears a shown error on every navigation (`resetKey={location.key}`) but
   doesn't remount the screen: a remount on `setSearchParams` would drop the focus from a
@@ -72,7 +79,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   the name and its count (described by it, following the territories setting); the
   right page is `home/BookGlobe`, turning to the region in `TURN_MS` with the name
   lettered round the rim, the whole world turning once in `WORLD_SPIN_S`; paths set on
-  the elements each frame, not by React; one page on phones), then `tileGroups()` as
+  the elements each frame, not by React; on phones a small open book under a low title card,
+  so the first game is on the first screen; on larger ones the card's "Choose a game" button
+  goes to the games and the book keeps its height, ADR 0040), then `tileGroups()` as
   tinted tiles (`home/TilePicture`, drawn for the chosen region from
   `home/tileSamples.ts` and `home/atlasSketch.ts`, `ui/RoughBorder`, the best in the
   chosen region and territories setting via `bestAmong`; a round left unfinished with
@@ -88,7 +97,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   focus to the first new row) and `scores/ScoresParts`; "← My scores" from a game focuses
   its line via `scoresBackState`), `LeaderboardScreen` at `/leaderboard/:modeId` (the top
   three as hills above the table, `leaderboard/BoardPeaks`: podium order, height by
-  place, `aria-hidden`, a new `key` per board so they rise again), `SettingsScreen` at
+  place, `aria-hidden`, a new `key` per board so they rise again; on a phone
+  (`ui/useNarrow`) the choices fold into `leaderboard/FilterSlip`, which names the board, and
+  the rules go below it; while another board loads the last one stays, dimmed and `inert`,
+  ADR 0040), `SettingsScreen` at
   `/settings` (ADR 0026: the atlas's key, a sample per setting from
   `settings/KeySamples`),
   `AccountScreen` at `/account` (issue #75: the island and name, "On the map since";
@@ -133,7 +145,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   it is typed, lettered with the name and highest point; the account page);
   `IslandMark` is the largest piece of land's coast alone, the player's mark in the
   header's menu and on their leaderboard row; shapes are cached by name). d3-contour
-  loads through `ui/loadContours.ts` for all of these. Lazy chunks load with `ui/lazy.ts`
+  loads through `ui/loadContours.ts` for all of these. `Glide` (ADR 0040: a box that
+  glides to its content's new height, `glideHeight.ts`, one observer for all, outer boxes
+  follow inner ones; put anything that appears or grows in one, or reserve its height).
+  Lazy chunks load with `ui/lazy.ts`
   `loadOnce` (a failed load is tried again on the next call). `CornerGlobe` (the game
   pages' calm background: a faint orthographic globe, the same everywhere, in the corner
   of `GameScreen`'s `.round-card`, which clips it) and `DegreeFrame` (a map's degree
@@ -146,9 +161,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   start layout. A new mode needs a registry entry and a tile, nothing in the screens.
 - Start screens (ADR 0024), `game/start/`: `StartScreen` at `/games/:modeId` (a tile opens
   its first mode's): rows Question (a tile's modes; keeps the method where offered) and
-  Answer by, in the URL, then Countries (`CountriesChoice`, ADR 0027: "47 countries" /
+  Answer by (`AnswerChoice`, shared with the leaderboard: a row also for one method), in the URL, then Countries (`CountriesChoice`, ADR 0027: "47 countries" /
   "All 52, with territories", counted from the mode's pool for the region, the
-  territories named above), and the region read-only with "Change" back to the home
+  territories named above), then "After a right answer" (the speedrun setting, not in the URL), and the region read-only with "Change" back to the home
   page; the best for exactly these settings
   (`usePlayerBests` + `bestFor`, logged in only); "Start the round" links to
   `/play/:modeId` with the same search. A round left unfinished (`useWaitingRound`, ADR 0029) with these settings replaces it with "Go on with the round" and "Start a new
@@ -162,8 +177,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   there after each question (ADR 0005). The map is keyboard-playable through
   `WorldMap` (`description`, `nameOf`, `focusTarget`). `RoundView` shows the progress (a
   stretched `ScaleBar`, "Question N of M", the score for screen readers only) and puts
-  Next under the question; the map mode's parts join its grid (`display: contents`) so
-  Next sits beside the feedback sentence. Every answer waits for Next (focused), so the
+  Next under the question; the map mode's parts join its grid (`display: contents`). Every answer waits for Next (focused), so the
   player can study the map; `RoundConfig.autoAdvanceMs` moves on by itself after a right
   answer: `GameScreen` sets it from the speedrun setting (`settings/speedrun.ts`, 1000 ms
   when on, off by default, not in the URL). A round's time is how long its questions were
@@ -181,18 +195,44 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   answer then names someone else, `RoundView` gives them a new round). A mode's `Play`
   must show feedback from its props alone, as it may mount mid-answer; `firstShown` is
   the first question shown since the round came on screen (a map starts on its area).
-- Capital and flag questions (ADRs 0018, 0025): `GameMode.inset` (`country`, or
+- A round fits on one screen (ADR 0036): `.app-main:has(.round)` is at least
+  `100svh - --header-height`, and the map (or the inset on phones) has the `1fr` row. Map
+  rounds (`MapClickPlay.css`): wide screens have the question in a column beside the map,
+  upright ones above it. Everything else has reserved heights, so nothing moves while
+  answering. Check a change to a round at 375×640 and 1280×650 (a phone's and a laptop's
+  screen with the browser's bars). `WorldMap` fills its container; `useMapZoom` fits views to
+  all of the frame (`visibleExtent`), and fits the home view again when the frame changes.
+- Scrolling (ADR 0036): `app/pageScroll.ts` (`usePageScroll`, in `AppShell`) opens links at the
+  top, puts the page back on back, forward and reload (but a round opens at the top), and leaves it alone for a setting in the
+  URL, so settings must navigate with `replace: true`. Move focus with `ui/focusInPlace` (no
+  jump), never `autoFocus`, for anything far down a page.
+- Capital and flag questions (ADRs 0025, 0038): `GameMode.inset` (`country`, or
   `capital` to mark and name it) makes `RoundView` draw `game/inset/InsetMap` beside
   the question, once per round, outside `Play` (so never in a `Specimen`). The mode's
   root has `round-question` (`display: contents` in `.round--inset`): its prompt spans
-  the card, the input, feedback (after the input) and Next go on the left. Heights are
-  reserved (feedback two lines, Next, a flag's name line); a new inset width jumps
-  without the glide, a new height alone keeps gliding. The glide is one group's CSS
-  transform (`insetView.ts`: `restView` for `regionArea`, `targetView` to the largest
-  part's `labelBounds`, in capital games the part with the capital and the capital
-  itself (`partBoundsAt`), at least 25 map units across); the wrong hatch fades in at the end; marks (capital, a ring under 20 px) are drawn in px
-  outside it and fade in after it. `MultipleChoice` keys turn ✓/✗; the label line of a
-  picture option is always there (a no-break space while asking).
+  the card, the input, feedback (after the input) and Next go on the left (on upright
+  phones the map goes between the prompt and the input). Heights are
+  reserved (feedback, Next, a flag's name line). While asking it is `InsetGlobe`, turning
+  8 s and resting, the same whatever the answer is; answered, the globe turns to the
+  country (after a miss the one picked), then the flat map takes over (`flatFor`), glides
+  in, after a miss across to the answer, which pulses. From the answer on the player can
+  zoom and move it (`useInsetZoom`, px; buttons `map/ZoomButtons`, shared with `WorldMap`);
+  taking hold of it (`explore`) stops the sequence and the speedrun timer. `place` puts
+  everything that depends on the zoom (marks, rings, hatching, the capital's name) on the
+  elements every frame, outside React. `marks.ts`: what is marked, as on the map game's
+  map. It zooms to `targetView` (the largest part's `labelBounds`, in capital games the
+  part with the capital and the capital itself (`partBoundsAt`), at least 25 map units
+  across). Globes are drawn by `start/globeDrawing.ts`: `landPath` gives only shapes on the
+  globe's edge to d3-geo, which is slow. `MultipleChoice` keys turn ✓/✗; the label line of
+  a picture option is always there (a no-break space while asking).
+- Small countries (ADR 0037): `map/smallCountries.ts` (pure, no DOM) decides who is small
+  (largest part under 12 500 km² on the globe), lays out the dots (`layoutDots`: screen px,
+  they shrink, then join in a crowd mark) and what a click means (`pickCountry`: a country,
+  or a closer look where it could be several, never a guess). `WorldMap` has one click
+  handler on the SVG; dots and crowds take no pointer events and are placed outside React on
+  every zoom frame (`updateOverlays`). `data-pointed` marks what a mouse click would answer;
+  `PointedPicture` shows a country that runs off the screen, never its name. Every question
+  starts on the region's view (`initialView: 'return'` glides there).
 - The map round (ADR 0018, Quiz page): `onCountryClick(id, point)` gives where the
   player clicked in viewBox units (a keyboard answer: the country's `labelPoint`); the
   mode keeps it and passes `WorldMap` an `answer` (pin, and for a miss the dashed line to
@@ -212,8 +252,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `WORLD_TINT`). Each country has one region; `data/build.ts` `REGION_OVERRIDES` moves
   Turkey to Europe. Modes get the config via `PlayProps.config`.
 - `game/choice/`: shared multiple-choice parts (ADR 0007): `buildChoiceQuestions`
-  (options are country ids, wrong ones from the same region, no repeated labels, optional
-  `conflicts`) and the `MultipleChoice` component (options can show `content`, e.g. a
+  (options are country ids, no repeated labels, optional `conflicts`; wrong ones are drawn
+  from nearby: land neighbours and the subregion, at least 6, in the region, and no territories
+  unless the round has them, ADR 0039) and the `MultipleChoice` component (options can show `content`, e.g. a
   flag, with a neutral `askingLabel`). Used by both capital modes and both flag modes.
 - Flags (ADR 0008): one SVG per country in `public/data/flags/<id>.svg`, from a pinned
   flag-icons package, shown with `<img>` via `CountryFlag`/`FlagImage` in `flags/`. The
@@ -274,8 +315,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   and `leaderboardLink(modeId, method, regions)` keeps it. Typing: `Play` calls
   `onTypedAnswer(text)`, `RoundView` asks the mode's `matchTyped` (required with `type`)
   for the country it names; `AnswerRecord.answer` is that country, or '' when it named
-  none, with the text in `typed`. The spelling rule is `game/typing/typedKey.ts` (case,
-  spaces, curly apostrophes and NFC ignored, accents count); the field is
+  none, with the text in `typed`. The spelling rule is `game/typing/typedKey.ts` (only the
+  letters count: not case, accents, spaces or punctuation; no help with misspellings), the
+  names that count are `game/typing/names.ts` (both shared with `data/build.ts`, ADR 0039); the field is
   `game/typing/TypedAnswer` (Enter answers on release). The typed map game marks the
   country (`WorldMap` highlight `asked`; `revealIds` brings a main part into view) and
   the player names it.
@@ -294,10 +336,14 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   "Round complete: 7 of 10 right in 0:41.3"), the full scale bar, `results/RoundMap`
   (every game; asked countries numbered on their largest part; replayed with CSS
   delays from `--i`) beside the log (rows focusable; pointing or focus picks out the
-  same question on both via one `active` index), "New best" (`results/newBest.ts`,
+  same question on both via one `active` index; a click, a tap or Enter selects it, so it
+  stays; on the map a tap goes to the nearest number; on upright phones the map sticks to
+  the top while the log scrolls), "New best" (`results/newBest.ts`,
   against the bests `RoundView` reads when the round starts; the save waits for them,
   `RoundSaveNote` `ready`; shown once saved), then
   "Play again", "Back to the atlas", "Leaderboard".
+  A logged-out player is told the place the round would have (`LeaderboardsApi.wouldRank`,
+  ADR 0040; left out for a round on no board or if it can't be had).
   A logged-out player's round is kept in `sessionStorage` (`game/pendingRound.ts`, one
   slot, shared with the round being played: `kind` `finished` or `playing`, ADR 0029);
   one whose save got a 401 is kept for that player only. `CredentialsForm`
@@ -500,7 +546,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   tenths of a second (as shown; ties share a rank), then first saved; top 20 plus the
   logged-in player's own entry (`you`). Only regions with at least 10 places asked
   (`CountryData.countIn(region, withTerritories)`). Worked out when read,
-  not stored. Hide a player by hand:
+  not stored. `GET /api/leaderboards/{modeId}/place?...&score=&durationMs=` (ADR 0040, public,
+  same rate limit) gives the `rank` a round would have, null if too fast; it takes the
+  browser's word, as nothing is stored. Hide a player by hand:
   `UPDATE users SET hidden_from_leaderboards = true WHERE ...`.
 - Rate limits (ADR 0015): `ratelimit/`, token buckets in memory (Bucket4j in Caffeine).
   `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,

@@ -208,6 +208,12 @@ class RateLimitApiTests {
 
     assertRefused(
         new BrowserClient(port).get("/api/leaderboards/flag-pick?method=pick&territories=false"));
+    // The place a round would have shares the bucket (ADR 0040).
+    assertRefused(
+        new BrowserClient(port)
+            .get(
+                "/api/leaderboards/map-click/place?method=click&territories=false"
+                    + "&score=1&durationMs=9000"));
   }
 
   private static Map<String, Object> round(String id) {

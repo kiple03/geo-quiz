@@ -1,10 +1,7 @@
 import { geoDistance, geoInterpolate } from 'd3-geo';
 import type { Position } from 'geojson';
 import type { WorldTopology } from '../data/types';
-import { geoShapeOf, toLonLat, toMapPoint } from './geometry';
-
-/** The Earth's mean radius, in km. */
-const EARTH_RADIUS_KM = 6371;
+import { EARTH_RADIUS_KM, geoShapeOf, toLonLat, toMapPoint } from './geometry';
 
 /** Longest step along an edge when looking for its nearest point: 1 km, in radians. */
 const MAX_STEP = 1 / EARTH_RADIUS_KM;
@@ -104,7 +101,7 @@ export function missDistance(
   };
 }
 
-/** Km as maps print them: a thin space between thousands ("1 240"). */
+/** Km as maps print them: a thin space between thousands ("1 240"), never a line break. */
 export function formatKm(km: number): string {
-  return km.toLocaleString('en-GB').replace(/,/g, ' ');
+  return km.toLocaleString('en-GB').replace(/,/g, '\u202f');
 }

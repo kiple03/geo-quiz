@@ -11,6 +11,38 @@
   border-bottom: 3px double var(--color-frame);
 }
 
+/*
+ * Staying at the top (ADR 0040), on paper of its own with the page's grain, which lies
+ * exactly where the page's does (body::before). Not on a screen so low (a phone held
+ * sideways, a page at 400%) that the header would take too much of it.
+ */
+@media (min-height: 30rem) {
+  .app-header--fixed {
+    position: sticky;
+    top: 0;
+    background: var(--color-paper);
+  }
+
+  .app-header--fixed::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--grain), var(--grain-blot);
+    background-size:
+      220px 220px,
+      700px 700px;
+    opacity: var(--grain-opacity);
+    mix-blend-mode: var(--grain-blend);
+  }
+
+  /* Whatever is scrolled to or focused stops below the header, never under it. */
+  html:has(.app-header--fixed) {
+    scroll-padding-top: calc(var(--header-height) + var(--space-3));
+  }
+}
+
 .app-header-inner {
   display: flex;
   align-items: center;
