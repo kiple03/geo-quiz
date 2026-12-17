@@ -1,6 +1,7 @@
 import { countryName } from '../../../data/load';
 import { FlagImage } from '../../../flags/CountryFlag';
 import MultipleChoice from '../../choice/MultipleChoice';
+import { longName } from '../../longName';
 import type { PlayProps } from '../types';
 
 /** One flag question: a country is named, the player picks its flag from four. */
@@ -27,7 +28,7 @@ function FlagPickPlay({ data, question, feedback, onAnswer }: PlayProps) {
     <div className="round-question flag-pick">
       {/* No flag next to the name here: it is the answer. */}
       <p className="game-prompt">
-        Pick the flag of <strong>{name}</strong>
+        Pick the flag of <strong data-long={longName(name)}>{name}</strong>
       </p>
       <MultipleChoice
         label={`Flag of ${name}`}

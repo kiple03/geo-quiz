@@ -113,6 +113,13 @@ function MultipleChoice({ label, options, correctId, chosenId, onChoose }: Multi
             : state === 'correct'
               ? 'Right answer'
               : null;
+        // It becomes ✓ or ✗ once answered; the accessible name says it in words
+        // (`accessibleName`), so it isn't shown by colour alone.
+        const key = (
+          <span className="choice-key" aria-hidden="true">
+            {state === 'correct' ? '✓' : state === 'wrong' ? '✗' : i + 1}
+          </span>
+        );
         return (
           <button
             key={option.id}
@@ -127,19 +134,20 @@ function MultipleChoice({ label, options, correctId, chosenId, onChoose }: Multi
             // Mouse, touch and screen readers' own clicks (keys are handled above).
             onClick={() => choose(option.id)}
           >
-            {/* The key becomes ✓ or ✗ once answered; the accessible name says it in
-                words (`accessibleName`), so it isn't shown by colour alone. */}
-            <span className="choice-key" aria-hidden="true">
-              {state === 'correct' ? '✓' : state === 'wrong' ? '✗' : i + 1}
-            </span>
             {option.content !== undefined ? (
-              <span className="choice-content">
-                {option.content}
+              <>
+                <span className="choice-picture">
+                  {key}
+                  {option.content}
+                </span>
                 {/* Its line is always there, so nothing below moves when it fills. */}
-                <span className="choice-label">{answered ? option.label : ' '}</span>
-              </span>
+                <span className="choice-label">{answered ? option.label : '\u00a0'}</span>
+              </>
             ) : (
-              <span className="choice-label">{option.label}</span>
+              <>
+                {key}
+                <span className="choice-label">{option.label}</span>
+              </>
             )}
           </button>
         );
