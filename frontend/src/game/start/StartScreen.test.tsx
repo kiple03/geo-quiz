@@ -50,6 +50,15 @@ describe('StartScreen (ADR 0018, Screens)', () => {
     expect(startLink()).toHaveAttribute('href', '/play/map-click?answer=type');
   });
 
+  it('keeps the height of the longest description, so the rows below stay put (ADR 0040)', () => {
+    renderApp('/games/map-click');
+    const kept = [...document.querySelectorAll('.start-description [data-text]')];
+    expect(kept.map((span) => span.getAttribute('data-text'))).toContain(
+      'A country is marked on the map. Type its name.',
+    );
+    expect(kept.every((span) => span.getAttribute('aria-hidden') === 'true')).toBe(true);
+  });
+
   it('asks about countries only by default; territories are one chip away (ADR 0027)', async () => {
     // Gammaland: a territory in Europe, next to the fixture's Alphaland.
     const gammaland = { ...fixtureCountries[0], id: 'GGG', name: 'Gammaland', isCountry: false };

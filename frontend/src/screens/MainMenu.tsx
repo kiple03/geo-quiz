@@ -5,6 +5,7 @@ import { gameTiles, tileGroups, type GameTile } from '../game/modes/tiles';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import { usePlayerBests } from '../game/usePlayerBests';
 import { roundProgress, useWaitingRound } from '../game/useWaitingRound';
+import { motionEnabled } from '../settings/motion';
 import RoughBorder from '../ui/RoughBorder';
 import { isAccountDeleted } from './accountDeleted';
 import { formatScoreAndTime } from './format';
@@ -87,6 +88,18 @@ function MainMenu() {
       replace: true,
     });
 
+  // The games are below the book on most screens: the title card has a way down to them
+  // (ADR 0040). The focus goes along, so Tab goes on to the first game.
+  const games = useRef<HTMLDivElement>(null);
+  const toGames = () => {
+    games.current?.focus({ preventScroll: true });
+    // jsdom has no scrollIntoView.
+    games.current?.scrollIntoView?.({
+      behavior: motionEnabled() ? 'smooth' : 'auto',
+      block: 'start',
+    });
+  };
+
   return (
     <section className="home">
       <div className="home-hero">
@@ -106,8 +119,12 @@ function MainMenu() {
             </p>
           )}
           <p className="home-intro note">
-            How well do you know the world? Pick a region in the atlas, then a game.
+            <span className="home-intro-question">How well do you know the world? </span>
+            Pick a region<span className="home-intro-where"> in the atlas</span>, then a game.
           </p>
+          <button type="button" className="button home-to-games" onClick={toGames}>
+            Choose a game <span aria-hidden="true">↓</span>
+          </button>
           <div className="home-scale" aria-hidden="true">
             <span className="home-scale-bar">
               {Array.from({ length: 6 }, (_, i) => (
@@ -124,7 +141,7 @@ function MainMenu() {
           onChoose={choose}
         />
       </div>
-      <div className="home-groups">
+      <div className="home-groups" ref={games} tabIndex={-1} role="group" aria-label="Games">
         {tileGroups().map(({ group, tiles }) => (
           <section key={group.id} className="home-group" aria-labelledby={`group-${group.id}`}>
             <h2 id={`group-${group.id}`} className="home-group-title">

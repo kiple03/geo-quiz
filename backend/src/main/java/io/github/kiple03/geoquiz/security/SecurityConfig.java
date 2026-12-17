@@ -47,7 +47,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/health/**", "/api/session")
                 .permitAll()
                 // Leaderboards are public (ADR 0014); a logged-in player also sees their entry.
-                .requestMatchers(HttpMethod.GET, "/api/leaderboards/*")
+                // So is the place a round would have on one (ADR 0040).
+                .requestMatchers(HttpMethod.GET, "/api/leaderboards/*", "/api/leaderboards/*/place")
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login")
                 .permitAll()

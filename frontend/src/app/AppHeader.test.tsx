@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { renderApp } from '../test/renderApp';
 
 const header = () => screen.getByRole('banner');
@@ -30,5 +30,21 @@ describe('AppHeader', () => {
     expect(await within(header()).findByRole('link', { name: 'Leaderboard' })).not.toHaveAttribute(
       'aria-current',
     );
+  });
+
+  it('stays at the top everywhere but on the home page and in a round (ADR 0040)', async () => {
+    for (const [path, fixed] of [
+      ['/', false],
+      ['/play/map-click', false],
+      ['/games/map-click', true],
+      ['/leaderboard/map-click', true],
+      ['/account', true],
+      ['/nowhere', true],
+    ] as const) {
+      const { unmount } = renderApp(path);
+      await act(async () => {});
+      expect(header().classList.contains('app-header--fixed'), path).toBe(fixed);
+      unmount();
+    }
   });
 });

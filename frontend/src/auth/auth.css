@@ -83,6 +83,23 @@
   font-weight: 650;
 }
 
+/* An error's room glides open (ui/Glide): its gap to the field opens with it. */
+.field > .glide {
+  margin-top: calc(-1 * var(--space-1));
+}
+
+.field > .glide .field-error {
+  margin-top: var(--space-1);
+}
+
+.credentials-form > .glide {
+  margin-bottom: -1.125rem;
+}
+
+.credentials-form > .glide .form-error {
+  margin-bottom: 1.125rem;
+}
+
 .field-error::before {
   content: '✗';
   font-weight: 800;

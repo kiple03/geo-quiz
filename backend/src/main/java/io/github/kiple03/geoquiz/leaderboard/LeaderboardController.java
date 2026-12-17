@@ -43,4 +43,30 @@ class LeaderboardController {
     limits.leaderboards().take(ClientAddress.of(request));
     return leaderboards.board(modeId, method, region, territories, user == null ? null : user.id());
   }
+
+  /**
+   * The place a round would have.
+   *
+   * @param rank null when the round is too fast to be ranked
+   */
+  record WouldBe(Integer rank) {}
+
+  /**
+   * Where a round that isn't saved would rank on a board (ADR 0040), for logged-out players: {@code
+   * ?score=9&durationMs=23415} with the board's own parameters. Saves nothing. Shares the boards'
+   * rate limit, as it costs the same query.
+   */
+  @GetMapping("/leaderboards/{modeId}/place")
+  WouldBe place(
+      @PathVariable String modeId,
+      @RequestParam(required = false) String method,
+      @RequestParam(required = false) String region,
+      @RequestParam(required = false) Boolean territories,
+      @RequestParam(required = false) Integer score,
+      @RequestParam(required = false) Long durationMs,
+      HttpServletRequest request) {
+    limits.leaderboards().take(ClientAddress.of(request));
+    return new WouldBe(
+        leaderboards.rankFor(modeId, method, region, territories, score, durationMs));
+  }
 }

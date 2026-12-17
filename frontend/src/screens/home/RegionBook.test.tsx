@@ -1,7 +1,10 @@
-import { act, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { fixtureCountries } from '../../test/fixtures';
+import { saveMotionChoice } from '../../settings/motion';
+import { GameDataProvider } from '../../data/GameDataProvider';
+import { fixtureCountries, fixtureLoaders } from '../../test/fixtures';
 import { renderApp } from '../../test/renderApp';
+import BookGlobe from './BookGlobe';
 import { TILE_SAMPLES } from './tileSamples';
 
 const countIn = (region: string) => fixtureCountries.filter((c) => c.region === region).length;
@@ -68,5 +71,47 @@ describe('RegionBook (ADR 0028)', () => {
     await user.click(screen.getByRole('radio', { name: 'Oceania' }));
     expect(flags()).toEqual(TILE_SAMPLES.oceania.flags);
     await act(async () => {});
+  });
+
+  it('never draws NaN when a spinning globe is drawn anew just before its start time', async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+    const runFrames = (at: number) => {
+      for (const frame of frames.splice(0)) frame(at);
+    };
+    saveMotionChoice('on');
+    try {
+      const globe = () => (
+        <GameDataProvider loaders={fixtureLoaders}>
+          <BookGlobe regions={[]} territories={false} name="Whole world" />
+        </GameDataProvider>
+      );
+      const { rerender } = render(globe());
+      await vi.waitFor(() => expect(frames.length).toBeGreaterThan(0));
+      // Turned away from where it started, then rendered again: no turn to make, and the
+      // first frame's time is before the moment the drawing started.
+      runFrames(performance.now() + 10_000);
+      frames.length = 0;
+      rerender(globe());
+      expect(frames.length).toBeGreaterThan(0);
+      runFrames(performance.now() - 1_000);
+      const drawn = [...document.querySelectorAll('.book-globe [data-part]')].map((path) =>
+        path.getAttribute('d'),
+      );
+      expect(drawn.some((d) => d)).toBe(true);
+      expect(drawn.join('')).not.toContain('NaN');
+    } finally {
+      saveMotionChoice('device');
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('has a way down to the games on the title card (ADR 0040)', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+    await user.click(screen.getByRole('button', { name: 'Choose a game' }));
+    expect(screen.getByRole('group', { name: 'Games' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('link', { name: /Find the country/ })).toHaveFocus();
   });
 });

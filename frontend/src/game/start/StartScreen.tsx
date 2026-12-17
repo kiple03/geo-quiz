@@ -4,12 +4,7 @@ import type { AnswerMethod } from '../engine/types';
 import { bestFor } from '../../data/rounds';
 import { findGameMode } from '../modes/registry';
 import { tileOf } from '../modes/tiles';
-import {
-  ANSWER_METHOD_LABELS,
-  defaultAnswerMethod,
-  roundConfigFromSearch,
-  roundSearchFor,
-} from '../settings';
+import { defaultAnswerMethod, roundConfigFromSearch, roundSearchFor } from '../settings';
 import { usePlayerBests } from '../usePlayerBests';
 import { clearPendingRound, sameSettings } from '../pendingRound';
 import { roundProgress, useWaitingRound } from '../useWaitingRound';
@@ -22,6 +17,8 @@ import { SPEEDRUN_CHOICES, useSpeedrun, type SpeedrunChoice } from '../../settin
 import { formatScoreAndTime } from '../../screens/format';
 import { regionsLabel } from '../regions';
 import ChipPicker from '../../ui/ChipPicker';
+import Glide from '../../ui/Glide';
+import AnswerChoice from './AnswerChoice';
 import CountriesChoice from './CountriesChoice';
 import RegionGlobe from './RegionGlobe';
 import Specimen from './Specimen';
@@ -77,10 +74,8 @@ function StartScreen() {
       { replace: true },
     );
   };
-  const chooseMethod = (value: string) =>
-    setSearchParams(roundSearchFor({ ...settings, answerMethod: value as AnswerMethod }), {
-      replace: true,
-    });
+  const chooseMethod = (method: AnswerMethod) =>
+    setSearchParams(roundSearchFor({ ...settings, answerMethod: method }), { replace: true });
   const chooseTerritories = (on: boolean) =>
     setSearchParams(roundSearchFor({ ...settings, territories: on }), { replace: true });
   const atlas = { pathname: '/', search: roundSearchFor({ regions, territories }) };
@@ -90,7 +85,6 @@ function StartScreen() {
   const goOn = waiting && sameSettings(waiting.state.config, settings) ? waiting : undefined;
   const dropped = waiting && !goOn ? waiting : undefined;
   const description = mode.descriptions[answerMethod];
-  const [onlyMethod] = mode.answerMethods;
 
   const choices = (
     <div className="start-choices">
@@ -103,23 +97,7 @@ function StartScreen() {
           onChoose={chooseQuestion}
         />
       )}
-      {mode.answerMethods.length > 1 ? (
-        <ChipPicker
-          legend="Answer by"
-          name="answer"
-          options={mode.answerMethods.map((method) => ({
-            value: method,
-            label: ANSWER_METHOD_LABELS[method],
-          }))}
-          checked={answerMethod}
-          onChoose={chooseMethod}
-        />
-      ) : (
-        <div className="start-only">
-          <p className="chip-picker-legend">Answer by</p>
-          <p className="note">{ANSWER_METHOD_LABELS[onlyMethod]}, the only way for this question</p>
-        </div>
-      )}
+      <AnswerChoice mode={mode} answerMethod={answerMethod} onChoose={chooseMethod} />
       <CountriesChoice
         mode={mode}
         regions={regions}
@@ -187,7 +165,11 @@ function StartScreen() {
     </div>
   );
 
-  const waitingNote = goOn && <WaitingNote {...roundProgress(goOn)} />;
+  // It comes and goes with the settings: the button under it glides.
+  const waitingNote = <Glide>{goOn && <WaitingNote {...roundProgress(goOn)} />}</Glide>;
+  // Every description this screen can show: the longest one's height is kept, so the rows
+  // below don't move when a choice changes it (issue #100).
+  const descriptions = tile.modes.flatMap(({ descriptions: texts }) => Object.values(texts));
 
   const specimen = tile.start.kind === 'specimen';
   return (
@@ -205,7 +187,14 @@ function StartScreen() {
               <span className="start-tint" aria-hidden="true" />
               {tile.title}
             </h1>
-            {description && <p className="start-description note">{description}</p>}
+            {description && (
+              <div className="start-description note">
+                <p>{description}</p>
+                {descriptions.map((text) => (
+                  <span key={text} data-text={text} aria-hidden="true" />
+                ))}
+              </div>
+            )}
           </div>
           {specimen ? (
             <div className="start-columns">

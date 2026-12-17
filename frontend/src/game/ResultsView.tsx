@@ -17,6 +17,7 @@ import { formatClock } from '../screens/format';
 import { motionEnabled } from '../settings/motion';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
+import Glide from '../ui/Glide';
 import ScaleBar from '../ui/ScaleBar';
 import type { AnswerMethod, AnswerRecord, RoundResult } from './engine/types';
 import type { GameMode } from './modes/types';
@@ -196,7 +197,10 @@ function ResultsView({
         </ol>
       </div>
       <div className="results-foot">
-        <RoundSaveNote roundId={roundId} result={result} ready={bestsSettled} onSaved={onSaved} />
+        {/* Its text changes once the server has answered. */}
+        <Glide>
+          <RoundSaveNote roundId={roundId} result={result} ready={bestsSettled} onSaved={onSaved} />
+        </Glide>
         <div className="results-actions">
           <button
             ref={playAgainRef}

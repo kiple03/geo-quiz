@@ -224,5 +224,6 @@ export function fakeLeaderboardsApi(): LeaderboardsApi {
   return {
     board: (modeId, method, region, territories) =>
       Promise.resolve({ modeId, method, region, territories, entries: [], you: null }),
+    wouldRank: () => Promise.resolve(1),
   };
 }

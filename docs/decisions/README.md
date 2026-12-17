@@ -34,7 +34,7 @@ supersede it with a new one.
 | [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Partly superseded by 0038                         |
 | [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Accepted                                          |
 | [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Accepted                                          |
-| [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Accepted                                          |
+| [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Partly superseded by 0040                         |
 | [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Accepted                                          |
 | [0030](0030-favicon.md)                               | The favicon: a small atlas globe                              | Accepted                                          |
 | [0031](0031-page-titles-and-meta.md)                  | Page titles, description, theme-color, icons and share image  | Partly superseded by 0033                         |
@@ -46,3 +46,4 @@ supersede it with a new one.
 | [0037](0037-small-countries-on-the-map.md)            | Small countries: dots, room for a finger, a fresh view        | Accepted                                          |
 | [0038](0038-globe-beside-the-question.md)             | A globe beside the question, and a map to explore after it    | Accepted                                          |
 | [0039](0039-names-that-count-and-nearby-options.md)   | Typed answers take other names; wrong options from nearby     | Accepted                                          |
+| [0040](0040-page-polish.md)                           | Page polish: fixed header, gliding boxes, leaderboard slip    | Accepted                                          |

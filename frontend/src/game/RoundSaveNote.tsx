@@ -3,11 +3,12 @@ import { Link, useLocation } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { authLinkState } from '../auth/returnTo';
 import { ApiError } from '../data/api';
+import { useLeaderboardsApi } from '../data/leaderboardsContext';
 import type { BoardPlace } from '../data/rounds';
 import { useRoundsApi } from '../data/roundsContext';
 import { ordinal } from '../screens/format';
 import { regionsLabel } from './regions';
-import type { RoundResult } from './engine/types';
+import { DEFAULT_QUESTION_COUNT, type RoundResult } from './engine/types';
 import { clearPendingRound, keepPendingRound } from './pendingRound';
 
 interface RoundSaveNoteProps {
@@ -29,7 +30,8 @@ type SaveState =
 /**
  * The results screen's line about saving the round (ADR 0012). A logged-in player's
  * round is saved once, by itself; a logged-out player is offered to log in, and the
- * round is kept (`pendingRound`) so it can be saved once they're back. Nothing while
+ * round is kept (`pendingRound`) so it can be saved once they're back, with the place it
+ * would have on its board as a reason to (ADR 0040). Nothing while
  * the session loads or when the API can't be reached: the game never needs it. The note
  * never takes focus from "Play again".
  */
@@ -85,6 +87,7 @@ function RoundSaveNote({ roundId, result, onSaved, ready = true }: RoundSaveNote
   useEffect(() => {
     if (offerLogin) keepPendingRound(roundId, result);
   }, [offerLogin, roundId, result]);
+  const wouldBe = useWouldBe(offerLogin, result);
 
   function retry() {
     // "Try again" is about to disappear: keep focus on the note instead of the page.
@@ -128,6 +131,12 @@ function RoundSaveNote({ roundId, result, onSaved, ready = true }: RoundSaveNote
       {(save.status === 'saving' || (save.status === 'idle' && loggedIn)) && 'Saving…'}
       {offerLogin && (
         <>
+          {wouldBe !== null && (
+            <>
+              That would put you <strong>{ordinal(wouldBe)}</strong> on{' '}
+              {boardName(result.config.regions[0] ?? null)}.{' '}
+            </>
+          )}
           <Link to="/login" state={authLinkState(location)}>
             Log in
           </Link>{' '}
@@ -142,17 +151,47 @@ function RoundSaveNote({ roundId, result, onSaved, ready = true }: RoundSaveNote
   );
 }
 
+/** "the Europe leaderboard"; a null region is the whole world. */
+const boardName = (region: string | null) =>
+  `the ${region === null ? 'world' : regionsLabel([region])} leaderboard`;
+
+/**
+ * The rank the round would have if it were saved; null while not asked or not known, and
+ * for a round on no board (several regions, another question count, too fast). If the
+ * server can't say, the note just goes without it.
+ */
+function useWouldBe(ask: boolean, { config, score, total, durationMs }: RoundResult) {
+  const api = useLeaderboardsApi();
+  const [rank, setRank] = useState<number | null>(null);
+  const { modeId, answerMethod, regions, territories } = config;
+  const onABoard = regions.length <= 1 && total === DEFAULT_QUESTION_COUNT;
+  const region = regions[0] ?? null;
+  useEffect(() => {
+    if (!ask || !onABoard) return;
+    let current = true;
+    api.wouldRank(modeId, answerMethod, region, territories, { score, durationMs }).then(
+      (found) => {
+        if (current) setRank(found);
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [api, ask, onABoard, modeId, answerMethod, region, territories, score, durationMs]);
+  return rank;
+}
+
 /**
  * Where the saved round put the player on its board (ADR 0022): "That puts you 4th on
  * the Europe leaderboard." Or, when an earlier round of theirs ranks higher, "Your best
  * puts you 2nd ...".
  */
 function placeText(place: BoardPlace) {
-  const board = `the ${place.region === null ? 'world' : regionsLabel([place.region])} leaderboard`;
   const who = place.thisRound ? 'That puts you' : 'Your best puts you';
   return (
     <>
-      {who} <strong>{ordinal(place.rank)}</strong> on {board}.
+      {who} <strong>{ordinal(place.rank)}</strong> on {boardName(place.region)}.
     </>
   );
 }
