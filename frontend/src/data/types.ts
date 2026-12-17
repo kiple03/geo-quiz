@@ -11,6 +11,11 @@ export interface Country {
   iso2: string;
   name: string;
   officialName: string;
+  /**
+   * Other names a typed answer may use (ADR 0039), e.g. "Turkey". Only names the spelling
+   * rule (`game/typing/typedKey.ts`) doesn't cover; left out when there are none.
+   */
+  otherNames?: string[];
   /** Some countries have several capitals, a few have none. */
   capitals: string[];
   /**
@@ -19,9 +24,18 @@ export interface Country {
    * hand-kept list in data/build.ts.
    */
   capitalPositions: [number, number][];
+  /** Other names of its capitals a typed answer may use, by capital: Kyiv → Kiev. */
+  capitalNames?: Record<string, string[]>;
+  /**
+   * Cities a typed answer may name though they aren't the capital (ADR 0039), e.g.
+   * Abidjan, where Ivory Coast's government mostly sits.
+   */
+  otherCities?: string[];
   region: string;
   /** Empty string when the source has no subregion. */
   subregion: string;
+  /** Ids of the countries it has a land border with; left out when it has none. */
+  borders?: string[];
   unMember: boolean;
   independent: boolean;
   /**

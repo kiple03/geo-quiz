@@ -15,9 +15,8 @@ export const flagPool = (data: GameData): readonly Country[] =>
   data.countries.filter((country) => hasOwnFlag(country.id));
 
 /**
- * Four options each, the wrong ones from the target's region first, and never two flags
- * that look the same (Chad and Romania). Wrong options may come from outside the
- * round's regions, as in capital mode.
+ * Four options each, the wrong ones drawn from the countries near the target (ADR 0039),
+ * and never two flags that look the same (Chad and Romania).
  */
 export const buildFlagQuestions = (
   pool: readonly Country[],

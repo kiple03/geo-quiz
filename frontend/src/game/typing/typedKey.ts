@@ -1,17 +1,22 @@
 /**
- * The rule for typed answers (ADRs 0022, 0023): exact spelling, but case and extra
- * spaces don't count, and neither do differences the keyboard makes rather than the
- * player: a phone's curly apostrophe (N’Djamena) and the same accented letter written
- * as one character or two. Accents themselves count: "Bogota" is not "Bogotá".
- * Spelling help and other names come later (backlog item 9).
+ * The rule for typed answers (ADR 0039): the letters must be right, but not their case or
+ * accents, nor spaces, hyphens, apostrophes and other punctuation ("Guinea Bissau",
+ * "Cote d'Ivoire"). "&" is "and", "Saint" is "St", and a "the" in front is optional.
+ * Which names count is `names.ts`. No help with misspellings: one letter is all that
+ * separates Iran from Iraq. Shared with data/build.ts, so it imports nothing.
  */
 export function typedKey(text: string): string {
-  return text
-    .normalize('NFC')
-    .replace(/[‘’ʼ`´]/g, "'")
-    .trim()
-    .replace(/\s+/g, ' ')
-    .toLowerCase();
+  return (
+    text
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace(/&/g, ' and ')
+      .replace(/^\s*the\s+/, '')
+      .replace(/\bsaint\b/g, 'st')
+      // Apostrophes too, also those Unicode calls letters (Lm): NʼDjamena, Nukuʻalofa.
+      .replace(/[^\p{L}\p{N}]|\p{Lm}/gu, '')
+  );
 }
 
 /** The most characters a typed answer keeps, as the API stores (ADR 0022). */

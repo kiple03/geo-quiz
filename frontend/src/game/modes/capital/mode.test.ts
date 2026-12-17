@@ -68,6 +68,15 @@ describe('capital mode', () => {
       }
     });
 
+    it('never offers Jerusalem and Ramallah together: both count for Palestine', () => {
+      const few = createGameData(['ISR', 'PSE', 'JOR', 'SYR', 'LBN'].map(country));
+      for (let seed = 0; seed < 30; seed++) {
+        for (const q of createRoundQuestions(capitalMode, few, config, seededRng(seed))) {
+          expect(q.options?.includes('ISR') && q.options.includes('PSE')).toBe(false);
+        }
+      }
+    });
+
     it('keeps a region round, and its options, in the region', () => {
       const europe = { ...config, regions: ['Europe'] };
       for (let seed = 0; seed < 10; seed++) {

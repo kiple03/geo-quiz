@@ -176,7 +176,7 @@ function InsetMap({
   const ready = size !== null && size.width > 0 && size.height > 0;
 
   /** Puts everything that depends on the zoom in its place, every frame. */
-  const nameWidth = useRef<{ name: string; width: number } | null>(null);
+  const nameWidth = useRef<{ name: string; width: number; box: number; left: number } | null>(null);
   const place = useCallback(
     (view: InsetView) => {
       const svg = svgRef.current;
@@ -207,10 +207,24 @@ function InsetMap({
       mark.setAttribute('transform', `translate(${x}, ${y})`);
       // jsdom can't measure text.
       const text = name.textContent;
-      if (nameWidth.current?.name !== text) {
-        nameWidth.current = { name: text, width: name.getComputedTextLength?.() ?? 0 };
+      // Measured once per name and map size, not on every frame. The zoom buttons take more
+      // of the left edge on a sideways phone, where they are side by side.
+      if (nameWidth.current?.name !== text || nameWidth.current.box !== size.width) {
+        const buttons = svg.parentElement?.querySelector<HTMLElement>('.zoom-buttons');
+        // A name wider than the whole map (on a sideways phone) is squeezed to fit.
+        const room = size.width - 2 * NAME_MARGIN;
+        name.removeAttribute('textLength');
+        const width = name.getComputedTextLength?.() ?? 0;
+        if (width > room) name.setAttribute('textLength', String(room));
+        nameWidth.current = {
+          name: text,
+          width: Math.min(width, room),
+          box: size.width,
+          left: buttons ? buttons.offsetLeft + buttons.offsetWidth + NAME_MARGIN : NAME_MARGIN,
+        };
       }
-      const at = namePlace(x, size.width, nameWidth.current.width, ringed ? RING_RADIUS + 4 : 11);
+      const gap = ringed ? RING_RADIUS + 4 : 11;
+      const at = namePlace(x, size.width, nameWidth.current.width, gap, nameWidth.current.left);
       name.setAttribute('x', String(at.x));
       name.setAttribute('y', String(at.y));
     },
@@ -355,7 +369,9 @@ function InsetMap({
                       <g className="inset-map-capital-mark">
                         <circle className="inset-map-capital" r={6} />
                         <circle className="inset-map-capital-dot" r={2.4} />
-                        <text className="inset-map-capital-name">{capital.name}</text>
+                        <text className="inset-map-capital-name" lengthAdjust="spacingAndGlyphs">
+                          {capital.name}
+                        </text>
                       </g>
                     )}
                   </g>
@@ -412,16 +428,18 @@ function globeView({ width, height }: BoxSize, bounds: MapBounds): InsetView {
 /**
  * Where a capital's name goes, from its mark at `x`: beside it, towards the middle of the
  * map. A long name ("City of San Marino") on a narrow map may run off it: then on the
- * mark's other side, or where neither has room, above it, kept inside the map.
+ * mark's other side, or where neither has room, above it, kept inside the map and, where
+ * it fits, clear of the zoom buttons, which end at `buttons` ("Sri Jayawardenepura Kotte" on a phone).
  */
-function namePlace(x: number, boxWidth: number, width: number, gap: number) {
+function namePlace(x: number, boxWidth: number, width: number, gap: number, buttons: number) {
   const right = boxWidth - x - NAME_MARGIN;
   const left = x - NAME_MARGIN;
   const need = width + gap;
   const toLeft = x > boxWidth * 0.62;
   if (need <= (toLeft ? left : right)) return { x: toLeft ? -need : gap, y: 5 };
   if (need <= (toLeft ? right : left)) return { x: toLeft ? gap : -need, y: 5 };
-  return { x: Math.max(-left, Math.min(-width / 2, right - width)), y: -gap - 4 };
+  const clear = boxWidth - width - NAME_MARGIN >= buttons ? buttons - x : -left;
+  return { x: Math.max(clear, Math.min(-width / 2, right - width)), y: -gap - 4 };
 }
 
 /** Every shape, in map units: drawn once per world, whatever is asked. */

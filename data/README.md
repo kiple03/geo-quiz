@@ -23,7 +23,7 @@ download them again. Commit the regenerated files in `frontend/public/data/`.
 
 | File              | Contents                                                                     |
 | ----------------- | ---------------------------------------------------------------------------- |
-| `countries.json`  | One entry per country on the map: id, names, capitals and where they are, …  |
+| `countries.json`  | One entry per country on the map: id, names, capitals, land borders, …       |
 | `world.topo.json` | TopoJSON, object `world`. Each geometry's `id` matches a `countries.json` id |
 | `flags/<id>.svg`  | One 4:3 flag per country id (not Antarctica), plus `LICENSE.txt` (ADR 0008)  |
 
@@ -47,6 +47,12 @@ Versions are pinned at the top of `build.ts`, and flag-icons in `package.json`.
 The script stops if a shape can't be matched to metadata, or a UN member has no shape.
 Fix it in `build.ts` by adding the code to `NE_TO_CCA3` (the two sources use different
 codes for the same country) or to `NEUTRAL_LAND` (a shape that should not be asked about).
+
+Other names for typed answers ([ADR 0039](../docs/decisions/0039-names-that-count-and-nearby-options.md))
+are kept by hand in `build.ts`: `OTHER_NAMES`, `CAPITAL_NAMES`, `OTHER_CITIES`, and
+`CAPITAL_OVERRIDES` for countries with several capitals. The build stops if a country's name
+would mean two countries, or if a listed name counts already by the spelling rule
+(`frontend/src/game/typing/typedKey.ts`): remove it then.
 
 The flag step stops if a country has no flag in flag-icons, or if two flags are identical.
 Fix it in `frontend/src/data/flags.ts`: `NO_FLAG` for a country without a flag,

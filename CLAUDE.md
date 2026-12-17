@@ -36,6 +36,11 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
   shapes, rendered as SVG with d3-geo (ADR 0002), with zoom and pan via d3-zoom and
   dots for small countries (ADR 0037). Each TopoJSON geometry `id` is a
   `Country.id`; shapes with no matching country are neutral land, never asked about.
+- Names that count when typed (ADR 0039) are hand-kept in `build.ts` (`OTHER_NAMES`,
+  `CAPITAL_NAMES`, `OTHER_CITIES`, `CAPITAL_OVERRIDES`) and land in `Country.otherNames`,
+  `capitalNames`, `otherCities`; `Country.borders` has the land neighbours. All four are left
+  out when empty. The build fails on a name that means two countries. The first of `capitals`
+  is asked and shown; all of them count.
 - Countries and territories (ADR 0027): `Country.isCountry` is true for independent
   places plus Palestine, Taiwan and Kosovo (`build.ts` `COUNTED_AS_COUNTRIES`; 197 of
   them). A round asks only about countries unless `RoundConfig.territories` (in the URL
@@ -237,8 +242,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `WORLD_TINT`). Each country has one region; `data/build.ts` `REGION_OVERRIDES` moves
   Turkey to Europe. Modes get the config via `PlayProps.config`.
 - `game/choice/`: shared multiple-choice parts (ADR 0007): `buildChoiceQuestions`
-  (options are country ids, wrong ones from the same region, no repeated labels, optional
-  `conflicts`) and the `MultipleChoice` component (options can show `content`, e.g. a
+  (options are country ids, no repeated labels, optional `conflicts`; wrong ones are drawn
+  from nearby: land neighbours and the subregion, at least 6, in the region, and no territories
+  unless the round has them, ADR 0039) and the `MultipleChoice` component (options can show `content`, e.g. a
   flag, with a neutral `askingLabel`). Used by both capital modes and both flag modes.
 - Flags (ADR 0008): one SVG per country in `public/data/flags/<id>.svg`, from a pinned
   flag-icons package, shown with `<img>` via `CountryFlag`/`FlagImage` in `flags/`. The
@@ -299,8 +305,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   and `leaderboardLink(modeId, method, regions)` keeps it. Typing: `Play` calls
   `onTypedAnswer(text)`, `RoundView` asks the mode's `matchTyped` (required with `type`)
   for the country it names; `AnswerRecord.answer` is that country, or '' when it named
-  none, with the text in `typed`. The spelling rule is `game/typing/typedKey.ts` (case,
-  spaces, curly apostrophes and NFC ignored, accents count); the field is
+  none, with the text in `typed`. The spelling rule is `game/typing/typedKey.ts` (only the
+  letters count: not case, accents, spaces or punctuation; no help with misspellings), the
+  names that count are `game/typing/names.ts` (both shared with `data/build.ts`, ADR 0039); the field is
   `game/typing/TypedAnswer` (Enter answers on release). The typed map game marks the
   country (`WorldMap` highlight `asked`; `revealIds` brings a main part into view) and
   the player names it.

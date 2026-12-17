@@ -175,12 +175,12 @@ describe('Whose capital? game', () => {
   // Typing can name any country, also one picking never offers (ADR 0023).
   describe('typed answers', () => {
     const data = createGameData(countries);
-    const renderTyped = (targetId: string, typed: string) => {
+    const renderTyped = (targetId: string, typed: string, gameData = data) => {
       const question = { targetId };
-      const answer = capitalCountryMode.matchTyped!(typed, question, data);
+      const answer = capitalCountryMode.matchTyped!(typed, question, gameData);
       render(
         <CapitalCountryPlay
-          data={data}
+          data={gameData}
           config={defaultRoundConfig('capital-country', 'type')}
           question={question}
           history={[]}
@@ -204,6 +204,17 @@ describe('Whose capital? game', () => {
       expect(renderTyped('BBB', 'epsilonia')).toBe('BBB');
       expect(screen.getByRole('status')).toHaveTextContent(
         'Correct! The capital of Betaland is Kingston. It is also the capital of Epsilonia.',
+      );
+    });
+
+    it('counts a country the asked capital only counts for, without calling it its capital', () => {
+      // Like Palestine for Jerusalem (ADR 0039).
+      const disputed = createGameData(
+        countries.map((c) => (c.id === 'CCC' ? { ...c, otherCities: ['Alpha City'] } : c)),
+      );
+      expect(renderTyped('AAA', 'Gammaland', disputed)).toBe('AAA');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /^Correct! The capital of Alphaland is Alpha City\. Gammaland counts too\.$/,
       );
     });
 

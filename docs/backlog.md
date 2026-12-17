@@ -15,7 +15,9 @@ capital positions (item 8 here) in `data/build.ts` (`capitalPositions`, see `dat
 reverse pairs on one tile (item 7 here) in [ADR 0024](decisions/0024-start-screens-and-game-tiles.md);
 which countries a round asks about (item 10 here) in [ADR 0027](decisions/0027-countries-and-territories.md).
 Page backgrounds (item 12 here) in issue #75: faint contour lines on every page but the
-home page, which keeps its stronger lines and water.
+home page, which keeps its stronger lines and water. Other names for typed answers (item 9
+here) in [ADR 0039](decisions/0039-names-that-count-and-nearby-options.md), which decided
+against help with misspellings.
 The remaining items keep their numbers, since code comments refer to them.
 
 ## 2. Map geometry for any layer and projection
@@ -35,22 +37,6 @@ The remaining items keep their numbers, since code comments refer to them.
   rotated to the Pacific (e.g. `geoEqualEarth().rotate([-170, 0])`) for that region
   would fix it; the remembered view is in viewBox units, so it must not carry over
   between maps with different projections.
-
-## 9. Typed answers: spelling help and other names
-
-- **Needed for:** the typing answer method, after its first version.
-- **First version:** an answer counts only when spelled exactly (decided in the design
-  stage).
-- **Later:** a setting for spelling help (e.g. close spellings, suggestions), and other
-  accepted names: short forms like "UK", "USA", "DR Congo", and spellings without
-  special characters like "Cote d'Ivoire". The other names belong in the dataset, made
-  by `data/build.ts`, so the frontend and the backend's scoring use the same list.
-- **Since the first version** ([ADR 0023](decisions/0023-typed-answers.md)): the rule is
-  `game/typing/typedKey.ts`, the names that count are each mode's `matchTyped`. Curly
-  apostrophes already count as straight ones. Open: letters that look alike but differ
-  (Chișinău with a comma below, as in the data, or a cedilla, as many keyboards type
-  it), and a look-alike flag's country (Chad for Romania) in "Name the flag", which the
-  server's rule would also need to accept.
 
 ## 11. Medals and other rewards
 
