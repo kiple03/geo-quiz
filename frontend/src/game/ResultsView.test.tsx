@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { AuthProvider } from '../auth/AuthProvider';
@@ -187,6 +187,62 @@ describe('ResultsView', () => {
       // Tabbing to a row does the same.
       act(() => rows[0].focus());
       expect(outline()).toBe(asked[0].getAttribute('d'));
+    });
+
+    it('keeps a clicked question picked out, from the log or the map', async () => {
+      const user = userEvent.setup();
+      renderResults();
+      await act(async () => {});
+      const rows = within(screen.getByRole('list', { name: 'Every question' })).getAllByRole(
+        'listitem',
+      );
+      const picked = () => rows.map((row) => row.classList.contains('results-row--on'));
+
+      await user.click(rows[1]);
+      await user.unhover(rows[1]);
+      expect(picked()).toEqual([false, true]);
+      expect(rows[1]).toHaveAttribute('aria-current', 'true');
+      expect(document.querySelector('.round-map-number--on')).toHaveTextContent('2');
+
+      // Pointing at another one shows that one meanwhile.
+      await user.hover(rows[0]);
+      expect(picked()).toEqual([true, false]);
+      await user.unhover(rows[0]);
+      expect(picked()).toEqual([false, true]);
+
+      // A number on the map: a click beside it, as a finger would, still means it.
+      const svg = document.querySelector('.round-map-svg')!;
+      const first = document.querySelector('.round-map-number')!;
+      const [x, y] = /translate\((.+), (.+)\)/
+        .exec(first.getAttribute('transform')!)!
+        .slice(1)
+        .map(Number);
+      const scrollIntoView = vi.fn();
+      rows[0].scrollIntoView = scrollIntoView;
+      fireEvent.click(svg, { clientX: x - 15, clientY: y });
+      expect(picked()).toEqual([true, false]);
+      expect(scrollIntoView).toHaveBeenCalled();
+
+      // Clicked again, or on nothing: none.
+      fireEvent.click(svg, { clientX: x, clientY: y });
+      expect(picked()).toEqual([false, false]);
+      await user.click(rows[0]);
+      await user.unhover(rows[0]);
+      fireEvent.click(svg, { clientX: x + 5000, clientY: y });
+      expect(picked()).toEqual([false, false]);
+    });
+
+    it('selects the focused row with Enter, so it stays after tabbing on', async () => {
+      const user = userEvent.setup();
+      renderResults();
+      await act(async () => {});
+      const row = within(screen.getByRole('list', { name: 'Every question' })).getAllByRole(
+        'listitem',
+      )[0];
+      act(() => row.focus());
+      await user.keyboard('{Enter}');
+      act(() => row.blur());
+      expect(row).toHaveClass('results-row--on');
     });
   });
 

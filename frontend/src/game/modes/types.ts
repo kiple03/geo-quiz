@@ -73,8 +73,8 @@ export interface GameMode extends GameModeInfo {
    */
   questionPool(data: GameData): readonly Country[];
   /**
-   * Optional: show the inset map beside the question (ADR 0018, Inset map), gliding to
-   * the asked country once answered; `capital` also marks and names its capital. The
+   * Optional: show a globe beside the question, and the map of the asked country once
+   * answered (ADR 0038); `capital` also marks and names its capital. The
    * round draws it, outside `Play`, so it lasts from question to question.
    */
   inset?: 'country' | 'capital';

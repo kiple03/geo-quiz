@@ -24,6 +24,7 @@ import {
   type Dot,
 } from './smallCountries';
 import { useMapZoom, type MapView } from './useMapZoom';
+import ZoomButtons from './ZoomButtons';
 import './WorldMap.css';
 
 /**
@@ -589,16 +590,6 @@ function WorldMap({
       .join(' ');
   };
 
-  const controls = [
-    { label: 'Zoom in', action: zoom.zoomIn, icon: 'M8 3v10M3 8h10' },
-    { label: 'Zoom out', action: zoom.zoomOut, icon: 'M3 8h10' },
-    {
-      label: homeArea ? 'Show the whole region' : 'Show the whole map',
-      action: zoom.reset,
-      icon: 'M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4',
-    },
-  ];
-
   const renderShape = ({ id, d }: MapShape) => {
     const highlight = highlights[id];
     // The answer's country inks its border in: a dash as long as the whole outline.
@@ -776,22 +767,12 @@ function WorldMap({
       <p className="visually-hidden" aria-live="polite">
         {announcement}
       </p>
-      <div className="world-map__controls" role="group" aria-label="Map zoom">
-        {controls.map(({ label, action, icon }) => (
-          <button
-            key={label}
-            type="button"
-            className="world-map__control"
-            aria-label={label}
-            title={label}
-            onClick={action}
-          >
-            <svg aria-hidden="true" viewBox="0 0 16 16">
-              <path d={icon} />
-            </svg>
-          </button>
-        ))}
-      </div>
+      <ZoomButtons
+        resetLabel={homeArea ? 'Show the whole region' : 'Show the whole map'}
+        onZoomIn={zoom.zoomIn}
+        onZoomOut={zoom.zoomOut}
+        onReset={zoom.reset}
+      />
     </div>
   );
 }

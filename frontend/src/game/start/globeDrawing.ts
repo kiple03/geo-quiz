@@ -174,24 +174,194 @@ const MARK_DOT = 2.6;
 const circle = ([x, y]: [number, number], r: number) =>
   `M${(x - r).toFixed(1)},${y.toFixed(1)}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`;
 
-/** The globe's paths facing `centre`. */
-export function drawGlobe(scene: GlobeScene, centre: Centre): GlobeFrame {
-  const projection = geoOrthographic()
+type Vector = [number, number, number];
+
+/** One piece of land, prepared for drawing from any side. */
+interface GlobePart {
+  polygon: Polygon;
+  /** Each ring's points on the unit sphere: x, y, z, x, y, z, ... (not closed). */
+  rings: Float64Array[];
+  middle: Vector;
+  /** The angle from `middle` to the farthest point, in radians. */
+  reach: number;
+}
+
+const toVector = ([lon, lat]: Position): Vector => {
+  const [l, p] = [(lon * Math.PI) / 180, (lat * Math.PI) / 180];
+  return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)];
+};
+const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const angle = (cosine: number) => Math.acos(Math.max(-1, Math.min(1, cosine)));
+
+/** Edges longer than this (degrees) get points between, so they bend with the globe. */
+const LONGEST_EDGE = 4;
+
+function toPart(coordinates: Position[][]): GlobePart {
+  const rings = coordinates.map((ring) => {
+    const points: Vector[] = [];
+    for (let i = 0; i + 1 < ring.length; i++) {
+      const [a, b] = [toVector(ring[i]), toVector(ring[i + 1])];
+      points.push(a);
+      const pieces = Math.ceil((angle(dot(a, b)) * 180) / Math.PI / LONGEST_EDGE);
+      for (let j = 1; j < pieces; j++) {
+        const t = j / pieces;
+        const mixed = a.map((v, k) => v + (b[k] - v) * t) as Vector;
+        const length = Math.hypot(...mixed);
+        points.push(mixed.map((v) => v / length) as Vector);
+      }
+    }
+    return points;
+  });
+  const sum: Vector = [0, 0, 0];
+  for (const point of rings[0]) for (let k = 0; k < 3; k++) sum[k] += point[k];
+  const length = Math.hypot(...sum) || 1;
+  const middle = sum.map((v) => v / length) as Vector;
+  return {
+    polygon: { type: 'Polygon', coordinates },
+    rings: rings.map((points) => Float64Array.from(points.flat())),
+    middle,
+    reach: Math.max(...rings[0].map((point) => angle(dot(point, middle)))),
+  };
+}
+
+const preparedParts = new WeakMap<Feature, GlobePart[]>();
+
+function partsOf(shape: Feature): GlobePart[] {
+  let parts = preparedParts.get(shape);
+  if (!parts) {
+    const { geometry } = shape;
+    const polygons =
+      geometry.type === 'Polygon'
+        ? [geometry.coordinates]
+        : geometry.type === 'MultiPolygon'
+          ? geometry.coordinates
+          : [];
+    parts = polygons.map(toPart);
+    preparedParts.set(shape, parts);
+  }
+  return parts;
+}
+
+/** The globe's axes facing `centre`: towards the viewer, to the right and up. */
+function axes(centre: Centre): { front: Vector; east: Vector; north: Vector } {
+  const [l, p] = [(centre[0] * Math.PI) / 180, (centre[1] * Math.PI) / 180];
+  return {
+    front: toVector(centre),
+    east: [-Math.sin(l), Math.cos(l), 0],
+    north: [-Math.sin(p) * Math.cos(l), -Math.sin(p) * Math.sin(l), Math.cos(p)],
+  };
+}
+
+/** Parts closer to the globe's edge than this (radians) are left to d3-geo. */
+const EDGE = 0.01;
+const round = (value: number) => Math.round(value * 10) / 10;
+
+/**
+ * The shapes' path on the globe facing `centre`. d3-geo works out the globe's edge for
+ * every shape, which took most of a frame; only those on the edge need it. The others are
+ * wholly hidden, or wholly in sight and placed directly, which more than halves the time.
+ */
+export function landPath(shapes: readonly Feature[], centre: Centre): string {
+  const { front, east, north } = axes(centre);
+  const onEdge: Position[][][] = [];
+  let d = '';
+  for (const shape of shapes) {
+    for (const { polygon, rings, middle, reach } of partsOf(shape)) {
+      const away = angle(dot(front, middle));
+      if (away - reach > Math.PI / 2) continue;
+      if (away + reach > Math.PI / 2 - EDGE) {
+        onEdge.push(polygon.coordinates);
+        continue;
+      }
+      for (const ring of rings) {
+        for (let i = 0; i < ring.length; i += 3) {
+          const [x, y, z] = [ring[i], ring[i + 1], ring[i + 2]];
+          const px = SIZE / 2 + RADIUS * (east[0] * x + east[1] * y);
+          const py = SIZE / 2 - RADIUS * (north[0] * x + north[1] * y + north[2] * z);
+          d += `${i === 0 ? 'M' : 'L'}${round(px)},${round(py)}`;
+        }
+        d += 'Z';
+      }
+    }
+  }
+  if (onEdge.length === 0) return d;
+  const edge = geoPath(globeProjection(centre)).digits(1);
+  return d + (edge({ type: 'MultiPolygon', coordinates: onEdge }) ?? '');
+}
+
+const globeProjection = (centre: Centre) =>
+  geoOrthographic()
     .rotate([-centre[0], -centre[1]])
     .scale(RADIUS)
     .translate([SIZE / 2, SIZE / 2])
     .precision(1);
-  const path = geoPath(projection).digits(1);
+
+/** The degree lines as points on the unit sphere, a few degrees apart. */
+const graticuleLines = graticule.coordinates.map((line) =>
+  line.flatMap((point, i) => {
+    if (i === 0) return [toVector(point)];
+    const before = line[i - 1];
+    const pieces = Math.ceil(
+      Math.max(Math.abs(point[0] - before[0]), Math.abs(point[1] - before[1])) / LONGEST_EDGE,
+    );
+    return Array.from({ length: pieces }, (_, j) => {
+      const t = (j + 1) / pieces;
+      return toVector([
+        before[0] + (point[0] - before[0]) * t,
+        before[1] + (point[1] - before[1]) * t,
+      ]);
+    });
+  }),
+);
+
+/** The degree lines on the globe facing `centre`, cut off at its edge. */
+export function graticulePath(centre: Centre): string {
+  const { front, east, north } = axes(centre);
+  let d = '';
+  const add = (command: 'M' | 'L', v: Vector) => {
+    const x = SIZE / 2 + RADIUS * dot(east, v);
+    const y = SIZE / 2 - RADIUS * dot(north, v);
+    d += `${command}${round(x)},${round(y)}`;
+  };
+  for (const line of graticuleLines) {
+    let last: Vector | undefined;
+    let lastDepth = 0;
+    for (const v of line) {
+      const depth = dot(front, v);
+      // Where the line goes round the edge, between this point and the last.
+      if (last && depth > 0 !== lastDepth > 0) {
+        const t = lastDepth / (lastDepth - depth);
+        const edge = last.map((a, k) => a + (v[k] - a) * t) as Vector;
+        add(depth > 0 ? 'M' : 'L', edge);
+        if (depth > 0) add('L', v);
+      } else if (depth > 0) {
+        add(last ? 'L' : 'M', v);
+      }
+      last = v;
+      lastDepth = depth;
+    }
+  }
+  return d;
+}
+
+/** Where a place is on the globe facing `centre`; null when it is on the far side. */
+export function globePoint(position: Centre, centre: Centre): [number, number] | null {
+  if (geoDistance(position, centre) > Math.PI / 2) return null;
+  return globeProjection(centre)(position);
+}
+
+/** The globe's paths facing `centre`. */
+export function drawGlobe(scene: GlobeScene, centre: Centre): GlobeFrame {
   // Only the capitals on the near side (a little inside the edge, so none sits on it).
   const near = scene.capitals.flatMap((position) => {
     if (geoDistance(position, centre) > Math.PI / 2 - 0.05) return [];
-    const xy = projection(position);
+    const xy = globePoint(position, centre);
     return xy ? [xy] : [];
   });
   return {
-    graticule: path(graticule) ?? '',
-    tinted: path(scene.tinted) ?? '',
-    plain: path(scene.plain) ?? '',
+    graticule: graticulePath(centre),
+    tinted: landPath(scene.tinted.features, centre),
+    plain: landPath(scene.plain.features, centre),
     capitalRings: near.map((xy) => circle(xy, MARK_RING)).join(''),
     capitalDots: near.map((xy) => circle(xy, MARK_DOT)).join(''),
   };

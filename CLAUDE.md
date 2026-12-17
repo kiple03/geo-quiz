@@ -191,19 +191,25 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   top, puts the page back on back, forward and reload (but a round opens at the top), and leaves it alone for a setting in the
   URL, so settings must navigate with `replace: true`. Move focus with `ui/focusInPlace` (no
   jump), never `autoFocus`, for anything far down a page.
-- Capital and flag questions (ADRs 0018, 0025): `GameMode.inset` (`country`, or
+- Capital and flag questions (ADRs 0025, 0038): `GameMode.inset` (`country`, or
   `capital` to mark and name it) makes `RoundView` draw `game/inset/InsetMap` beside
   the question, once per round, outside `Play` (so never in a `Specimen`). The mode's
   root has `round-question` (`display: contents` in `.round--inset`): its prompt spans
   the card, the input, feedback (after the input) and Next go on the left (on upright
-  phones the inset goes between the prompt and the input). Heights are
-  reserved (feedback, Next, a flag's name line); a new inset width jumps
-  without the glide, a new height alone keeps gliding. The glide is one group's CSS
-  transform (`insetView.ts`: `restView` for `regionArea`, `targetView` to the largest
-  part's `labelBounds`, in capital games the part with the capital and the capital
-  itself (`partBoundsAt`), at least 25 map units across); the wrong hatch fades in at the end; marks (capital, a ring under 20 px) are drawn in px
-  outside it and fade in after it. `MultipleChoice` keys turn ✓/✗; the label line of a
-  picture option is always there (a no-break space while asking).
+  phones the map goes between the prompt and the input). Heights are
+  reserved (feedback, Next, a flag's name line). While asking it is `InsetGlobe`, turning
+  8 s and resting, the same whatever the answer is; answered, the globe turns to the
+  country (after a miss the one picked), then the flat map takes over (`flatFor`), glides
+  in, after a miss across to the answer, which pulses. From the answer on the player can
+  zoom and move it (`useInsetZoom`, px; buttons `map/ZoomButtons`, shared with `WorldMap`);
+  taking hold of it (`explore`) stops the sequence and the speedrun timer. `place` puts
+  everything that depends on the zoom (marks, rings, hatching, the capital's name) on the
+  elements every frame, outside React. `marks.ts`: what is marked, as on the map game's
+  map. It zooms to `targetView` (the largest part's `labelBounds`, in capital games the
+  part with the capital and the capital itself (`partBoundsAt`), at least 25 map units
+  across). Globes are drawn by `start/globeDrawing.ts`: `landPath` gives only shapes on the
+  globe's edge to d3-geo, which is slow. `MultipleChoice` keys turn ✓/✗; the label line of
+  a picture option is always there (a no-break space while asking).
 - Small countries (ADR 0037): `map/smallCountries.ts` (pure, no DOM) decides who is small
   (largest part under 12 500 km² on the globe), lays out the dots (`layoutDots`: screen px,
   they shrink, then join in a crowd mark) and what a click means (`pickCountry`: a country,
@@ -313,7 +319,9 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   "Round complete: 7 of 10 right in 0:41.3"), the full scale bar, `results/RoundMap`
   (every game; asked countries numbered on their largest part; replayed with CSS
   delays from `--i`) beside the log (rows focusable; pointing or focus picks out the
-  same question on both via one `active` index), "New best" (`results/newBest.ts`,
+  same question on both via one `active` index; a click, a tap or Enter selects it, so it
+  stays; on the map a tap goes to the nearest number; on upright phones the map sticks to
+  the top while the log scrolls), "New best" (`results/newBest.ts`,
   against the bests `RoundView` reads when the round starts; the save waits for them,
   `RoundSaveNote` `ready`; shown once saved), then
   "Play again", "Back to the atlas", "Leaderboard".

@@ -19,6 +19,9 @@ export const MAX_ZOOM = 32;
  */
 const REFERENCE_PIXELS_PER_UNIT = 1.15;
 
+/** Screen pixels per map unit at the deepest zoom, on every screen. */
+export const DEEPEST_PIXELS_PER_UNIT = MAX_ZOOM * REFERENCE_PIXELS_PER_UNIT;
+
 /** The deepest zoom for a map drawn at `pixelsPerUnit`; 0 means "size unknown". */
 export function maxZoomFor(pixelsPerUnit: number): number {
   if (pixelsPerUnit <= 0) return MAX_ZOOM;
@@ -26,7 +29,7 @@ export function maxZoomFor(pixelsPerUnit: number): number {
 }
 
 /** How much one press of the +/− buttons zooms. */
-const BUTTON_ZOOM_STEP = 2;
+export const BUTTON_ZOOM_STEP = 2;
 
 /** A wheel notch zooms by this power of 2: ten notches zoom 16×, d3-zoom's own step 4×. */
 const WHEEL_SPEED = 2;
@@ -35,8 +38,8 @@ const WHEEL_SPEED = 2;
 const MIN_CLOSER_LOOK = 1.5;
 
 /** Pointer movement (in px) after which a press counts as a drag, not a click. */
-const CLICK_DISTANCE = 4;
-const TAP_DISTANCE = 10;
+export const CLICK_DISTANCE = 4;
+export const TAP_DISTANCE = 10;
 
 /** Space kept around bounds that are moved into view, as a share of their size. */
 const REVEAL_PADDING = 0.25;
@@ -179,7 +182,7 @@ function viewOf(
  * window. Browsers always set `view`; synthetic events (e.g. user-event in jsdom) may
  * not, and d3-zoom needs it on mousedown.
  */
-function acceptsGesture(event: MouseEvent | WheelEvent | TouchEvent): boolean {
+export function acceptsGesture(event: MouseEvent | WheelEvent | TouchEvent): boolean {
   const isWheel = event.type === 'wheel';
   const button = 'button' in event ? event.button : 0;
   return (!event.ctrlKey || isWheel) && !button && event.view != null;
@@ -189,7 +192,7 @@ function acceptsGesture(event: MouseEvent | WheelEvent | TouchEvent): boolean {
  * d3-zoom's wheel step, faster (ADR 0037). Not for a trackpad's pinch (a wheel event with
  * ctrlKey), which follows the fingers.
  */
-function wheelDelta(event: WheelEvent): number {
+export function wheelDelta(event: WheelEvent): number {
   const unit = event.deltaMode === 1 ? 0.05 : event.deltaMode ? 1 : 0.002;
   return -event.deltaY * unit * (event.ctrlKey ? 10 : WHEEL_SPEED);
 }
