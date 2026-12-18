@@ -25,17 +25,26 @@ download them again. Commit the regenerated files in `frontend/public/data/`.
 | ----------------- | ---------------------------------------------------------------------------- |
 | `countries.json`  | One entry per country on the map: id, names, capitals, land borders, …       |
 | `world.topo.json` | TopoJSON, object `world`. Each geometry's `id` matches a `countries.json` id |
+| `detail/`         | Finer shapes, loaded when the map is zoomed in (ADR 0042); see below         |
 | `flags/<id>.svg`  | One 4:3 flag per country id (not Antarctica), plus `LICENSE.txt` (ADR 0008)  |
 
 Shapes whose `id` is not in `countries.json` are neutral land (e.g. Somaliland): drawn,
-but never asked about. Territories without a Natural Earth shape (e.g. Gibraltar,
-Réunion) are not in the dataset.
+but never asked about. Territories without a Natural Earth shape (e.g. Réunion) are not in
+the dataset; Gibraltar is a shape, kept as neutral land so the places stay as they were
+with 1:50m (ADR 0042).
+
+`detail/` has one TopoJSON file per shape id, with object `land`, simplified much less than
+`world.topo.json` (`DETAIL_TOLERANCE_M`). A large country is cut into pieces of at most
+40 KB gzipped: such a piece also has `coast`, the lines of its coast and borders inside its
+cell, as the piece's fill reaches a little past it and is drawn without an outline.
+`detail/index.json` lists every file with its id, the box (or two, either side of 180°) of
+its land, and for a piece its `cell`, all in degrees.
 
 ## Sources and licenses
 
 | Source                                                                     | Used for         | License                                                |
 | -------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------ |
-| [Natural Earth](https://www.naturalearthdata.com/) 1:50m admin-0, `v5.1.2` | Country shapes   | Public domain                                          |
+| [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0, `v5.1.2` | Country shapes   | Public domain                                          |
 | Natural Earth 1:10m populated places, `v5.1.2`                             | Capital places   | Public domain                                          |
 | [mledoze/countries](https://github.com/mledoze/countries), pinned commit   | Country metadata | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) |
 | [flag-icons](https://github.com/lipis/flag-icons), exact npm version       | Flag SVGs        | MIT                                                    |
@@ -46,7 +55,10 @@ Versions are pinned at the top of `build.ts`, and flag-icons in `package.json`.
 
 The script stops if a shape can't be matched to metadata, or a UN member has no shape.
 Fix it in `build.ts` by adding the code to `NE_TO_CCA3` (the two sources use different
-codes for the same country) or to `NEUTRAL_LAND` (a shape that should not be asked about).
+codes for the same country), to `NEUTRAL_LAND` (a shape that should not be asked about) or
+to `MERGED_INTO` (a shape that is part of a country). It also stops if the places on the
+map change (a new or lost id, a changed region or `isCountry`) compared with the committed
+`countries.json`; run it with `ALLOW_NEW_PLACES=1` when that is on purpose.
 
 Other names for typed answers ([ADR 0039](../docs/decisions/0039-names-that-count-and-nearby-options.md))
 are kept by hand in `build.ts`: `OTHER_NAMES`, `CAPITAL_NAMES`, `OTHER_CITIES`, and
@@ -63,7 +75,7 @@ populated place of that name in that country. The capital step stops if a capita
 place, or its place lies off the country's shape. Fix it in `build.ts`:
 `CAPITAL_NAMES_IN_NE` when Natural Earth has it under another name (Ulaanbaatar),
 `CAPITAL_POSITIONS` for a capital it doesn't have (small territories, with the position
-by hand), `CAPITALS_OFF_MAP` for a capital on an island the 1:50m map doesn't draw.
+by hand).
 
 Only byte-identical flags are caught. After bumping flag-icons, look over the flags of
 new or changed territories: one drawn differently but looking the same as another

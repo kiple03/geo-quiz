@@ -141,7 +141,8 @@ describe('pickCountry', () => {
     expect(pick(africa, [x, y - 6 / 16], scale, false)).toEqual({ kind: 'country', id: 'SEN' });
   });
 
-  // The middle of a bent country can lie in its neighbour; those can't be tested this way.
+  // The middle of a bent country can lie in its neighbour, or in the sea (Cuba); those can't be
+  // tested this way. One with a dot (an atoll) is tapped on its dot.
   const frames = { phone: [304, 266], laptop: [776, 479] } as const;
   const views = [...REGIONS.map((r) => ({ name: r.name, frame: r.frame })), { name: 'World' }];
   it.each(views.flatMap((view) => [true, false].map((territories) => ({ ...view, territories }))))(
@@ -169,7 +170,7 @@ describe('pickCountry', () => {
         const deepest = MAX_ZOOM * 1.15;
         for (const s of playing) {
           const middle = landAt(playing, s.labelPoint);
-          if (middle && middle !== s) continue;
+          if (middle ? middle !== s : !isSmallCountry(s)) continue;
           let scale: MapScale = { pxPerUnit: Math.max(1, home) * perUnit, deepest: false };
           let taps = 0;
           let answer;

@@ -8,9 +8,9 @@ supersede it with a new one.
 | ADR                                                   | Title                                                         | Status                                            |
 | ----------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------- |
 | [0001](0001-static-data-first.md)                     | Static country data first                                     | Partly superseded by 0010                         |
-| [0002](0002-map-click-core-mode.md)                   | Map-click quiz as core mode; Natural Earth + d3-geo           | Accepted                                          |
+| [0002](0002-map-click-core-mode.md)                   | Map-click quiz as core mode; Natural Earth + d3-geo           | Partly superseded by 0042                         |
 | [0003](0003-frontend-structure.md)                    | Frontend structure: routing, mode registry, engine            | Accepted                                          |
-| [0004](0004-map-zoom-and-markers.md)                  | Map zoom and pan with d3-zoom; markers for tiny countries     | Partly superseded by 0036, 0037                   |
+| [0004](0004-map-zoom-and-markers.md)                  | Map zoom and pan with d3-zoom; markers for tiny countries     | Partly superseded by 0036, 0037, 0042             |
 | [0005](0005-map-keyboard-and-screen-reader-play.md)   | Keyboard and screen-reader play for the map game              | Accepted                                          |
 | [0006](0006-region-quizzes.md)                        | Region quizzes: settings in the URL, region as the field      | Partly superseded by 0037                         |
 | [0007](0007-multiple-choice-and-datasets-per-mode.md) | Multiple-choice modes and datasets loaded per mode            | Partly superseded by 0039                         |
@@ -48,3 +48,4 @@ supersede it with a new one.
 | [0039](0039-names-that-count-and-nearby-options.md)   | Typed answers take other names; wrong options from nearby     | Accepted                                          |
 | [0040](0040-page-polish.md)                           | Page polish: fixed header, gliding boxes, leaderboard slip    | Accepted                                          |
 | [0041](0041-round-window-on-wide-screens.md)          | Capital and flag rounds: a window in the middle, plain flags  | Accepted                                          |
+| [0042](0042-finer-map-shapes.md)                      | Finer map shapes from 1:10m, loaded per country when zoomed   | Accepted                                          |

@@ -2,7 +2,7 @@
  * Generates the static country dataset for the frontend (ADR 0001, ADR 0002).
  *
  * Inputs (pinned, downloaded once into .cache/):
- *   - Natural Earth 1:50m admin-0 countries (geometry, public domain)
+ *   - Natural Earth 1:10m admin-0 countries (geometry, public domain; ADR 0042)
  *   - Natural Earth 1:10m populated places (capital positions, public domain)
  *   - mledoze/countries (metadata, ODbL)
  *   - flag-icons, an exact npm devDependency (flag SVGs, MIT; ADR 0008)
@@ -10,12 +10,13 @@
  * Outputs (committed):
  *   - frontend/public/data/countries.json  — metadata, one entry per country on the map
  *   - frontend/public/data/world.topo.json — simplified TopoJSON, geometry id = country id
+ *   - frontend/public/data/detail/         — finer shapes per country or piece, and index.json
  *   - frontend/public/data/flags/<id>.svg  — one 4:3 flag per country, plus LICENSE.txt
  *
  * Run with: npm run build (from data/)
  */
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import mapshaper from 'mapshaper';
@@ -33,7 +34,7 @@ const NATURAL_EARTH_VERSION = 'v5.1.2';
 const MLEDOZE_COMMIT = 'fa4f62182d19ff4f8b325cde6387c9cd9d80955a';
 
 const SOURCES = {
-  naturalEarth: `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${NATURAL_EARTH_VERSION}/geojson/ne_50m_admin_0_countries.geojson`,
+  naturalEarth: `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${NATURAL_EARTH_VERSION}/geojson/ne_10m_admin_0_countries.geojson`,
   mledoze: `https://raw.githubusercontent.com/mledoze/countries/${MLEDOZE_COMMIT}/countries.json`,
   // 1:10m: it has the capitals of more small territories than 1:50m (Avarua, Alofi, ...).
   places: `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${NATURAL_EARTH_VERSION}/geojson/ne_10m_populated_places_simple.geojson`,
@@ -55,7 +56,32 @@ const NEUTRAL_LAND = new Set([
   'KAS', // Siachen Glacier
   'IOA', // Indian Ocean Territories
   'ATC', // Ashmore and Cartier Islands
+  // Sea in 1:50m, so never on the map before 1:10m (ADR 0042). Gibraltar and the U.S. islands
+  // have metadata: listed here, they stay neutral instead of becoming new territories.
+  'GIB', // Gibraltar
+  'UMI', // U.S. Minor Outlying Islands
+  'PGA', // Spratly Islands
+  'CLP', // Clipperton Island
+  'CSI', // Coral Sea Islands
+  'BJN', // Bajo Nuevo Bank
+  'SER', // Serranilla Bank
+  'SCR', // Scarborough Reef
 ]);
+
+/**
+ * 1:10m shapes that are part of a country in 1:50m, merged into it, so the map has the same
+ * countries and territories as before (ADR 0042).
+ */
+const MERGED_INTO: Readonly<Record<string, string>> = {
+  WSB: 'CYP', // Akrotiri
+  ESB: 'CYP', // Dhekelia
+  CNM: 'CYP', // the U.N. buffer zone (12 km² of it are in Northern Cyprus in 1:50m)
+  USG: 'CUB', // Guantanamo Bay
+  KAB: 'KAZ', // Baikonur
+  BRT: 'SDN', // Bir Tawil
+  SPI: 'ARG', // Southern Patagonian Ice Field
+  BRI: 'ARG', // Brazilian Island
+};
 
 /**
  * Capitals Natural Earth's populated places have under another name, by country: the
@@ -210,24 +236,31 @@ const OTHER_CITIES: Readonly<Record<string, string[]>> = {
 const CAPITAL_BOX_MARGIN = 0.1;
 
 /**
- * Capitals on an island the 1:50m map doesn't draw, so off their country's shape. The
- * position is right; the map has the country's other islands only.
+ * The map's shapes (ADR 0042): 1:10m simplified (Visvalingam, metres) to about the size of
+ * 1:50m before, ~110 KB gzipped. They look right up to 8× the whole-world view.
  */
-const CAPITALS_OFF_MAP = new Set([
-  'PCN Adamstown', // Pitcairn Island; the shape is Ducie and Oeno
-  'TCA Cockburn Town', // Grand Turk; the shape is the Caicos Islands
-]);
+const MAP_INTERVAL_M = 7000;
 
 /**
- * Percentage of vertices mapshaper keeps. Lower = smaller file, coarser borders. 30 keeps
- * borders sharp up to about 16x zoom (ADR 0004) at ~90 KB gzipped.
+ * The detail's tolerance (Douglas–Peucker, metres): a quarter of a screen pixel at the
+ * deepest zoom (ADR 0042). 250 if the deepest zoom stays at MAX_ZOOM 32.
  */
-const SIMPLIFY_PERCENT = 30;
+const DETAIL_TOLERANCE_M = 125;
+
+/** A detail file bigger than this, gzipped, is cut into pieces (ADR 0042). */
+const DETAIL_MAX_BYTES = 40 * 1024;
+
+/** The quantization step of detail files, in degrees (about 20 m). */
+const DETAIL_STEP_DEG = 0.0002;
+
+/** How far a piece's fill reaches past its cell, in degrees (about 200 m), so no seam shows. */
+const PIECE_OVERLAP_DEG = 0.002;
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const CACHE_DIR = path.join(import.meta.dirname, '.cache');
 const OUT_DIR = path.join(ROOT, 'frontend', 'public', 'data');
 const FLAGS_OUT_DIR = path.join(OUT_DIR, 'flags');
+const DETAIL_OUT_DIR = path.join(OUT_DIR, 'detail');
 /** flag-icons' 4:3 SVGs, named by lower-case ISO alpha-2 code (the version is in package.json). */
 const FLAG_ICONS_DIR = path.join(import.meta.dirname, 'node_modules', 'flag-icons');
 
@@ -363,6 +396,11 @@ function join(world: FeatureCollection, metadata: MledozeCountry[]) {
       shapes.push(withId(neCode));
       continue;
     }
+    if (MERGED_INTO[neCode]) {
+      // Joined to its country's shape by `buildMaps`.
+      shapes.push(withId(MERGED_INTO[neCode]));
+      continue;
+    }
 
     const cca3 = NE_TO_CCA3[neCode] ?? neCode;
     const meta = byCca3.get(cca3);
@@ -438,6 +476,27 @@ const placeKey = (name: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
 
+/**
+ * Fails if the places on the map changed: a new or lost country or territory, or one that
+ * changed region or `isCountry`. A new source (1:10m, ADR 0042) must not quietly add places.
+ * Set ALLOW_NEW_PLACES=1 to accept a change on purpose.
+ */
+function checkSamePlaces(countries: Country[]): void {
+  const file = path.join(OUT_DIR, 'countries.json');
+  if (process.env.ALLOW_NEW_PLACES === '1' || !existsSync(file)) return;
+  const key = (c: Country) => `${c.id} ${c.region} ${c.isCountry ? 'country' : 'territory'}`;
+  const before = new Set((JSON.parse(readFileSync(file, 'utf8')) as Country[]).map(key));
+  const after = new Set(countries.map(key));
+  const added = [...after].filter((k) => !before.has(k));
+  const lost = [...before].filter((k) => !after.has(k));
+  if (added.length > 0 || lost.length > 0) {
+    throw new Error(
+      `The places on the map changed (ALLOW_NEW_PLACES=1 if on purpose):\n` +
+        `  new: ${added.join(', ') || 'none'}\n  gone: ${lost.join(', ') || 'none'}`,
+    );
+  }
+}
+
 /** Natural Earth's place classes, the most capital-like first, for names found twice. */
 const PLACE_CLASSES = ['Admin-0 capital', 'Admin-0 capital alt', 'Admin-0 region capital'];
 const classRank = (place: PlaceProperties) => {
@@ -480,9 +539,18 @@ function placeCapitals(
     const cca3 = NE_TO_CCA3[place.adm0_a3] ?? place.adm0_a3;
     placesByCountry.set(cca3, [...(placesByCountry.get(cca3) ?? []), place]);
   }
-  const boxes = new Map(
-    shapes.features.map((f) => [String(f.properties.id), geometryBox(f.geometry)]),
-  );
+  const boxes = new Map<string, [number, number, number, number]>();
+  for (const f of shapes.features) {
+    const id = String(f.properties.id);
+    const [w, s, e, n] = geometryBox(f.geometry);
+    const box = boxes.get(id);
+    boxes.set(
+      id,
+      box
+        ? [Math.min(box[0], w), Math.min(box[1], s), Math.max(box[2], e), Math.max(box[3], n)]
+        : [w, s, e, n],
+    );
+  }
   const round = (n: number) => Math.round(n * 1000) / 1000;
   const errors: string[] = [];
 
@@ -508,13 +576,8 @@ function placeCapitals(
       const [minLon, minLat, maxLon, maxLat] = boxes.get(country.id) ?? [0, 0, 0, 0];
       const m = CAPITAL_BOX_MARGIN;
       const off = lon < minLon - m || lon > maxLon + m || lat < minLat - m || lat > maxLat + m;
-      if (off !== CAPITALS_OFF_MAP.has(`${country.id} ${capital}`)) {
-        errors.push(
-          off
-            ? `${country.id} ${capital}: [${lon}, ${lat}] is off the country's shape.`
-            : `${country.id} ${capital}: on its shape now, remove it from CAPITALS_OFF_MAP.`,
-        );
-      }
+      if (off)
+        errors.push(`${country.id} ${capital}: [${lon}, ${lat}] is off the country's shape.`);
       return [position];
     });
   }
@@ -524,22 +587,178 @@ function placeCapitals(
   }
 }
 
-/** Simplifies the shapes and returns TopoJSON with each geometry's id at top level only. */
-async function toTopoJson(world: FeatureCollection): Promise<string> {
-  const output = await mapshaper.applyCommands(
-    [
-      '-i world.geojson',
-      `-simplify ${SIMPLIFY_PERCENT}% keep-shapes`,
-      '-o world.topo.json format=topojson id-field=id quantization=100000',
-    ].join(' '),
-    { 'world.geojson': world },
-  );
-  const raw = output['world.topo.json'];
-  const topo = JSON.parse(typeof raw === 'string' ? raw : Buffer.from(raw).toString('utf8'));
+/** mapshaper's output as text (it gives a string or a buffer). */
+function outputText(output: Record<string, string | Uint8Array>, name: string): string {
+  const raw = output[name];
+  if (raw === undefined) throw new Error(`mapshaper wrote no ${name}`);
+  return typeof raw === 'string' ? raw : Buffer.from(raw).toString('utf8');
+}
 
-  // id-field copies `id` to the top level; drop the now-redundant properties.
-  for (const geometry of topo.objects.world.geometries) delete geometry.properties;
+/** TopoJSON with each geometry's id at top level only (id-field copies it there). */
+function withoutProperties(topoJson: string): string {
+  const topo = JSON.parse(topoJson);
+  for (const object of Object.values(topo.objects) as { geometries?: object[] }[]) {
+    for (const geometry of object.geometries ?? [])
+      delete (geometry as { properties?: unknown }).properties;
+  }
   return JSON.stringify(topo);
+}
+
+type Box = [number, number, number, number];
+
+/** A file of detail, as listed in `detail/index.json` (ADR 0042). */
+interface DetailEntry {
+  file: string;
+  /** The country (or neutral land) it draws. */
+  id: string;
+  /** [west, south, east, north] of its land, in degrees; two for land on both sides of 180°. */
+  boxes: Box[];
+  /** For a piece of a cut country: the cell it fills. The map's shape is hidden there. */
+  cell?: Box;
+}
+
+const roundOut = ([w, s, e, n]: Box): Box => [
+  Math.floor(w * 1000) / 1000,
+  Math.floor(s * 1000) / 1000,
+  Math.ceil(e * 1000) / 1000,
+  Math.ceil(n * 1000) / 1000,
+];
+
+/**
+ * The boxes of a geometry's land: one, or one each side of 180° when its parts lie on both
+ * (Fiji, Kiribati), so a view of one side doesn't load it for the other.
+ */
+function landBoxes(geometry: unknown): Box[] {
+  const box = geometryBox(geometry);
+  const { type, coordinates } = geometry as { type: string; coordinates: unknown[] };
+  if (box[2] - box[0] <= 180 || type !== 'MultiPolygon') return [roundOut(box)];
+  const sides = [[], []] as unknown[][];
+  for (const part of coordinates) {
+    const [w, , e] = geometryBox({ coordinates: part });
+    sides[(w + e) / 2 < 0 ? 0 : 1].push(part);
+  }
+  return sides
+    .filter((parts) => parts.length > 0)
+    .map((parts) => roundOut(geometryBox({ coordinates: parts })));
+}
+
+/** The quantization that gives `DETAIL_STEP_DEG` steps across a box. */
+const quantizationFor = ([w, s, e, n]: Box) =>
+  Math.max(1000, Math.ceil(Math.max(e - w, n - s) / DETAIL_STEP_DEG));
+
+/** A whole country's detail file: TopoJSON with object `land`. */
+async function detailTopology(land: GeoFeature): Promise<string> {
+  const output = await mapshaper.applyCommands(
+    '-i land.json -o detail.json format=topojson id-field=id ' +
+      `quantization=${quantizationFor(geometryBox(land.geometry))}`,
+    { 'land.json': collection([land]) },
+  );
+  return withoutProperties(outputText(output, 'detail.json'));
+}
+
+const collection = (features: object[]) => ({ type: 'FeatureCollection', features });
+
+/** `shape` clipped to a box, or null if nothing of it is inside. */
+async function clipped(shape: object, [w, s, e, n]: Box): Promise<GeoFeature | null> {
+  const output = await mapshaper.applyCommands(
+    `-i shape.json -clip bbox=${w},${s},${e},${n} ` +
+      '-o out.json format=geojson geojson-type=FeatureCollection',
+    { 'shape.json': collection([shape]) },
+  );
+  const result = JSON.parse(outputText(output, 'out.json')) as FeatureCollection;
+  return result.features.find((f) => f.geometry) ?? null;
+}
+
+/**
+ * A country's detail files: the whole country, or (when that is over `DETAIL_MAX_BYTES`
+ * gzipped) its four quarters, each cut again while it is too big. A piece is filled with
+ * no outline: its coast and borders are lines of their own (`coast`), clipped to the cell
+ * exactly, while the fill reaches `PIECE_OVERLAP_DEG` into the next cell, so no seam shows.
+ */
+async function detailFilesOf(
+  feature: GeoFeature,
+): Promise<{ entry: DetailEntry; content: string }[]> {
+  const id = String(feature.properties.id);
+  const whole = await detailTopology(feature);
+  if (gzipSync(whole).length <= DETAIL_MAX_BYTES) {
+    return [
+      { entry: { file: `${id}.json`, id, boxes: landBoxes(feature.geometry) }, content: whole },
+    ];
+  }
+
+  const files: { entry: DetailEntry; content: string }[] = [];
+  const cut = async (cell: Box, name: string): Promise<void> => {
+    const [w, s, e, n] = cell;
+    const o = PIECE_OVERLAP_DEG;
+    const fill = await clipped(feature, [w - o, s - o, e + o, n + o]);
+    if (!fill) return;
+    const fillBox = geometryBox(fill.geometry);
+    const quantization = quantizationFor(fillBox);
+    // The coast is made from the fill's own arcs, so the file holds each line once.
+    const output = await mapshaper.applyCommands(
+      `-i land.json -lines + name=coast -clip bbox=${w},${s},${e},${n} target=coast ` +
+        `-o detail.json format=topojson id-field=id quantization=${quantization} target=land,coast`,
+      { 'land.json': collection([{ ...fill, properties: { id } }]) },
+    );
+    const content = withoutProperties(outputText(output, 'detail.json'));
+    if (gzipSync(content).length > DETAIL_MAX_BYTES && name.length < 6) {
+      const [mx, my] = [(w + e) / 2, (s + n) / 2];
+      await cut([w, my, mx, n], `${name}0`);
+      await cut([mx, my, e, n], `${name}1`);
+      await cut([w, s, mx, my], `${name}2`);
+      await cut([mx, s, e, my], `${name}3`);
+      return;
+    }
+    files.push({
+      entry: { file: `${id}-${name}.json`, id, boxes: landBoxes(fill.geometry), cell },
+      content,
+    });
+  };
+  const [w, s, e, n] = geometryBox(feature.geometry);
+  const [mx, my] = [(w + e) / 2, (s + n) / 2];
+  await cut([w, my, mx, n], '0');
+  await cut([mx, my, e, n], '1');
+  await cut([w, s, mx, my], '2');
+  await cut([mx, s, e, my], '3');
+  return files;
+}
+
+/**
+ * The map's shapes and the detail (ADR 0042), from one topology, so the detail's coasts
+ * lie on the map's: shapes merged into one per id, then simplified twice.
+ */
+async function buildMaps(world: FeatureCollection) {
+  // Each simplification runs on its own: a second -simplify after a variable one keeps the
+  // first one's thresholds. The merge before it is the same in both, so their lines match.
+  const merged = (commands: string[]) =>
+    mapshaper.applyCommands(['-i world.geojson', '-dissolve2 id', ...commands].join(' '), {
+      'world.geojson': world,
+    });
+  const map = await merged([
+    // At most a twentieth of a shape's own size, so a microstate (Vatican City) keeps its form.
+    `-simplify variable interval=Math.min(${MAP_INTERVAL_M},Math.sqrt(this.area)/20) keep-shapes`,
+    // A step of about 130 m: Natural Earth draws Vatican City 110 m across (ADR 0042).
+    '-o world.topo.json format=topojson id-field=id quantization=300000',
+  ]);
+  const fine = await merged([
+    `-simplify dp interval=${DETAIL_TOLERANCE_M} keep-shapes`,
+    '-o detail.json format=geojson',
+  ]);
+  const topoJson = withoutProperties(outputText(map, 'world.topo.json'));
+  const detail = JSON.parse(outputText(fine, 'detail.json')) as FeatureCollection;
+
+  const files = new Map<string, string>();
+  const entries: DetailEntry[] = [];
+  for (const feature of detail.features) {
+    for (const { entry, content } of await detailFilesOf(feature)) {
+      files.set(entry.file, content);
+      entries.push(entry);
+    }
+  }
+  entries.sort((a, b) => a.file.localeCompare(b.file, 'en'));
+  // One file per line, like countries.json.
+  const index = `{"files": [\n${entries.map((e) => JSON.stringify(e)).join(',\n')}\n]}\n`;
+  return { topoJson, files, index };
 }
 
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`;
@@ -625,7 +844,7 @@ async function buildFlags(countries: Country[]): Promise<Map<string, string>> {
 // ---------------------------------------------------------------------------
 
 const world = await download<FeatureCollection>(
-  `ne_50m_admin_0_countries.${NATURAL_EARTH_VERSION}.geojson`,
+  `ne_10m_admin_0_countries.${NATURAL_EARTH_VERSION}.geojson`,
   SOURCES.naturalEarth,
 );
 const metadata = await download<MledozeCountry[]>(
@@ -645,13 +864,20 @@ checkNames(countries);
 parseCountries(countries); // the same check the frontend applies; throws if invalid
 // One country per line: a third smaller than indented, and a change still shows as a line.
 const countriesJson = `[\n${countries.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`;
-const topoJson = await toTopoJson(shapes);
+checkSamePlaces(countries);
+const { topoJson, files: detailFiles, index: detailIndex } = await buildMaps(shapes);
 parseWorld(JSON.parse(topoJson)); // likewise for the map; throws if invalid
 const flags = await buildFlags(countries);
 
 await mkdir(OUT_DIR, { recursive: true });
 await writeFile(path.join(OUT_DIR, 'countries.json'), countriesJson);
 await writeFile(path.join(OUT_DIR, 'world.topo.json'), topoJson);
+// Rewritten from scratch too, so a piece that is no longer cut out does not linger.
+await rm(DETAIL_OUT_DIR, { recursive: true, force: true });
+await mkdir(DETAIL_OUT_DIR);
+await writeFile(path.join(DETAIL_OUT_DIR, 'index.json'), detailIndex);
+for (const [name, content] of detailFiles)
+  await writeFile(path.join(DETAIL_OUT_DIR, name), content);
 // Rewritten from scratch, so a flag that is no longer needed does not linger.
 await rm(FLAGS_OUT_DIR, { recursive: true, force: true });
 await mkdir(FLAGS_OUT_DIR);
@@ -667,6 +893,11 @@ const handKept = Object.values(CAPITAL_POSITIONS).reduce((n, c) => n + Object.ke
 console.log(`Capitals: ${capitalCount}, ${handKept} placed by hand (CAPITAL_POSITIONS)`);
 console.log(sizeReport('countries.json', countriesJson));
 console.log(sizeReport('world.topo.json', topoJson));
+const detailSizes = [...detailFiles.values()].map((content) => gzipSync(content).length);
+console.log(
+  `detail/: ${detailFiles.size} files, ${kb(detailSizes.reduce((sum, n) => sum + n, 0))} gzipped in all ` +
+    `(largest ${kb(Math.max(...detailSizes))}; loaded when zoomed in), ${sizeReport('index.json', detailIndex)}`,
+);
 const svgs = [...flags].filter(([name]) => name.endsWith('.svg')).map(([, svg]) => svg);
 const largest = Math.max(...svgs.map((svg) => gzipSync(svg).length));
 console.log(

@@ -1,0 +1,1 @@
+{"type":"Topology","arcs":[[[999,0],[-999,750],[999,250],[0,-1000]]],"transform":{"scale":[0.0000027697697697755125,0.0000013019999999990261],"translate":[154.38852,-21.030043]},"objects":{"land":{"type":"GeometryCollection","geometries":[{"arcs":[[0]],"type":"Polygon","id":"CSI"}]}}}

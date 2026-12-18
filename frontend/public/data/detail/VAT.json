@@ -1,0 +1,1 @@
+{"type":"Topology","arcs":[[[111,0],[-111,999],[999,-46],[-888,-953]]],"transform":{"scale":[9.529529529527947e-7,0.0000011641641641624112],"translate":[12.453031,41.902752]},"objects":{"land":{"type":"GeometryCollection","geometries":[{"arcs":[[0]],"type":"Polygon","id":"VAT"}]}}}

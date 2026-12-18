@@ -1,0 +1,1 @@
+{"type":"Topology","arcs":[[[0,999],[999,0],[-15,-564],[-151,-435],[-419,287],[-414,712]]],"transform":{"scale":[0.000019633633633633433,0.00003065065065064963],"translate":[-5.358387,36.1105]},"objects":{"land":{"type":"GeometryCollection","geometries":[{"arcs":[[0]],"type":"Polygon","id":"GIB"}]}}}
