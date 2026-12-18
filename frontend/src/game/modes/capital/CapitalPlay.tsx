@@ -4,7 +4,7 @@ import type { Country } from '../../../data/types';
 import CountryFlag from '../../../flags/CountryFlag';
 import MultipleChoice from '../../choice/MultipleChoice';
 import TypedAnswer from '../../typing/TypedAnswer';
-import { longName } from '../../longName';
+import { nameStyle } from '../../nameStyle';
 import type { PlayProps } from '../types';
 import { typedOtherCity } from '../../typing/names';
 import { capitalOf, capitalsText, typedCapital } from './capitals';
@@ -53,7 +53,7 @@ function CapitalPlay({ data, config, question, feedback, onAnswer, onTypedAnswer
     <div className="round-question capital">
       <p className="game-prompt">
         Name the capital of{' '}
-        <strong data-long={longName(name)}>
+        <strong style={nameStyle(name, { flag: true })}>
           <CountryFlag data={data} id={question.targetId} />
           {name}
         </strong>

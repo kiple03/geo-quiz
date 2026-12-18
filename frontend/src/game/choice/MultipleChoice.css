@@ -220,8 +220,18 @@
   outline-offset: 0;
 }
 
+/* Only the picture fades: the name under it stays readable. */
 .choices--media .choice--other {
+  opacity: 1;
+}
+
+.choices--media .choice--other .choice-picture {
   opacity: 0.4;
+  transition: opacity 0.3s ease-out;
+}
+
+.choices--media .choice--other .choice-label {
+  color: var(--color-muted);
 }
 
 .choices--media .choice--correct .choice-key {

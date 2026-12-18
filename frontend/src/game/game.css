@@ -320,15 +320,13 @@
     margin-bottom: var(--space-2);
   }
 
-  /* One line for every name, so the window is the same for every question: sized to the
-     window, smaller for the few long ones (`data-long`, on the same line height). */
+  /* One line for every name, so the window is the same for every question: as large as
+     the window allows for a name of up to 22 letters, smaller for a longer one
+     (`--name-letters`, game/nameStyle.ts), always on the same line height. */
   .round--inset .game-prompt strong {
-    font-size: calc(var(--window-width) / 21);
+    font-size: calc(var(--window-width) / max(21, var(--name-letters, 0) * 0.93));
     line-height: calc(var(--window-width) / 19);
-  }
-
-  .round--inset .game-prompt strong[data-long] {
-    font-size: calc(var(--window-width) / 29.5);
+    white-space: nowrap;
   }
 
   .round--inset > .inset-map {
@@ -428,10 +426,12 @@
     grid-row: 5;
     align-self: center;
     min-height: 0;
-    margin: var(--space-3) 0 0;
+    /* Three lines at most (two long names, several capitals) also fit the row: the third
+       reaches into the space above and below it, so the round never grows. */
+    margin: var(--space-3) 0 -0.625rem;
     /* Beside Next, "See results" or "Next question". */
     padding-right: 13.75rem;
-    line-height: 1.4;
+    line-height: 1.3;
   }
 
   /* The reserved row: two lines of feedback. */

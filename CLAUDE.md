@@ -213,8 +213,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   the card, the input, feedback (after the input) and Next go on the left. On a wide
   screen (ADR 0041) the round is a centred window: input and globe are equal halves, level at
   both ends, all sized in CSS from `--half-height`, with feedback and Next in one row below; a
-  part added above or below them goes into `--window-rest`, and a long name in a prompt needs
-  `data-long` (`game/longName.ts`) to stay on one line. On upright phones the map goes between
+  part added above or below them goes into `--window-rest`, and a name in a prompt needs
+  `nameStyle` (`game/nameStyle.ts`), sized by its length to stay on one line. On upright phones the map goes between
   the prompt and the input. Heights are
   reserved (feedback, Next, a flag's name line). While asking it is `InsetGlobe`, turning
   8 s and resting, the same whatever the answer is; answered, the globe turns to the

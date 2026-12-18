@@ -27,8 +27,8 @@ On a wide screen (all but an upright phone or small tablet and a phone on its si
   one column; "Name the flag" has the flag above its answers; a typed answer is in the middle
   of the height, or under the flag.
 - **The feedback and Next share one reserved row** under both halves.
-- **The name asked about stays on one line**, smaller when it is long (`data-long`), so the
-  window has one size for the whole round.
+- **The name asked about stays on one line**, smaller the longer it is (`--name-letters`), so
+  the window has one size for the whole round.
 - **The line under the map is left out.** The map ends level with the answers, and the feedback
   says the same.
 

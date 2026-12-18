@@ -6,7 +6,7 @@ import MultipleChoice from '../../choice/MultipleChoice';
 import { matchTypedCountry } from '../../typing/matchCountry';
 import TypedAnswer from '../../typing/TypedAnswer';
 import { capitalOf, capitalsText } from '../capital/capitals';
-import { longName } from '../../longName';
+import { nameStyle } from '../../nameStyle';
 import type { PlayProps } from '../types';
 
 /**
@@ -81,7 +81,7 @@ function CapitalCountryPlay({
     <div className="round-question capital-country">
       <p className="game-prompt">
         {/* The mark in the name's line, so it never wraps alone under it. */}
-        Which country has the capital <strong data-long={longName(capital)}>{capital}?</strong>
+        Which country has the capital <strong style={nameStyle(capital)}>{capital}?</strong>
       </p>
       {config.answerMethod === 'type' ? (
         <TypedAnswer
