@@ -189,15 +189,16 @@
   color: var(--color-muted);
 }
 
-/* A landscape phone has little height; upright, the caption's line goes to the map (the
-   feedback says the same). */
+/* A landscape phone has little height. */
 @media (max-height: 30rem), (max-width: 760px) and (orientation: portrait) {
   .inset-map-frame {
     min-height: 0;
   }
 }
 
-@media (max-width: 760px) and (orientation: portrait) {
+/* Only a phone on its side has the caption. Elsewhere the map ends level with the answers
+   beside it (ADR 0041), or needs the line's height; the feedback says the same. */
+@media (min-height: 30.01rem), (orientation: portrait) {
   .inset-map-caption {
     display: none;
   }

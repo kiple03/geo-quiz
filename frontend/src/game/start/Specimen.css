@@ -27,3 +27,8 @@
 .specimen-view .game-feedback {
   display: none;
 }
+
+/* The first keys stick out above their flags: clear of the name. */
+.specimen-view .choices--media {
+  margin-top: var(--space-3);
+}

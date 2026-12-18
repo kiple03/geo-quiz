@@ -210,8 +210,12 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `capital` to mark and name it) makes `RoundView` draw `game/inset/InsetMap` beside
   the question, once per round, outside `Play` (so never in a `Specimen`). The mode's
   root has `round-question` (`display: contents` in `.round--inset`): its prompt spans
-  the card, the input, feedback (after the input) and Next go on the left (on upright
-  phones the map goes between the prompt and the input). Heights are
+  the card, the input, feedback (after the input) and Next go on the left. On a wide
+  screen (ADR 0041) the round is a centred window: input and globe are equal halves, level at
+  both ends, all sized in CSS from `--half-height`, with feedback and Next in one row below; a
+  part added above or below them goes into `--window-rest`, and a name in a prompt needs
+  `nameStyle` (`game/nameStyle.ts`), sized by its length to stay on one line. On upright phones the map goes between
+  the prompt and the input. Heights are
   reserved (feedback, Next, a flag's name line). While asking it is `InsetGlobe`, turning
   8 s and resting, the same whatever the answer is; answered, the globe turns to the
   country (after a miss the one picked), then the flat map takes over (`flatFor`), glides
@@ -224,7 +228,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   part with the capital and the capital itself (`partBoundsAt`), at least 25 map units
   across). Globes are drawn by `start/globeDrawing.ts`: `landPath` gives only shapes on the
   globe's edge to d3-geo, which is slow. `MultipleChoice` keys turn ✓/✗; the label line of
-  a picture option is always there (a no-break space while asking).
+  a picture option is always there (a no-break space while asking); it has no box, so its marks
+  and focus ring go round the picture.
 - Small countries (ADR 0037): `map/smallCountries.ts` (pure, no DOM) decides who is small
   (largest part under 12 500 km² on the globe), lays out the dots (`layoutDots`: screen px,
   they shrink, then join in a crowd mark) and what a click means (`pickCountry`: a country,
