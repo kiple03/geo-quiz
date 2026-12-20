@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { detailLoaders } from './data/detail';
 
 // A round kept for saving after logging in (game/pendingRound), or a setting (theme,
 // animations, speedrun: settings/), must not leak into the next test.
@@ -7,4 +8,11 @@ afterEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset.motion;
   delete document.documentElement.dataset.theme;
+});
+
+// No map detail in tests (ADR 0042): the map keeps its own shapes. A test that wants
+// detail spies on these loaders itself.
+beforeEach(() => {
+  vi.spyOn(detailLoaders, 'index').mockRejectedValue(new Error('No map detail in tests'));
+  vi.spyOn(detailLoaders, 'file').mockRejectedValue(new Error('No map detail in tests'));
 });

@@ -1,6 +1,12 @@
-import type { WorldTopology } from '../../data/types';
 import type { BoxSize } from '../../ui/useBoxSize';
-import { getMapGeometry, projectBox, type GeoBox, type MapBounds } from '../../map/geometry';
+import {
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  projectBox,
+  WORLD_VIEW,
+  type GeoBox,
+  type MapBounds,
+} from '../../map/geometry';
 
 /** A zoom of the inset map: map units → px as `translate(x, y) scale(k)`. */
 export interface InsetView {
@@ -13,17 +19,11 @@ export interface InsetView {
 export type InsetSize = BoxSize;
 
 /**
- * The area a round covers, in map units: its regions' frame (`regionsFrame`), or the
- * whole map for the world. What the inset map and the results map show at rest.
+ * The area a round covers, in map units: its regions' frame (`regionsFrame`), or the world's
+ * land. What the inset map and the results map show at rest.
  */
-export function regionArea(world: WorldTopology, frame: GeoBox | undefined): MapBounds {
-  if (frame) return projectBox(world, frame);
-  const { width, height } = getMapGeometry(world);
-  return [
-    [0, 0],
-    [width, height],
-  ];
-}
+export const regionArea = (frame: GeoBox | undefined): MapBounds =>
+  frame ? projectBox(frame) : WORLD_VIEW;
 
 /** How much of the inset an answered country's largest part fills, at most. */
 const TARGET_SHARE = 0.45;
@@ -34,13 +34,19 @@ const TARGET_SHARE = 0.45;
  */
 const MIN_SPAN = 25;
 
-/** The region at rest: `area` (map units) fitted into the inset, centred. */
+/**
+ * The region at rest: `area` (map units) fitted into the inset, centred. As on the map game's
+ * map (ADR 0043), never more than one world across, and nothing beyond the map's north and
+ * south while there is map to show.
+ */
 export function restView({ width, height }: InsetSize, area: MapBounds): InsetView {
   const [[x0, y0], [x1, y1]] = area;
-  const k = Math.min(width / (x1 - x0), height / (y1 - y0));
+  const k = Math.max(width / MAP_WIDTH, Math.min(width / (x1 - x0), height / (y1 - y0)));
+  const y = (height - k * (y0 + y1)) / 2;
+  const least = height - k * MAP_HEIGHT;
   return {
     x: (width - k * (x0 + x1)) / 2,
-    y: (height - k * (y0 + y1)) / 2,
+    y: least < 0 ? Math.max(least, Math.min(0, y)) : least / 2,
     k,
   };
 }

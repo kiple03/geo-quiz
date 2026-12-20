@@ -1,16 +1,22 @@
 import worldRaw from '../../public/data/world.topo.json?raw';
 import { parseWorld } from '../data/validate';
 import { fixtureWorld } from '../test/fixtures';
-import { getMapGeometry, MAP_WIDTH, partBoundsAt, projectBox, toMapPoint } from './geometry';
+import {
+  getMapGeometry,
+  MAP_WIDTH,
+  partBoundsAt,
+  projectBox,
+  toLonLat,
+  toMapPoint,
+} from './geometry';
 
 describe('getMapGeometry', () => {
-  it('projects one shape per geometry, in a viewBox about twice as wide as high', () => {
+  it('projects one shape per geometry, in a viewBox about 1.5 times as wide as high', () => {
     const geometry = getMapGeometry(fixtureWorld);
     expect(geometry.shapes.map((s) => s.id)).toEqual(['AAA', 'BBB', 'NEU']);
     expect(geometry.width).toBe(MAP_WIDTH);
-    expect(geometry.height).toBeGreaterThan(450);
-    expect(geometry.height).toBeLessThan(500);
-    expect(geometry.sphere).toMatch(/^M/);
+    expect(geometry.height).toBeGreaterThan(650);
+    expect(geometry.height).toBeLessThan(670);
   });
 
   it('is cached per topology', () => {
@@ -18,13 +24,12 @@ describe('getMapGeometry', () => {
   });
 
   // A shape with the wrong winding order is drawn as "the whole globe except the shape".
-  it('gives the fixture squares small, equal areas (correct winding)', () => {
+  it('gives the fixture squares small areas (correct winding)', () => {
     const { shapes, width, height } = getMapGeometry(fixtureWorld);
     for (const shape of shapes) {
       expect(shape.area).toBeGreaterThan(0);
       expect(shape.area).toBeLessThan((width * height) / 100);
     }
-    expect(shapes[0].area).toBeCloseTo(shapes[1].area, 6);
   });
 
   it('gives each shape its bounds and a centroid inside them', () => {
@@ -43,7 +48,7 @@ describe('getMapGeometry', () => {
     it('gives the bounds of a lon/lat box, the same as a shape that fills it', () => {
       // AAA is the square 0–10°E, 0–10°N.
       const [aaa] = getMapGeometry(fixtureWorld).shapes;
-      const [[x0, y0], [x1, y1]] = projectBox(fixtureWorld, [
+      const [[x0, y0], [x1, y1]] = projectBox([
         [0, 0],
         [10, 10],
       ]);
@@ -53,18 +58,33 @@ describe('getMapGeometry', () => {
       expect(y1).toBeCloseTo(aaa.bounds[1][1], 6);
     });
 
-    it('includes the bulge of curved meridians, not just the corners', () => {
-      // At 60°N the west edge of a box from 60°S is further in than at the equator.
-      const box = projectBox(fixtureWorld, [
-        [-90, -60],
-        [-60, 60],
+    it("goes on past the map's width for a box across its cut", () => {
+      const [[x0], [x1]] = projectBox([
+        [110, -48],
+        [205, 22],
       ]);
-      const corners = projectBox(fixtureWorld, [
-        [-90, 60],
-        [-60, 60],
-      ]);
-      expect(box[0][0]).toBeLessThan(corners[0][0] - 10);
+      expect(x1).toBeGreaterThan(MAP_WIDTH);
+      expect(x1 - x0).toBeCloseTo((95 / 360) * MAP_WIDTH, 6);
     });
+  });
+
+  it('turns points into degrees and back, on any copy of the map', () => {
+    for (const lonLat of [
+      [0, 0],
+      [-168, 65],
+      [179, -17],
+      [-172, -13.5],
+      [100, 80],
+    ] as [number, number][]) {
+      const [x, y] = toMapPoint(lonLat);
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThan(MAP_WIDTH);
+      for (const copy of [-1, 0, 2]) {
+        const [lon, lat] = toLonLat([x + copy * MAP_WIDTH, y]);
+        expect(lon).toBeCloseTo(lonLat[0], 6);
+        expect(lat).toBeCloseTo(lonLat[1], 6);
+      }
+    }
   });
 
   describe('with the real world map', () => {
@@ -86,11 +106,12 @@ describe('getMapGeometry', () => {
       const usa = byId.get('USA')!;
       expect(usa.labelPoint[1]).toBeGreaterThan(usa.centroid[1]);
 
-      // French Guiana pulls France's centroid south-west, onto Spain. The label point is
+      // French Guiana pulls France's centroid south-west, towards Spain. The label point is
       // where France is: north-east of Spain.
       const fra = byId.get('FRA')!;
       const esp = byId.get('ESP')!;
-      expect(fra.centroid[1]).toBeGreaterThan(esp.labelPoint[1]);
+      expect(fra.centroid[1]).toBeGreaterThan(fra.labelPoint[1] + 5);
+      expect(fra.centroid[0]).toBeLessThan(fra.labelPoint[0] - 5);
       expect(fra.labelPoint[0]).toBeGreaterThan(esp.labelPoint[0]);
       expect(fra.labelPoint[1]).toBeLessThan(esp.labelPoint[1]);
       // Its label bounds are those of metropolitan France, not France with Guiana.
@@ -98,9 +119,48 @@ describe('getMapGeometry', () => {
       expect(width(fra.labelBounds)).toBeLessThan(width(fra.bounds) / 5);
     });
 
-    it('keeps relative sizes (equal-area projection)', () => {
-      expect(byId.get('RUS')!.area).toBeGreaterThan(byId.get('NOR')!.area * 30);
-      expect(byId.get('NOR')!.area).toBeGreaterThan(byId.get('VAT')?.area ?? 0);
+    it('draws Russia and Fiji in one piece across 180°', () => {
+      const [x180] = toMapPoint([180, 0]);
+      const { bounds } = byId.get('RUS')!;
+      expect(bounds[0][0]).toBeLessThan(x180 - 400);
+      expect(bounds[1][0]).toBeGreaterThan(x180 + 25);
+      for (const id of ['RUS', 'FJI']) {
+        // No side along 180° (d3-geo writes three decimals), but for a coast's odd km.
+        const points = byId
+          .get(id)!
+          .d.split(/[MLZ]/)
+          .map((point) => point.split(',').map(Number));
+        const on180 = ([x]: number[]) => Math.abs(x - x180) < 0.003;
+        const sides = points.flatMap((point, i) => {
+          const next = points[i + 1];
+          return next && on180(point) && on180(next) ? [Math.abs(next[1] - point[1])] : [];
+        });
+        expect(Math.max(0, ...sides), id).toBeLessThan(0.1);
+      }
+    });
+
+    it("cuts no shape but Antarctica's, whose cut is no coast", () => {
+      expect(geometry.shapes.filter((s) => s.coast).map((s) => s.id)).toEqual(['ATA']);
+      const { coast, d } = byId.get('ATA')!;
+      const xs = (path: string) =>
+        path
+          .split(/[MLZ]/)
+          .filter(Boolean)
+          .map((point) => point.split(',').map(Number));
+      // Its land goes on below the map, its coast doesn't.
+      expect(xs(d).some(([, y]) => y > 2 * geometry.height)).toBe(true);
+      expect(xs(coast!).every(([, y]) => y < geometry.height)).toBe(true);
+      // Nor does the coast go over the cut; the land does, but not where it meets the sea.
+      expect(xs(coast!).every(([x]) => x > -0.01 && x < MAP_WIDTH + 0.01)).toBe(true);
+      const [west, east] = [(x: number) => x < -0.01, (x: number) => x > MAP_WIDTH + 0.01];
+      for (const over of [west, east]) {
+        const beyond = xs(d).filter(([x]) => over(x));
+        expect(beyond.length).toBeGreaterThan(0);
+        const coastAtCut = xs(coast!).filter(([x]) => Math.min(x, MAP_WIDTH - x) < 0.01);
+        for (const [, y] of beyond) {
+          expect(Math.min(...coastAtCut.map(([, at]) => Math.abs(at - y)))).toBeGreaterThan(0.02);
+        }
+      }
     });
   });
 });
@@ -151,7 +211,7 @@ describe('partBoundsAt', () => {
     const vanuatu = getMapGeometry(world).shapes.find((shape) => shape.id === 'VUT');
     const portVila: [number, number] = [168.317, -17.733];
     const efate = partBoundsAt(world, 'VUT', portVila);
-    const [x, y] = toMapPoint(world, portVila)!;
+    const [x, y] = toMapPoint(portVila);
     expect(efate).not.toEqual(vanuatu?.labelBounds);
     expect(x).toBeGreaterThanOrEqual(efate![0][0]);
     expect(x).toBeLessThanOrEqual(efate![1][0]);

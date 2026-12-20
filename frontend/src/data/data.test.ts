@@ -74,7 +74,12 @@ describe('world.topo.json', () => {
   it('has only a few neutral-land shapes without a country', () => {
     const countryIds = new Set(countries.map((c) => c.id));
     const neutral = shapeIds.filter((id) => !countryIds.has(id));
-    expect(neutral.sort()).toEqual(['ATC', 'CYN', 'IOA', 'KAS', 'SOL']);
+    // The second line: sea in 1:50m, land in 1:10m (ADR 0042).
+    expect(neutral.sort()).toEqual(
+      ['ATC', 'CYN', 'IOA', 'KAS', 'SOL']
+        .concat(['BJN', 'CLP', 'CSI', 'GIB', 'PGA', 'SCR', 'SER', 'UMI'])
+        .sort(),
+    );
   });
 });
 

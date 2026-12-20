@@ -37,7 +37,7 @@ export interface GameData {
  */
 const DATA_URL = `${import.meta.env.BASE_URL}data/`;
 
-async function fetchJson(file: string): Promise<unknown> {
+export async function fetchJson(file: string): Promise<unknown> {
   const response = await fetch(DATA_URL + file);
   if (!response.ok) throw new Error(`Could not load ${file} (HTTP ${response.status})`);
   return response.json();

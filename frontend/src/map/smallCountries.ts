@@ -4,6 +4,7 @@
  * its zoom, and a globe can pass its own points and scale.
  */
 import type { MapShape } from './geometry';
+import { shortWay } from './wrap';
 
 type Point = [number, number];
 
@@ -47,6 +48,11 @@ export interface MapScale {
   pxPerUnit: number;
   /** Whether the map can't zoom in any further: then nothing may ask for more zoom. */
   deepest: boolean;
+  /**
+   * The width of a map that goes round, in map units: places on both sides of its cut are
+   * neighbours (ADR 0043). Left out for one that doesn't.
+   */
+  around?: number;
 }
 
 /** A dot for one small country, or one mark for a crowd too tight to draw apart. */
@@ -58,13 +64,25 @@ export interface Dot {
   radius: number;
 }
 
-const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
-  Math.hypot(a.x - b.x, a.y - b.y);
+/** The way from one `x` to another: the short way round, on a map that goes round. */
+const sideways = (dx: number, around: number | undefined) => (around ? shortWay(dx, around) : dx);
 
-function dotFor(shapes: SmallShape[]): Dot {
+const distance = (
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  around: number | undefined,
+) => Math.hypot(sideways(a.x - b.x, around), a.y - b.y);
+
+/** Where each shape is, on the copy of the map nearest the first one. */
+const placesOf = (shapes: readonly SmallShape[], around: number | undefined): Point[] => {
+  const [first] = shapes[0].labelPoint;
+  return shapes.map(({ labelPoint: [x, y] }) => [first + sideways(x - first, around), y]);
+};
+
+function dotFor(shapes: SmallShape[], around: number | undefined): Dot {
   return {
     shapes,
-    x: shapes.reduce((sum, s) => sum + s.labelPoint[0], 0) / shapes.length,
+    x: placesOf(shapes, around).reduce((sum, [x]) => sum + x, 0) / shapes.length,
     y: shapes.reduce((sum, s) => sum + s.labelPoint[1], 0) / shapes.length,
     radius: shapes.length > 1 ? CROWD_RADIUS : DOT_RADIUS,
   };
@@ -74,9 +92,12 @@ function dotFor(shapes: SmallShape[]): Dot {
  * The dots at this zoom, for small countries that don't look big enough by themselves.
  * Dots near each other shrink so they never overlap; closer still, they become a crowd.
  */
-export function layoutDots(small: readonly SmallShape[], { pxPerUnit, deepest }: MapScale): Dot[] {
+export function layoutDots(
+  small: readonly SmallShape[],
+  { pxPerUnit, deepest, around }: MapScale,
+): Dot[] {
   const hideAt = deepest ? DOT_HIDE_BREADTH_DEEPEST : DOT_HIDE_BREADTH;
-  let dots = small.filter((s) => s.breadth * pxPerUnit < hideAt).map((s) => dotFor([s]));
+  let dots = small.filter((s) => s.breadth * pxPerUnit < hideAt).map((s) => dotFor([s], around));
   const least = (dot: Dot) => (dot.shapes.length > 1 ? CROWD_RADIUS : DOT_MIN_RADIUS);
 
   // A crowd's mark is larger than a dot, so it may reach further ones: until none is added.
@@ -86,10 +107,10 @@ export function layoutDots(small: readonly SmallShape[], { pxPerUnit, deepest }:
     const merged: Dot[] = [];
     for (const dot of dots) {
       const i = merged.findIndex(
-        (other) => distance(dot, other) * pxPerUnit < least(dot) + least(other) + DOT_GAP,
+        (other) => distance(dot, other, around) * pxPerUnit < least(dot) + least(other) + DOT_GAP,
       );
       if (i < 0) merged.push(dot);
-      else merged[i] = dotFor([...merged[i].shapes, ...dot.shapes]);
+      else merged[i] = dotFor([...merged[i].shapes, ...dot.shapes], around);
     }
     dots = merged;
   }
@@ -99,7 +120,7 @@ export function layoutDots(small: readonly SmallShape[], { pxPerUnit, deepest }:
     let { radius } = dot;
     for (const other of dots) {
       if (other === dot) continue;
-      const apart = distance(dot, other) * pxPerUnit - DOT_GAP;
+      const apart = distance(dot, other, around) * pxPerUnit - DOT_GAP;
       radius = Math.min(radius, other.shapes.length > 1 ? apart - CROWD_RADIUS : apart / 2);
     }
     return { ...dot, radius: Math.max(DOT_MIN_RADIUS, radius) };
@@ -145,15 +166,16 @@ export function pickCountry({
   touch,
   pxPerUnit,
   deepest,
+  around,
 }: PickOptions): CountryPick | null {
   const onSmall = land !== undefined && isSmallCountry(land);
   if (onSmall && (deepest || land.breadth * pxPerUnit >= DIRECT_BREADTH)) {
     // A finger may have meant a small neighbour it covers too (Bahrain, beside Qatar).
     if (touch && !deepest && land.breadth * pxPerUnit < FINGER) {
       const rivals = small.filter(
-        (s) => s.id !== land.id && between(s, land) * pxPerUnit < TOO_CLOSE,
+        (s) => s.id !== land.id && between(s, land, around) * pxPerUnit < TOO_CLOSE,
       );
-      if (rivals.length > 0) return closerLook([land, ...rivals]);
+      if (rivals.length > 0) return closerLook([land, ...rivals], around);
     }
     return { kind: 'country', id: land.id };
   }
@@ -173,14 +195,14 @@ export function pickCountry({
   const dotted = new Set<string>();
   for (const dot of dots) {
     for (const s of dot.shapes) dotted.add(s.id);
-    const away = distance(dot, { x, y }) * pxPerUnit;
+    const away = distance(dot, { x, y }, around) * pxPerUnit;
     if (away <= reach(dot.radius)) found.push({ shapes: dot.shapes, away });
   }
   // Too big for a dot, but still thin or small for a finger: near its coast or border.
   for (const s of small) {
     if (dotted.has(s.id) || s.breadth * pxPerUnit >= FINGER) continue;
     const limit = reach(0);
-    const away = distanceToEdge(s, point) * pxPerUnit;
+    const away = distanceToEdge(s, point, around) * pxPerUnit;
     if (away <= limit) found.push({ shapes: [s], away });
   }
   if (found.length === 0) return land ? { kind: 'country', id: land.id } : null;
@@ -194,27 +216,31 @@ export function pickCountry({
       pxPerUnit: Math.max(2.5 * pxPerUnit, (1.4 * FINGER) / neighbour.breadth),
     };
   }
-  if (nearest.shapes.length > 1) return closerLook(nearest.shapes);
+  if (nearest.shapes.length > 1) return closerLook(nearest.shapes, around);
   const [first] = nearest.shapes;
   if (touch && !deepest) {
     const rivals = others
       .flatMap((o) => o.shapes)
-      .filter((s) => between(s, first) * pxPerUnit < TOO_CLOSE);
-    if (rivals.length > 0) return closerLook([first, ...rivals]);
+      .filter((s) => between(s, first, around) * pxPerUnit < TOO_CLOSE);
+    if (rivals.length > 0) return closerLook([first, ...rivals], around);
   }
   return { kind: 'country', id: first.id };
 }
 
-const between = (a: SmallShape, b: SmallShape) =>
-  Math.hypot(a.labelPoint[0] - b.labelPoint[0], a.labelPoint[1] - b.labelPoint[1]);
+const between = (a: SmallShape, b: SmallShape, around: number | undefined) =>
+  Math.hypot(
+    sideways(a.labelPoint[0] - b.labelPoint[0], around),
+    a.labelPoint[1] - b.labelPoint[1],
+  );
 
 /** The view in which each of these countries has room for a finger. */
-function closerLook(shapes: readonly SmallShape[]): CountryPick {
-  const xs = shapes.map((s) => s.labelPoint[0]);
-  const ys = shapes.map((s) => s.labelPoint[1]);
+function closerLook(shapes: readonly SmallShape[], around: number | undefined): CountryPick {
+  const places = placesOf(shapes, around);
+  const xs = places.map(([x]) => x);
+  const ys = places.map(([, y]) => y);
   let closest = Infinity;
   shapes.forEach((a, i) => {
-    for (const b of shapes.slice(i + 1)) closest = Math.min(closest, between(a, b));
+    for (const b of shapes.slice(i + 1)) closest = Math.min(closest, between(a, b, around));
   });
   return {
     kind: 'zoom',
@@ -247,15 +273,16 @@ function outlineOf(shape: SmallShape): Point[][] {
 }
 
 /** Map units from a point to the nearest edge of any part of the shape. */
-function distanceToEdge(shape: SmallShape, [x, y]: Point): number {
+function distanceToEdge(shape: SmallShape, [x, y]: Point, around: number | undefined): number {
   let nearest = Infinity;
   for (const ring of outlineOf(shape)) {
     ring.forEach(([ax, ay], i) => {
       const [bx, by] = ring[(i + 1) % ring.length];
       const [dx, dy] = [bx - ax, by - ay];
-      const t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1);
+      const [px, py] = [sideways(x - ax, around), y - ay];
+      const t = (px * dx + py * dy) / (dx * dx + dy * dy || 1);
       const along = Math.max(0, Math.min(1, t));
-      nearest = Math.min(nearest, Math.hypot(x - ax - along * dx, y - ay - along * dy));
+      nearest = Math.min(nearest, Math.hypot(px - along * dx, py - along * dy));
     });
   }
   return nearest;

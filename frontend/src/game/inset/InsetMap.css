@@ -142,6 +142,11 @@
   animation-delay: 2.6s;
 }
 
+/* The map's second copy, shown again while the player moves the map (map/cull.ts). */
+.inset-map--flat [data-still] .inset-map-answer {
+  animation: none;
+}
+
 @keyframes inset-map-pulse {
   50% {
     fill: var(--tint-amber);
@@ -189,15 +194,16 @@
   color: var(--color-muted);
 }
 
-/* A landscape phone has little height; upright, the caption's line goes to the map (the
-   feedback says the same). */
+/* A landscape phone has little height. */
 @media (max-height: 30rem), (max-width: 760px) and (orientation: portrait) {
   .inset-map-frame {
     min-height: 0;
   }
 }
 
-@media (max-width: 760px) and (orientation: portrait) {
+/* Only a phone on its side has the caption. Elsewhere the map ends level with the answers
+   beside it (ADR 0041), or needs the line's height; the feedback says the same. */
+@media (min-height: 30.01rem), (orientation: portrait) {
   .inset-map-caption {
     display: none;
   }

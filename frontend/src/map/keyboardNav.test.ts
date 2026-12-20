@@ -1,7 +1,7 @@
 import countriesRaw from '../../public/data/countries.json?raw';
 import worldRaw from '../../public/data/world.topo.json?raw';
 import { parseCountries, parseWorld } from '../data/validate';
-import { getMapGeometry } from './geometry';
+import { getMapGeometry, MAP_WIDTH } from './geometry';
 import { nearestTo, nextInDirection, type Direction, type NavPoint } from './keyboardNav';
 
 //      N
@@ -39,8 +39,14 @@ describe('nextInDirection', () => {
     expect(nextInDirection(sideways, C, 'right')).toBeNull();
   });
 
-  it('returns null at the edge of the map', () => {
+  it('returns null at the edge of a map that has one', () => {
     expect(nextInDirection(points, { id: 'FE', x: 30, y: 0 }, 'right')).toBeNull();
+  });
+
+  it('goes on round a map that goes round', () => {
+    // 50 wide: from FE at 30, W (-10, so also 40) is the nearest to the right.
+    expect(nextInDirection(points, { id: 'FE', x: 30, y: 0 }, 'right', 50)?.id).toBe('W');
+    expect(nearestTo(points, 39, 0, 50)?.id).toBe('W');
   });
 });
 
@@ -64,7 +70,7 @@ describe('with the real world map', () => {
     const queue = [start];
     for (let point = queue.shift(); point; point = queue.shift()) {
       for (const direction of directions) {
-        const next = nextInDirection(navPoints, point, direction);
+        const next = nextInDirection(navPoints, point, direction, MAP_WIDTH);
         if (next && !reached.has(next.id)) {
           reached.add(next.id);
           queue.push(next);
@@ -73,5 +79,8 @@ describe('with the real world map', () => {
     }
     expect(navPoints.filter((p) => !reached.has(p.id)).map((p) => p.id)).toEqual([]);
     expect(reached.size).toBe(countryIds.size);
+    // To the right of New Zealand are the Pacific's islands, not the end of the map.
+    const nzl = navPoints.find((p) => p.id === 'NZL')!;
+    expect(nextInDirection(navPoints, nzl, 'right', MAP_WIDTH)).not.toBeNull();
   });
 });
