@@ -17,6 +17,7 @@ personal learning project. Repo: `github.com/kiple03/geo-quiz`, default branch `
 | `docs/hosting.md` | How the site is hosted: setup, deploys, restore                               |
 | `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it        |
 | `docs/backlog.md` | Deferred design items for planned features (zoom, regions, subdivisions)      |
+| `docs/previews/`  | Agreed mock-ups of planned screens, one folder per feature (with its ADR)     |
 
 ## Architecture: static data first (ADR 0001)
 
