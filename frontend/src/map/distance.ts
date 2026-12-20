@@ -78,17 +78,26 @@ export function missDistance(
       found.d = d;
       found.point = point;
     }
+    return d;
   };
   // The outline's points, plus points along any long edge (the map's edges are short, a
-  // straight border may not be), so the nearest point stands for the nearest edge.
-  for (const ring of rings) {
+  // straight border may not be), so the nearest point stands for the nearest edge. All
+  // points first: then most edges are too far off to look along (Canada has 1 000s).
+  const distances = rings.map((ring) => ring.map((point) => consider(point as [number, number])));
+  for (const [r, ring] of rings.entries()) {
     ring.forEach((point, i) => {
-      const here = point as [number, number];
-      consider(here);
       if (i === 0) return;
+      const here = point as [number, number];
       const previous = ring[i - 1] as [number, number];
-      const steps = Math.ceil(geoDistance(previous, here) / MAX_STEP);
-      if (steps < 2) return;
+      // No point of an edge is nearer than this (the triangle inequality): first with a
+      // rough length that is never too short, as most edges need no better one.
+      const ends = distances[r][i - 1] + distances[r][i];
+      const atMost =
+        (Math.abs(here[0] - previous[0]) + Math.abs(here[1] - previous[1])) * (Math.PI / 180);
+      if ((ends - atMost) / 2 >= found.d) return;
+      const length = geoDistance(previous, here);
+      const steps = Math.ceil(length / MAX_STEP);
+      if (steps < 2 || (ends - length) / 2 >= found.d) return;
       const along = geoInterpolate(previous, here);
       for (let s = 1; s < steps; s++) consider(along(s / steps));
     });

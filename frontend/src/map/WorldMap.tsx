@@ -2,6 +2,7 @@ import { zoomTransform } from 'd3-zoom';
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useMemo,
@@ -483,6 +484,10 @@ function WorldMap({
     if (pointer) point(document.elementFromPoint?.(pointer.x, pointer.y) ?? null);
   };
 
+  // Detail just shown may be new paths under a pointer that stayed where it was.
+  const onDetail = useEffectEvent(pointAgain);
+  useEffect(() => onDetail(), [detail]);
+
   // A string, so a new array with the same ids does not move the map again.
   const revealKey = revealIds?.join(',');
   // The answer's pin and the end of its miss line, as a string for the same reason.
@@ -603,6 +608,15 @@ function WorldMap({
       .join(' ');
   };
 
+  // Detail that comes after the answer is drawn as it is: the answer's country has already
+  // inked in on the map's shapes, and would do it again on the new paths.
+  const answered = highlighted.some(
+    (s) => highlights[s.id] === 'correct' || highlights[s.id] === 'reveal',
+  );
+  const [detailAtAnswer, setDetailAtAnswer] = useState<typeof detail | null>(null);
+  if (answered !== (detailAtAnswer !== null)) setDetailAtAnswer(answered ? detail : null);
+  const late = detailAtAnswer && detail !== detailAtAnswer ? ' world-map__late' : '';
+
   const clipId = (id: string) => `${defsId}-cells-${id}`;
   const fills = ({ id, d }: MapShape) => shapeFills(d, detail.get(id), `url(#${clipId(id)})`);
   /** The outline the cursor draws: the detail's where the whole country has it. */
@@ -626,7 +640,7 @@ function WorldMap({
           clipPath={clip}
           className={classesFor(
             id,
-            piece ? 'world-map__shape world-map__piece' : 'world-map__shape',
+            piece ? `world-map__shape map-detail-piece${late}` : 'world-map__shape',
           )}
           pathLength={inks && !piece ? 1 : undefined}
         />
@@ -636,7 +650,7 @@ function WorldMap({
         <path
           key={`${id}-coast`}
           d={coast}
-          className={classesFor(id, 'world-map__shape map-detail-coast')}
+          className={classesFor(id, `world-map__shape map-detail-coast${late}`)}
           pathLength={inks ? 1 : undefined}
         />
       ) : null,
@@ -702,13 +716,13 @@ function WorldMap({
           <path className="world-map__ocean" d={sphere} />
           {plain.map(renderShape)}
           {highlighted.map(renderShape)}
-          {hatched.map(({ id, d, clip, kind, highlight }, i) => (
+          {hatched.map(({ id, d, clip, piece, kind, highlight }, i) => (
             <path
               key={`hatch-${id}-${i}`}
               d={d}
               clipPath={clip}
               data-hatch-for={id}
-              className={`world-map__hatching world-map__hatching--${highlight}`}
+              className={`world-map__hatching world-map__hatching--${highlight}${piece ? late : ''}`}
               fill={`url(#${hatchId(kind)})`}
             />
           ))}

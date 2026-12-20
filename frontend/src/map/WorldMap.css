@@ -202,6 +202,11 @@ path.world-map__shape--reveal {
   animation-delay: 0.6s;
 }
 
+/* Detail that came after the answer (ADR 0042): the country has inked in already. */
+.world-map__svg .world-map__late {
+  animation: none;
+}
+
 @keyframes world-map-ink {
   from {
     stroke-dasharray: 1;

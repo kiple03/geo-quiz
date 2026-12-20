@@ -65,6 +65,22 @@ function MapClickPlay({
   } else if (!feedback && measuredOn) {
     setMeasuredOn(null);
   }
+  // Where the answer was given: the click, else the chosen country's middle. None for a
+  // typed text that named no country.
+  const point = feedback
+    ? (clickedAt ??
+      getMapGeometry(world).shapes.find((s) => s.id === feedback.answer)?.labelPoint ??
+      null)
+    : null;
+  // Worked out once per answer: a long coast takes a while.
+  const missed = feedback && !feedback.correct && feedback.answer !== '';
+  const miss = useMemo(
+    () =>
+      missed && measuredOn && point
+        ? missDistance(world, question.targetId, point, measuredOn.lines)
+        : null,
+    [missed, measuredOn, point, world, question.targetId],
+  );
 
   // Countries asked earlier in the round stay marked: found it, or missed it.
   const highlights: Record<string, MapHighlight> = {};
@@ -83,12 +99,6 @@ function MapClickPlay({
   let message: ReactNode = '';
   let answer: AnswerMark | undefined;
   if (feedback) {
-    // Where the answer was given: the click, else the chosen country's middle. None
-    // for a typed text that named no country.
-    const point =
-      clickedAt ??
-      getMapGeometry(world).shapes.find((s) => s.id === feedback.answer)?.labelPoint ??
-      null;
     if (feedback.correct) {
       highlights[question.targetId] = 'correct';
       message = (
@@ -113,7 +123,6 @@ function MapClickPlay({
     } else {
       highlights[feedback.answer] = 'wrong';
       highlights[question.targetId] = 'reveal';
-      const miss = point && missDistance(world, question.targetId, point, measuredOn?.lines);
       // The number and its unit stay on one line.
       const km = miss && `${formatKm(miss.km)}\u00a0km`;
       const answered = (
