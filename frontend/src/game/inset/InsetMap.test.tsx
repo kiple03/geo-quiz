@@ -67,7 +67,9 @@ describe('InsetMap', () => {
 
     rerender(<InsetMap {...props} targetId="CCC" past={[{ id: 'AAA', correct: false }]} />);
     expect(answerPath('past-wrong')).not.toBeNull();
-    expect(document.querySelectorAll('.inset-map-svg .inset-map-answer')).toHaveLength(1);
+    expect(
+      document.querySelectorAll('.inset-map-svg [data-copy="0"] .inset-map-answer'),
+    ).toHaveLength(1);
   });
 
   it('turns the globe to the answer first, then shows the flat map', () => {

@@ -1,10 +1,13 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import type { Position } from 'geojson';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { countryName, requireDataset } from '../../../data/load';
 import CountryFlag from '../../../flags/CountryFlag';
+import { countryDetail } from '../../../map/detail';
 import { formatKm, missDistance } from '../../../map/distance';
 import { getMapGeometry } from '../../../map/geometry';
 import WorldMap, { type AnswerMark, type MapHighlight, type MapPoint } from '../../../map/WorldMap';
 import DegreeFrame from '../../../ui/DegreeFrame';
+import { wrappingNameStyle } from '../../nameStyle';
 import { regionsFrame } from '../../regions';
 import { countryIdsInRound } from '../../setup';
 import TypedAnswer from '../../typing/TypedAnswer';
@@ -38,6 +41,47 @@ function MapClickPlay({
   // Where the player answered. The component is new for every question (RoundView).
   const [clickedAt, setClickedAt] = useState<MapPoint | null>(null);
 
+  // "N km off" is measured on the asked country's finer outline (ADR 0042), loaded while it
+  // is asked; without it, on the map's shape. The outline is the one there when the answer
+  // came, so the number never changes while it is shown.
+  const [outline, setOutline] = useState<{ id: string; lines: Position[][] } | null>(null);
+  useEffect(() => {
+    let live = true;
+    countryDetail(question.targetId).then(
+      (detail) => {
+        if (live && detail) {
+          setOutline({ id: detail.id, lines: detail.outline.geometry.coordinates });
+        }
+      },
+      () => {}, // the map's shape will do
+    );
+    return () => {
+      live = false;
+    };
+  }, [question.targetId]);
+  const [measuredOn, setMeasuredOn] = useState<{ lines?: Position[][] } | null>(null);
+  if (feedback && !measuredOn) {
+    setMeasuredOn({ lines: outline?.id === question.targetId ? outline.lines : undefined });
+  } else if (!feedback && measuredOn) {
+    setMeasuredOn(null);
+  }
+  // Where the answer was given: the click, else the chosen country's middle. None for a
+  // typed text that named no country.
+  const point = feedback
+    ? (clickedAt ??
+      getMapGeometry(world).shapes.find((s) => s.id === feedback.answer)?.labelPoint ??
+      null)
+    : null;
+  // Worked out once per answer: a long coast takes a while.
+  const missed = feedback && !feedback.correct && feedback.answer !== '';
+  const miss = useMemo(
+    () =>
+      missed && measuredOn && point
+        ? missDistance(world, question.targetId, point, measuredOn.lines)
+        : null,
+    [missed, measuredOn, point, world, question.targetId],
+  );
+
   // Countries asked earlier in the round stay marked: found it, or missed it.
   const highlights: Record<string, MapHighlight> = {};
   for (const { question: q, correct } of history) {
@@ -55,12 +99,6 @@ function MapClickPlay({
   let message: ReactNode = '';
   let answer: AnswerMark | undefined;
   if (feedback) {
-    // Where the answer was given: the click, else the chosen country's middle. None
-    // for a typed text that named no country.
-    const point =
-      clickedAt ??
-      getMapGeometry(world).shapes.find((s) => s.id === feedback.answer)?.labelPoint ??
-      null;
     if (feedback.correct) {
       highlights[question.targetId] = 'correct';
       message = (
@@ -85,7 +123,6 @@ function MapClickPlay({
     } else {
       highlights[feedback.answer] = 'wrong';
       highlights[question.targetId] = 'reveal';
-      const miss = point && missDistance(world, question.targetId, point);
       // The number and its unit stay on one line.
       const km = miss && `${formatKm(miss.km)}\u00a0km`;
       const answered = (
@@ -129,7 +166,7 @@ function MapClickPlay({
         answer = {
           point,
           correct: false,
-          miss: miss ? { edge: miss.edge ?? undefined, label: `${km} off` } : undefined,
+          miss: miss ? { edge: miss.edge, label: `${km} off` } : undefined,
         };
       }
     }
@@ -163,7 +200,11 @@ function MapClickPlay({
           <span className="map-click-verb">Name the marked country</span>
         ) : (
           <>
-            <span className="map-click-verb">Find</span> {target}
+            <span className="map-click-verb">Find</span>{' '}
+            <strong style={wrappingNameStyle(targetName)}>
+              <CountryFlag data={data} id={question.targetId} />
+              {targetName}
+            </strong>
           </>
         )}
       </p>

@@ -1,0 +1,28 @@
+/* The map's detail (ADR 0042), on the map game's map and the inset map. A cut country's
+   pieces have no outline of their own: their coast and borders are a path of lines over
+   them. */
+.map-detail-piece {
+  stroke: none !important;
+}
+
+.map-detail-coast {
+  fill: none !important;
+  pointer-events: none;
+}
+
+/* The shapes the detail replaces fade out over it. Copies, coloured as they were (set by
+   useMapDetail); their own animations (inking in, pulsing) don't play again. */
+.map-detail-fading {
+  pointer-events: none;
+  animation: map-detail-fade-out 200ms ease-out forwards;
+}
+
+.map-detail-fading * {
+  animation: none !important;
+}
+
+@keyframes map-detail-fade-out {
+  to {
+    opacity: 0;
+  }
+}

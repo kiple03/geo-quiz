@@ -23,20 +23,18 @@ The remaining items keep their numbers, since code comments refer to them.
 ## 2. Map geometry for any layer and projection
 
 - **Needed for:** subdivision quizzes (US states, Norwegian counties, ...) and region views.
-- **Today:** `map/geometry.ts` hardcodes `objects.world`, the Equal Earth projection
-  fitted to the whole globe, and a cache keyed only by topology. `parseWorld` and
-  `WorldMap` (ocean sphere, "World map" label) assume the world too. `Question.targetId`
+- **Today:** `map/geometry.ts` hardcodes `objects.world`, the Miller projection of the
+  whole world ([ADR 0043](decisions/0043-round-the-world-map.md)), and a cache keyed only by
+  topology. `parseWorld` and `WorldMap` (two copies side by side, "World map" label) assume the
+  world too. `Question.targetId`
   and `GameData` are documented as country ids.
 - **Approach:** `getMapGeometry(topology, { object, projection, fitTo })` cached per
   (topology, options); a generic `<GeoMap>` that `WorldMap` wraps; subdivision data as
   its own dataset (an entry in `Datasets`, ADR 0007) with its own id scheme (e.g. `US-CA`). `targetId` is
   already a plain string, and `describeQuestion` / `describeAnswer` let modes name
   non-country targets.
-- **Also for Oceania:** the map's edge (180°) splits Oceania, so region rounds start
-  with Samoa, Tonga, French Polynesia and others off screen (ADR 0006). A projection
-  rotated to the Pacific (e.g. `geoEqualEarth().rotate([-170, 0])`) for that region
-  would fix it; the remembered view is in viewBox units, so it must not carry over
-  between maps with different projections.
+- The remembered view is in viewBox units, so it must not carry over between maps with
+  different projections.
 
 ## 11. Medals and other rewards
 

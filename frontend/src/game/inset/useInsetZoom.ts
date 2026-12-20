@@ -2,7 +2,8 @@ import { select } from 'd3-selection';
 import 'd3-transition'; // adds selection.transition(), used for the glides
 import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
-import type { MapGeometry } from '../../map/geometry';
+import { MAP_HEIGHT, WORLD_VIEW } from '../../map/geometry';
+import { shiftToFirstCopy, shiftTowards } from '../../map/wrap';
 import {
   acceptsGesture,
   BUTTON_ZOOM_STEP,
@@ -16,12 +17,18 @@ import { motionEnabled } from '../../settings/motion';
 import type { BoxSize } from '../../ui/useBoxSize';
 import { restView, type InsetView } from './insetView';
 
-/** Sea kept round the map at its edges, in map units, so Fiji can be near the middle. */
+/** Kept free above and below the map, in map units, so Svalbard can be near the middle. */
 const MARGIN = 60;
 const BUTTON_MS = 300;
 const PAN_EVENTS = new Set(['mousemove', 'touchmove']);
 
 const toTransform = ({ x, y, k }: InsetView) => zoomIdentity.translate(x, y).scale(k);
+
+const movedBy = ({ x, y, k }: InsetView, dx: number) => toTransform({ x: x + dx, y, k });
+
+/** `view` as drawn: the same picture, starting on the first copy of the map. */
+const onFirstCopy = (view: InsetView, width: number) =>
+  movedBy(view, shiftToFirstCopy(view, 0, width));
 
 export interface InsetZoom {
   /** Shows `view` at once. */
@@ -38,19 +45,24 @@ export interface InsetZoom {
 interface InsetZoomOptions {
   /** The size of the map's box: the SVG's units are px. Null until measured. */
   size: BoxSize | null;
-  geometry: MapGeometry;
   /** Whether the player can move the map (after answering). */
   enabled: boolean;
-  /** Called with every view, also each frame of a glide. */
+  /**
+   * Called with every view, also each frame of a glide: what is in view starts on the first
+   * copy of the map and may run on into the second (ADR 0043).
+   */
   onView: (view: InsetView) => void;
   /** Called when the player takes hold of the map. */
   onGrab: () => void;
+  /** Called when a gesture, glide or jump starts, and when it ends. */
+  onStart?: () => void;
+  onEnd?: () => void;
 }
 
 /**
  * Zoom and pan of the map beside a question (ADR 0038): like the map game's
  * (`useMapZoom`: same wheel, same deepest zoom), but in px, moved by the answer's
- * sequence until the player takes over.
+ * sequence until the player takes over. It goes round too, and glides take the short way.
  */
 export function useInsetZoom(
   svgRef: RefObject<SVGSVGElement | null>,
@@ -61,27 +73,27 @@ export function useInsetZoom(
     latest.current = options;
   });
   const behaviorRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
-  const { size, geometry } = options;
+  const { size } = options;
   const ready = size !== null && size.width > 0 && size.height > 0;
 
   useLayoutEffect(() => {
     const svg = svgRef.current;
     if (!svg || !ready) return;
-    const { width, height } = geometry;
     const behavior = zoom<SVGSVGElement, unknown>()
       .extent(() => [
         [0, 0],
         [latest.current.size?.width ?? 1, latest.current.size?.height ?? 1],
       ])
       .translateExtent([
-        [-MARGIN, -MARGIN],
-        [width + MARGIN, height + MARGIN],
+        [-Infinity, -MARGIN],
+        [Infinity, MAP_HEIGHT + MARGIN],
       ])
       .clickDistance(CLICK_DISTANCE)
       .tapDistance(TAP_DISTANCE)
       .filter((event: MouseEvent) => latest.current.enabled && acceptsGesture(event))
       .wheelDelta(wheelDelta)
       .on('start', ({ sourceEvent }: { sourceEvent: Event | null }) => {
+        latest.current.onStart?.();
         if (sourceEvent) latest.current.onGrab();
       })
       .on(
@@ -89,10 +101,13 @@ export function useInsetZoom(
         ({ transform, sourceEvent }: { transform: ZoomTransform; sourceEvent: Event | null }) => {
           if (sourceEvent && PAN_EVENTS.has(sourceEvent.type))
             svg.setAttribute(PANNING_ATTRIBUTE, '');
-          latest.current.onView(transform);
+          latest.current.onView(onFirstCopy(transform, latest.current.size?.width ?? 1));
         },
       )
-      .on('end', () => svg.removeAttribute(PANNING_ATTRIBUTE));
+      .on('end', () => {
+        svg.removeAttribute(PANNING_ATTRIBUTE);
+        latest.current.onEnd?.();
+      });
     const selection = select(svg);
     selection.call(behavior);
     behaviorRef.current = behavior;
@@ -100,17 +115,14 @@ export function useInsetZoom(
       selection.interrupt().on('.zoom', null);
       behaviorRef.current = null;
     };
-  }, [svgRef, geometry, ready]);
+  }, [svgRef, ready]);
 
   // Out to the whole world, in as far as the map game goes.
   useLayoutEffect(() => {
     if (!size || !ready) return;
-    const whole = restView(size, [
-      [0, 0],
-      [geometry.width, geometry.height],
-    ]);
+    const whole = restView(size, WORLD_VIEW);
     behaviorRef.current?.scaleExtent([whole.k, DEEPEST_PIXELS_PER_UNIT]);
-  }, [size, geometry, ready]);
+  }, [size, ready]);
 
   return useMemo((): InsetZoom => {
     /** `view` within the map's limits, which gestures have by themselves. */
@@ -129,7 +141,9 @@ export function useInsetZoom(
       const [svg, behavior] = [svgRef.current, behaviorRef.current];
       if (!svg || !behavior) return;
       const selection = select(svg);
-      const to = limited(behavior, toTransform(view));
+      const there = limited(behavior, toTransform(view));
+      const middle = (latest.current.size?.width ?? 1) / 2;
+      const to = movedBy(there, shiftTowards(there, zoomTransform(svg), middle));
       if (!motionEnabled()) {
         behavior.transform(selection.interrupt(), to);
         onArrived?.();
@@ -161,7 +175,10 @@ export function useInsetZoom(
       },
       zoomIn: () => zoomBy(BUTTON_ZOOM_STEP),
       zoomOut: () => zoomBy(1 / BUTTON_ZOOM_STEP),
-      current: () => (svgRef.current ? zoomTransform(svgRef.current) : zoomIdentity),
+      current: () =>
+        svgRef.current
+          ? onFirstCopy(zoomTransform(svgRef.current), latest.current.size?.width ?? 1)
+          : zoomIdentity,
     };
   }, [svgRef]);
 }

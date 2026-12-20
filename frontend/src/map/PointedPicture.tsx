@@ -1,4 +1,4 @@
-import type { MapBounds, MapShape } from './geometry';
+import { MAP_WIDTH, type MapBounds, type MapShape } from './geometry';
 
 /** Space around the country, as a share of its longer side. */
 const PADDING = 0.35;
@@ -21,8 +21,14 @@ function PointedPicture({ shapes, shape, view }: PointedPictureProps) {
   const [[x0, y0], [x1, y1]] = shape.labelBounds;
   const pad = Math.max(x1 - x0, y1 - y0) * PADDING;
   const [left, top, right, bottom] = [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
-  const near = shapes.filter(
-    ({ bounds: [[a, b], [c, d]] }) => a < right && c > left && b < bottom && d > top,
+  // Also what lies across the map's cut, from the next copy of the map (ADR 0043).
+  const near = [-MAP_WIDTH, 0, MAP_WIDTH].flatMap((shift) =>
+    shapes
+      .filter(
+        ({ bounds: [[a, b], [c, d]] }) =>
+          a + shift < right && c + shift > left && b < bottom && d > top,
+      )
+      .map((s) => ({ ...s, shift })),
   );
   return (
     <svg
@@ -30,13 +36,15 @@ function PointedPicture({ shapes, shape, view }: PointedPictureProps) {
       viewBox={`${left} ${top} ${right - left} ${bottom - top}`}
       aria-hidden="true"
     >
-      {near.map(({ id, d }) => (
-        <path
-          key={id}
-          d={d}
-          className="world-map__picture-land"
-          data-pointed={id === shape.id || undefined}
-        />
+      {near.map(({ id, d, coast, shift }) => (
+        <g key={`${id} ${shift}`} transform={shift ? `translate(${shift})` : undefined}>
+          <path
+            d={d}
+            className={`world-map__picture-land${coast ? ' map-detail-piece' : ''}`}
+            data-pointed={id === shape.id || undefined}
+          />
+          {coast && <path d={coast} className="world-map__picture-land map-detail-coast" />}
+        </g>
       ))}
       <rect
         className="world-map__picture-view"

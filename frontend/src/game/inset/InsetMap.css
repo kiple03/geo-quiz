@@ -142,6 +142,11 @@
   animation-delay: 2.6s;
 }
 
+/* The map's second copy, shown again while the player moves the map (map/cull.ts). */
+.inset-map--flat [data-still] .inset-map-answer {
+  animation: none;
+}
+
 @keyframes inset-map-pulse {
   50% {
     fill: var(--tint-amber);

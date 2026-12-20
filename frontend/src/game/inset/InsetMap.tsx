@@ -1,13 +1,27 @@
-import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { WorldTopology } from '../../data/types';
+import { countryDetail, shapeCoasts, shapeFills, type CountryDetail } from '../../map/detail';
 import {
   getMapGeometry,
+  MAP_WIDTH,
   partBoundsAt,
   toLonLat,
   toMapPoint,
   type GeoBox,
   type MapBounds,
 } from '../../map/geometry';
+import { useMapDetail } from '../../map/useMapDetail';
+import { playAgain, showSecondCopy } from '../../map/cull';
+import { needsSecondCopy, nearestX } from '../../map/wrap';
 import ZoomButtons from '../../map/ZoomButtons';
 import { useMotion } from '../../settings/motion';
 import DegreeFrame from '../../ui/DegreeFrame';
@@ -112,7 +126,7 @@ function InsetMap({
 
   const geometry = getMapGeometry(world);
   const shapeById = useMemo(() => new Map(geometry.shapes.map((s) => [s.id, s])), [geometry]);
-  const area = useMemo(() => regionArea(world, frame), [world, frame]);
+  const area = useMemo(() => regionArea(frame), [frame]);
   const shape = shapeById.get(targetId);
   const picked = pickedId === undefined ? undefined : shapeById.get(pickedId);
 
@@ -126,8 +140,7 @@ function InsetMap({
     if (capitalLon === undefined || capitalLat === undefined) return shape.labelBounds;
     const lonLat: [number, number] = [capitalLon, capitalLat];
     const part = partBoundsAt(world, targetId, lonLat) ?? shape.labelBounds;
-    const point = toMapPoint(world, lonLat);
-    if (!point) return part;
+    const point = toMapPoint(lonLat);
     const [[x0, y0], [x1, y1]] = part;
     return [
       [Math.min(x0, point[0]), Math.min(y0, point[1])],
@@ -154,18 +167,18 @@ function InsetMap({
     }
     return [...kinds].flatMap(([id, kind]): InsetMark[] => {
       const bounds = id === targetId && target ? target : shapeById.get(id)?.labelBounds;
-      const lonLat = bounds && toLonLat(world, middleOf(bounds));
-      if (!lonLat) return [];
+      if (!bounds) return [];
+      const lonLat = toLonLat(middleOf(bounds));
       const current = !kind.startsWith('past-');
       return [{ id, kind, hatch: HATCH_OF[kind], current, lonLat, span: spanOf(bounds) }];
     });
-  }, [past, answered, answer, pickedId, targetId, target, shapeById, world]);
+  }, [past, answered, answer, pickedId, targetId, target, shapeById]);
 
   // The first stop: the country picked after a miss, else the answer.
   const firstStop = picked?.labelBounds ?? target;
   const face = useMemo(
-    () => (answered && firstStop ? (toLonLat(world, middleOf(firstStop)) ?? undefined) : undefined),
-    [answered, firstStop, world],
+    () => (answered && firstStop ? toLonLat(middleOf(firstStop)) : undefined),
+    [answered, firstStop],
   );
   // On the globe a missed answer isn't shown yet: that comes after the country picked.
   const globeMarks = useMemo(
@@ -175,15 +188,24 @@ function InsetMap({
 
   const ready = size !== null && size.width > 0 && size.height > 0;
 
+  // Before it is painted: a new answer pulses on both copies of the map.
+  useLayoutEffect(() => {
+    if (svgRef.current) playAgain(svgRef.current);
+  }, [answered, targetId]);
+
   /** Puts everything that depends on the zoom in its place, every frame. */
   const nameWidth = useRef<{ name: string; width: number; box: number; left: number } | null>(null);
   const place = useCallback(
     (view: InsetView) => {
       const svg = svgRef.current;
-      if (!svg) return;
+      if (!svg || !size) return;
+      /** A map point in px, on the copy of the map nearest the middle of the view. */
+      const inView = ([x, y]: [number, number]) =>
+        toInset(view, [nearestX(x, (size.width / 2 - view.x) / view.k), y]);
       svg
         .querySelector('.inset-map-zoom')
         ?.setAttribute('transform', `translate(${view.x}, ${view.y}) scale(${view.k})`);
+      showSecondCopy(svg, needsSecondCopy(view, size.width), explored.current === targetId);
       for (const pattern of svg.querySelectorAll('pattern')) {
         pattern.setAttribute('patternTransform', `rotate(45) scale(${1 / view.k})`);
       }
@@ -195,15 +217,13 @@ function InsetMap({
         ring.setAttribute('visibility', small ? 'visible' : 'hidden');
         if (!small) continue;
         if (id === targetId) ringed = true;
-        const [x, y] = toInset(view, middleOf(bounds));
+        const [x, y] = inView(middleOf(bounds));
         ring.setAttribute('transform', `translate(${x}, ${y})`);
       }
       const mark = svg.querySelector('.inset-map-capital-mark');
       const name = svg.querySelector<SVGTextElement>('.inset-map-capital-name');
-      if (!mark || !name || !size || capitalLon === undefined || capitalLat === undefined) return;
-      const point = toMapPoint(world, [capitalLon, capitalLat]);
-      if (!point) return;
-      const [x, y] = toInset(view, point);
+      if (!mark || !name || capitalLon === undefined || capitalLat === undefined) return;
+      const [x, y] = inView(toMapPoint([capitalLon, capitalLat]));
       mark.setAttribute('transform', `translate(${x}, ${y})`);
       // jsdom can't measure text.
       const text = name.textContent;
@@ -228,7 +248,7 @@ function InsetMap({
       name.setAttribute('x', String(at.x));
       name.setAttribute('y', String(at.y));
     },
-    [world, size, target, targetId, shapeById, capitalLon, capitalLat],
+    [size, target, targetId, shapeById, capitalLon, capitalLat],
   );
 
   const explore = () => {
@@ -236,13 +256,34 @@ function InsetMap({
     setFlatFor(targetId);
     onExplore?.();
   };
+  // Finer shapes once the map is zoomed in (ADR 0042), as on the map game's map: all of the
+  // view at once, after a glide or gesture. The asked country's are loaded while it is asked.
+  const layerRef = useRef<SVGGElement>(null);
+  const { detail, ...detailEvents } = useMapDetail({ svgRef, layerRef });
+  useEffect(() => {
+    countryDetail(targetId).catch(() => {}); // the map's shape will do
+  }, [targetId]);
   const zoom = useInsetZoom(svgRef, {
     size,
-    geometry,
     enabled: answered,
-    onView: place,
+    onView: (view) => {
+      place(view);
+      detailEvents.onZoom({ k: view.k, pixelsPerUnit: 1 });
+    },
     onGrab: explore,
+    onStart: detailEvents.onZoomStart,
+    onEnd: detailEvents.onZoomEnd,
   });
+  // Stable, so Land is drawn again only for new detail.
+  const clipId = useCallback((id: string) => `${hatchId}-cells-${id}`, [hatchId]);
+  const fills = (id: string) => {
+    const shape = shapeById.get(id);
+    return shape ? shapeFills(shape, detail.get(id), `url(#${clipId(id)})`) : [];
+  };
+  const coasts = (id: string) => {
+    const shape = shapeById.get(id);
+    return shape ? shapeCoasts(shape, detail.get(id), `url(#${clipId(id)})`) : [];
+  };
 
   // The answer's sequence, after the globe's turn: in on the answer, or first on the
   // country picked and then across to it.
@@ -304,6 +345,49 @@ function InsetMap({
 
   const showFlat = useCallback(() => setFlatFor(targetId), [targetId]);
 
+  // Everything in map units. Both copies of the map are made of these same elements.
+  const wholeWorld = (
+    <>
+      <Land world={world} detail={detail} clipId={clipId} />
+      {marks.map(({ id, kind, hatch }) => {
+        return (
+          <g key={id}>
+            {fills(id).map(({ d, clip, piece }, i) => (
+              <path
+                key={i}
+                data-id={id}
+                clipPath={clip}
+                className={`inset-map-answer inset-map-answer--${kind}${kind === 'reveal' && picked ? ' inset-map-answer--after-picked' : ''}${piece ? ' map-detail-piece' : ''}`}
+                d={d}
+              />
+            ))}
+            {coasts(id).map(({ d, clip }, i) => (
+              <path
+                key={`coast-${i}`}
+                clipPath={clip}
+                className={`inset-map-answer inset-map-answer--${kind} map-detail-coast`}
+                d={d}
+              />
+            ))}
+            {hatch &&
+              fills(id).map(({ d, clip }, i) => (
+                <path
+                  key={`hatch-${i}`}
+                  data-hatch-for={id}
+                  clipPath={clip}
+                  className="inset-map-hatching"
+                  d={d}
+                  fill={`url(#${hatchId}-${hatch})`}
+                />
+              ))}
+          </g>
+        );
+      })}
+      {/* The shapes the detail replaces fade out here (useMapDetail). */}
+      <g data-fade="" />
+    </>
+  );
+
   return (
     <figure
       className={`inset-map ${flat ? 'inset-map--flat' : 'inset-map--globe'}${answered ? ' inset-map--answered' : ''}`}
@@ -334,22 +418,25 @@ function InsetMap({
                       <rect className={`inset-map-hatch-line--${kind}`} width="1.4" height="5" />
                     </pattern>
                   ))}
+                  {[...detail].map(
+                    ([id, finer]) =>
+                      finer.clip && (
+                        <clipPath key={id} id={clipId(id)}>
+                          <path d={finer.clip} clipRule="evenodd" />
+                        </clipPath>
+                      ),
+                  )}
                 </defs>
-                <g className="inset-map-zoom">
-                  <Land world={world} />
-                  {marks.map(({ id, kind, hatch }) => (
-                    <g key={id}>
-                      <path
-                        className={`inset-map-answer inset-map-answer--${kind}${kind === 'reveal' && picked ? ' inset-map-answer--after-picked' : ''}`}
-                        d={shapeById.get(id)?.d}
-                      />
-                      {hatch && (
-                        <path
-                          className="inset-map-hatching"
-                          d={shapeById.get(id)?.d}
-                          fill={`url(#${hatchId}-${hatch})`}
-                        />
-                      )}
+                <g ref={layerRef} className="inset-map-zoom">
+                  {/* Two copies side by side: the map goes round (ADR 0043). The second is
+                      hidden while the view doesn't reach it (place). */}
+                  {[0, 1].map((copy) => (
+                    <g
+                      key={copy}
+                      data-copy={copy}
+                      transform={copy ? `translate(${copy * MAP_WIDTH})` : undefined}
+                    >
+                      {wholeWorld}
                     </g>
                   ))}
                 </g>
@@ -442,14 +529,44 @@ function namePlace(x: number, boxWidth: number, width: number, gap: number, butt
   return { x: Math.max(clear, Math.min(-width / 2, right - width)), y: -gap - 4 };
 }
 
-/** Every shape, in map units: drawn once per world, whatever is asked. */
-const Land = memo(function Land({ world }: { world: WorldTopology }) {
+/**
+ * Every shape, in map units: drawn once per world and detail shown, whatever is asked. A
+ * shape with detail is drawn with it (ADR 0042).
+ */
+const Land = memo(function Land({
+  world,
+  detail,
+  clipId,
+}: {
+  world: WorldTopology;
+  detail: ReadonlyMap<string, CountryDetail>;
+  clipId: (id: string) => string;
+}) {
   const { shapes } = getMapGeometry(world);
   return (
     <g className="inset-map-land">
-      {shapes.map((shape) => (
-        <path key={shape.id} d={shape.d} />
-      ))}
+      {shapes.map((shape) => {
+        const { id, d } = shape;
+        const finer = detail.get(id);
+        if (!finer && !shape.coast) return <path key={id} data-id={id} d={d} />;
+        const clip = `url(#${clipId(id)})`;
+        return (
+          <g key={id}>
+            {shapeFills(shape, finer, clip).map(({ d, clip, piece }, i) => (
+              <path
+                key={i}
+                data-id={id}
+                d={d}
+                clipPath={clip}
+                className={piece ? 'map-detail-piece' : undefined}
+              />
+            ))}
+            {shapeCoasts(shape, finer, clip).map(({ d, clip }, i) => (
+              <path key={`coast-${i}`} className="map-detail-coast" d={d} clipPath={clip} />
+            ))}
+          </g>
+        );
+      })}
     </g>
   );
 });

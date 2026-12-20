@@ -14,7 +14,7 @@ export interface Region {
   /**
    * Where the map starts, in degrees. Picked by hand rather than computed from the
    * countries: Russia (Europe) reaches the Pacific, France and Norway have far-off
-   * parts, and Oceania crosses the antimeridian.
+   * parts. One across 180° (Oceania) has an east of more than 180.
    */
   frame: GeoBox;
   /**
@@ -77,8 +77,8 @@ export const REGIONS: readonly Region[] = [
       [50, 72],
     ],
   },
-  // Stops at 180°: the islands east of it (Samoa, Tonga, French Polynesia, ...) are at
-  // the far left of the map. A projection centred on the Pacific is backlog item 2.
+  // To 155°W, so all its countries are in view (Kiribati's largest island is at 157°W). Not
+  // to French Polynesia and Pitcairn, which would make it much smaller on a phone (ADR 0043).
   {
     name: 'Oceania',
     slug: 'oceania',
@@ -87,7 +87,7 @@ export const REGIONS: readonly Region[] = [
     centre: [148, -22],
     frame: [
       [110, -48],
-      [180, 22],
+      [205, 22],
     ],
   },
 ];
@@ -113,15 +113,25 @@ export function regionsLabel(names: readonly string[]): string | null {
   return names.map((name) => findRegionByName(name)?.label ?? name).join(', ');
 }
 
+const widthOf = ([[west], [east]]: GeoBox) => east - west;
+
+/** The box round two frames: the narrower way round the globe. */
+function around([[w0, s0], [e0, n0]]: GeoBox, [[w1, s1], [e1, n1]]: GeoBox): GeoBox {
+  const boxes = [-360, 0, 360].map((turn): GeoBox => [
+    [Math.min(w0, w1 + turn), Math.min(s0, s1)],
+    [Math.max(e0, e1 + turn), Math.max(n0, n1)],
+  ]);
+  return boxes.reduce((best, box) => (widthOf(box) < widthOf(best) ? box : best), boxes[1]);
+}
+
 /**
- * The area the map starts on for these regions: one frame, or the box around several.
- * Undefined for the whole world, or if a region has no frame.
+ * The area the map starts on for these regions: one frame, or the box around several, which
+ * may go across 180°. Undefined for the whole world (also when they reach all the way
+ * round), or if a region has no frame.
  */
 export function regionsFrame(names: readonly string[]): GeoBox | undefined {
   const frames = names.map((name) => findRegionByName(name)?.frame);
   if (frames.length === 0 || frames.some((frame) => !frame)) return undefined;
-  return (frames as GeoBox[]).reduce(([[w0, s0], [e0, n0]], [[w1, s1], [e1, n1]]): GeoBox => [
-    [Math.min(w0, w1), Math.min(s0, s1)],
-    [Math.max(e0, e1), Math.max(n0, n1)],
-  ]);
+  const frame = (frames as GeoBox[]).reduce(around);
+  return widthOf(frame) < 360 ? frame : undefined;
 }

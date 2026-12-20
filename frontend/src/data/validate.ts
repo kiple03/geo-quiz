@@ -1,5 +1,12 @@
 // Explicit .ts extension: data/build.ts runs this file directly in Node, which needs it.
-import type { Country, WorldTopology } from './types.ts';
+import type {
+  DegreeBox,
+  DetailEntry,
+  DetailIndex,
+  DetailTopology,
+  Country,
+  WorldTopology,
+} from './types.ts';
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -101,4 +108,55 @@ export function parseWorld(data: unknown): WorldTopology {
     throw worldError(`geometries without a valid id or type: ${bad.join(', ')}`);
   }
   return data as unknown as WorldTopology;
+}
+
+const isNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
+const isBox = (value: unknown): value is DegreeBox =>
+  Array.isArray(value) &&
+  value.length === 4 &&
+  value.every(isNumber) &&
+  value[0] <= value[2] &&
+  value[1] <= value[3];
+
+/** Checks detail/index.json (ADR 0042) and returns it typed. */
+export function parseDetailIndex(data: unknown): DetailIndex {
+  const files = isRecord(data) ? data.files : undefined;
+  if (!Array.isArray(files)) throw new Error('detail/index.json is invalid: expected files');
+  const bad = files.flatMap((entry: unknown, i) =>
+    isRecord(entry) &&
+    isString(entry.file) &&
+    /^[\w-]+\.json$/.test(entry.file) &&
+    isString(entry.id) &&
+    Array.isArray(entry.boxes) &&
+    entry.boxes.length > 0 &&
+    entry.boxes.every(isBox) &&
+    (entry.cell === undefined || isBox(entry.cell))
+      ? []
+      : [`#${i}`],
+  );
+  if (bad.length > 0) throw new Error(`detail/index.json is invalid: ${bad.join(', ')}`);
+  return data as unknown as DetailIndex;
+}
+
+/** Checks a detail file against its entry in the index and returns it typed. */
+export function parseDetail(data: unknown, entry: DetailEntry): DetailTopology {
+  const error = (why: string) => new Error(`detail/${entry.file} is invalid: ${why}`);
+  if (!isRecord(data) || data.type !== 'Topology' || !Array.isArray(data.arcs)) {
+    throw error('expected a TopoJSON Topology');
+  }
+  const objects = isRecord(data.objects) ? data.objects : {};
+  const land = objects.land;
+  if (
+    !isRecord(land) ||
+    !Array.isArray(land.geometries) ||
+    land.geometries.length !== 1 ||
+    !isRecord(land.geometries[0]) ||
+    land.geometries[0].id !== entry.id
+  ) {
+    throw error(`expected objects.land to be one geometry with id ${entry.id}`);
+  }
+  if (entry.cell && !isRecord(objects.coast)) throw error('a piece needs objects.coast');
+  return data as unknown as DetailTopology;
 }

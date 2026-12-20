@@ -1,11 +1,11 @@
 import worldRaw from '../../public/data/world.topo.json?raw';
 import { parseWorld } from '../data/validate';
 import { fixtureWorld } from '../test/fixtures';
-import { compassDirection, crossesAntimeridian, formatKm, missDistance } from './distance';
+import { compassDirection, formatKm, missDistance } from './distance';
 import { getMapGeometry, toMapPoint } from './geometry';
 
 /** A lon/lat as a viewBox point on the fixture map. */
-const at = (lon: number, lat: number) => toMapPoint(fixtureWorld, [lon, lat])!;
+const at = (lon: number, lat: number) => toMapPoint([lon, lat]);
 
 describe('compassDirection', () => {
   it('gives the nearest of eight compass points', () => {
@@ -15,15 +15,6 @@ describe('compassDirection', () => {
     expect(compassDirection([0, 0], [0, -10])).toBe('south');
     expect(compassDirection([0, 0], [-10, 0])).toBe('west');
     expect(compassDirection([0, 0], [-10, -10])).toBe('south-west');
-  });
-});
-
-describe('crossesAntimeridian', () => {
-  it('is true only when the short way runs over 180°', () => {
-    expect(crossesAntimeridian([178, 0], [-172, 0])).toBe(true);
-    expect(crossesAntimeridian([-170, 0], [170, 10])).toBe(true);
-    expect(crossesAntimeridian([10, 0], [-10, 0])).toBe(false);
-    expect(crossesAntimeridian([-100, 0], [70, 0])).toBe(false);
   });
 });
 
@@ -38,18 +29,29 @@ describe('missDistance', () => {
     // The line ends on the edge, near 10°E 5°N (a little north: on the globe, the
     // shortest way to a meridian bends towards the pole).
     const [x, y] = at(10, 5);
-    expect(miss.edge![0]).toBeCloseTo(x, 0);
-    expect(Math.abs(miss.edge![1] - y)).toBeLessThan(2);
+    expect(miss.edge[0]).toBeCloseTo(x, 0);
+    expect(Math.abs(miss.edge[1] - y)).toBeLessThan(2);
   });
 
-  it('gives no line to draw when the short way crosses the 180° meridian', () => {
+  it('draws the line the short way, across 180°', () => {
     const world = parseWorld(JSON.parse(worldRaw));
-    // From Fiji's main island (178°E) to Samoa (172°W): near on the globe, but at
-    // opposite ends of the map.
-    const miss = missDistance(world, 'WSM', toMapPoint(world, [178, -17.8])!)!;
+    // From Fiji's main island (178°E) to Samoa (172°W).
+    const from = toMapPoint([178, -17.8]);
+    const miss = missDistance(world, 'WSM', from)!;
     expect(miss.km).toBeLessThan(1500);
     expect(miss.direction).toMatch(/east/);
-    expect(miss.edge).toBeNull();
+    expect(miss.edge[0]).toBeGreaterThan(from[0]);
+    expect(miss.edge[0] - from[0]).toBeLessThan(40);
+  });
+
+  it("draws it on over the map's cut", () => {
+    const world = parseWorld(JSON.parse(worldRaw));
+    // From Alaska (165°W, at the map's left) to Russia, which is at its right.
+    const from = toMapPoint([-165, 66]);
+    const miss = missDistance(world, 'RUS', from)!;
+    expect(miss.direction).toBe('west');
+    expect(miss.edge[0]).toBeLessThan(0);
+    expect(from[0] - miss.edge[0]).toBeLessThan(20);
   });
 
   it('is never under 1 km', () => {

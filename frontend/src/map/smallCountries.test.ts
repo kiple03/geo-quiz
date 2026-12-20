@@ -3,7 +3,15 @@ import countriesRaw from '../../public/data/countries.json?raw';
 import worldRaw from '../../public/data/world.topo.json?raw';
 import { parseCountries, parseWorld } from '../data/validate';
 import { REGIONS } from '../game/regions';
-import { geoShapeOf, getMapGeometry, projectBox, toLonLat, type MapShape } from './geometry';
+import {
+  geoShapeOf,
+  getMapGeometry,
+  projectBox,
+  toLonLat,
+  toMapPoint,
+  WORLD_VIEW,
+  type MapShape,
+} from './geometry';
 import { isSmallCountry, layoutDots, pickCountry, type MapScale } from './smallCountries';
 import { MAX_ZOOM, visibleExtent } from './useMapZoom';
 
@@ -13,15 +21,15 @@ const { shapes, width, height } = getMapGeometry(world);
 const byId = new Map(shapes.map((s) => [s.id, s]));
 const shape = (id: string) => byId.get(id)!;
 
-const at = (pxPerUnit: number): MapScale => ({ pxPerUnit, deepest: false });
+const at = (pxPerUnit: number): MapScale => ({ pxPerUnit, deepest: false, around: width });
 
 /** The country drawn at a point, among these. */
 function landAt(play: readonly MapShape[], point: [number, number]): MapShape | undefined {
-  const lonLat = toLonLat(world, point);
+  const lonLat = toLonLat(point);
   return play.find((s) => {
     const [[x0, y0], [x1, y1]] = s.bounds;
     const near = point[0] >= x0 && point[0] <= x1 && point[1] >= y0 && point[1] <= y1;
-    return near && lonLat !== null && geoContains(geoShapeOf(world, s.id)!, lonLat);
+    return near && geoContains(geoShapeOf(world, s.id)!, lonLat);
   });
 }
 
@@ -87,9 +95,9 @@ describe('pickCountry', () => {
   it('zooms in for a finger on a small country with another one under it too', () => {
     const play = [shape('QAT'), shape('BHR')];
     const point = shape('QAT').labelPoint;
-    expect(pick(play, point, at(2.2), true)).toMatchObject({ kind: 'zoom' });
+    expect(pick(play, point, at(2.4), true)).toMatchObject({ kind: 'zoom' });
     // A mouse points exactly, and zoomed in a finger has room.
-    expect(pick(play, point, at(2.2), false)).toEqual({ kind: 'country', id: 'QAT' });
+    expect(pick(play, point, at(2.4), false)).toEqual({ kind: 'country', id: 'QAT' });
     expect(pick(play, point, at(15), true)).toEqual({ kind: 'country', id: 'QAT' });
   });
 
@@ -141,7 +149,10 @@ describe('pickCountry', () => {
     expect(pick(africa, [x, y - 6 / 16], scale, false)).toEqual({ kind: 'country', id: 'SEN' });
   });
 
-  // The middle of a bent country can lie in its neighbour; those can't be tested this way.
+  // The middle of a bent country can lie in its neighbour, or in the sea (Cuba); those can't be
+  // tested this way. One with a dot (an atoll) is tapped on its dot.
+  // Italy's middle is beside San Marino, whose dot may rightly get a tap there.
+  const AIM: Record<string, [number, number]> = { ITA: toMapPoint([9.5, 45.3]) };
   const frames = { phone: [304, 266], laptop: [776, 479] } as const;
   const views = [...REGIONS.map((r) => ({ name: r.name, frame: r.frame })), { name: 'World' }];
   it.each(views.flatMap((view) => [true, false].map((territories) => ({ ...view, territories }))))(
@@ -159,18 +170,16 @@ describe('pickCountry', () => {
           width,
           height,
         );
-        const box = 'frame' in view && view.frame ? projectBox(world, view.frame) : null;
-        const home = box
-          ? Math.min(
-              (right - left) / (box[1][0] - box[0][0]),
-              (bottom - top) / (box[1][1] - box[0][1]),
-            )
-          : 1;
+        const box = 'frame' in view && view.frame ? projectBox(view.frame) : WORLD_VIEW;
+        const home = Math.min(
+          (right - left) / (box[1][0] - box[0][0]),
+          (bottom - top) / (box[1][1] - box[0][1]),
+        );
         const deepest = MAX_ZOOM * 1.15;
         for (const s of playing) {
           const middle = landAt(playing, s.labelPoint);
-          if (middle && middle !== s) continue;
-          let scale: MapScale = { pxPerUnit: Math.max(1, home) * perUnit, deepest: false };
+          if (middle ? middle !== s : !isSmallCountry(s)) continue;
+          let scale: MapScale = at(Math.max(1, home) * perUnit);
           let taps = 0;
           let answer;
           do {
@@ -179,13 +188,13 @@ describe('pickCountry', () => {
             const dot = layoutDots(playing.filter(isSmallCountry), scale).find((d) =>
               d.shapes.includes(s),
             );
-            const aim: [number, number] = dot ? [dot.x, dot.y] : s.labelPoint;
+            const aim: [number, number] = dot ? [dot.x, dot.y] : (AIM[s.id] ?? s.labelPoint);
             answer = pick(playing, aim, scale, screen === 'phone');
             if (answer?.kind !== 'zoom') break;
             const [[x0, y0], [x1, y1]] = answer.bounds;
             const fit = Math.min(w / (x1 - x0 || 1e-9), h / (y1 - y0 || 1e-9)) / 1.5;
             const next = Math.max(scale.pxPerUnit * 1.5, Math.min(answer.pxPerUnit, fit));
-            scale = { pxPerUnit: Math.min(deepest, next), deepest: next >= deepest };
+            scale = { ...at(Math.min(deepest, next)), deepest: next >= deepest };
           } while (taps < 9);
           expect(answer, `${s.id} on a ${screen}`).toEqual({ kind: 'country', id: s.id });
           expect(taps, `${s.id} on a ${screen}`).toBeLessThanOrEqual(4);
@@ -193,4 +202,57 @@ describe('pickCountry', () => {
       }
     },
   );
+});
+
+describe("across the map's cut", () => {
+  // Two small islands, 4 units apart across the cut of a map 1000 wide.
+  const island = (id: string, x: number): MapShape => ({
+    ...shape('MLT'),
+    id,
+    d: `M${x},100L${x + 0.1},100L${x + 0.1},100.1Z`,
+    labelPoint: [x, 100],
+  });
+  const both = [island('LEFT', 2), island('RIGHT', 998)];
+
+  it('puts neighbours in one crowd, and zooms in on both', () => {
+    const [crowd, ...rest] = layoutDots(both, at(1));
+    expect(rest).toEqual([]);
+    expect(crowd.shapes).toHaveLength(2);
+    expect(Math.abs(crowd.x % 1000)).toBeLessThan(1);
+    const answer = pickCountry({
+      ...at(1),
+      point: [999.5, 100],
+      small: both,
+      dots: [crowd],
+      touch: true,
+    });
+    expect(answer?.kind).toBe('zoom');
+    const [[x0], [x1]] = answer?.kind === 'zoom' ? answer.bounds : [[NaN], [NaN]];
+    expect(x1 - x0).toBeCloseTo(4);
+  });
+
+  it('gives a click on one side to the island just over the cut', () => {
+    const dots = layoutDots(both, at(10));
+    expect(dots).toHaveLength(2);
+    const answer = pickCountry({
+      ...at(10),
+      point: [1, 100],
+      small: [both[1]],
+      dots: dots.slice(1),
+      touch: true,
+    });
+    expect(answer).toBeNull(); // 30 px away
+    expect(
+      pickCountry({
+        ...at(10),
+        point: [999.5, 100],
+        small: both,
+        dots,
+        touch: false,
+      }),
+    ).toBeNull(); // 15 px and 25 px: out of a mouse's reach
+    expect(
+      pickCountry({ ...at(5), point: [1, 100], small: [both[1]], dots: [], touch: true }),
+    ).toEqual({ kind: 'country', id: 'RIGHT' });
+  });
 });

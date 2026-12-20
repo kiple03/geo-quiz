@@ -1,7 +1,8 @@
-import { zoomTransform } from 'd3-zoom';
+import { zoomIdentity } from 'd3-zoom';
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useMemo,
@@ -12,7 +13,16 @@ import {
   type PointerEvent,
 } from 'react';
 import type { WorldTopology } from '../data/types';
-import { getMapGeometry, projectBox, type GeoBox, type MapBounds, type MapShape } from './geometry';
+import {
+  getMapGeometry,
+  MAP_WIDTH,
+  projectBox,
+  WORLD_VIEW,
+  type GeoBox,
+  type MapBounds,
+  type MapShape,
+} from './geometry';
+import { cull, culledPaths, playAgain, showSecondCopy } from './cull';
 import { ARROW_KEYS, nearestTo, nextInDirection } from './keyboardNav';
 import PointedPicture from './PointedPicture';
 import {
@@ -23,7 +33,10 @@ import {
   type CountryPick,
   type Dot,
 } from './smallCountries';
+import { shapeCoasts, shapeFills } from './detail';
+import { useMapDetail } from './useMapDetail';
 import { useMapZoom, type MapView } from './useMapZoom';
+import { needsSecondCopy, nearestX, onFirstCopy, unionBounds } from './wrap';
 import ZoomButtons from './ZoomButtons';
 import './WorldMap.css';
 
@@ -41,19 +54,22 @@ const RING_RADIUS = 2.5 * DOT_RADIUS;
 /** A ring is hidden once its shape is this wide on screen (px): easy to spot by itself. */
 const RING_HIDE_SIZE = 24;
 
+/** Until the answer's country has inked in, also after a miss's line (WorldMap.css), in ms. */
+const ANSWER_ANIMATION_MS = 1600;
+
 /** A point in the map's viewBox units. */
 export type MapPoint = [number, number];
 
 /**
  * Where the player answered, marked on the map (ADR 0018, Quiz page): a pin, and for a
  * miss a dashed line to the right country's nearest edge with a label ("140 km off").
- * They keep their size on screen at any zoom. A miss without `edge` has only the label
- * (e.g. when the short way there crosses the edge of the map).
+ * They keep their size on screen at any zoom. The edge is on the copy of the map where the
+ * short way there is, so its `x` may be outside the map's width (ADR 0043).
  */
 export interface AnswerMark {
   point: MapPoint;
   correct: boolean;
-  miss?: { edge?: MapPoint; label: string };
+  miss?: { edge: MapPoint; label: string };
 }
 
 /** Answer mark sizes, in screen px. */
@@ -158,11 +174,16 @@ function visibleArea(svg: SVGSVGElement, pixelsPerUnit: number) {
  * at the same size on screen at any zoom: drawn in px, scaled by 1 / `pixelsPerUnit`
  * into viewBox units, outside the zoomed layer. The mark's points are in its `data-*`.
  */
-function placeAnswerMark(svg: SVGSVGElement, pixelsPerUnit: number) {
+function placeAnswerMark(svg: SVGSVGElement, { transform: t, pixelsPerUnit: size }: MapView) {
   const mark = svg.querySelector('.world-map__answer');
   if (!mark) return;
-  const t = zoomTransform(svg);
-  const [x, y] = t.apply([num(mark, 'data-x'), num(mark, 'data-y')]);
+  const pixelsPerUnit = size || 1;
+  // On the copy of the map nearest the middle of the view: the pin with its line.
+  const pinAt = num(mark, 'data-x');
+  const middle =
+    (pinAt + (mark.hasAttribute('data-edge-x') ? num(mark, 'data-edge-x') : pinAt)) / 2;
+  const shift = nearestX(middle, t.invertX(MAP_WIDTH / 2)) - middle;
+  const [x, y] = t.apply([pinAt + shift, num(mark, 'data-y')]);
   const unscale = `scale(${1 / pixelsPerUnit})`;
   mark
     .querySelector('.world-map__pin')
@@ -170,12 +191,12 @@ function placeAnswerMark(svg: SVGSVGElement, pixelsPerUnit: number) {
 
   const label = mark.querySelector<SVGTextElement>('.world-map__miss-label');
   if (!label) return;
-  // The line to the edge, in screen px from the pin; none (length 0) without an edge.
+  // The line to the edge, in screen px from the pin.
   let dx = 0;
   let dy = 0;
   const miss = mark.querySelector('.world-map__miss');
   if (miss) {
-    const [ex, ey] = t.apply([num(mark, 'data-edge-x'), num(mark, 'data-edge-y')]);
+    const [ex, ey] = t.apply([num(mark, 'data-edge-x') + shift, num(mark, 'data-edge-y')]);
     dx = (ex - x) * pixelsPerUnit;
     dy = (ey - y) * pixelsPerUnit;
   }
@@ -242,20 +263,10 @@ function crowdMark({ x, y }: Dot, scale: number): SVGGElement {
   return mark;
 }
 
-/** The smallest bounds that contain all the given shapes, or null if there are none. */
-function unionBounds(boxes: readonly MapBounds[]): MapBounds | null {
-  if (boxes.length === 0) return null;
-  return boxes.reduce<MapBounds>(
-    ([[x0, y0], [x1, y1]], [[a0, b0], [a1, b1]]) => [
-      [Math.min(x0, a0), Math.min(y0, b0)],
-      [Math.max(x1, a1), Math.max(y1, b1)],
-    ],
-    boxes[0],
-  );
-}
-
 /**
- * The world map as SVG, one `<path>` per shape (ADR 0002), with zoom and pan (ADR 0004).
+ * The world map as SVG, one `<path>` per shape (ADR 0002), with zoom and pan (ADR 0004). It
+ * goes round: its shapes are drawn twice, side by side, and the view never needs more than
+ * those two copies (ADR 0043).
  * It only draws and reports clicks; what a click means is up to the game mode using it.
  */
 function WorldMap({
@@ -272,7 +283,7 @@ function WorldMap({
   nameOf = (id) => id,
   focusTarget = false,
 }: WorldMapProps) {
-  const { width, height, sphere, shapes } = getMapGeometry(world);
+  const { width, height, shapes } = getMapGeometry(world);
   const svgRef = useRef<SVGSVGElement>(null);
   const layerRef = useRef<SVGGElement>(null);
   const descriptionId = useId();
@@ -294,7 +305,17 @@ function WorldMap({
   const [announcement, setAnnouncement] = useState('');
   // Enter or Space pressed down on the map; the answer is sent when it is released.
   const answerKeyRef = useRef<string | null>(null);
-  const viewRef = useRef<MapView>({ k: 1, pixelsPerUnit: 0, homeK: 1, deepest: false });
+  const viewRef = useRef<MapView>({
+    k: 1,
+    pixelsPerUnit: 0,
+    homeK: 1,
+    deepest: false,
+    transform: zoomIdentity,
+    extent: [
+      [0, 0],
+      [width, height],
+    ],
+  });
 
   // Small countries in play, and the dots drawn for them at the current zoom (ADR 0037).
   const small = useMemo(
@@ -302,7 +323,9 @@ function WorldMap({
     [shapes, clickableIds],
   );
   const dotsRef = useRef<Dot[]>([]);
-  const crowdsRef = useRef<SVGGElement>(null);
+  const culledRef = useRef<ReturnType<typeof culledPaths>>([]);
+  // When the answer came (performance.now()).
+  const answeredAtRef = useRef(0);
 
   /**
    * Places dots, crowds and rings for the current view (ADR 0037). They keep the same size
@@ -311,11 +334,28 @@ function WorldMap({
    * on every zoom frame; not in CSS, because Safari does not support the CSS `r` property.
    */
   const updateOverlays = useCallback(
-    (view: MapView) => {
+    (view: MapView, rendered = false) => {
+      const before = viewRef.current;
       viewRef.current = view;
       const svg = svgRef.current;
       if (!svg) return;
       const { k, pixelsPerUnit } = view;
+      const secondShown = needsSecondCopy(view.transform, view.extent[1][0]);
+      const played = performance.now() - answeredAtRef.current > ANSWER_ANIMATION_MS;
+      const justShown = showSecondCopy(svg, secondShown, played);
+      if (rendered) culledRef.current = culledPaths(svg, shapeById);
+      cull(culledRef.current, view.transform, view.extent);
+      placeAnswerMark(svg, view);
+      // Dragged, not zoomed: everything else is as it was. Setting it again costs frames.
+      const sameScale = view.k === before.k && view.pixelsPerUnit === before.pixelsPerUnit;
+      const sameDots = sameScale && view.deepest === before.deepest;
+      if (sameDots && !rendered && !justShown) return;
+      // The copies in view: a hidden one is brought up to date when it is shown.
+      const copies = [...svg.querySelectorAll('[data-copy]')].filter(
+        (copy) => secondShown || copy.getAttribute('data-copy') !== '1',
+      );
+      const inCopies = (selector: string) =>
+        copies.flatMap((copy) => [...copy.querySelectorAll(selector)]);
       // Size unknown (jsdom): treat one map unit as one pixel.
       const scale = k * (pixelsPerUnit || 1);
       const show = (el: Element, radius: number | null) => {
@@ -327,8 +367,8 @@ function WorldMap({
       };
 
       // The question's own countries (asked, right, wrong) keep a dot of their own.
-      const mapScale = { pxPerUnit: scale, deepest: view.deepest };
-      const markers = [...svg.querySelectorAll('.world-map__marker')];
+      const mapScale = { pxPerUnit: scale, deepest: view.deepest, around: width };
+      const markers = inCopies('.world-map__marker');
       const current = new Set(
         markers
           .filter((el) => el.hasAttribute('data-current'))
@@ -346,11 +386,13 @@ function WorldMap({
         dots.filter((d) => d.shapes.length === 1).map((d) => [d.shapes[0].id, d.radius]),
       );
       for (const el of markers) show(el, radiusOf.get(el.getAttribute('data-id') ?? '') ?? null);
-      crowdsRef.current?.replaceChildren(
-        ...dots.filter((d) => d.shapes.length > 1).map((d) => crowdMark(d, scale)),
-      );
+      for (const crowds of inCopies('[data-crowds]')) {
+        crowds.replaceChildren(
+          ...dots.filter((d) => d.shapes.length > 1).map((d) => crowdMark(d, scale)),
+        );
+      }
 
-      for (const el of svg.querySelectorAll('.world-map__ring')) {
+      for (const el of inCopies('.world-map__ring')) {
         // How wide the shape is on screen, in px (as if it were a square).
         const area = shapeById.get(el.getAttribute('data-ring-for') ?? '')?.area ?? 0;
         show(el, Math.sqrt(area) * scale < RING_HIDE_SIZE ? RING_RADIUS : null);
@@ -360,21 +402,29 @@ function WorldMap({
       for (const pattern of svg.querySelectorAll('.world-map__hatch')) {
         pattern.setAttribute('patternTransform', `rotate(45) scale(${1 / scale})`);
       }
-      placeAnswerMark(svg, pixelsPerUnit || 1);
     },
-    [shapeById, small],
+    [shapeById, small, width],
   );
-  const home = useMemo(() => homeArea && projectBox(world, homeArea), [world, homeArea]);
+  const home = useMemo(() => (homeArea ? projectBox(homeArea) : WORLD_VIEW), [homeArea]);
+  // Finer shapes once zoomed in (ADR 0042).
+  const { detail, ...detailEvents } = useMapDetail({ svgRef, layerRef });
   const zoom = useMapZoom(svgRef, layerRef, {
     width,
     height,
     initialView,
     home,
-    onZoom: updateOverlays,
-    onZoomEnd: () => pointAgain(),
+    onZoom: (view) => {
+      updateOverlays(view);
+      detailEvents.onZoom(view);
+    },
+    onZoomStart: detailEvents.onZoomStart,
+    onZoomEnd: () => {
+      pointAgain();
+      detailEvents.onZoomEnd();
+    },
   });
   // Also after every render, in case React has just added markers or rings.
-  useLayoutEffect(() => updateOverlays(viewRef.current));
+  useLayoutEffect(() => updateOverlays(viewRef.current, true));
   // Once answered, nothing is pointed at.
   useEffect(() => {
     if (onCountryClick) return;
@@ -383,12 +433,20 @@ function WorldMap({
     svg?.querySelectorAll('[data-pointed]').forEach((el) => el.removeAttribute('data-pointed'));
   }, [onCountryClick]);
 
-  /** A point on screen in map units, or null where the browser can't tell (jsdom). */
-  const mapPoint = (x: number, y: number): MapPoint | null => {
+  /**
+   * A point on screen in map units, on whichever copy of the map is there; null where the
+   * browser can't tell (jsdom).
+   */
+  const pointInView = (x: number, y: number): MapPoint | null => {
     const matrix = layerRef.current?.getScreenCTM?.();
     if (!matrix) return null;
     const point = new DOMPoint(x, y).matrixTransform(matrix.inverse());
     return [point.x, point.y];
+  };
+  /** The same on the first copy, where the shapes' own coordinates are. */
+  const mapPoint = (x: number, y: number): MapPoint | null => {
+    const at = pointInView(x, y);
+    return at && [onFirstCopy(at[0]), at[1]];
   };
 
   // Was the last press a finger? It covers more of the map than a mouse pointer.
@@ -401,7 +459,16 @@ function WorldMap({
     if (!point) return land ? ({ kind: 'country', id: land.id } satisfies CountryPick) : null;
     const { k, pixelsPerUnit, deepest } = viewRef.current;
     const pxPerUnit = k * (pixelsPerUnit || 1);
-    return pickCountry({ point, land, small, dots: dotsRef.current, touch, pxPerUnit, deepest });
+    return pickCountry({
+      point,
+      land,
+      small,
+      dots: dotsRef.current,
+      touch,
+      pxPerUnit,
+      deepest,
+      around: width,
+    });
   };
 
   const handleClick = (event: MouseEvent<SVGSVGElement>) => {
@@ -436,20 +503,25 @@ function WorldMap({
       for (const el of svg.querySelectorAll(`[data-id="${id}"]`))
         el.toggleAttribute('data-pointed', true);
     }
-    const view = id ? pictureView(id) : null;
+    const view = id && pointer ? pictureView(id, pointer) : null;
     setPicture((now) => {
       if (!id || !view) return null;
       return now?.id === id && String(now.view) === String(view) ? now : { id, view };
     });
   };
   /** What the map shows, if the player zoomed in and the country runs off the screen. */
-  const pictureView = (id: string): MapBounds | null => {
+  const pictureView = (id: string, pointer: { x: number; y: number }): MapBounds | null => {
     const { k, homeK } = viewRef.current;
     const box = svgRef.current?.getBoundingClientRect();
     if (!box || k < homeK * PICTURE_ZOOM) return null;
-    const from = mapPoint(box.left, box.top);
-    const to = mapPoint(box.right, box.bottom);
-    if (!from || !to) return null;
+    const from = pointInView(box.left, box.top);
+    const to = pointInView(box.right, box.bottom);
+    const at = pointInView(pointer.x, pointer.y);
+    if (!from || !to || !at) return null;
+    // As seen from the copy the pointer is on.
+    const shift = onFirstCopy(at[0]) - at[0];
+    from[0] += shift;
+    to[0] += shift;
     const [[x0, y0], [x1, y1]] = shapeById.get(id)!.labelBounds;
     const whole = x0 >= from[0] && y0 >= from[1] && x1 <= to[0] && y1 <= to[1];
     return whole ? null : [from, to];
@@ -471,6 +543,10 @@ function WorldMap({
     if (pointer) point(document.elementFromPoint?.(pointer.x, pointer.y) ?? null);
   };
 
+  // Detail just shown may be new paths under a pointer that stayed where it was.
+  const onDetail = useEffectEvent(pointAgain);
+  useEffect(() => onDetail(), [detail]);
+
   // A string, so a new array with the same ids does not move the map again.
   const revealKey = revealIds?.join(',');
   // The answer's pin and the end of its miss line, as a string for the same reason.
@@ -488,9 +564,10 @@ function WorldMap({
           ];
         })
       : [];
+    // The pin and its line first: the rest is brought to the copy of the map they are on.
     const bounds = unionBounds([
-      ...shapes.filter((s) => ids.has(s.id)).map((s) => s.labelBounds),
       ...points,
+      ...shapes.filter((s) => ids.has(s.id)).map((s) => s.labelBounds),
     ]);
     if (bounds) zoom.reveal(bounds);
   }, [revealKey, answerKey, shapes, zoom]);
@@ -523,11 +600,11 @@ function WorldMap({
       const from = navPoints.find((p) => p.id === cursorId);
       let next;
       if (from) {
-        next = nextInDirection(navPoints, from, direction);
+        next = nextInDirection(navPoints, from, direction, width);
       } else {
         // First arrow press: start at the country nearest the middle of the view.
-        const [x, y] = zoomTransform(event.currentTarget).invert([width / 2, height / 2]);
-        next = nearestTo(navPoints, x, y);
+        const [x, y] = viewRef.current.transform.invert([width / 2, height / 2]);
+        next = nearestTo(navPoints, x, y, width);
       }
       if (next) moveCursor(next.id);
       return;
@@ -591,28 +668,146 @@ function WorldMap({
       .join(' ');
   };
 
-  const renderShape = ({ id, d }: MapShape) => {
+  // Detail that comes after the answer is drawn as it is: the answer's country has already
+  // inked in on the map's shapes, and would do it again on the new paths.
+  const answered = highlighted.some(
+    (s) => highlights[s.id] === 'correct' || highlights[s.id] === 'reveal',
+  );
+  const [detailAtAnswer, setDetailAtAnswer] = useState<typeof detail | null>(null);
+  if (answered !== (detailAtAnswer !== null)) setDetailAtAnswer(answered ? detail : null);
+  const late = detailAtAnswer && detail !== detailAtAnswer ? ' world-map__late' : '';
+
+  // Before it is painted: a new answer is animated on both copies.
+  useLayoutEffect(() => {
+    if (answered) answeredAtRef.current = performance.now();
+    if (svgRef.current) playAgain(svgRef.current);
+  }, [answered]);
+
+  const clipId = (id: string) => `${defsId}-cells-${id}`;
+  const fills = (s: MapShape) => shapeFills(s, detail.get(s.id), `url(#${clipId(s.id)})`);
+  const coasts = (s: MapShape) => shapeCoasts(s, detail.get(s.id), `url(#${clipId(s.id)})`);
+  /** The outline the cursor draws: the detail's where the whole country has it. */
+  const outlineOf = (shape: MapShape) => {
+    const finer = detail.get(shape.id);
+    return finer && !finer.clip ? finer.fill : (shape.coast ?? shape.d);
+  };
+
+  const renderShape = (shape: MapShape) => {
+    const { id } = shape;
     const highlight = highlights[id];
     // The answer's country inks its border in: a dash as long as the whole outline.
     const inks = highlight === 'correct' || highlight === 'reveal';
-    return (
-      <path
-        key={id}
-        d={d}
-        data-id={id}
-        className={classesFor(id, 'world-map__shape')}
-        pathLength={inks ? 1 : undefined}
-      />
-    );
+    // Not a marked one: shown again, its animation would play again. Nor one with detail,
+    // which has islands far outside the shape's bounds (Easter Island). Its paths have a key
+    // of their own: React doesn't know that the shape's may be hidden, and would reuse them.
+    const finer = detail.has(id);
+    const culledId = highlight || finer ? undefined : id;
+    const key = finer ? `${id}-finer` : id;
+    return [
+      ...fills(shape).map(({ d, clip, piece }, i) => (
+        <path
+          key={`${key}-${i}`}
+          d={d}
+          data-id={id}
+          data-cull={culledId}
+          clipPath={clip}
+          className={classesFor(
+            id,
+            piece ? `world-map__shape map-detail-piece${late}` : 'world-map__shape',
+          )}
+          pathLength={inks && !piece ? 1 : undefined}
+        />
+      )),
+      // The coast and borders over fills that have no outline: a cut country's, Antarctica's.
+      ...coasts(shape).map(({ d, clip }, i) => (
+        <path
+          key={`${key}-coast-${i}`}
+          d={d}
+          data-cull={culledId}
+          clipPath={clip}
+          className={classesFor(id, `world-map__shape map-detail-coast${late}`)}
+          pathLength={inks ? 1 : undefined}
+        />
+      )),
+    ];
   };
 
   // Hatching over found and missed countries: their own paths, never clicked.
-  const hatched = highlighted.flatMap(({ id, d }) => {
-    const highlight = highlights[id];
+  const hatched = highlighted.flatMap((shape) => {
+    const highlight = highlights[shape.id];
     const kind = highlight && HATCHED[highlight];
-    return kind ? [{ id, d, kind, highlight }] : [];
+    return kind ? fills(shape).map((fill) => ({ id: shape.id, ...fill, kind, highlight })) : [];
   });
+  const cut = [...detail].filter(([, finer]) => finer.clip);
   const pictured = picture && onCountryClick ? shapeById.get(picture.id) : undefined;
+
+  // Everything in map units. Both copies of the map are made of these same elements.
+  const wholeWorld = (
+    <>
+      {plain.map(renderShape)}
+      {highlighted.map(renderShape)}
+      {hatched.map(({ id, d, clip, piece, kind, highlight }, i) => (
+        <path
+          key={`hatch-${id}-${i}`}
+          d={d}
+          clipPath={clip}
+          data-hatch-for={id}
+          className={`world-map__hatching world-map__hatching--${highlight}${piece ? late : ''}`}
+          fill={`url(#${hatchId(kind)})`}
+        />
+      ))}
+      {/* The shapes the detail replaces fade out here (useMapDetail), never React's. */}
+      <g data-fade="" aria-hidden="true" />
+      {/* Filled by updateOverlays, never by React. */}
+      <g data-crowds="" />
+      {[...small]
+        .sort((a, b) => Number(isCurrent(highlights[a.id])) - Number(isCurrent(highlights[b.id])))
+        .map(({ id, labelPoint: [cx, cy] }) => (
+          <circle
+            key={id}
+            cx={cx}
+            cy={cy}
+            data-id={id}
+            data-current={isCurrent(highlights[id]) || undefined}
+            className={classesFor(id, 'world-map__shape world-map__marker')}
+          />
+        ))}
+      {cursorShape && (
+        // Its own outline on top of everything, so neighbours do not cover it. It
+        // keeps a wrong answer's dashes (ADR 0005).
+        <path
+          d={outlineOf(cursorShape)}
+          data-cursor-for={cursorShape.id}
+          className={[
+            'world-map__cursor',
+            highlights[cursorShape.id] && `world-map__cursor--${highlights[cursorShape.id]}`,
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        />
+      )}
+      {rings.map(({ id, labelPoint: [cx, cy] }) => (
+        <circle
+          key={`ring-${id}`}
+          cx={cx}
+          cy={cy}
+          data-ring-for={id}
+          className={['world-map__ring', highlights[id] && `world-map__ring--${highlights[id]}`]
+            .filter(Boolean)
+            .join(' ')}
+        />
+      ))}
+      {cursorShape && (
+        <circle
+          key={`cursor-${cursorShape.id}`}
+          cx={cursorShape.labelPoint[0]}
+          cy={cursorShape.labelPoint[1]}
+          data-ring-for={cursorShape.id}
+          className="world-map__ring world-map__ring--cursor"
+        />
+      )}
+    </>
+  );
 
   return (
     <div className="world-map">
@@ -653,70 +848,24 @@ function WorldMap({
               />
             </pattern>
           ))}
+          {cut.map(([id, finer]) => (
+            <clipPath key={id} id={clipId(id)}>
+              <path d={finer.clip!} clipRule="evenodd" />
+            </clipPath>
+          ))}
         </defs>
         {/* d3-zoom sets this group's transform; React never does. */}
         <g ref={layerRef}>
-          <path className="world-map__ocean" d={sphere} />
-          {plain.map(renderShape)}
-          {highlighted.map(renderShape)}
-          {hatched.map(({ id, d, kind, highlight }) => (
-            <path
-              key={`hatch-${id}`}
-              d={d}
-              className={`world-map__hatching world-map__hatching--${highlight}`}
-              fill={`url(#${hatchId(kind)})`}
-            />
+          {[0, 1].map((copy) => (
+            // The second is hidden while the view doesn't reach it (updateOverlays).
+            <g
+              key={copy}
+              data-copy={copy}
+              transform={copy ? `translate(${copy * width})` : undefined}
+            >
+              {wholeWorld}
+            </g>
           ))}
-          {/* Filled by updateOverlays, never by React. */}
-          <g ref={crowdsRef} />
-          {[...small]
-            .sort(
-              (a, b) => Number(isCurrent(highlights[a.id])) - Number(isCurrent(highlights[b.id])),
-            )
-            .map(({ id, labelPoint: [cx, cy] }) => (
-              <circle
-                key={id}
-                cx={cx}
-                cy={cy}
-                data-id={id}
-                data-current={isCurrent(highlights[id]) || undefined}
-                className={classesFor(id, 'world-map__shape world-map__marker')}
-              />
-            ))}
-          {cursorShape && (
-            // Its own outline on top of everything, so neighbours do not cover it. It
-            // keeps a wrong answer's dashes (ADR 0005).
-            <path
-              d={cursorShape.d}
-              data-cursor-for={cursorShape.id}
-              className={[
-                'world-map__cursor',
-                highlights[cursorShape.id] && `world-map__cursor--${highlights[cursorShape.id]}`,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            />
-          )}
-          {rings.map(({ id, labelPoint: [cx, cy] }) => (
-            <circle
-              key={`ring-${id}`}
-              cx={cx}
-              cy={cy}
-              data-ring-for={id}
-              className={['world-map__ring', highlights[id] && `world-map__ring--${highlights[id]}`]
-                .filter(Boolean)
-                .join(' ')}
-            />
-          ))}
-          {cursorShape && (
-            <circle
-              key={`cursor-${cursorShape.id}`}
-              cx={cursorShape.labelPoint[0]}
-              cy={cursorShape.labelPoint[1]}
-              data-ring-for={cursorShape.id}
-              className="world-map__ring world-map__ring--cursor"
-            />
-          )}
         </g>
         {answer && (
           // Outside the zoomed layer, placed by placeAnswerMark. A new key per answer
@@ -726,24 +875,22 @@ function WorldMap({
             className={`world-map__answer world-map__answer--${answer.correct ? 'right' : 'wrong'}`}
             data-x={answer.point[0]}
             data-y={answer.point[1]}
-            data-edge-x={answer.miss?.edge?.[0]}
-            data-edge-y={answer.miss?.edge?.[1]}
+            data-edge-x={answer.miss?.edge[0]}
+            data-edge-y={answer.miss?.edge[1]}
             aria-hidden="true"
           >
             {answer.miss && (
               <>
-                {answer.miss.edge && (
-                  <g className="world-map__miss">
-                    {/* The line draws out from the pin: a mask that grows along it. */}
-                    <mask id={missMaskId} maskUnits="userSpaceOnUse" x="-20" y="-20" height="40">
-                      <rect className="world-map__miss-reveal" x="-10" y="-10" height="20" />
-                    </mask>
-                    <g mask={`url(#${missMaskId})`}>
-                      <line className="world-map__miss-line" x1="0" y1="0" y2="0" />
-                      <circle className="world-map__miss-end" cy="0" r="4" />
-                    </g>
+                <g className="world-map__miss">
+                  {/* The line draws out from the pin: a mask that grows along it. */}
+                  <mask id={missMaskId} maskUnits="userSpaceOnUse" x="-20" y="-20" height="40">
+                    <rect className="world-map__miss-reveal" x="-10" y="-10" height="20" />
+                  </mask>
+                  <g mask={`url(#${missMaskId})`}>
+                    <line className="world-map__miss-line" x1="0" y1="0" y2="0" />
+                    <circle className="world-map__miss-end" cy="0" r="4" />
                   </g>
-                )}
+                </g>
                 <text className="world-map__miss-label">{answer.miss.label}</text>
               </>
             )}
