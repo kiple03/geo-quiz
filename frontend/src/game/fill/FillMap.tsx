@@ -38,6 +38,11 @@ const HATCH_LINE = 1.2;
 /** Antarctica: its cut has no coast of its own (ADR 0043). */
 const ANTARCTICA = 'ATA';
 
+/** How wide a country looks, in map units: its main part's larger side (France without Guiana). */
+function looksWide({ labelBounds: [[x0, y0], [x1, y1]] }: MapShape): number {
+  return Math.max(x1 - x0, y1 - y0);
+}
+
 /** A country marked for a moment: the one just found, or one "already" found (a pulse). */
 export interface MapMark {
   id: string;
@@ -146,7 +151,7 @@ function FillMap({
       const scale = view.k * (view.pixelsPerUnit || 1);
       for (const mark of svg.querySelectorAll<SVGGElement>('[data-mark-for]')) {
         const shape = shapeById.get(mark.getAttribute('data-mark-for') ?? '');
-        const small = !shape || Math.sqrt(shape.area) * scale < SMALL_PX;
+        const small = !shape || looksWide(shape) * scale < SMALL_PX;
         mark.toggleAttribute('data-small', small);
         mark.querySelector('circle')?.setAttribute('r', String(RING_RADIUS / scale));
       }
@@ -208,8 +213,8 @@ function FillMap({
     if (!shape || pickedKey === undefined) return;
     const { k, pixelsPerUnit } = viewRef.current;
     const scale = k * (pixelsPerUnit || 1);
-    if (Math.sqrt(shape.area) * scale < SMALL_PX * 2) {
-      zoom.zoomTo(shape.labelBounds, (SMALL_PX * 4) / Math.max(Math.sqrt(shape.area), 1e-6));
+    if (looksWide(shape) * scale < SMALL_PX * 2) {
+      zoom.zoomTo(shape.labelBounds, (SMALL_PX * 4) / Math.max(looksWide(shape), 1e-6));
     } else zoom.reveal(shape.labelBounds);
   }, [pickedKey, pickedId, shapeById, zoom]);
 

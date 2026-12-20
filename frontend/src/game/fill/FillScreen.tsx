@@ -1,0 +1,56 @@
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { scrollToTop } from '../../app/pageScroll';
+import { useAuth } from '../../auth/authContext';
+import { useGameData } from '../../data/gameDataContext';
+import PageTitle from '../../ui/PageTitle';
+import { pageTitle } from '../../ui/titles';
+import FillPlay from './FillPlay';
+import { fillSearchFor, fillSettingsFromSearch, fillTitleParts } from './fillSettings';
+import { playingFillOwner } from './keptGame';
+import './FillScreen.css';
+
+/** Fill the map at `/play/fill-the-map` (ADRs 0044, 0047), with its settings from the URL. */
+function FillScreen() {
+  const [searchParams] = useSearchParams();
+  const search = searchParams.toString();
+  const settings = useMemo(() => fillSettingsFromSearch(new URLSearchParams(search)), [search]);
+  const dataState = useGameData(['world']);
+  const { state: auth } = useAuth();
+  const [gameNumber, setGameNumber] = useState(0);
+  const player = auth.status === 'user' ? auth.user.username : undefined;
+  // A game left by a known player goes on only for them (ADR 0029): wait for the session.
+  const waitForPlayer = auth.status === 'loading' && playingFillOwner(settings) !== undefined;
+  const loading = dataState.status === 'loading' || waitForPlayer;
+
+  return (
+    <section className="fill-screen">
+      <PageTitle title={pageTitle(...fillTitleParts(settings))} />
+      {loading && <p role="status">Loading the map…</p>}
+      {dataState.status === 'error' && (
+        <div role="alert">
+          <p>Could not load the map.</p>
+          <p>{dataState.error.message}</p>
+          <button type="button" className="button" onClick={dataState.retry}>
+            Try again
+          </button>
+        </div>
+      )}
+      {!loading && dataState.status === 'ready' && (
+        <FillPlay
+          // A new key starts a fresh game, also when the settings change.
+          key={`${fillSearchFor(settings)}#${gameNumber}`}
+          data={dataState.data}
+          settings={settings}
+          player={player}
+          onPlayAgain={() => {
+            scrollToTop();
+            setGameNumber((n) => n + 1);
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+export default FillScreen;

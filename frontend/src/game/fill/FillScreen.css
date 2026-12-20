@@ -1,0 +1,561 @@
+/*
+ * Fill the map (ADR 0044). Laptop (layout A): a column on the left, the map on the right in
+ * its degree frame, filling the height under the site header; full page width, 16 px padding,
+ * 20 px gap. Nothing moves while playing: every part has its own row and height.
+ */
+.app-main:has(.fill-game) {
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-height: calc(100svh - var(--header-height));
+  padding: var(--space-4, 16px);
+}
+
+.fill-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.fill-game {
+  /* 296 px at 1280, 352 px at 1920. */
+  --fill-column: clamp(296px, calc(184px + 8.75vw), 352px);
+  /* Its own height, not the content's: the missed list scrolls inside the column. */
+  flex: none;
+  display: grid;
+  grid-template-columns: var(--fill-column) minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head map'
+    'score map'
+    'field map'
+    'message map'
+    'regions map'
+    'actions map';
+  column-gap: 20px;
+  min-height: 0;
+  height: calc(100svh - var(--header-height) - 2 * var(--space-4, 16px));
+}
+
+.fill-game--end {
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head map'
+    'score map'
+    'summary map'
+    'list map'
+    'actions map';
+}
+
+.fill-head {
+  grid-area: head;
+}
+
+.fill-title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.fill-area {
+  margin: 0.1rem 0 0;
+  color: var(--color-muted);
+}
+
+.fill-score {
+  grid-area: score;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: var(--space-3, 12px) 0;
+}
+
+.fill-count,
+.fill-clock {
+  margin: 0;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.fill-count-n {
+  font-size: 2.75rem;
+}
+
+.fill-count-of {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-muted);
+  margin-left: 0.3rem;
+}
+
+.fill-clock {
+  font-size: 1.5rem;
+}
+
+.fill-count-narrow {
+  display: none;
+}
+
+@media (min-width: 1700px) {
+  .fill-count-n {
+    font-size: 3.5rem;
+  }
+
+  .fill-clock {
+    font-size: 1.9rem;
+  }
+}
+
+.fill-form {
+  grid-area: field;
+  margin: 0;
+}
+
+.fill-field {
+  box-sizing: border-box;
+  width: 100%;
+  height: 52px;
+  padding: 0 0.9rem;
+  font: inherit;
+  font-size: 1.15rem;
+  color: var(--color-ink);
+  background: var(--color-sheet);
+  border: 1.5px solid var(--color-frame);
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 2px var(--color-sheet),
+    0 0 0 3.5px var(--color-frame);
+}
+
+.fill-field::placeholder {
+  color: var(--color-muted);
+}
+
+.fill-field:focus-visible {
+  outline: 2px solid var(--color-red);
+  outline-offset: 3px;
+}
+
+/* Room for two lines, always there: nothing under it moves (ADR 0044). */
+.fill-message {
+  grid-area: message;
+  margin: 0.55rem 0 0;
+  min-height: 2.7em;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.fill-message-text {
+  display: block;
+}
+
+.fill-regions {
+  grid-area: regions;
+  align-self: end;
+  list-style: none;
+  margin: 0 0 var(--space-6, 24px);
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.fill-region {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.fill-region-bar {
+  height: 9px;
+  border: 1px solid var(--color-muted);
+  background: var(--color-sheet);
+  overflow: hidden;
+}
+
+.fill-region-fill {
+  display: block;
+  height: 100%;
+  background: var(--fill-tint);
+  border-right: 1px solid var(--color-muted);
+  transition: width 0.4s ease-out;
+}
+
+.fill-region-count {
+  min-width: 3.6rem;
+  text-align: right;
+}
+
+.fill-region-of {
+  color: var(--color-muted);
+}
+
+.fill-region--rose {
+  --fill-tint: var(--tint-rose);
+}
+.fill-region--sage {
+  --fill-tint: var(--tint-sage);
+}
+.fill-region--amber {
+  --fill-tint: var(--tint-amber);
+}
+.fill-region--lilac {
+  --fill-tint: var(--tint-lilac);
+}
+.fill-region--sky {
+  --fill-tint: var(--tint-sky);
+}
+
+.fill-actions {
+  grid-area: actions;
+  min-height: 2.6rem;
+}
+
+.fill-give-up {
+  width: 100%;
+}
+
+.fill-give-up-ask {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.fill-give-up-ask .button {
+  padding-inline: 0.5rem;
+}
+
+.fill-frame {
+  grid-area: map;
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* The end (ADR 0044). */
+.fill-summary {
+  grid-area: summary;
+}
+
+.fill-summary p {
+  margin: 0 0 0.3rem;
+}
+
+.fill-full {
+  font-size: 1.05rem;
+}
+
+.fill-missed {
+  grid-area: list;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: var(--space-2, 8px);
+  padding-right: 0.25rem;
+}
+
+.fill-missed-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 0.5rem;
+  padding: 0.4rem 0;
+  border-block: 3px double var(--color-ink);
+  background: var(--color-paper);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-family: var(--font-text);
+}
+
+.fill-missed-hint {
+  font-weight: 500;
+}
+
+.fill-missed-group + .fill-missed-group {
+  margin-top: 0.7rem;
+}
+
+.fill-missed-region {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.3rem;
+}
+
+.fill-swatch {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 1px solid var(--color-muted);
+  background: var(--fill-tint);
+}
+
+.fill-missed-count {
+  margin-left: auto;
+  color: var(--color-muted);
+}
+
+.fill-missed-names {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.9rem;
+}
+
+.fill-missed-name {
+  padding: 0;
+  font: inherit;
+  color: var(--color-ink);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  cursor: pointer;
+}
+
+.fill-missed-name:hover {
+  border-bottom-color: var(--color-ink);
+}
+
+.fill-end-actions {
+  grid-area: actions;
+  padding-top: var(--space-3, 12px);
+}
+
+.fill-end-actions .button--map {
+  width: 100%;
+}
+
+.fill-end-links {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.6rem;
+  font-weight: 600;
+}
+
+.fill-end-links a {
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+/*
+ * Phones (layout 1); not by orientation, as an open keyboard may make the page wider than
+ * it is high. Keyboard closed: the site header, then the same order, the
+ * map 300 px high, the region bars as a list, "Give up" full width.
+ */
+@media (max-width: 760px) {
+  .app-main:has(.fill-game) {
+    padding: var(--space-2, 8px) 0 0;
+  }
+
+  .fill-game {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: none;
+    grid-template-areas:
+      'head head'
+      'score score'
+      'field field'
+      'message message'
+      'map map'
+      'regions regions'
+      'actions actions';
+    padding-bottom: var(--space-4, 16px);
+  }
+
+  .fill-game > :not(.fill-frame) {
+    margin-inline: 12px;
+  }
+
+  .fill-game--region .fill-frame {
+    height: 360px;
+  }
+
+  .fill-frame {
+    height: 300px;
+    margin: 0;
+  }
+
+  /* The map edge to edge, no bars. */
+  .fill-frame .degree-frame-bars {
+    display: none;
+  }
+
+  .fill-message {
+    min-height: 1.4em;
+    margin: 0.3rem 0 0.4rem;
+    font-size: 15px;
+  }
+
+  .fill-regions {
+    margin: var(--space-3, 12px) 0;
+  }
+
+  /* Typing: the keyboard takes the lower half; what is left (--fill-room) holds the field
+     with the count and clock, one message line, the map, and a slim row of region counts. */
+  :root:has(.fill-game--typing) .app-header,
+  :root:has(.fill-game--typing) .app-footer {
+    display: none;
+  }
+
+  .app-main:has(.fill-game--typing) {
+    min-height: 0;
+    padding: 0;
+  }
+
+  .fill-game--typing {
+    height: var(--fill-room, 320px);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'field score'
+      'message message'
+      'map map'
+      'regions regions';
+    padding: 0;
+    background: var(--color-paper);
+  }
+
+  .fill-game--typing.fill-game--region {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'field score'
+      'message message'
+      'map map';
+  }
+
+  .fill-game--typing .fill-head,
+  .fill-game--typing .fill-actions {
+    display: none;
+  }
+
+  .fill-game--typing .fill-frame {
+    height: auto;
+  }
+
+  .fill-game--typing .fill-form {
+    margin: 6px 0 0 8px;
+  }
+
+  .fill-game--typing .fill-field {
+    height: 44px;
+  }
+
+  .fill-game--typing .fill-score {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    margin: 6px 8px 0 0.6rem;
+  }
+
+  .fill-game--typing .fill-count-n {
+    font-size: 1.3rem;
+  }
+
+  .fill-game--typing .fill-count-of {
+    font-size: 0.7rem;
+    margin: 0;
+  }
+
+  .fill-game--typing .fill-clock {
+    font-size: 1rem;
+  }
+
+  .fill-game--typing .fill-count-wide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .fill-game--typing .fill-count-narrow {
+    display: inline;
+  }
+
+  .fill-game--typing .fill-message {
+    height: 24px;
+    min-height: 0;
+    margin: 0 8px;
+    line-height: 24px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .fill-game--typing .fill-message:has(.fill-message--already) {
+    font-size: 13.5px;
+  }
+
+  .fill-game--typing .fill-regions {
+    margin: 0;
+    padding: 5px 8px 6px;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  .fill-game--typing .fill-region {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'name' 'count' 'bar';
+    gap: 1px;
+    font-size: 0.62rem;
+    line-height: 1.1;
+  }
+
+  .fill-game--typing .fill-region-name {
+    grid-area: name;
+  }
+
+  .fill-game--typing .fill-region-count {
+    grid-area: count;
+    text-align: left;
+    min-width: 0;
+  }
+
+  .fill-game--typing .fill-region-bar {
+    grid-area: bar;
+    height: 4px;
+  }
+
+  .fill-game--typing .fill-region .fill-count-wide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The end: the result, "Play again" and the links first, then the map, then the list.
+     The map stays at the top while the list scrolls. */
+  .fill-game--end {
+    grid-template-areas:
+      'head head'
+      'score score'
+      'summary summary'
+      'actions actions'
+      'map map'
+      'list list';
+  }
+
+  .fill-game--end .fill-frame {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 215px;
+  }
+
+  .fill-game--end .fill-missed {
+    overflow: visible;
+  }
+}
+
+/* While typing on a phone the map is small: fingers zoom it, the buttons would cover it. */
+@media (max-width: 760px) {
+  .fill-game--typing .zoom-buttons {
+    display: none;
+  }
+}

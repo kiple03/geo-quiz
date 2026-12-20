@@ -1,0 +1,123 @@
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import type { GameData } from '../../data/load';
+import { focusInPlace } from '../../ui/focusInPlace';
+import { REGIONS } from '../regions';
+import { roundSearchFor } from '../settings';
+import { durationOf, type FillGame, type FillSettings } from './fillGame';
+import { FILL_ID, formatFillClock, onBoard } from './fillSettings';
+import RegionBars, { type RegionCount } from './RegionBars';
+
+interface FillEndProps {
+  game: FillGame;
+  data: GameData;
+  settings: FillSettings;
+  missed: readonly string[];
+  regionCounts: RegionCount[];
+  /** A missed name picked: shown on the map. */
+  onPick: (id: string) => void;
+  onPlayAgain: () => void;
+  /** The best and the place (FillSaveNote), under the result. */
+  note?: ReactNode;
+}
+
+/**
+ * The end of a game (ADR 0044): the count and clock stay where they were; the field, message
+ * and bars give way to the result, the list of missed names by region, and "Play again".
+ */
+function FillEnd({
+  game,
+  data,
+  settings,
+  missed,
+  regionCounts,
+  onPick,
+  onPlayAgain,
+  note,
+}: FillEndProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // The field is gone: focus to the result, which screen readers then read.
+  useLayoutEffect(() => focusInPlace(headingRef.current), []);
+  const full = game.end === 'full';
+  const time = formatFillClock(durationOf(game));
+  const missedSet = new Set(missed);
+  const groups = REGIONS.map((region) => ({
+    region,
+    names: missed
+      .map((id) => data.countriesById.get(id))
+      .filter((c) => c !== undefined && c.region === region.name)
+      .map((c) => c!)
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    count: regionCounts.find((r) => r.region.name === region.name),
+  })).filter((group) => group.names.length > 0);
+  const isWorld = settings.region === null;
+
+  return (
+    <>
+      <div className="fill-summary">
+        <h2 ref={headingRef} tabIndex={-1} className="visually-hidden">
+          {full ? 'The whole map' : 'Game over'}: {game.found.length} of {game.total} in {time}
+        </h2>
+        {full && <p className="fill-full note">The whole map.</p>}
+        {note}
+      </div>
+      {!full && missed.length > 0 && (
+        <section className="fill-missed" aria-labelledby="fill-missed-heading">
+          <h3 id="fill-missed-heading" className="fill-missed-head">
+            <span>{missedSet.size} missed</span>
+            <span className="fill-missed-hint">Pick one to find it</span>
+          </h3>
+          {groups.map(({ region, names, count }) => (
+            <div key={region.name} className="fill-missed-group">
+              <p className={`fill-missed-region fill-region--${region.tint}`}>
+                <span className="fill-swatch" aria-hidden="true" />
+                <strong>{region.label}</strong>
+                {count && (
+                  <span className="fill-missed-count figure">
+                    {count.found} of {count.total}
+                  </span>
+                )}
+              </p>
+              <ul className="fill-missed-names">
+                {names.map((country) => (
+                  <li key={country.id}>
+                    <button
+                      type="button"
+                      className="fill-missed-name"
+                      onClick={() => onPick(country.id)}
+                    >
+                      {country.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
+      {full && isWorld && (
+        <div className="fill-missed">
+          <RegionBars counts={regionCounts} />
+        </div>
+      )}
+      <div className="fill-end-actions">
+        <button type="button" className="button button--map" onClick={onPlayAgain}>
+          Play again
+        </button>
+        <div className="fill-end-links">
+          <Link
+            to={{
+              pathname: '/',
+              search: roundSearchFor({ regions: settings.region ? [settings.region] : [] }),
+            }}
+          >
+            Back to the atlas
+          </Link>
+          {onBoard(settings) && <Link to={`/leaderboard/${FILL_ID}`}>Leaderboard</Link>}
+        </div>
+      </div>
+    </>
+  );
+}
+
+export default FillEnd;

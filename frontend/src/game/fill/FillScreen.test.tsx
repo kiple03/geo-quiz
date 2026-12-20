@@ -1,0 +1,154 @@
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { Country } from '../../data/types';
+import { fixtureCountries } from '../../test/fixtures';
+import { renderApp } from '../../test/renderApp';
+import { WAIT_MS } from './fillGame';
+import { waitingFill } from './keptGame';
+
+const place = (id: string, name: string, region: string, isCountry = true): Country => ({
+  ...fixtureCountries[0],
+  id,
+  iso2: id.slice(0, 2),
+  name,
+  region,
+  isCountry,
+});
+
+// Alphaland and Betaland (with map shapes), Gamma that begins Gammaria, and a territory.
+const countries: Country[] = [
+  ...fixtureCountries,
+  place('GAM', 'Gamma', 'Africa'),
+  place('GMR', 'Gammaria', 'Africa'),
+  place('DEL', 'Deltaland', 'Europe', false),
+];
+const loaders = { countries: () => Promise.resolve(countries) };
+
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+  });
+  vi.stubGlobal('jest', { advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms) });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+async function startGame(path = '/play/fill-the-map') {
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const view = renderApp(path, { loaders });
+  const field = await screen.findByRole('textbox', { name: 'Type a country' });
+  return { user, field, ...view };
+}
+
+const message = () => document.querySelector('.fill-message')!;
+/** The count as the player sees it on a laptop: "1 of 4". */
+const count = () => {
+  const n = document.querySelector('.fill-count-n')!.textContent;
+  const total = document.querySelector('.fill-count-of')!.textContent!.replace(/\D/g, '');
+  return `${n} of ${total}`;
+};
+const endLinks = () => within(document.querySelector<HTMLElement>('.fill-end-actions')!);
+const clock = () => document.querySelector('.fill-clock')!;
+
+describe('Fill the map', () => {
+  it('counts a country as soon as it is typed, and empties the field', async () => {
+    const { user, field } = await startGame();
+    expect(screen.getByRole('heading', { name: 'Fill the map' })).toBeInTheDocument();
+    expect(count()).toBe('0 of 4');
+    await user.type(field, 'alphaland');
+    expect(field).toHaveValue('');
+    expect(message()).toHaveTextContent('✓ Alphaland. 1 of 4.');
+    expect(count()).toBe('1 of 4');
+    expect(screen.getByRole('img', { name: 'Your map: 1 of 4 countries' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Found by region' })).toHaveTextContent(
+      'Europe1 of /1',
+    );
+  });
+
+  it('says a country is found already, or a territory, and empties the field', async () => {
+    const { user, field } = await startGame();
+    await user.type(field, 'Alphaland');
+    await user.type(field, 'ALPHALAND');
+    expect(message()).toHaveTextContent('You already have Alphaland');
+    expect(field).toHaveValue('');
+    await user.type(field, 'deltaland');
+    expect(message()).toHaveTextContent('Deltaland is a territory');
+    expect(count()).toBe('1 of 4');
+  });
+
+  it('waits on a name that begins another, for a pause or Enter', async () => {
+    const { user, field } = await startGame();
+    await user.type(field, 'gamma');
+    expect(field).toHaveValue('gamma');
+    await act(() => vi.advanceTimersByTime(WAIT_MS));
+    expect(field).toHaveValue('');
+    expect(message()).toHaveTextContent('✓ Gamma');
+
+    await user.type(field, 'gammaria');
+    expect(message()).toHaveTextContent('✓ Gammaria');
+    // Gammaria found: "gamma" waits for nothing, and Enter counts at once anyway.
+    await user.type(field, 'gam{Enter}');
+    expect(field).toHaveValue('gam');
+  });
+
+  it('starts the clock at the first letter', async () => {
+    const { user, field } = await startGame();
+    await act(() => vi.advanceTimersByTime(5000));
+    expect(clock()).toHaveTextContent('0:00');
+    await user.type(field, 'b');
+    await act(() => vi.advanceTimersByTime(3000));
+    expect(clock()).toHaveTextContent('0:03');
+  });
+
+  it('asks once more before giving up, then lists the missed countries by region', async () => {
+    const { user, field } = await startGame();
+    await user.type(field, 'alphaland');
+    await user.click(screen.getByRole('button', { name: 'Give up' }));
+    expect(screen.getByText('Give up?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Keep going' }));
+    expect(screen.getByRole('textbox', { name: 'Type a country' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Give up' }));
+    await user.click(screen.getByRole('button', { name: 'Yes' }));
+
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Game over: 1 of 4 in / })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: /3 missed/ })).toBeInTheDocument();
+    for (const name of ['Betaland', 'Gamma', 'Gammaria']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+    await user.click(screen.getByRole('button', { name: 'Betaland' }));
+    expect(document.querySelector('.fill-map__name')).toHaveTextContent('Betaland');
+    expect(endLinks().getByRole('link', { name: 'Leaderboard' })).toHaveAttribute(
+      'href',
+      '/leaderboard/fill-the-map',
+    );
+  });
+
+  it('ends with the whole map', async () => {
+    const { user, field } = await startGame('/play/fill-the-map?region=europe&map=hard');
+    expect(screen.getByText('Europe · Hard')).toBeInTheDocument();
+    await user.type(field, 'alphaland');
+    expect(screen.getByRole('heading', { name: /^The whole map: 1 of 1 in / })).toBeInTheDocument();
+    // Regions and hard mode are on no leaderboard.
+    expect(endLinks().queryByRole('link', { name: 'Leaderboard' })).not.toBeInTheDocument();
+  });
+
+  it('keeps a game left, and goes on with it with the clock running at once', async () => {
+    const { user, field, unmount } = await startGame();
+    await user.type(field, 'alphaland');
+    await act(() => vi.advanceTimersByTime(10_000));
+    unmount();
+    expect(waitingFill(undefined)?.found.map((f) => f.id)).toEqual(['AAA']);
+
+    // Time away doesn't count.
+    await act(() => vi.advanceTimersByTime(60_000));
+    await startGame();
+    expect(count()).toBe('1 of 4');
+    expect(clock()).toHaveTextContent('0:10');
+    await act(() => vi.advanceTimersByTime(2000));
+    expect(clock()).toHaveTextContent('0:12');
+  });
+});
