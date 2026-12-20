@@ -3,6 +3,8 @@
 - **Status:** Accepted. A board is also keyed by the answer method (`?method=`,
   [ADR 0022](0022-answer-methods.md)). Boards rank by how long a round's questions were
   asked, not by `finishedAt - startedAt` ([ADR 0026](0026-settings-page-and-answering-time.md)).
+  `/leaderboard` is a first page with the world's boards, and the game is chosen there
+  ([ADR 0045](0045-fewer-leaderboards.md)).
 - **Date:** 2026-12-03
 
 ## Context

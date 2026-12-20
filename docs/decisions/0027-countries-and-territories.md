@@ -1,6 +1,7 @@
 # 0027. Rounds ask about countries; territories are a setting, with boards of their own
 
-- **Status:** Accepted
+- **Status:** Accepted. Rounds with territories are on no leaderboard any more
+  ([ADR 0045](0045-fewer-leaderboards.md)).
 - **Date:** 2026-12-10
 
 ## Context
