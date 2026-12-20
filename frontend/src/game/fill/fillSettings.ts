@@ -8,6 +8,12 @@ import type { FillSettings } from './fillGame';
 export const FILL_ID = 'fill-the-map';
 export const FILL_TITLE = 'Fill the map';
 
+/** What a game is like, by map (ADR 0044): the start screen's description. */
+export const FILL_DESCRIPTIONS = {
+  normal: 'Type every country you can think of, in any order, until the map is full.',
+  hard: 'Type every country you can think of, on a blank map: no borders to help you.',
+} as const;
+
 const REGION_PARAM = 'region';
 /** `map=hard` for hard mode; left out for normal. */
 const MAP_PARAM = 'map';

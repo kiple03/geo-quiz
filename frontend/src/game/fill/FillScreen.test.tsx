@@ -112,6 +112,8 @@ describe('Fill the map', () => {
     expect(screen.getByRole('textbox', { name: 'Type a country' })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Give up' }));
     await user.click(screen.getByRole('button', { name: 'Yes' }));
+    // No longer waiting.
+    expect(waitingFill(undefined)).toBeUndefined();
 
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /^Game over: 1 of 4 in / })).toHaveFocus();

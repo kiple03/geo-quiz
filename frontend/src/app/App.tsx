@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router';
 import FillScreen from '../game/fill/FillScreen';
+import FillStartScreen from '../game/fill/FillStartScreen';
 import GameScreen from '../game/GameScreen';
 import StartScreen from '../game/start/StartScreen';
 import AccountScreen from '../screens/AccountScreen';
@@ -27,6 +28,7 @@ function App() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<MainMenu />} />
+        <Route path="games/fill-the-map" element={<FillStartScreen />} />
         <Route path="games/:modeId" element={<StartScreen />} />
         {/* Fill the map is a game of its own, not a mode (ADR 0047). */}
         <Route path="play/fill-the-map" element={<FillScreen />} />

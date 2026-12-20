@@ -1,4 +1,6 @@
-import { geoGraticule, geoPath } from 'd3-geo';
+import { geoEquirectangular, geoGraticule, geoNaturalEarth1, geoPath } from 'd3-geo';
+import type { Feature } from 'geojson';
+import { findRegionBySlug } from '../../game/regions';
 import { useId, useMemo } from 'react';
 import { flagUrl, requireDataset } from '../../data/load';
 import { useGameData } from '../../data/gameDataContext';
@@ -75,6 +77,56 @@ function capitalPlate(
   };
 }
 
+interface FillPicture {
+  shapes: { id: string; d: string; found: boolean }[];
+  /** A region's map fades out at the edges; the world's doesn't. */
+  fades: boolean;
+}
+
+/**
+ * Fill the map (ADR 0044): the region's map, or the world's, some of its countries hatched
+ * as if found, the rest outlined; in ink like the other tiles, no frame, sea or colours.
+ */
+function fillPicture(world: WorldTopology, countries: readonly Country[], choice: string | null) {
+  const region = choice ? findRegionBySlug(choice) : undefined;
+  const all = worldFeatures(world).filter((f) => String(f.id) !== 'ATA');
+  let projection;
+  if (region) {
+    const [[west, south], [east, north]] = region.frame;
+    const frame: Feature = {
+      type: 'Feature',
+      properties: {},
+      geometry: {
+        type: 'MultiPoint',
+        coordinates: [
+          [west, south],
+          [east, north],
+          [west, north],
+          [east, south],
+        ],
+      },
+    };
+    projection = geoEquirectangular()
+      .rotate([-(west + east) / 2, 0])
+      .fitExtent(VIEW, frame);
+  } else {
+    projection = geoNaturalEarth1().fitExtent(VIEW, { type: 'FeatureCollection', features: all });
+  }
+  const path = geoPath(projection.clipExtent(BEYOND));
+  // Some of the region's countries, the same ones each time: two of every three.
+  const inArea = countries
+    .filter((c) => c.isCountry && (!region || c.region === region.name))
+    .map((c) => c.id)
+    .sort();
+  const found = new Set(inArea.filter((_, i) => i % 3 !== 2));
+  const shapes = all.flatMap((f) => {
+    const id = String(f.id);
+    const d = path(f);
+    return d ? [{ id, d, found: found.has(id) }] : [];
+  });
+  return { shapes, fades: region !== undefined } satisfies FillPicture;
+}
+
 /** The map symbol for a capital: a five-pointed star in a ring. */
 const STAR = (() => {
   const points: string[] = [];
@@ -121,8 +173,11 @@ function TilePicture({ picture, choice }: TilePictureProps) {
     if (picture.kind === 'capital') {
       return capitalPlate(requireDataset(ready, 'world'), ready.countries, sample.capital);
     }
+    if (picture.kind === 'fill') {
+      return fillPicture(requireDataset(ready, 'world'), ready.countries, choice);
+    }
     return null;
-  }, [ready, picture.kind, sample.country, sample.capital]);
+  }, [ready, picture.kind, sample.country, sample.capital, choice]);
 
   if (picture.kind === 'flags') {
     return (
@@ -136,7 +191,7 @@ function TilePicture({ picture, choice }: TilePictureProps) {
 
   return (
     <svg
-      className="tile-picture"
+      className={picture.kind === 'fill' ? 'tile-picture tile-picture--fill' : 'tile-picture'}
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       preserveAspectRatio="xMidYMid meet"
       aria-hidden="true"
@@ -154,7 +209,29 @@ function TilePicture({ picture, choice }: TilePictureProps) {
           <line className="tile-hatch-line" x1="0" y1="0" x2="0" y2="5" />
         </pattern>
       </defs>
-      {drawing && 'shapes' in drawing && (
+      {drawing && 'fades' in drawing && (
+        <>
+          <defs>
+            <radialGradient id={`${hatch}-fade`}>
+              <stop offset="0.55" stopColor="#fff" />
+              <stop offset="1" stopColor="#000" />
+            </radialGradient>
+            <mask id={`${hatch}-mask`}>
+              <rect width={WIDTH} height={HEIGHT} fill={`url(#${hatch}-fade)`} />
+            </mask>
+          </defs>
+          <g mask={drawing.fades ? `url(#${hatch}-mask)` : undefined}>
+            {drawing.shapes.map(({ id, d, found }) =>
+              found ? (
+                <path key={id} className="tile-picture-asked" d={d} fill={`url(#${hatch})`} />
+              ) : (
+                <path key={id} className="tile-picture-border" d={d} />
+              ),
+            )}
+          </g>
+        </>
+      )}
+      {drawing && 'pin' in drawing && (
         <>
           {drawing.shapes.map(({ id, d }) =>
             id === sample.country ? (

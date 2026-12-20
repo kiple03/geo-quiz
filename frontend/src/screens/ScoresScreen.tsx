@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router';
 import { bestAmong, roundTotals, type SavedRound, type SettingsBest } from '../data/rounds';
 import { gameModes } from '../game/modes/registry';
-import { tileGroups } from '../game/modes/tiles';
+import { isFillTile, tileGroups } from '../game/modes/tiles';
 import './ScoresScreen.css';
 import './scoresTable.css';
 import { Duration, RoundsTable, Score, ScoresNotReady } from './scores/ScoresParts';
@@ -97,7 +97,9 @@ function Contents({
                 key={group.id}
                 id={group.id}
                 label={group.label}
-                modeIds={tiles.flatMap((tile) => tile.modes.map((mode) => mode.id))}
+                modeIds={tiles.flatMap((tile) =>
+                  isFillTile(tile) ? [] : tile.modes.map((mode) => mode.id),
+                )}
                 bests={bests}
               />
             ))}

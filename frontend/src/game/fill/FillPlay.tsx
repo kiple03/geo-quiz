@@ -32,7 +32,7 @@ import {
 } from './fillGame';
 import FillMap, { type MapMark } from './FillMap';
 import { fillAreaLabel, FILL_TITLE, formatFillClock } from './fillSettings';
-import { keepPlayingFill, playingFillFor } from './keptGame';
+import { dropKeptFill, keepPlayingFill, playingFillFor } from './keptGame';
 import RegionBars from './RegionBars';
 
 interface FillPlayProps {
@@ -61,8 +61,12 @@ const PHONE = '(max-width: 760px)';
 
 /** Keeps the game in the tab, its clock stopped where it is now (ADR 0047). */
 function keepNow(game: FillGame, player: string | undefined) {
-  // A game never started isn't worth going on with; one that ended isn't playing.
-  if (game.end || game.clock.kind === 'idle') return;
+  // A game that ended isn't waiting any more; one never started isn't worth going on with.
+  if (game.end) {
+    if (playingFillFor(game, player)) dropKeptFill();
+    return;
+  }
+  if (game.clock.kind === 'idle') return;
   keepPlayingFill(pauseClock(game, clockNow()), player);
 }
 

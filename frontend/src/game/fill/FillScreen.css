@@ -559,3 +559,16 @@
     display: none;
   }
 }
+
+/* The start screen's waiting map (ADR 0044): a bar in the region colours. */
+.fill-waiting-bar {
+  display: flex;
+  height: 9px;
+  margin-top: var(--space-2, 8px);
+  border: 1px solid var(--color-muted);
+  background: var(--color-sheet);
+}
+
+.fill-waiting-bar > span {
+  background: var(--fill-tint);
+}
