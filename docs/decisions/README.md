@@ -50,3 +50,4 @@ supersede it with a new one.
 | [0041](0041-round-window-on-wide-screens.md)          | Capital and flag rounds: a window in the middle, plain flags  | Accepted                                          |
 | [0042](0042-finer-map-shapes.md)                      | Finer map shapes from 1:10m, loaded per country when zoomed   | Partly superseded by 0043                         |
 | [0043](0043-round-the-world-map.md)                   | The map goes all the way round, on the Miller projection      | Accepted                                          |
+| [0044](0044-fill-the-map.md)                          | Fill the map: type every country until the map is full        | Accepted                                          |
