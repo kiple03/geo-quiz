@@ -6,7 +6,7 @@
   [0010](0010-backend-stack.md), [0015](0015-rate-limiting.md),
   [0016](0016-account-deletion.md) and [0017](0017-email-and-password-reset.md) left for
   hosting. A login lasts 90 days without a visit, not 7
-  ([ADR 0044](0044-logins-that-last.md)).
+  ([ADR 0045](0045-logins-that-last.md)).
 - **Date:** 2026-12-12
 
 ## Context

@@ -1,4 +1,4 @@
-# 0044. Logins that last: 90 days without a visit, also after closing the browser
+# 0045. Logins that last: 90 days without a visit, also after closing the browser
 
 - **Status:** Accepted. Supersedes the 7 days of
   [ADR 0011](0011-accounts-and-authentication.md) and [ADR 0033](0033-hosting.md).

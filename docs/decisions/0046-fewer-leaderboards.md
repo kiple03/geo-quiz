@@ -1,4 +1,4 @@
-# 0045. Fewer leaderboards: none with territories, and a first page with the world's nine
+# 0046. Fewer leaderboards: none with territories, and a first page with the world's nine
 
 - **Status:** Accepted. Supersedes the boards with territories of
   [ADR 0027](0027-countries-and-territories.md), and the choice of game on a board and the

@@ -4,7 +4,7 @@
   answers 503 while the database is down ([ADR 0016](0016-account-deletion.md)).
   "No email address" is superseded: an account can have a confirmed one, for password
   reset ([ADR 0017](0017-email-and-password-reset.md)). A login lasts 90 days without a
-  visit, not 7, and outlasts the browser ([ADR 0044](0044-logins-that-last.md)).
+  visit, not 7, and outlasts the browser ([ADR 0045](0045-logins-that-last.md)).
 - **Date:** 2026-12-02
 
 ## Context

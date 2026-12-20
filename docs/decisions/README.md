@@ -17,10 +17,10 @@ supersede it with a new one.
 | [0008](0008-flag-images-and-flag-modes.md)            | Flag images and flag modes                                    | Accepted                                          |
 | [0009](0009-reverse-capital-mode.md)                  | Reverse capital mode: name the country from its capital       | Accepted                                          |
 | [0010](0010-backend-stack.md)                         | Backend stack: Spring Boot, Maven, PostgreSQL, `/api`         | Accepted                                          |
-| [0011](0011-accounts-and-authentication.md)           | Accounts: session cookies, usernames, anonymous play          | Partly superseded by 0016, 0017, 0033, 0044       |
+| [0011](0011-accounts-and-authentication.md)           | Accounts: session cookies, usernames, anonymous play          | Partly superseded by 0016, 0017, 0033, 0045       |
 | [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server            | Partly superseded by 0013, 0022, 0026             |
 | [0013](0013-paged-rounds-and-bests.md)                | A player's rounds: paged by round, best round per mode        | Partly superseded by 0022                         |
-| [0014](0014-leaderboards.md)                          | Leaderboards: a board per mode and region                     | Partly superseded by 0022, 0026, 0045             |
+| [0014](0014-leaderboards.md)                          | Leaderboards: a board per mode and region                     | Partly superseded by 0022, 0026, 0046             |
 | [0015](0015-rate-limiting.md)                         | Rate limiting: token buckets per address and account          | Accepted                                          |
 | [0016](0016-account-deletion.md)                      | Account deletion: password again, all sessions end            | Accepted                                          |
 | [0017](0017-email-and-password-reset.md)              | Email and password reset: confirmed addresses, one-time links | Accepted                                          |
@@ -33,13 +33,13 @@ supersede it with a new one.
 | [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028                         |
 | [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Partly superseded by 0038                         |
 | [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Accepted                                          |
-| [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Partly superseded by 0045                         |
+| [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Partly superseded by 0046                         |
 | [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Partly superseded by 0040                         |
 | [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Accepted                                          |
 | [0030](0030-favicon.md)                               | The favicon: a small atlas globe                              | Accepted                                          |
 | [0031](0031-page-titles-and-meta.md)                  | Page titles, description, theme-color, icons and share image  | Partly superseded by 0033                         |
 | [0032](0032-error-page.md)                            | The error page: run aground, Try again reloads                | Accepted                                          |
-| [0033](0033-hosting.md)                               | Hosting: one small server, Docker Compose, deploys from main  | Partly superseded by 0034, 0044                   |
+| [0033](0033-hosting.md)                               | Hosting: one small server, Docker Compose, deploys from main  | Partly superseded by 0034, 0045                   |
 | [0034](0034-server-at-netcup.md)                      | The server is at netcup, not OVHcloud                         | Accepted                                          |
 | [0035](0035-watching-the-site.md)                     | Watching the site: Better Stack, and a monthly deploy         | Accepted                                          |
 | [0036](0036-round-on-one-screen.md)                   | A round fits on one screen, and pages don't jump              | Partly superseded by 0037, 0041                   |
@@ -50,5 +50,5 @@ supersede it with a new one.
 | [0041](0041-round-window-on-wide-screens.md)          | Capital and flag rounds: a window in the middle, plain flags  | Accepted                                          |
 | [0042](0042-finer-map-shapes.md)                      | Finer map shapes from 1:10m, loaded per country when zoomed   | Partly superseded by 0043                         |
 | [0043](0043-round-the-world-map.md)                   | The map goes all the way round, on the Miller projection      | Accepted                                          |
-| [0044](0044-logins-that-last.md)                      | Logins last 90 days without a visit, and outlast the browser  | Accepted                                          |
-| [0045](0045-fewer-leaderboards.md)                    | Fewer leaderboards, and a first page with the world's nine    | Accepted                                          |
+| [0045](0045-logins-that-last.md)                      | Logins last 90 days without a visit, and outlast the browser  | Accepted                                          |
+| [0046](0046-fewer-leaderboards.md)                    | Fewer leaderboards, and a first page with the world's nine    | Accepted                                          |
