@@ -1,6 +1,9 @@
 import { memo, useId, useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
 import type { WorldTopology } from '../../data/types';
-import { getMapGeometry, type GeoBox, type MapShape } from '../../map/geometry';
+import { shapeCoasts, shapeFills } from '../../map/detail';
+import { getMapGeometry, MAP_WIDTH, type GeoBox, type MapShape } from '../../map/geometry';
+import { nearestX } from '../../map/wrap';
+import '../../map/detail.css';
 import DegreeFrame from '../../ui/DegreeFrame';
 import { useBoxSize } from '../../ui/useBoxSize';
 import type { AnswerRecord } from '../engine/types';
@@ -37,7 +40,7 @@ function RoundMap({ world, frame, answers, active, onActive, onSelect }: RoundMa
   const size = useBoxSize(boxRef);
   const hatchId = `${useId()}-hatch`;
   const geometry = getMapGeometry(world);
-  const area = useMemo(() => regionArea(world, frame), [world, frame]);
+  const area = useMemo(() => regionArea(frame), [frame]);
   const shapesById = useMemo(
     () => new Map(geometry.shapes.map((shape) => [shape.id, shape])),
     [geometry],
@@ -49,14 +52,28 @@ function RoundMap({ world, frame, answers, active, onActive, onSelect }: RoundMa
   );
 
   const ready = size !== null && size.width > 0 && size.height > 0;
-  const view = ready ? restView(size, area) : null;
+  const view = useMemo(() => (ready && size ? restView(size, area) : null), [ready, size, area]);
   const transform = view ? `translate(${view.x} ${view.y}) scale(${view.k})` : '';
+  // The copies of the map in view, side by side (ADR 0043): two for Oceania, across the cut.
+  const copies = useMemo(() => {
+    if (!view || !size) return [];
+    const copyAt = (px: number) => (px - view.x) / view.k / MAP_WIDTH;
+    const first = Math.floor(copyAt(0) + 1e-6);
+    const last = Math.ceil(copyAt(size.width) - 1e-6);
+    return Array.from({ length: last - first }, (_, i) => first + i);
+  }, [view, size]);
   const activeId = active === null ? undefined : answers[active]?.question.targetId;
   const activeShape = activeId === undefined ? undefined : shapesById.get(activeId);
 
   const numberAt = (i: number) => {
     const shape = shapesById.get(answers[i].question.targetId);
-    return view && shape ? toInset(view, shape.labelPoint) : null;
+    if (!view || !size || !shape) return null;
+    const [x, y] = shape.labelPoint;
+    const at = toInset(view, [nearestX(x, (size.width / 2 - view.x) / view.k), y]);
+    // Whole also at the map's edge (Kiribati's largest island, on Oceania's).
+    const within = (px: number, length: number) =>
+      Math.max(NUMBER_RADIUS + 3, Math.min(length - NUMBER_RADIUS - 3, px));
+    return [within(at[0], size.width), within(at[1], size.height)];
   };
   // Numbers crowd together on a world map, so a click goes to the nearest one, not to the
   // one drawn on top; a country counts where no number is under the pointer.
@@ -108,13 +125,20 @@ function RoundMap({ world, frame, answers, active, onActive, onSelect }: RoundMa
                 answers={answers}
                 hatchId={hatchId}
                 transform={transform}
+                copies={copies}
                 onActive={onActive}
               />
               {activeShape && (
                 // The picked-out outline on top, so pointing at a row redraws one path,
                 // not the whole map.
                 <g className="round-map-land round-map-active" transform={transform}>
-                  <path d={activeShape.d} />
+                  {copies.map((copy) => (
+                    <path
+                      key={copy}
+                      transform={`translate(${copy * MAP_WIDTH})`}
+                      d={activeShape.coast ?? activeShape.d}
+                    />
+                  ))}
                 </g>
               )}
               {answers.map((_, i) => {
@@ -158,6 +182,8 @@ interface RoundLandProps {
   answers: readonly AnswerRecord[];
   hatchId: string;
   transform: string;
+  /** Which copies of the map to draw: 0 is the one in the shapes' own coordinates. */
+  copies: readonly number[];
   onActive: (index: number | null) => void;
 }
 
@@ -168,27 +194,48 @@ const RoundLand = memo(function RoundLand({
   answers,
   hatchId,
   transform,
+  copies,
   onActive,
 }: RoundLandProps) {
+  const land = shapes.flatMap((shape) => {
+    const i = asked.get(shape.id);
+    const right = i !== undefined && answers[i].correct;
+    const marked =
+      i === undefined ? '' : `round-map-asked round-map-asked--${right ? 'right' : 'wrong'}`;
+    return [
+      ...shapeFills(shape, undefined, '').map(({ d, piece }) => (
+        <path
+          key={shape.id}
+          d={d}
+          data-question={i}
+          className={`${marked}${piece ? ' map-detail-piece' : ''}`.trim() || undefined}
+          // A style, as the land's CSS fill would beat an attribute.
+          style={
+            i === undefined
+              ? undefined
+              : ({ '--i': i, fill: right ? undefined : `url(#${hatchId})` } as CSSProperties)
+          }
+          onPointerEnter={i === undefined ? undefined : (e) => pointsAt(e) && onActive(i)}
+          onPointerLeave={i === undefined ? undefined : () => onActive(null)}
+        />
+      )),
+      ...shapeCoasts(shape, undefined, '').map(({ d }) => (
+        <path
+          key={`${shape.id}-coast`}
+          d={d}
+          className={`${marked} map-detail-coast`.trim()}
+          style={i === undefined ? undefined : ({ '--i': i } as CSSProperties)}
+        />
+      )),
+    ];
+  });
   return (
     <g className="round-map-land" transform={transform}>
-      {shapes.map((shape) => {
-        const i = asked.get(shape.id);
-        if (i === undefined) return <path key={shape.id} d={shape.d} />;
-        const right = answers[i].correct;
-        return (
-          <path
-            key={shape.id}
-            d={shape.d}
-            data-question={i}
-            className={`round-map-asked round-map-asked--${right ? 'right' : 'wrong'}`}
-            // A style, as the land's CSS fill would beat an attribute.
-            style={{ '--i': i, fill: right ? undefined : `url(#${hatchId})` } as CSSProperties}
-            onPointerEnter={(e) => pointsAt(e) && onActive(i)}
-            onPointerLeave={() => onActive(null)}
-          />
-        );
-      })}
+      {copies.map((copy) => (
+        <g key={copy} transform={copy ? `translate(${copy * MAP_WIDTH})` : undefined}>
+          {land}
+        </g>
+      ))}
     </g>
   );
 });

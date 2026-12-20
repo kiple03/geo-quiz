@@ -2,7 +2,8 @@ import { select } from 'd3-selection';
 import 'd3-transition'; // adds selection.transition(), used for animated zooms
 import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
-import type { MapBounds } from './geometry';
+import { MAP_WIDTH, type MapBounds } from './geometry';
+import { nearestBounds, shiftToFirstCopy, shiftTowards } from './wrap';
 import { motionEnabled } from '../settings/motion';
 
 /**
@@ -89,10 +90,17 @@ export interface MapView {
   homeK: number;
   /** Whether the map can't zoom in any further. */
   deepest: boolean;
+  /**
+   * The zoom as drawn: what is in view starts on the first copy of the map and may run on
+   * into the second (ADR 0043).
+   */
+  transform: ZoomTransform;
+  /** What is visible, in viewBox units (`visibleExtent`). */
+  extent: MapBounds;
 }
 
 export interface MapZoomOptions {
-  /** Size of the map's viewBox. */
+  /** Size of the map's viewBox; its width is once round the world. */
   width: number;
   height: number;
   /**
@@ -101,10 +109,10 @@ export interface MapZoomOptions {
    */
   initialView: 'home' | 'return';
   /**
-   * What the map starts on and `reset()` returns to, e.g. a region; the whole map if
-   * omitted. The player can still zoom out to the whole map.
+   * What the map starts on and `reset()` returns to, e.g. a region. The player can still
+   * zoom out to the whole world.
    */
-  home?: MapBounds;
+  home: MapBounds;
   /** Called on every change (including each animation frame) and on resize. */
   onZoom?: (view: MapView) => void;
   /** Called when a gesture or an animation starts (a wheel turn counts as one gesture). */
@@ -160,16 +168,15 @@ function centeredOn([x, y]: [number, number], k: number, width: number, height: 
 }
 
 /**
- * The view that fits `bounds` into the visible `extent` (as large as they fit, centered),
- * or the whole map without bounds. Not yet clamped to the zoom and pan limits.
+ * The view that fits `bounds` into the visible `extent` (as large as they fit, centered).
+ * Not yet clamped to the zoom and pan limits.
  */
 function viewOf(
-  bounds: MapBounds | undefined,
+  bounds: MapBounds,
   extent: MapBounds,
   width: number,
   height: number,
 ): ZoomTransform {
-  if (!bounds) return zoomIdentity;
   const [[x0, y0], [x1, y1]] = bounds;
   const [[left, top], [right, bottom]] = extent;
   const k = Math.min(
@@ -214,14 +221,26 @@ function clampView(
   const k = Math.min(max, Math.max(min, view.k));
   // Keeps the middle of the view in the middle when the zoom is clamped.
   const middle = view.invert([width / 2, height / 2]);
-  return behavior.constrain()(centeredOn(middle, k, width, height), extent, [
-    [0, 0],
-    [width, height],
-  ]);
+  return behavior.constrain()(
+    centeredOn(middle, k, width, height),
+    extent,
+    behavior.translateExtent(),
+  );
 }
 
-const sameView = (a: ZoomTransform, b: ZoomTransform) =>
-  Math.abs(a.k - b.k) < 1e-6 && Math.abs(a.x - b.x) < 1e-3 && Math.abs(a.y - b.y) < 1e-3;
+/** `view` moved sideways by `dx` viewBox units. */
+const movedBy = (view: ZoomTransform, dx: number) =>
+  zoomIdentity.translate(view.x + dx, view.y).scale(view.k);
+
+/** `view` on the copy of the map nearest to what `current` shows: the short way there. */
+const nearestView = (view: ZoomTransform, current: ZoomTransform) =>
+  movedBy(view, shiftTowards(view, current, MAP_WIDTH / 2));
+
+/** Whether two views show the same, on whichever copy of the map. */
+function sameView(a: ZoomTransform, b: ZoomTransform) {
+  const { x, y, k } = nearestView(a, b);
+  return Math.abs(k - b.k) < 1e-6 && Math.abs(x - b.x) < 1e-3 && Math.abs(y - b.y) < 1e-3;
+}
 
 /**
  * Zoom and pan for an SVG map (wheel, drag, pinch, plus the returned controls), using
@@ -270,9 +289,10 @@ export function useMapZoom(
 
     const behavior = zoom<SVGSVGElement, unknown>()
       .extent(() => extentRef.current)
+      // No end sideways: the map goes round (ADR 0043).
       .translateExtent([
-        [0, 0],
-        [width, height],
+        [-Infinity, 0],
+        [Infinity, height],
       ])
       .scaleExtent([1, MAX_ZOOM])
       .clickDistance(CLICK_DISTANCE)
@@ -286,26 +306,35 @@ export function useMapZoom(
           // press, which may be a click, nor on the wheel).
           if (sourceEvent && PAN_EVENTS.has(sourceEvent.type))
             svg.setAttribute(PANNING_ATTRIBUTE, '');
-          layer.setAttribute('transform', transform.toString());
+          // Drawn on the first copy of the map, wherever the dragging has got to.
+          const shown = onFirstCopy(transform);
+          layer.setAttribute('transform', shown.toString());
           // During an animation, keep remembering its end view (set in moveTo), so a map
           // that unmounts halfway (the next question) does not restore an in-between view.
           if (!pendingRef.current) {
             rememberedView = transform;
             rememberedHome = sameView(transform, homeViewRef.current);
           }
-          report(transform.k);
+          report(shown);
         },
       )
       .on('start.report', () => onZoomStartRef.current?.())
       .on('end.cursor', () => svg.removeAttribute(PANNING_ATTRIBUTE))
       .on('end.report', () => onZoomEndRef.current?.());
 
-    const report = (k: number) =>
+    /** `view` as drawn: the same picture, starting on the first copy of the map. */
+    const onFirstCopy = (view: ZoomTransform) => {
+      const [[left], [right]] = extentRef.current;
+      return movedBy(view, shiftToFirstCopy(view, left, right));
+    };
+    const report = (transform: ZoomTransform) =>
       onZoomRef.current?.({
-        k,
+        k: transform.k,
+        transform,
+        extent: extentRef.current,
         pixelsPerUnit: pixelsPerUnitRef.current,
         homeK: homeViewRef.current.k,
-        deepest: k >= behavior.scaleExtent()[1] * 0.999,
+        deepest: transform.k >= behavior.scaleExtent()[1] * 0.999,
       });
 
     // The SVG keeps its aspect ratio ("meet"), so the smaller of the two scales applies.
@@ -313,8 +342,10 @@ export function useMapZoom(
       const { width: w, height: h } = svg.getBoundingClientRect();
       const pixelsPerUnit = Math.min(w / width, h / height) || 0;
       pixelsPerUnitRef.current = pixelsPerUnit;
-      behavior.scaleExtent([1, maxZoomFor(pixelsPerUnit)]);
       extentRef.current = visibleExtent({ width: w, height: h }, width, height);
+      // Never more than one world across: no country is in view twice (ADR 0043).
+      const [[left], [right]] = extentRef.current;
+      behavior.scaleExtent([(right - left) / width, maxZoomFor(pixelsPerUnit)]);
       homeViewRef.current = clampView(
         behavior,
         viewOf(homeRef.current, extentRef.current, width, height),
@@ -356,7 +387,7 @@ export function useMapZoom(
               pendingRef.current = null;
               behavior.transform(selection, next);
             }
-            report(zoomTransform(svg).k);
+            report(onFirstCopy(zoomTransform(svg)));
           })
         : null;
     observer?.observe(svg);
@@ -378,7 +409,10 @@ export function useMapZoom(
       // quickly zooms 2 × 2 × 2, not by whatever the animation had reached.
       const target = next(pendingRef.current ?? zoomTransform(svg));
       if (!target) return;
-      const constrained = clampView(behavior, target, extentRef.current, width, height);
+      const constrained = nearestView(
+        clampView(behavior, target, extentRef.current, width, height),
+        zoomTransform(svg),
+      );
       const selection = select(svg);
       if (!motionEnabled()) {
         pendingRef.current = null;
@@ -410,7 +444,8 @@ export function useMapZoom(
       reset: () => moveTo(() => homeViewRef.current),
       reveal: (bounds) =>
         moveTo((t) => {
-          const [[x0, y0], [x1, y1]] = bounds;
+          const [middle] = t.invert([width / 2, height / 2]);
+          const [[x0, y0], [x1, y1]] = nearestBounds(bounds, middle);
           const [topLeft, bottomRight] = extentRef.current;
           const [left, top] = t.invert(topLeft);
           const [right, bottom] = t.invert(bottomRight);

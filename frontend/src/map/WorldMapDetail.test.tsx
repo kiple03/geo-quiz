@@ -29,6 +29,22 @@ describe('WorldMap with detail', () => {
     expect(coast()).toHaveAttribute('d', cut.coast);
   });
 
+  it('never hides a country with detail, which may have islands far from its shape', () => {
+    show(new Map());
+    const { rerender } = render(map());
+    const shape = () => document.querySelector('path[data-id="AAA"]')!;
+    const before = shape();
+    expect(before).toHaveAttribute('data-cull', 'AAA');
+    // Out of view (cull.ts does this outside React).
+    before.setAttribute('display', 'none');
+
+    show(new Map([['AAA', { fill: 'M1,1L2,1L2,2Z', coast: '', clip: null }]]));
+    rerender(map());
+    expect(shape()).not.toBe(before);
+    expect(shape()).not.toHaveAttribute('display');
+    expect(shape()).not.toHaveAttribute('data-cull');
+  });
+
   it('inks the answer in once: not again on detail that comes after it', () => {
     show(new Map());
     const { rerender } = render(map());

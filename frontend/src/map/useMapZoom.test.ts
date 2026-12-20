@@ -67,6 +67,10 @@ describe('a map whose frame changes shape', () => {
     return {
       controls: result.current,
       view: () => zoomTransform(svg),
+      /** The map point in the middle of the view, counted on over the copies of the map. */
+      middle: () => zoomTransform(svg).invertX(500),
+      /** The x of the drawn layer's transform. */
+      drawnAt: () => Number(/translate\((-?[\d.]+)/.exec(layer.getAttribute('transform')!)![1]),
       reshape: (width: number, height: number) => {
         box = { width, height };
         resized();
@@ -94,5 +98,34 @@ describe('a map whose frame changes shape', () => {
     expect(map.view().k).toBeCloseTo(20);
     map.controls.reset();
     expect(map.view().k).toBeCloseTo(10);
+  });
+
+  it('never shows more than one world across', () => {
+    const map = renderMap();
+    map.reshape(2000, 500);
+    for (let i = 0; i < 8; i++) map.controls.zoomOut();
+    // At zoom 1 this frame would show 2000 units.
+    expect(map.view().k).toBeCloseTo(2);
+  });
+
+  it("goes the short way over the map's cut, and is drawn on its first copies", () => {
+    const map = renderMap();
+    const box = (x: number): MapBounds => [
+      [x, 220],
+      [x + 10, 230],
+    ];
+    map.controls.reveal(box(880));
+    const before = map.middle();
+    map.controls.reveal(box(60));
+    // On to the next copy, not back across the whole map.
+    expect(map.middle() - before).toBeCloseTo(180);
+    map.controls.reveal(box(880));
+    expect(map.middle()).toBeCloseTo(before);
+
+    for (let x = 0; x < 5000; x += 400) map.controls.reveal(box(x % 1000));
+    expect(map.middle()).toBeGreaterThan(3000);
+    const drawn = -map.drawnAt() / map.view().k;
+    expect(drawn).toBeGreaterThanOrEqual(0);
+    expect(drawn).toBeLessThan(1100);
   });
 });

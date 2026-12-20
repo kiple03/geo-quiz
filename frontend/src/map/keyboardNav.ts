@@ -3,6 +3,8 @@
  * country. Pure functions on points in map units, so they work for any map layer.
  */
 
+import { shortWay } from './wrap';
+
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
 export interface NavPoint {
@@ -30,6 +32,8 @@ const MAX_SIDEWAYS = 1.5;
 /** Sideways distance counts this much more than forward distance when choosing. */
 const SIDEWAYS_COST = 2;
 
+const sideways = (dx: number, around?: number) => (around ? shortWay(dx, around) : dx);
+
 /** `(dx, dy)` split into the distance along the arrow and the distance across it. */
 function alongAndAcross(dx: number, dy: number, direction: Direction): [number, number] {
   switch (direction) {
@@ -47,18 +51,24 @@ function alongAndAcross(dx: number, dy: number, direction: Direction): [number, 
 
 /**
  * The point an arrow key moves to from `from`: the closest one in that direction,
- * preferring points straight ahead over ones off to the side. Null if there is none.
+ * preferring points straight ahead over ones off to the side. Null if there is none. On a
+ * map that goes round, `around` is its width: the short way counts (ADR 0043).
  */
 export function nextInDirection(
   points: readonly NavPoint[],
   from: NavPoint,
   direction: Direction,
+  around?: number,
 ): NavPoint | null {
   let best: NavPoint | null = null;
   let bestCost = Infinity;
   for (const point of points) {
     if (point.id === from.id) continue;
-    const [along, across] = alongAndAcross(point.x - from.x, point.y - from.y, direction);
+    const [along, across] = alongAndAcross(
+      sideways(point.x - from.x, around),
+      point.y - from.y,
+      direction,
+    );
     if (along <= 0 || Math.abs(across) > along * MAX_SIDEWAYS) continue;
     const cost = along + SIDEWAYS_COST * Math.abs(across);
     if (cost < bestCost) {
@@ -69,12 +79,20 @@ export function nextInDirection(
   return best;
 }
 
-/** The point closest to `(x, y)`, e.g. to the middle of the view; null if there are none. */
-export function nearestTo(points: readonly NavPoint[], x: number, y: number): NavPoint | null {
+/**
+ * The point closest to `(x, y)`, e.g. to the middle of the view; null if there are none.
+ * `around` as for `nextInDirection`.
+ */
+export function nearestTo(
+  points: readonly NavPoint[],
+  x: number,
+  y: number,
+  around?: number,
+): NavPoint | null {
   let best: NavPoint | null = null;
   let bestDistance = Infinity;
   for (const point of points) {
-    const distance = Math.hypot(point.x - x, point.y - y);
+    const distance = Math.hypot(sideways(point.x - x, around), point.y - y);
     if (distance < bestDistance) {
       best = point;
       bestDistance = distance;

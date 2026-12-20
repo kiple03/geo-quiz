@@ -9,7 +9,7 @@ import type { DetailEntry } from '../data/types';
 import { parseDetail, parseDetailIndex, parseWorld } from '../data/validate';
 import { countryDetail, countryDetails, degreeBoxes, entriesIn, projectDetail } from './detail';
 import { missDistance } from './distance';
-import { projectBox } from './geometry';
+import { MAP_WIDTH, projectBox } from './geometry';
 
 // Tests the generated files in public/data/detail/ (ADR 0042) and what the map does with them.
 const world = parseWorld(JSON.parse(worldRaw));
@@ -49,30 +49,51 @@ describe('the detail files', () => {
 
 describe('which files a view needs', () => {
   it('takes the files whose land is in view', () => {
-    const view = projectBox(world, [
+    const view = projectBox([
       [8, 54.5],
       [13, 57.8],
     ]);
-    const ids = new Set(entriesIn(index.files, degreeBoxes(world, view)).map((e) => e.id));
+    const ids = new Set(entriesIn(index.files, degreeBoxes(view)).map((e) => e.id));
     expect(ids).toContain('DNK');
     expect(ids).not.toContain('AUS');
   });
 
-  it("leaves out what lies past the map's edge, on the far side of 180°", () => {
-    const [[x0, y0], [x1, y1]] = projectBox(world, [
-      [177, -19],
-      [180, -15],
-    ]);
-    // A view of Fiji's east end that runs off the map.
-    const boxes = degreeBoxes(world, [
-      [x0, y0],
-      [x1 + (x1 - x0), y1],
-    ]);
-    expect(boxes).toHaveLength(1);
-    expect(boxes[0][0]).toBeGreaterThan(170);
+  it('takes both sides of 180° when the view goes across it', () => {
+    // Fiji to Samoa.
+    const boxes = degreeBoxes(
+      projectBox([
+        [177, -19],
+        [190, -13],
+      ]),
+    );
+    expect(boxes).toHaveLength(2);
     const ids = entriesIn(index.files, boxes).map((e: DetailEntry) => e.id);
-    expect(ids).toContain('FJI');
-    expect(ids).not.toContain('ASM'); // American Samoa, at 170° W
+    expect(ids).toEqual(expect.arrayContaining(['FJI', 'WSM', 'ASM', 'TON']));
+    expect(ids).not.toContain('AUS');
+  });
+
+  it("works across the map's cut, and on any copy of the map", () => {
+    const [[x0, y0], [x1, y1]] = projectBox([
+      [188, 64],
+      [195, 67],
+    ]);
+    expect(x1).toBeGreaterThan(MAP_WIDTH);
+    for (const copy of [-1, 0, 1]) {
+      const boxes = degreeBoxes([
+        [x0 + copy * MAP_WIDTH, y0],
+        [x1 + copy * MAP_WIDTH, y1],
+      ]);
+      const ids = entriesIn(index.files, boxes).map((e: DetailEntry) => e.id);
+      expect(new Set(ids)).toEqual(new Set(['RUS', 'USA']));
+    }
+  });
+
+  it('takes everything for a view of the whole world', () => {
+    const boxes = degreeBoxes([
+      [0, 0],
+      [MAP_WIDTH, 600],
+    ]);
+    expect(entriesIn(index.files, boxes)).toHaveLength(index.files.length);
   });
 });
 
@@ -80,10 +101,10 @@ describe('what the map draws', () => {
   it('draws a whole country as its fill, a cut one as pieces with coast and a clip', async () => {
     const shapes = await Promise.all(
       ['DNK.json', 'NOR-0.json', 'NOR-1.json'].map(async (file) =>
-        projectDetail(world, entry(file), await loaders.file(entry(file))),
+        projectDetail(entry(file), await loaders.file(entry(file))),
       ),
     );
-    const details = countryDetails(world, shapes);
+    const details = countryDetails(shapes);
     expect(details.get('DNK')).toEqual({
       fill: expect.stringMatching(/^M/),
       coast: null,
@@ -91,7 +112,7 @@ describe('what the map draws', () => {
     });
     const norway = details.get('NOR')!;
     expect(norway.coast).toMatch(/^M/);
-    expect(norway.clip).toMatch(/^M-1e4/);
+    expect(norway.clip).toMatch(/^M-1e5/);
   });
 });
 
@@ -117,7 +138,7 @@ describe('countryDetail', () => {
 
   it('measures a miss on the finer outline about as on the map', async () => {
     const denmark = (await countryDetail('DNK', loaders))!;
-    const berlin = projectBox(world, [
+    const berlin = projectBox([
       [13.4, 52.5],
       [13.4, 52.5],
     ])[0];

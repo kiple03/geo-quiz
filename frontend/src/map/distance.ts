@@ -2,6 +2,7 @@ import { geoDistance, geoInterpolate } from 'd3-geo';
 import type { Position } from 'geojson';
 import type { WorldTopology } from '../data/types';
 import { EARTH_RADIUS_KM, geoShapeOf, toLonLat, toMapPoint } from './geometry';
+import { nearestX } from './wrap';
 
 /** Longest step along an edge when looking for its nearest point: 1 km, in radians. */
 const MAX_STEP = 1 / EARTH_RADIUS_KM;
@@ -26,16 +27,10 @@ export interface Miss {
   /** Which way that edge lies from the answer. */
   direction: Direction;
   /**
-   * The nearest edge, as a viewBox point: where the distance line ends. Null when the
-   * short way there crosses the 180° meridian: on the map, the two points are at
-   * opposite sides, and a straight line between them would cross the whole world.
+   * The nearest edge, as a viewBox point: where the distance line ends. On the copy of the
+   * map where the short way there is (ADR 0043), so `x` may be outside the viewBox.
    */
-  edge: [number, number] | null;
-}
-
-/** Whether the short way on the globe between two lon/lat points crosses the 180° meridian. */
-export function crossesAntimeridian(from: Position, to: Position): boolean {
-  return Math.abs(to[0] - from[0]) > 180;
+  edge: [number, number];
 }
 
 /** The compass point nearest the initial bearing from `from` to `to` (both lon/lat). */
@@ -59,7 +54,7 @@ function ringsOf(geometry: GeoJSON.Geometry | null): Position[][] {
  * How far the viewBox point `from` (where the player answered) is from country `id`:
  * along the globe to the nearest point of its outline (every part, so France's overseas
  * parts count), and in which direction. Measured on `outline`, its finer lines in degrees
- * when they are loaded (ADR 0042), else on the map's shape. Null if either can't be placed.
+ * when they are loaded (ADR 0042), else on the map's shape. Null for a country with no shape.
  */
 export function missDistance(
   world: WorldTopology,
@@ -67,9 +62,9 @@ export function missDistance(
   from: [number, number],
   outline?: Position[][],
 ): Miss | null {
-  const start = toLonLat(world, from);
+  const start = toLonLat(from);
   const rings = outline ?? ringsOf(geoShapeOf(world, id)?.geometry ?? null);
-  if (!start || rings.length === 0) return null;
+  if (rings.length === 0) return null;
   // An object: TypeScript doesn't follow assignments made inside `consider`.
   const found: { point: [number, number] | null; d: number } = { point: null, d: Infinity };
   const consider = (point: [number, number]) => {
@@ -103,12 +98,12 @@ export function missDistance(
     });
   }
   const nearest = found.point;
-  const edge = nearest && toMapPoint(world, nearest);
-  if (!nearest || !edge) return null;
+  if (!nearest) return null;
+  const [x, y] = toMapPoint(nearest);
   return {
     km: Math.max(1, Math.round(found.d * EARTH_RADIUS_KM)),
     direction: compassDirection(start, nearest),
-    edge: crossesAntimeridian(start, nearest) ? null : edge,
+    edge: [nearestX(x, from[0]), y],
   };
 }
 

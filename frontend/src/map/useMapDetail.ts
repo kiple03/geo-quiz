@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { detailLoaders, type DetailLoaders } from '../data/detail';
-import type { DetailEntry, DetailIndex, DetailTopology, WorldTopology } from '../data/types';
+import type { DetailEntry, DetailIndex, DetailTopology } from '../data/types';
 import { motionEnabled } from '../settings/motion';
 import {
   DETAIL_DROP_PX,
@@ -53,15 +53,14 @@ const COPIED_STYLES = [
 ];
 
 interface MapDetailOptions {
-  world: WorldTopology;
   svgRef: RefObject<SVGSVGElement | null>;
   /**
    * The zoomed layer: its screen matrix turns the screen into map units, and the shapes the
-   * detail replaces (`path[data-id]`, hatching `[data-hatch-for]`) are in it.
+   * detail replaces (`path[data-id]`, hatching `[data-hatch-for]`) are in it. Each copy of
+   * the map in it (`[data-copy]`, ADR 0043) has an empty group over its shapes
+   * (`[data-fade]`), for the old ones to fade out in.
    */
   layerRef: RefObject<SVGGElement | null>;
-  /** An empty group in the layer, over the shapes, for the old shapes to fade out in. */
-  fadeRef: RefObject<SVGGElement | null>;
   loaders?: DetailLoaders;
 }
 
@@ -72,13 +71,7 @@ interface MapDetailOptions {
  * once, never piece by piece while the map moves.
  * Returns what to draw for each country with detail, and the zoom callbacks to wire up.
  */
-export function useMapDetail({
-  world,
-  svgRef,
-  layerRef,
-  fadeRef,
-  loaders = detailLoaders,
-}: MapDetailOptions) {
+export function useMapDetail({ svgRef, layerRef, loaders = detailLoaders }: MapDetailOptions) {
   const [shown, setShown] = useState(NONE);
   // What is shown, for the callbacks; set together with the state.
   const shownRef = useRef(shown);
@@ -140,34 +133,31 @@ export function useMapDetail({
    * map is still: a large file takes a while, which would cost a frame of a drag. Stops when
    * a gesture starts (`turn` is no longer the latest); true when all of them are done.
    */
-  const project = useCallback(
-    async (entries: readonly DetailEntry[], turn: number) => {
-      for (const entry of entries) {
-        if (loadedRef.current.has(entry.file) || !fetchedRef.current.has(entry.file)) continue;
-        await idle();
-        if (!mountedRef.current || movingRef.current || turnRef.current !== turn) return false;
-        const topology = fetchedRef.current.get(entry.file)!;
-        if (!loadedRef.current.has(entry.file)) {
-          loadedRef.current.set(entry.file, projectDetail(world, entry, topology));
-        }
+  const project = useCallback(async (entries: readonly DetailEntry[], turn: number) => {
+    for (const entry of entries) {
+      if (loadedRef.current.has(entry.file) || !fetchedRef.current.has(entry.file)) continue;
+      await idle();
+      if (!mountedRef.current || movingRef.current || turnRef.current !== turn) return false;
+      const topology = fetchedRef.current.get(entry.file)!;
+      if (!loadedRef.current.has(entry.file)) {
+        loadedRef.current.set(entry.file, projectDetail(entry, topology));
       }
-      return true;
-    },
-    [world],
-  );
+    }
+    return true;
+  }, []);
 
   /** Fades the shapes about to change out over the new ones: copies, outside React. */
   const fadeOut = useCallback(
     (ids: Iterable<string>) => {
       const layer = layerRef.current;
-      const group = fadeRef.current;
-      if (!layer || !group || !motionEnabled()) return;
-      const copies: Element[] = [];
-      for (const id of ids) {
-        for (const el of layer.querySelectorAll(
-          `path[data-id="${id}"], [data-hatch-for="${id}"]`,
-        )) {
-          if (group.contains(el)) continue;
+      if (!layer || !motionEnabled()) return;
+      const wanted = [...ids];
+      const fadeIn = (map: Element, group: Element) => {
+        const old = wanted.flatMap((id) => [
+          ...map.querySelectorAll(`path[data-id="${id}"], [data-hatch-for="${id}"]`),
+        ]);
+        const copies: Element[] = [];
+        for (const el of old) {
           const copy = el.cloneNode(false) as SVGElement;
           copy.removeAttribute('data-id');
           copy.removeAttribute('data-hatch-for');
@@ -179,15 +169,20 @@ export function useMapDetail({
           }
           copies.push(copy);
         }
+        if (copies.length === 0) return;
+        const fading = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        fading.setAttribute('class', 'map-detail-fading');
+        fading.append(...copies);
+        group.append(fading);
+        window.setTimeout(() => fading.remove(), DETAIL_FADE_MS + 50);
+      };
+      for (const map of layer.querySelectorAll('[data-copy]')) {
+        const group = map.querySelector('[data-fade]');
+        // Not the copy out of view.
+        if (group && map.getAttribute('display') !== 'none') fadeIn(map, group);
       }
-      if (copies.length === 0) return;
-      const fading = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      fading.setAttribute('class', 'map-detail-fading');
-      fading.append(...copies);
-      group.append(fading);
-      window.setTimeout(() => fading.remove(), DETAIL_FADE_MS + 50);
     },
-    [layerRef, fadeRef],
+    [layerRef],
   );
 
   /**
@@ -214,7 +209,7 @@ export function useMapDetail({
         return; // no detail this time; the map keeps its own shapes
       }
       const entries = indexRef.current.files;
-      const nearby = entriesIn(entries, degreeBoxes(world, around));
+      const nearby = entriesIn(entries, degreeBoxes(around));
       const fetching = fetchFiles(nearby);
       if (!ended) return;
       if (px < DETAIL_SHOW_PX) {
@@ -224,13 +219,13 @@ export function useMapDetail({
       }
 
       // All of the view at once: wait for its files (a failed one leaves its country as it is).
-      const needed = entriesIn(entries, degreeBoxes(world, inView));
+      const needed = entriesIn(entries, degreeBoxes(inView));
       await fetchFiles(needed);
       if (!(await project(needed, turn))) return;
       if (!mountedRef.current || movingRef.current || turnRef.current !== turn) return;
 
       const shapes = nearby.flatMap((entry) => loadedRef.current.get(entry.file) ?? []);
-      const next = countryDetails(world, shapes);
+      const next = countryDetails(shapes);
       const now = shownRef.current;
       const changed = needed
         .map((entry) => entry.id)
@@ -244,7 +239,7 @@ export function useMapDetail({
       // The rest of the view's surroundings, ready for the next swap.
       void fetching.then(() => project(nearby, turn));
     },
-    [fadeOut, fetchFiles, loaders, project, show, visible, world],
+    [fadeOut, fetchFiles, loaders, project, show, visible],
   );
 
   const callbacks = useMemo(

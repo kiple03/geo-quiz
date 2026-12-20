@@ -22,12 +22,14 @@ function shape(container: HTMLElement, id: string) {
   return el;
 }
 
+/** The map is drawn twice, side by side (ADR 0043): this is the first of the two. */
+const firstCopy = (container: HTMLElement) => container.querySelector('[data-copy="0"]')!;
+
 describe('WorldMap', () => {
-  it('draws one path per shape plus the ocean', () => {
+  it('draws one path per shape', () => {
     const { container } = render(<WorldMap world={world} clickableIds={countryIds} />);
     expect(screen.getByRole('application', { name: 'World map' })).toBeInTheDocument();
-    expect(container.querySelectorAll('[data-id]')).toHaveLength(3);
-    expect(container.querySelector('.world-map__ocean')).not.toBeNull();
+    expect(firstCopy(container).querySelectorAll('[data-id]')).toHaveLength(3);
   });
 
   it('reports clicks on countries but not on neutral land', async () => {
@@ -62,7 +64,7 @@ describe('WorldMap', () => {
     expect(shape(container, 'AAA')).toHaveClass('world-map__shape--reveal');
     expect(shape(container, 'BBB')).toHaveClass('world-map__shape--wrong');
 
-    const order = [...container.querySelectorAll('[data-id]')].map((el) =>
+    const order = [...firstCopy(container).querySelectorAll('[data-id]')].map((el) =>
       el.getAttribute('data-id'),
     );
     expect(order).toEqual(['NEU', 'AAA', 'BBB']);
@@ -76,7 +78,7 @@ describe('WorldMap', () => {
         highlights={{ AAA: 'reveal', BBB: 'past-correct' }}
       />,
     );
-    const order = [...container.querySelectorAll('[data-id]')].map((el) =>
+    const order = [...firstCopy(container).querySelectorAll('[data-id]')].map((el) =>
       el.getAttribute('data-id'),
     );
     expect(order).toEqual(['NEU', 'BBB', 'AAA']);
@@ -90,7 +92,7 @@ describe('WorldMap', () => {
       <WorldMap world={realWorld} clickableIds={ids} onCountryClick={onCountryClick} />,
     );
 
-    const markers = [...container.querySelectorAll('circle.world-map__marker')];
+    const markers = [...firstCopy(container).querySelectorAll('circle.world-map__marker')];
     expect(markers.map((m) => m.getAttribute('data-id')).sort()).toEqual(['MLT', 'VAT']);
 
     await user.click(markers.find((m) => m.getAttribute('data-id') === 'VAT')!);
@@ -125,10 +127,10 @@ describe('WorldMap', () => {
     const caribbean = new Set(['LCA', 'VCT', 'BRB', 'GRD']);
     const { container, rerender } = render(<WorldMap world={realWorld} clickableIds={caribbean} />);
     const shown = () =>
-      [...container.querySelectorAll('.world-map__marker:not([display])')].map((el) =>
+      [...firstCopy(container).querySelectorAll('.world-map__marker:not([display])')].map((el) =>
         el.getAttribute('data-id'),
       );
-    expect(container.querySelectorAll('.world-map__crowd')).toHaveLength(1);
+    expect(firstCopy(container).querySelectorAll('.world-map__crowd')).toHaveLength(1);
     expect(shown()).toEqual([]);
 
     rerender(
@@ -238,21 +240,15 @@ describe('WorldMap', () => {
     );
   });
 
-  it('labels a miss without a line when it has no edge to draw to', () => {
+  it('is drawn twice, side by side, and a click on the second copy counts', () => {
+    const onCountryClick = vi.fn();
     const { container } = render(
-      <WorldMap
-        world={world}
-        clickableIds={countryIds}
-        answer={{ point: [500, 200], correct: false, miss: { label: '1 100 km off' } }}
-      />,
+      <WorldMap world={world} clickableIds={countryIds} onCountryClick={onCountryClick} />,
     );
-    const mark = container.querySelector('.world-map__answer')!;
-    expect(mark.querySelector('.world-map__miss')).toBeNull();
-    expect(mark.querySelector('.world-map__miss-label')).toHaveTextContent('1 100 km off');
-    expect(mark.querySelector('.world-map__miss-label')).toHaveAttribute(
-      'transform',
-      'translate(500 200) scale(1)',
-    );
+    const [, second] = container.querySelectorAll('[data-copy]');
+    expect(second).toHaveAttribute('transform', 'translate(1000)');
+    fireEvent.click(second.querySelector('path[data-id="BBB"]')!);
+    expect(onCountryClick).toHaveBeenCalledWith('BBB', expect.anything());
   });
 
   it('keeps the answer mark the same size on screen when the map zooms', async () => {
@@ -547,7 +543,7 @@ describe('WorldMap clicks near small countries (ADR 0037)', () => {
 
   const real = getMapGeometry(realWorld).shapes;
   const spot = (id: string) => real.find((s) => s.id === id)!.labelPoint;
-  const ocean = (container: HTMLElement) => container.querySelector('.world-map__ocean')!;
+  const ocean = (container: HTMLElement) => container.querySelector('.world-map__svg')!;
   const press = (el: Element, [x, y]: [number, number], pointerType: string) => {
     fireEvent(el, Object.assign(new MouseEvent('pointerdown', { bubbles: true }), { pointerType }));
     fireEvent.click(el, { clientX: x, clientY: y });
@@ -581,7 +577,7 @@ describe('WorldMap clicks near small countries (ADR 0037)', () => {
     press(ocean(container), spot('LCA'), 'mouse');
     expect(onCountryClick).not.toHaveBeenCalled();
     expect(view(container).k).toBeGreaterThan(5);
-    expect(container.querySelector('.world-map__crowd')).toBeNull();
+    expect(firstCopy(container).querySelector('.world-map__crowd')).toBeNull();
   });
 
   it('shows what a mouse points at, until the answer', () => {
@@ -612,7 +608,7 @@ describe('WorldMap keyboard play', () => {
   const nameOf = (id: string) => names[id] ?? id;
   const map = () => screen.getByRole('application', { name: 'World map' });
   const cursorIds = (container: HTMLElement) =>
-    [...container.querySelectorAll('[data-cursor-for]')].map((el) =>
+    [...firstCopy(container).querySelectorAll('[data-cursor-for]')].map((el) =>
       el.getAttribute('data-cursor-for'),
     );
 

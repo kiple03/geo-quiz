@@ -39,7 +39,8 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
   Two kinds (ADR 0042): `world.topo.json`, light, the whole map; `detail/`, finer, a file
   per country (large ones cut into pieces with `cell`s), listed in `detail/index.json`. The
   build fails on a new place (`ALLOW_NEW_PLACES=1` to accept), and on a capital off its
-  country's shapes.
+  country's shapes. The world is cut at 168.6° W, not 180° (ADR 0043), so longitudes in these
+  files go up to 191.4 and Russia and Fiji are whole; only Antarctica is cut.
 - Names that count when typed (ADR 0039) are hand-kept in `build.ts` (`OTHER_NAMES`,
   `CAPITAL_NAMES`, `OTHER_CITIES`, `CAPITAL_OVERRIDES`) and land in `Country.otherNames`,
   `capitalNames`, `otherCities`; `Country.borders` has the land neighbours. All four are left
@@ -242,6 +243,14 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   every zoom frame (`updateOverlays`). `data-pointed` marks what a mouse click would answer;
   `PointedPicture` shows a country that runs off the screen, never its name. Every question
   starts on the region's view (`initialView: 'return'` glides there).
+- Round the world (ADR 0043): the flat maps are on Miller's projection, cut in the Bering Strait
+  (`map/worldEdge.ts`), and repeat every `MAP_WIDTH` units. The zoomed layer holds two copies
+  (`data-copy`), so a test or script that looks for a shape finds it twice; the second is hidden
+  when out of view, and `map/cull.ts` hides shapes out of view. Never compare two map `x`
+  directly: use `map/wrap.ts` (`nearestX`, `shortWay`, `unionBounds`). Views are brought back to
+  the first copy when drawn. A `GeoBox` across 180° has an east over 180 (Oceania's frame). Only
+  Antarctica has a `coast` of its own (`MapShape.coast`), as its cut gets no outline. What is
+  done on every drag frame must stay cheap: `updateOverlays` returns early unless the zoom changed.
 - Map detail (ADR 0042): `data/detail.ts` loads the files (`detailLoaders`; `setupTests.ts`
   makes them fail, so tests see the map's shapes unless a test spies on them);
   `map/detail.ts` is pure: the zooms in screen px per map unit (`DETAIL_LOAD_PX`, `SHOW`,

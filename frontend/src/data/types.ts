@@ -65,7 +65,7 @@ export interface WorldTopology {
   };
 }
 
-/** `[west, south, east, north]` in degrees; west is less than east (never across 180°). */
+/** `[west, south, east, north]` in degrees; west is less than east. */
 export type DegreeBox = [number, number, number, number];
 
 /** One file of the map's detail (ADR 0042), as listed in `detail/index.json`. */
@@ -73,11 +73,12 @@ export interface DetailEntry {
   file: string;
   /** The shape it draws: a `Country.id`, or a neutral-land code. */
   id: string;
-  /** Where its land is: one box, or one each side of 180°. */
+  /** Where its land is, from -180 to 180: one box, or one each side of 180°. */
   boxes: DegreeBox[];
   /**
    * For a piece of a large country: the cell it fills. Its fill reaches a little past the cell
    * and has no outline; the coast and borders in the cell are its `coast`.
+   * In the shapes' longitudes, up to 191.4 (`WORLD_EAST`, ADR 0043).
    */
   cell?: DegreeBox;
 }

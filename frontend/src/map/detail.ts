@@ -9,8 +9,9 @@ import type {
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import { detailLoaders, type DetailLoaders } from '../data/detail';
-import type { DegreeBox, DetailEntry, DetailTopology, WorldTopology } from '../data/types';
-import { pathFor, toLonLat, toMapPoint, type MapBounds } from './geometry';
+import type { DegreeBox, DetailEntry, DetailTopology } from '../data/types';
+import { MAP_WIDTH, pathFor, toLonLat, type MapBounds, type MapShape } from './geometry';
+import { WORLD_WEST } from './worldEdge';
 
 /**
  * When the map's detail comes (ADR 0042), in screen px per map unit: the same detail on a
@@ -55,42 +56,23 @@ export function entriesIn(entries: readonly DetailEntry[], boxes: readonly Degre
   return entries.filter((entry) => entry.boxes.some((box) => boxes.some((b) => meets(box, b))));
 }
 
-/** Points sampled across a view, for `degreeBoxes`. */
-const SAMPLES = 8;
-
 /**
- * The part of the globe a view of the map shows, as a box in degrees. Sampled on a grid
- * (meridians curve), with a degree to spare; points off the map's edge don't count (they
- * would wrap round to the other side). The flat map never shows both sides of 180° at once.
- * Empty when the view shows none of the globe.
+ * The part of the globe a view of the map shows, as boxes in degrees (-180 to 180), with a
+ * degree to spare: one, or one each side of 180° when the view goes across it. The view may
+ * be on any copy of the map.
  */
-export function degreeBoxes(world: WorldTopology, [[x0, y0], [x1, y1]]: MapBounds): DegreeBox[] {
-  const points: [number, number][] = [];
-  for (let i = 0; i <= SAMPLES; i++) {
-    for (let j = 0; j <= SAMPLES; j++) {
-      const xy: [number, number] = [x0 + ((x1 - x0) * i) / SAMPLES, y0 + ((y1 - y0) * j) / SAMPLES];
-      const p = toLonLat(world, xy);
-      const back = p && toMapPoint(world, p);
-      if (back && Math.hypot(back[0] - xy[0], back[1] - xy[1]) < 0.5) points.push(p);
-    }
-  }
-  // A view smaller than the grid's spacing may have no point on the globe at all, though it
-  // shows some: its middle then stands for it.
-  if (points.length === 0) {
-    const middle = toLonLat(world, [(x0 + x1) / 2, (y0 + y1) / 2]);
-    const back = middle && toMapPoint(world, middle);
-    if (!back || Math.hypot(back[0] - (x0 + x1) / 2, back[1] - (y0 + y1) / 2) >= 0.5) return [];
-    points.push(middle);
-  }
-  const lons = points.map(([lon]) => lon);
-  const lats = points.map(([, lat]) => lat);
+export function degreeBoxes([[x0, y0], [x1, y1]]: MapBounds): DegreeBox[] {
+  const lonAt = (x: number) => WORLD_WEST + (x / MAP_WIDTH) * 360;
+  const north = Math.min(90, toLonLat([0, y0])[1] + 1);
+  const south = Math.max(-90, toLonLat([0, y1])[1] - 1);
+  const across = lonAt(x1) - lonAt(x0) + 2;
+  if (across >= 360) return [[-180, south, 180, north]];
+  const west = ((((lonAt(x0) - 1 + 180) % 360) + 360) % 360) - 180;
+  const east = west + across;
+  if (east <= 180) return [[west, south, east, north]];
   return [
-    [
-      Math.max(-180, Math.min(...lons) - 1),
-      Math.max(-90, Math.min(...lats) - 1),
-      Math.min(180, Math.max(...lons) + 1),
-      Math.min(90, Math.max(...lats) + 1),
-    ],
+    [west, south, 180, north],
+    [-180, south, east - 360, north],
   ];
 }
 
@@ -110,55 +92,39 @@ function featuresOf(topology: DetailTopology) {
 const projected = new WeakMap<DetailTopology, DetailShape>();
 
 /** A detail file in the map's projection (cached per file). */
-export function projectDetail(
-  world: WorldTopology,
-  entry: DetailEntry,
-  topology: DetailTopology,
-): DetailShape {
+export function projectDetail(entry: DetailEntry, topology: DetailTopology): DetailShape {
   const cached = projected.get(topology);
   if (cached) return cached;
   const { land, coast } = featuresOf(topology);
   const shape: DetailShape = {
     entry,
-    fill: pathFor(world, land),
-    coast: coast.length > 0 ? coast.map((f) => pathFor(world, f)).join('') : null,
+    fill: pathFor(land),
+    coast: coast.length > 0 ? coast.map((f) => pathFor(f)).join('') : null,
   };
   projected.set(topology, shape);
   return shape;
 }
 
-/** Degrees between the points along a cell's edge, so a curved meridian follows the map. */
-const EDGE_STEP = 1;
-
-/** A cell in degrees as a closed SVG path in viewBox units. */
-function cellPath(world: WorldTopology, [w, s, e, n]: DegreeBox): string {
-  const along = (a: number, b: number) => {
-    const count = Math.max(1, Math.ceil(Math.abs(b - a) / EDGE_STEP));
-    return Array.from({ length: count }, (_, i) => a + ((b - a) * i) / count);
-  };
-  const ring: [number, number][] = [
-    ...along(w, e).map((lon): [number, number] => [lon, n]),
-    ...along(n, s).map((lat): [number, number] => [e, lat]),
-    ...along(e, w).map((lon): [number, number] => [lon, s]),
-    ...along(s, n).map((lat): [number, number] => [w, lat]),
-  ];
-  const points = ring.flatMap((p) => {
-    const xy = toMapPoint(world, p);
-    return xy ? [xy] : [];
+/** A cell in degrees as a closed SVG path in viewBox units: a rectangle on the map. */
+const cellPath = ([w, s, e, n]: DegreeBox) =>
+  pathFor({
+    type: 'Polygon',
+    coordinates: [
+      [
+        [w, n],
+        [e, n],
+        [e, s],
+        [w, s],
+        [w, n],
+      ],
+    ],
   });
-  return points.length < 3
-    ? ''
-    : `M${points.map(([x, y]) => `${x.toFixed(3)},${y.toFixed(3)}`).join('L')}Z`;
-}
 
 /** Far enough around the map to cover all of it, for the outside of a clip path. */
-const OUTSIDE = 'M-1e4,-1e4H1e4V1e4H-1e4Z';
+const OUTSIDE = 'M-1e5,-1e5H1e5V1e5H-1e5Z';
 
 /** What the map draws for each country with detail, from the files to show. */
-export function countryDetails(
-  world: WorldTopology,
-  shapes: readonly DetailShape[],
-): Map<string, CountryDetail> {
+export function countryDetails(shapes: readonly DetailShape[]): Map<string, CountryDetail> {
   const byId = new Map<string, DetailShape[]>();
   for (const shape of shapes)
     byId.set(shape.entry.id, [...(byId.get(shape.entry.id) ?? []), shape]);
@@ -172,7 +138,7 @@ export function countryDetails(
     details.set(id, {
       fill: parts.map((p) => p.fill).join(''),
       coast: parts.map((p) => p.coast ?? '').join(''),
-      clip: OUTSIDE + parts.map((p) => cellPath(world, p.entry.cell!)).join(''),
+      clip: OUTSIDE + parts.map((p) => cellPath(p.entry.cell!)).join(''),
     });
   }
   return details;
@@ -232,25 +198,44 @@ export async function countryDetail(
   };
 }
 
-/** One path filling a shape: its detail, or the map's own path (clipped for a cut country). */
-export interface ShapeFill {
+/** One path of a shape: its detail, or the map's own path (clipped for a cut country). */
+export interface ShapePath {
   d: string;
   /** For a cut country's own path: a clip path's url, which leaves out its loaded pieces. */
   clip?: string;
-  /** A cut country's loaded pieces: filled, with no outline (its `coast` is drawn over them). */
+  /** A fill with no outline: a cut country's pieces, Antarctica. Its coast is drawn over it. */
   piece?: true;
 }
 
+type DrawnShape = Pick<MapShape, 'd' | 'coast'>;
+
 /**
- * What fills a shape whose own path is `d`: its detail when the map shows it (ADR 0042). A
- * cut country with some pieces shown is its own path outside their cells, plus their fills;
- * `clip` is the url of a clip path made from its `CountryDetail.clip`.
+ * What fills a shape: its detail when the map shows it (ADR 0042). A cut country with some
+ * pieces shown is its own path outside their cells, plus their fills; `clip` is the url of a
+ * clip path made from its `CountryDetail.clip`.
  */
-export function shapeFills(d: string, finer: CountryDetail | undefined, clip: string): ShapeFill[] {
-  if (!finer) return [{ d }];
+export function shapeFills(
+  { d, coast }: DrawnShape,
+  finer: CountryDetail | undefined,
+  clip: string,
+): ShapePath[] {
+  const piece = coast === undefined ? undefined : true;
+  if (!finer) return [{ d, piece }];
   if (!finer.clip) return [{ d: finer.fill }];
   return [
-    { d, clip },
+    { d, clip, piece },
     { d: finer.fill, piece: true },
+  ];
+}
+
+/** The lines over the fills that have no outline (`piece`): a cut country's, Antarctica's. */
+export function shapeCoasts(
+  { coast }: DrawnShape,
+  finer: CountryDetail | undefined,
+  clip: string,
+): ShapePath[] {
+  return [
+    ...(coast === undefined ? [] : [{ d: coast, clip: finer?.clip ? clip : undefined }]),
+    ...(finer?.coast ? [{ d: finer.coast }] : []),
   ];
 }

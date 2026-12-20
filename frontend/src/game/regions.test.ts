@@ -2,6 +2,7 @@ import countriesRaw from '../../public/data/countries.json?raw';
 import worldRaw from '../../public/data/world.topo.json?raw';
 import { parseCountries, parseWorld } from '../data/validate';
 import { getMapGeometry, projectBox } from '../map/geometry';
+import { nearestX } from '../map/wrap';
 import { REGIONS, regionsFrame, regionsLabel } from './regions';
 
 describe('regionsLabel', () => {
@@ -25,6 +26,22 @@ describe('regionsFrame', () => {
     ]);
   });
 
+  it('goes the narrower way round the world', () => {
+    // The Pacific between Oceania (110°E to 155°W) and the Americas (170°W to 30°W).
+    expect(regionsFrame(['Oceania', 'Americas'])).toEqual([
+      [110, -56],
+      [330, 84],
+    ]);
+    expect(regionsFrame(['Americas', 'Oceania'])).toEqual([
+      [-250, -56],
+      [-30, 84],
+    ]);
+  });
+
+  it('is the whole world for regions all the way round', () => {
+    expect(regionsFrame(['Americas', 'Europe', 'Asia', 'Oceania'])).toBeUndefined();
+  });
+
   it('has no frame for a region it does not know', () => {
     expect(regionsFrame(['Europe', 'Antarctic'])).toBeUndefined();
   });
@@ -45,19 +62,19 @@ describe('REGIONS with the real data', () => {
   // apart from the known exceptions.
   it("frames each region's countries, apart from Russia and the far Pacific", () => {
     const outside = REGIONS.flatMap((region) => {
-      const [[x0, y0], [x1, y1]] = projectBox(world, region.frame);
+      const [[x0, y0], [x1, y1]] = projectBox(region.frame);
       return countries
         .filter((c) => c.region === region.name)
         .filter((c) => {
-          const [x, y] = shapes.get(c.id)!.labelPoint;
+          const [at, y] = shapes.get(c.id)!.labelPoint;
+          const x = nearestX(at, (x0 + x1) / 2);
           return x < x0 || x > x1 || y < y0 || y > y1;
         })
         .map((c) => c.id);
     });
     expect(outside.sort()).toEqual(
-      // Russia (Europe); Oceania east of 180°: American Samoa, Cook Islands, French
-      // Polynesia, Kiribati, Niue, Pitcairn, Samoa, Tonga, Wallis and Futuna.
-      ['ASM', 'COK', 'KIR', 'NIU', 'PCN', 'PYF', 'RUS', 'TON', 'WLF', 'WSM'].sort(),
+      // Russia (Europe); in Oceania the territories furthest east: French Polynesia, Pitcairn.
+      ['PCN', 'PYF', 'RUS'],
     );
   });
 });

@@ -3,26 +3,98 @@ import {
   geoCentroid,
   geoContains,
   geoDistance,
-  geoEqualEarth,
   geoPath,
+  geoTransform,
   type GeoPath,
   type GeoPermissibleObjects,
-  type GeoProjection,
 } from 'd3-geo';
-import type { Feature, Polygon } from 'geojson';
+import type { Feature, Geometry, Polygon, Position } from 'geojson';
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import type { WorldTopology } from '../data/types';
+import { toCommonLon, toWorldLon, WORLD_EAST, WORLD_WEST } from './worldEdge';
 
-/** Width of the map's coordinate system (the SVG viewBox); the height follows from it. */
+/**
+ * Width of the map's coordinate system (the SVG viewBox): once round the world, from the
+ * Bering Strait (`WORLD_WEST`). The map repeats every `MAP_WIDTH` units (ADR 0043).
+ */
 export const MAP_WIDTH = 1000;
+
+/** How far north and south the map goes: past all coasts (Antarctica's reach 85.2° S). */
+const MAP_LATITUDE = 85.5;
+
+const UNITS_PER_DEGREE = MAP_WIDTH / 360;
+const UNITS_PER_RADIAN = MAP_WIDTH / (2 * Math.PI);
+const RADIANS = Math.PI / 180;
+
+/** Map units north of the equator (Miller's projection). */
+const millerY = (lat: number) =>
+  1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * lat * RADIANS)) * UNITS_PER_RADIAN;
+
+const EQUATOR_Y = millerY(MAP_LATITUDE);
+
+/** Height of the viewBox. */
+export const MAP_HEIGHT = 2 * EQUATOR_Y;
+
+/** A longitude as it is (so 190 is right of 180, and -190 left of the map) and a latitude. */
+const flat = (lon: number, lat: number): [number, number] => [
+  (lon - WORLD_WEST) * UNITS_PER_DEGREE,
+  EQUATOR_Y - millerY(Math.max(-MAP_LATITUDE, Math.min(MAP_LATITUDE, lat))),
+];
+
+/** Antarctica ends at the world's cut, not at a coast (longitudes there are rounded a bit). */
+const onCut = (lon: number, lat: number) =>
+  lat < -60 && Math.min(Math.abs(lon - WORLD_WEST), Math.abs(lon - WORLD_EAST)) < 0.002;
+/** Antarctica's land goes on to the pole: nothing between its coast and 90° S. */
+const inland = (lat: number) => lat < -86;
+/** How far Antarctica reaches over the next copy of the map at most, so no seam shows. */
+const OVERLAP = 1;
+/** Far below any frame: where Antarctica's land ends. */
+const FAR_SOUTH = 1e4;
+
+/** Where a point is drawn: as `flat`, with Antarctica going on below the map. */
+const drawn = (lon: number, lat: number): [number, number] => {
+  const [x, y] = flat(lon, lat);
+  return [x, inland(lat) ? FAR_SOUTH : y];
+};
+
+/**
+ * A ring in viewBox units. Where Antarctica's land ends at the map's cut it goes on a little,
+ * over the next copy. Not at its coast, but more and more inland: zoomed in, the land would
+ * stick out into the sea on the other side.
+ */
+function drawnRing(ring: readonly Position[]): Position[] {
+  return ring.flatMap(([lon, lat], i) => {
+    const from = drawn(lon, lat);
+    const next = ring[i + 1];
+    if (!next || !onCut(lon, lat) || !onCut(next[0], next[1])) return [from];
+    const to = drawn(next[0], next[1]);
+    const along = to[1] - from[1];
+    const reach = Math.min(OVERLAP, Math.abs(along) / 4);
+    const x = from[0] + (from[0] < MAP_WIDTH / 2 ? -reach : reach);
+    const inset = 2 * reach * Math.sign(along);
+    return [from, [x, from[1] + inset], [x, to[1] - inset]];
+  });
+}
+
+/** d3-geo's paths and measures on the flat map, without its cutting at 180°. */
+const pathWith = (place: (lon: number, lat: number) => [number, number]) =>
+  geoPath(
+    geoTransform({
+      point(lon, lat) {
+        this.stream.point(...place(lon, lat));
+      },
+    }),
+  );
+const measures = pathWith(flat);
+const drawing = pathWith(drawn);
 
 /** `[[left, top], [right, bottom]]` in viewBox units. */
 export type MapBounds = [[number, number], [number, number]];
 
 /**
  * An area in degrees, `[[west, south], [east, north]]`, e.g. a region's frame. West is
- * less than east: it must not cross the antimeridian (180°).
+ * less than east: an area across 180° has an east of more than 180.
  */
 export type GeoBox = [[number, number], [number, number]];
 
@@ -31,6 +103,11 @@ export interface MapShape {
   id: string;
   /** SVG path data in viewBox units. */
   d: string;
+  /**
+   * Antarctica's coast, as lines: its shape ends at the map's cut, which gets no outline.
+   * Other shapes have none: their whole outline is coast or border.
+   */
+  coast?: string;
   /** Projected area in viewBox units², i.e. how big the shape looks on the map. */
   area: number;
   /** Area-weighted center, in viewBox units; where a marker for a tiny shape goes. */
@@ -56,26 +133,20 @@ export interface MapShape {
 export interface MapGeometry {
   width: number;
   height: number;
-  /** Outline of the whole globe, drawn as the ocean. */
-  sphere: string;
   shapes: MapShape[];
 }
+
+/**
+ * What a round of the whole world starts on: all the land up to 84° N and down to Cape Horn.
+ * A frame as wide as the map's height allows shows Antarctica too.
+ */
+export const WORLD_VIEW: MapBounds = [flat(WORLD_WEST, 84), flat(WORLD_EAST, -56)];
 
 /** Mean radius of the Earth, km. */
 export const EARTH_RADIUS_KM = 6371;
 
-/** Degrees between the sample points along a box edge in `projectBox`. */
-const BOX_SAMPLE_STEP = 5;
-
-/** Evenly spaced values from `a` to `b`, both included, at most `step` apart. */
-function steps(a: number, b: number, step: number): number[] {
-  const n = Math.max(1, Math.ceil((b - a) / step));
-  return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
-}
-
 interface Cached {
   geometry: MapGeometry;
-  projection: GeoProjection;
   /** Each shape in degrees, by id (for distances on the globe). */
   features: Map<string, Feature>;
 }
@@ -100,39 +171,16 @@ function largestPart(feature: Feature, path: GeoPath): Feature | Polygon {
 }
 
 /**
- * Projects the world to SVG paths (Equal Earth, so countries keep their relative size).
- * The result is cached per topology, so the map and the game modes share one computation.
+ * Projects the world to SVG paths (Miller: straight sides, so copies of the map join;
+ * ADR 0043). The result is cached per topology, so the map and the game modes share one computation.
  */
 export function getMapGeometry(world: WorldTopology): MapGeometry {
   return compute(world).geometry;
 }
 
-/**
- * The smallest viewBox bounds that contain the whole of a lon/lat box, in the same
- * projection as `getMapGeometry(world)`.
- */
-export function projectBox(
-  world: WorldTopology,
-  [[west, south], [east, north]]: GeoBox,
-): MapBounds {
-  const { projection } = compute(world);
-  // Meridians are curved in Equal Earth, so the corners alone are not enough: the
-  // edges are sampled. Parallels are straight, so this is exact up to the step.
-  const points: [number, number][] = [];
-  for (const lat of steps(south, north, BOX_SAMPLE_STEP)) points.push([west, lat], [east, lat]);
-  for (const lon of steps(west, east, BOX_SAMPLE_STEP)) points.push([lon, south], [lon, north]);
-  // A point the projection cannot place (null) is skipped, not counted as [0, 0].
-  const projected = points.flatMap((p) => {
-    const xy = projection(p);
-    return xy ? [xy] : [];
-  });
-  if (projected.length === 0) throw new Error('projectBox: no point of the box can be projected');
-  const xs = projected.map(([x]) => x);
-  const ys = projected.map(([, y]) => y);
-  return [
-    [Math.min(...xs), Math.min(...ys)],
-    [Math.max(...xs), Math.max(...ys)],
-  ];
+/** The viewBox bounds of a lon/lat box. One across 180° may reach past the map's width. */
+export function projectBox([[west, south], [east, north]]: GeoBox): MapBounds {
+  return [flat(west, north), flat(east, south)];
 }
 
 /** A shape in degrees (GeoJSON), e.g. to measure a distance on the globe. */
@@ -140,22 +188,54 @@ export function geoShapeOf(world: WorldTopology, id: string): Feature | undefine
   return compute(world).features.get(id);
 }
 
-/** A viewBox point as `[longitude, latitude]`, or null off the globe. */
-export function toLonLat(world: WorldTopology, [x, y]: [number, number]): [number, number] | null {
-  return compute(world).projection.invert?.([x, y]) ?? null;
+/** A viewBox point, on any copy of the map, as `[longitude, latitude]` (-180 to 180). */
+export function toLonLat([x, y]: [number, number]): [number, number] {
+  const around = ((x % MAP_WIDTH) + MAP_WIDTH) % MAP_WIDTH;
+  const north = (EQUATOR_Y - y) / UNITS_PER_RADIAN;
+  const lat = (2.5 * Math.atan(Math.exp(0.8 * north)) - 0.625 * Math.PI) / RADIANS;
+  return [toCommonLon(WORLD_WEST + around / UNITS_PER_DEGREE), Math.max(-90, Math.min(90, lat))];
 }
 
 /** SVG path data for a shape in degrees, in the map's projection and viewBox units. */
-export function pathFor(world: WorldTopology, object: GeoPermissibleObjects): string {
-  return geoPath(compute(world).projection)(object) ?? '';
+export function pathFor(object: GeoPermissibleObjects): string {
+  const geometry = (
+    object.type === 'Feature' ? (object as Feature).geometry : object
+  ) as Geometry | null;
+  if (geometry?.type === 'Polygon' || geometry?.type === 'MultiPolygon') {
+    const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+    if (polygons.flat(2).some(([lon, lat]) => onCut(lon, lat))) {
+      const coordinates = polygons.map((rings) => rings.map(drawnRing));
+      return geoPath()({ type: 'MultiPolygon', coordinates }) ?? '';
+    }
+  }
+  return drawing(object) ?? '';
 }
 
-/** A `[longitude, latitude]` as a viewBox point, or null if it can't be placed. */
-export function toMapPoint(
-  world: WorldTopology,
-  lonLat: [number, number],
-): [number, number] | null {
-  return compute(world).projection(lonLat);
+/** A `[longitude, latitude]` as a point of the viewBox. */
+export function toMapPoint([lon, lat]: [number, number]): [number, number] {
+  return flat(toWorldLon(lon), lat);
+}
+
+/** Antarctica's coast (see `MapShape.coast`); undefined for a shape that isn't on the cut. */
+function coastOf({ geometry }: Feature): string | undefined {
+  const rings =
+    geometry?.type === 'Polygon'
+      ? geometry.coordinates
+      : geometry?.type === 'MultiPolygon'
+        ? geometry.coordinates.flat()
+        : [];
+  if (!rings.some((ring) => ring.some(([lon, lat]) => onCut(lon, lat)))) return undefined;
+  const noCoast = ([lon, lat]: Position) => onCut(lon, lat) || inland(lat);
+  const lines = rings.flatMap((ring) => {
+    const parts: Position[][] = [[ring[0]]];
+    for (const [i, point] of ring.entries()) {
+      if (i === 0) continue;
+      if (noCoast(point) && noCoast(ring[i - 1])) parts.push([point]);
+      else parts[parts.length - 1].push(point);
+    }
+    return parts.filter((part) => part.length > 1);
+  });
+  return drawing({ type: 'MultiLineString', coordinates: lines }) ?? undefined;
 }
 
 /**
@@ -168,12 +248,10 @@ export function partBoundsAt(
   id: string,
   lonLat: [number, number],
 ): MapBounds | undefined {
-  const { features, projection } = compute(world);
-  const shape = features.get(id);
+  const shape = compute(world).features.get(id);
   if (!shape?.geometry) return undefined;
-  const path = geoPath(projection);
   const { geometry } = shape;
-  if (geometry.type !== 'MultiPolygon') return path.bounds(shape);
+  if (geometry.type !== 'MultiPolygon') return measures.bounds(shape);
   const parts = geometry.coordinates.map((coordinates): Polygon => ({
     type: 'Polygon',
     coordinates,
@@ -184,7 +262,7 @@ export function partBoundsAt(
     parts.reduce((a, b) =>
       geoDistance(geoCentroid(b), lonLat) < geoDistance(geoCentroid(a), lonLat) ? b : a,
     );
-  return path.bounds(nearest);
+  return measures.bounds(nearest);
 }
 
 function compute(world: WorldTopology): Cached {
@@ -194,32 +272,28 @@ function compute(world: WorldTopology): Cached {
   const topology = world as unknown as Topology<{ world: GeometryCollection }>;
   const collection = feature(topology, topology.objects.world);
 
-  const projection = geoEqualEarth().fitWidth(MAP_WIDTH, { type: 'Sphere' });
-  const path = geoPath(projection);
-  const [, [, bottom]] = path.bounds({ type: 'Sphere' });
-
   const geometry: MapGeometry = {
     width: MAP_WIDTH,
-    height: Math.ceil(bottom),
-    sphere: path({ type: 'Sphere' }) ?? '',
+    height: MAP_HEIGHT,
     shapes: collection.features.map((f) => {
-      const main = largestPart(f, path);
-      const outline = path.measure(main);
+      const main = largestPart(f, measures);
+      const outline = measures.measure(main);
       return {
         id: String(f.id),
-        d: path(f) ?? '',
-        area: path.area(f),
-        centroid: path.centroid(f),
-        labelPoint: path.centroid(main),
-        labelBounds: path.bounds(main),
-        breadth: outline > 0 ? (4 * path.area(main)) / outline : 0,
+        d: pathFor(f),
+        coast: coastOf(f),
+        area: measures.area(f),
+        centroid: measures.centroid(f),
+        labelPoint: measures.centroid(main),
+        labelBounds: measures.bounds(main),
+        breadth: outline > 0 ? (4 * measures.area(main)) / outline : 0,
         mainKm2: geoArea(main) * EARTH_RADIUS_KM ** 2,
-        bounds: path.bounds(f),
+        bounds: measures.bounds(f),
       };
     }),
   };
   const features = new Map(collection.features.map((f) => [String(f.id), f]));
-  const result = { geometry, projection, features };
+  const result = { geometry, features };
   cache.set(world, result);
   return result;
 }

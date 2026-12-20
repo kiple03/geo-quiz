@@ -37,10 +37,6 @@
   outline-offset: -2px;
 }
 
-.world-map__ocean {
-  fill: var(--color-water);
-}
-
 .world-map__shape {
   stroke: var(--color-muted);
   stroke-width: 0.5;
@@ -204,6 +200,12 @@ path.world-map__shape--reveal {
 
 /* Detail that came after the answer (ADR 0042): the country has inked in already. */
 .world-map__svg .world-map__late {
+  animation: none;
+}
+
+/* The map's second copy, shown again after the answer has played (cull.ts). */
+.world-map__svg [data-still] .world-map__shape,
+.world-map__svg [data-still] .world-map__hatching {
   animation: none;
 }
 

@@ -24,6 +24,7 @@ import mapshaper from 'mapshaper';
 import type { Country } from '../frontend/src/data/types.ts';
 import { parseCountries, parseWorld } from '../frontend/src/data/validate.ts';
 import { nameProblems } from '../frontend/src/game/typing/names.ts';
+import { WORLD_EAST, WORLD_WEST } from '../frontend/src/map/worldEdge.ts';
 import { LOOK_ALIKE_FLAGS, NO_FLAG, SHARED_FLAGS } from '../frontend/src/data/flags.ts';
 
 // ---------------------------------------------------------------------------
@@ -506,7 +507,7 @@ const classRank = (place: PlaceProperties) => {
 
 /** The [minLon, minLat, maxLon, maxLat] of a GeoJSON geometry's coordinates. */
 function geometryBox(geometry: unknown): [number, number, number, number] {
-  const box: [number, number, number, number] = [180, 90, -180, -90];
+  const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
   const visit = (value: unknown): void => {
     if (!Array.isArray(value)) return;
     if (typeof value[0] === 'number') {
@@ -611,9 +612,15 @@ interface DetailEntry {
   file: string;
   /** The country (or neutral land) it draws. */
   id: string;
-  /** [west, south, east, north] of its land, in degrees; two for land on both sides of 180°. */
+  /**
+   * [west, south, east, north] of its land, in degrees from -180 to 180; two for land on
+   * both sides of 180°.
+   */
   boxes: Box[];
-  /** For a piece of a cut country: the cell it fills. The map's shape is hidden there. */
+  /**
+   * For a piece of a cut country: the cell it fills, in the files' longitudes (up to
+   * `WORLD_EAST`). The map's shape is hidden there.
+   */
   cell?: Box;
 }
 
@@ -625,21 +632,28 @@ const roundOut = ([w, s, e, n]: Box): Box => [
 ];
 
 /**
- * The boxes of a geometry's land: one, or one each side of 180° when its parts lie on both
- * (Fiji, Kiribati), so a view of one side doesn't load it for the other.
+ * The boxes of a geometry's land, in common degrees (-180 to 180): one, or one each side of
+ * 180° when it has land on both (Fiji, Russia), so a view of one side doesn't load it for
+ * the other.
  */
 function landBoxes(geometry: unknown): Box[] {
-  const box = geometryBox(geometry);
   const { type, coordinates } = geometry as { type: string; coordinates: unknown[] };
-  if (box[2] - box[0] <= 180 || type !== 'MultiPolygon') return [roundOut(box)];
-  const sides = [[], []] as unknown[][];
-  for (const part of coordinates) {
-    const [w, , e] = geometryBox({ coordinates: part });
-    sides[(w + e) / 2 < 0 ? 0 : 1].push(part);
+  const sides = new Map<'east' | 'west', Box>();
+  const add = (side: 'east' | 'west', [w, s, e, n]: Box) => {
+    const box = sides.get(side) ?? [Infinity, Infinity, -Infinity, -Infinity];
+    sides.set(side, [
+      Math.min(box[0], w),
+      Math.min(box[1], s),
+      Math.max(box[2], e),
+      Math.max(box[3], n),
+    ]);
+  };
+  for (const part of type === 'MultiPolygon' ? coordinates : [coordinates]) {
+    const [w, s, e, n] = geometryBox({ coordinates: part });
+    if (w < 180) add('east', [w, s, Math.min(e, 180), n]);
+    if (e > 180) add('west', [Math.max(w, 180) - 360, s, e - 360, n]);
   }
-  return sides
-    .filter((parts) => parts.length > 0)
-    .map((parts) => roundOut(geometryBox({ coordinates: parts })));
+  return [...sides.values()].map(roundOut);
 }
 
 /** The quantization that gives `DETAIL_STEP_DEG` steps across a box. */
@@ -694,9 +708,12 @@ async function detailFilesOf(
     if (!fill) return;
     const fillBox = geometryBox(fill.geometry);
     const quantization = quantizationFor(fillBox);
+    // Antarctica's ends at the world's cut are no coast: its lines stop just short of them.
+    const short = id === 'ATA' ? 1e-4 : 0;
+    const lines = [w + short, s + short, e - short, n];
     // The coast is made from the fill's own arcs, so the file holds each line once.
     const output = await mapshaper.applyCommands(
-      `-i land.json -lines + name=coast -clip bbox=${w},${s},${e},${n} target=coast ` +
+      `-i land.json -lines + name=coast -clip bbox=${lines} target=coast ` +
         `-o detail.json format=topojson id-field=id quantization=${quantization} target=land,coast`,
       { 'land.json': collection([{ ...fill, properties: { id } }]) },
     );
@@ -723,11 +740,81 @@ async function detailFilesOf(
   return files;
 }
 
+/** How far a shape may reach past the world's cut, in degrees (Umnak, an Aleutian island). */
+const CUT_TOLERANCE_DEG = 1;
+
+const partsOf = ({ geometry }: GeoFeature): number[][][][] => {
+  const { type, coordinates } = geometry as { type: string; coordinates: unknown };
+  return (type === 'MultiPolygon' ? coordinates : [coordinates]) as number[][][][];
+};
+
+/**
+ * Moves the world's cut from 180° to the Bering Strait (ADR 0043): every part of a country
+ * goes between `WORLD_WEST` and `WORLD_EAST`, so the two halves of Russia, Fiji and
+ * Antarctica lie against each other at 180°, and the merge after this joins them.
+ */
+async function cutInBeringStrait(world: FeatureCollection): Promise<FeatureCollection> {
+  const shifted = (parts: number[][][][]) =>
+    parts.map((rings) => {
+      // Natural Earth has a few 180.00000000000006.
+      const on180 = (lon: number) => (Math.abs(Math.abs(lon) - 180) < 1e-9 ? Math.sign(lon) * 180 : lon);
+      const tidy = rings.map((ring) => ring.map(([lon, lat]) => [on180(lon), lat]));
+      const [w, , e] = geometryBox({ coordinates: tidy });
+      const shift = (w + e) / 2 < WORLD_WEST ? 360 : 0;
+      return tidy.map((ring) => ring.map(([lon, lat]) => [lon + shift, lat]));
+    });
+  const features: GeoFeature[] = [];
+  for (const feature of world.features) {
+    // Antarctica's main part goes all the way round: it is cut first.
+    const pieces =
+      feature.properties.id === 'ATA'
+        ? [
+            await clipped(feature, [-180, -90, WORLD_WEST, 90]),
+            await clipped(feature, [WORLD_WEST, -90, 180, 90]),
+          ]
+        : [feature];
+    for (const piece of pieces) {
+      if (!piece) throw new Error('Antarctica has no land on one side of the cut.');
+      const coordinates = shifted(partsOf(piece));
+      const [w, , e] = geometryBox({ coordinates });
+      if (w < WORLD_WEST - CUT_TOLERANCE_DEG || e > WORLD_EAST + CUT_TOLERANCE_DEG) {
+        throw new Error(`${feature.properties.id} lies across the world's cut (${w} to ${e}).`);
+      }
+      features.push({
+        ...piece,
+        properties: feature.properties,
+        geometry: { type: 'MultiPolygon', coordinates },
+      } as GeoFeature);
+    }
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+/** The meridian in the middle of the map's files. */
+const WORLD_MIDDLE = (WORLD_WEST + WORLD_EAST) / 2;
+
+/** The same shapes with `degrees` added to every longitude. */
+const turned = (world: FeatureCollection, degrees: number): FeatureCollection => ({
+  ...world,
+  features: world.features.map((feature) => ({
+    ...feature,
+    geometry: {
+      type: 'MultiPolygon',
+      coordinates: partsOf(feature).map((rings) =>
+        rings.map((ring) => ring.map(([lon, lat]) => [lon + degrees, lat])),
+      ),
+    },
+  })),
+});
+
 /**
  * The map's shapes and the detail (ADR 0042), from one topology, so the detail's coasts
  * lie on the map's: shapes merged into one per id, then simplified twice.
  */
-async function buildMaps(world: FeatureCollection) {
+async function buildMaps(shapes: FeatureCollection) {
+  // mapshaper measures on the globe only while longitudes are within ±180: the world is turned
+  // to put its cut there, and the results are turned back.
+  const world = turned(await cutInBeringStrait(shapes), -WORLD_MIDDLE);
   // Each simplification runs on its own: a second -simplify after a variable one keeps the
   // first one's thresholds. The merge before it is the same in both, so their lines match.
   const merged = (commands: string[]) =>
@@ -744,8 +831,13 @@ async function buildMaps(world: FeatureCollection) {
     `-simplify dp interval=${DETAIL_TOLERANCE_M} keep-shapes`,
     '-o detail.json format=geojson',
   ]);
-  const topoJson = withoutProperties(outputText(map, 'world.topo.json'));
-  const detail = JSON.parse(outputText(fine, 'detail.json')) as FeatureCollection;
+  const topology = JSON.parse(withoutProperties(outputText(map, 'world.topo.json')));
+  topology.transform.translate[0] += WORLD_MIDDLE;
+  const topoJson = JSON.stringify(topology);
+  const detail = turned(
+    JSON.parse(outputText(fine, 'detail.json')) as FeatureCollection,
+    WORLD_MIDDLE,
+  );
 
   const files = new Map<string, string>();
   const entries: DetailEntry[] = [];

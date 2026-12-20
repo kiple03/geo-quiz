@@ -166,7 +166,7 @@ function MapClickPlay({
         answer = {
           point,
           correct: false,
-          miss: miss ? { edge: miss.edge ?? undefined, label: `${km} off` } : undefined,
+          miss: miss ? { edge: miss.edge, label: `${km} off` } : undefined,
         };
       }
     }

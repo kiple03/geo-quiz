@@ -40,6 +40,11 @@ cell, as the piece's fill reaches a little past it and is drawn without an outli
 `detail/index.json` lists every file with its id, the box (or two, either side of 180°) of
 its land, and for a piece its `cell`, all in degrees.
 
+The world is cut at 168.6° W, in the Bering Strait (ADR 0043), so longitudes of shapes and
+cells go from -168.6 to 191.4: Russia and Fiji are in one piece, and only Antarctica is cut.
+The build fails if another shape reaches over the cut. The boxes in `index.json` are in
+ordinary degrees, -180 to 180.
+
 ## Sources and licenses
 
 | Source                                                                     | Used for         | License                                                |
