@@ -6,6 +6,7 @@ import {
   geoEqualEarth,
   geoPath,
   type GeoPath,
+  type GeoPermissibleObjects,
   type GeoProjection,
 } from 'd3-geo';
 import type { Feature, Polygon } from 'geojson';
@@ -142,6 +143,11 @@ export function geoShapeOf(world: WorldTopology, id: string): Feature | undefine
 /** A viewBox point as `[longitude, latitude]`, or null off the globe. */
 export function toLonLat(world: WorldTopology, [x, y]: [number, number]): [number, number] | null {
   return compute(world).projection.invert?.([x, y]) ?? null;
+}
+
+/** SVG path data for a shape in degrees, in the map's projection and viewBox units. */
+export function pathFor(world: WorldTopology, object: GeoPermissibleObjects): string {
+  return geoPath(compute(world).projection)(object) ?? '';
 }
 
 /** A `[longitude, latitude]` as a viewBox point, or null if it can't be placed. */

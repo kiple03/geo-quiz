@@ -23,6 +23,8 @@ import {
   type CountryPick,
   type Dot,
 } from './smallCountries';
+import { shapeFills } from './detail';
+import { useMapDetail } from './useMapDetail';
 import { useMapZoom, type MapView } from './useMapZoom';
 import ZoomButtons from './ZoomButtons';
 import './WorldMap.css';
@@ -365,13 +367,23 @@ function WorldMap({
     [shapeById, small],
   );
   const home = useMemo(() => homeArea && projectBox(world, homeArea), [world, homeArea]);
+  // Finer shapes once zoomed in (ADR 0042); the old ones fade out in this group.
+  const fadeRef = useRef<SVGGElement>(null);
+  const { detail, ...detailEvents } = useMapDetail({ world, svgRef, layerRef, fadeRef });
   const zoom = useMapZoom(svgRef, layerRef, {
     width,
     height,
     initialView,
     home,
-    onZoom: updateOverlays,
-    onZoomEnd: () => pointAgain(),
+    onZoom: (view) => {
+      updateOverlays(view);
+      detailEvents.onZoom(view);
+    },
+    onZoomStart: detailEvents.onZoomStart,
+    onZoomEnd: () => {
+      pointAgain();
+      detailEvents.onZoomEnd();
+    },
   });
   // Also after every render, in case React has just added markers or rings.
   useLayoutEffect(() => updateOverlays(viewRef.current));
@@ -591,27 +603,53 @@ function WorldMap({
       .join(' ');
   };
 
-  const renderShape = ({ id, d }: MapShape) => {
+  const clipId = (id: string) => `${defsId}-cells-${id}`;
+  const fills = ({ id, d }: MapShape) => shapeFills(d, detail.get(id), `url(#${clipId(id)})`);
+  /** The outline the cursor draws: the detail's where the whole country has it. */
+  const outlineOf = (shape: MapShape) => {
+    const finer = detail.get(shape.id);
+    return finer && !finer.clip ? finer.fill : shape.d;
+  };
+
+  const renderShape = (shape: MapShape) => {
+    const { id } = shape;
     const highlight = highlights[id];
     // The answer's country inks its border in: a dash as long as the whole outline.
     const inks = highlight === 'correct' || highlight === 'reveal';
-    return (
-      <path
-        key={id}
-        d={d}
-        data-id={id}
-        className={classesFor(id, 'world-map__shape')}
-        pathLength={inks ? 1 : undefined}
-      />
-    );
+    const coast = detail.get(id)?.coast;
+    return [
+      ...fills(shape).map(({ d, clip, piece }, i) => (
+        <path
+          key={`${id}-${i}`}
+          d={d}
+          data-id={id}
+          clipPath={clip}
+          className={classesFor(
+            id,
+            piece ? 'world-map__shape world-map__piece' : 'world-map__shape',
+          )}
+          pathLength={inks && !piece ? 1 : undefined}
+        />
+      )),
+      // A cut country's coast and borders, drawn over its pieces' fills, which have none.
+      coast ? (
+        <path
+          key={`${id}-coast`}
+          d={coast}
+          className={classesFor(id, 'world-map__shape map-detail-coast')}
+          pathLength={inks ? 1 : undefined}
+        />
+      ) : null,
+    ];
   };
 
   // Hatching over found and missed countries: their own paths, never clicked.
-  const hatched = highlighted.flatMap(({ id, d }) => {
-    const highlight = highlights[id];
+  const hatched = highlighted.flatMap((shape) => {
+    const highlight = highlights[shape.id];
     const kind = highlight && HATCHED[highlight];
-    return kind ? [{ id, d, kind, highlight }] : [];
+    return kind ? fills(shape).map((fill) => ({ id: shape.id, ...fill, kind, highlight })) : [];
   });
+  const cut = [...detail].filter(([, finer]) => finer.clip);
   const pictured = picture && onCountryClick ? shapeById.get(picture.id) : undefined;
 
   return (
@@ -653,20 +691,29 @@ function WorldMap({
               />
             </pattern>
           ))}
+          {cut.map(([id, finer]) => (
+            <clipPath key={id} id={clipId(id)}>
+              <path d={finer.clip!} clipRule="evenodd" />
+            </clipPath>
+          ))}
         </defs>
         {/* d3-zoom sets this group's transform; React never does. */}
         <g ref={layerRef}>
           <path className="world-map__ocean" d={sphere} />
           {plain.map(renderShape)}
           {highlighted.map(renderShape)}
-          {hatched.map(({ id, d, kind, highlight }) => (
+          {hatched.map(({ id, d, clip, kind, highlight }, i) => (
             <path
-              key={`hatch-${id}`}
+              key={`hatch-${id}-${i}`}
               d={d}
+              clipPath={clip}
+              data-hatch-for={id}
               className={`world-map__hatching world-map__hatching--${highlight}`}
               fill={`url(#${hatchId(kind)})`}
             />
           ))}
+          {/* The shapes the detail replaces fade out here (useMapDetail), never React's. */}
+          <g ref={fadeRef} aria-hidden="true" />
           {/* Filled by updateOverlays, never by React. */}
           <g ref={crowdsRef} />
           {[...small]
@@ -687,7 +734,7 @@ function WorldMap({
             // Its own outline on top of everything, so neighbours do not cover it. It
             // keeps a wrong answer's dashes (ADR 0005).
             <path
-              d={cursorShape.d}
+              d={outlineOf(cursorShape)}
               data-cursor-for={cursorShape.id}
               className={[
                 'world-map__cursor',

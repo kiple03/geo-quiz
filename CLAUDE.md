@@ -32,10 +32,14 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
 - Each capital has a `[lon, lat]` in `Country.capitalPositions` (same order as
   `capitals`; note `latlng` is `[lat, lon]`), from Natural Earth's populated places or
   `build.ts`'s hand-kept `CAPITAL_POSITIONS`; the build fails on a capital without one.
-- The core game mode is clicking the named country on a world map: Natural Earth 1:50m
+- The core game mode is clicking the named country on a world map: Natural Earth 1:10m
   shapes, rendered as SVG with d3-geo (ADR 0002), with zoom and pan via d3-zoom and
   dots for small countries (ADR 0037). Each TopoJSON geometry `id` is a
   `Country.id`; shapes with no matching country are neutral land, never asked about.
+  Two kinds (ADR 0042): `world.topo.json`, light, the whole map; `detail/`, finer, a file
+  per country (large ones cut into pieces with `cell`s), listed in `detail/index.json`. The
+  build fails on a new place (`ALLOW_NEW_PLACES=1` to accept), and on a capital off its
+  country's shapes.
 - Names that count when typed (ADR 0039) are hand-kept in `build.ts` (`OTHER_NAMES`,
   `CAPITAL_NAMES`, `OTHER_CITIES`, `CAPITAL_OVERRIDES`) and land in `Country.otherNames`,
   `capitalNames`, `otherCities`; `Country.borders` has the land neighbours. All four are left
@@ -238,6 +242,17 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   every zoom frame (`updateOverlays`). `data-pointed` marks what a mouse click would answer;
   `PointedPicture` shows a country that runs off the screen, never its name. Every question
   starts on the region's view (`initialView: 'return'` glides there).
+- Map detail (ADR 0042): `data/detail.ts` loads the files (`detailLoaders`; `setupTests.ts`
+  makes them fail, so tests see the map's shapes unless a test spies on them);
+  `map/detail.ts` is pure: the zooms in screen px per map unit (`DETAIL_LOAD_PX`, `SHOW`,
+  `DROP`), which files a view needs, projection, `shapeFills` (a cut country is its own path
+  clipped outside the loaded cells, plus the pieces, with their `coast` drawn over them) and
+  `countryDetail(id)` (GeoJSON in degrees, for other maps). `map/useMapDetail` (in `WorldMap`
+  and `InsetMap`) fetches while zooming, makes paths only while the map is still (an idle
+  moment per file, or a drag loses frames), and swaps everything in view at once when a
+  gesture ends, fading copies of the old shapes. Detail paths keep `data-id`, so clicks and
+  marks work on them. Everything measured stays on the map's shapes (dots, label points,
+  views), except "N km off", measured on the asked country's detail when it's there.
 - The map round (ADR 0018, Quiz page): `onCountryClick(id, point)` gives where the
   player clicked in viewBox units (a keyboard answer: the country's `labelPoint`); the
   mode keeps it and passes `WorldMap` an `answer` (pin, and for a miss the dashed line to

@@ -7,10 +7,10 @@ import { motionEnabled } from '../settings/motion';
 
 /**
  * How far in the map can be zoomed on a desktop-sized map, as a multiple of the
- * full-map view (ADR 0004). Deep enough that the tiniest neighbours (the two halves of
- * Saint Martin) can be told apart.
+ * full-map view: about 500 m a screen pixel, as deep as the map's detail is drawn for
+ * (ADR 0042; 32 before, ADR 0004).
  */
-export const MAX_ZOOM = 32;
+export const MAX_ZOOM = 64;
 
 /**
  * Screen pixels per map unit that `MAX_ZOOM` is meant for: a map about 1150 px wide.
@@ -107,6 +107,8 @@ export interface MapZoomOptions {
   home?: MapBounds;
   /** Called on every change (including each animation frame) and on resize. */
   onZoom?: (view: MapView) => void;
+  /** Called when a gesture or an animation starts (a wheel turn counts as one gesture). */
+  onZoomStart?: () => void;
   /** Called when a gesture or an animation ends. */
   onZoomEnd?: () => void;
 }
@@ -230,7 +232,7 @@ const sameView = (a: ZoomTransform, b: ZoomTransform) =>
 export function useMapZoom(
   svgRef: RefObject<SVGSVGElement | null>,
   layerRef: RefObject<SVGGElement | null>,
-  { width, height, initialView, home, onZoom, onZoomEnd }: MapZoomOptions,
+  { width, height, initialView, home, onZoom, onZoomStart, onZoomEnd }: MapZoomOptions,
 ): MapZoomControls {
   const behaviorRef = useRef<Behavior | null>(null);
   // Only the view a map starts with; changing it later does nothing.
@@ -241,6 +243,7 @@ export function useMapZoom(
   // Where a running zoom animation is heading; null when none is running.
   const pendingRef = useRef<ZoomTransform | null>(null);
   const onZoomRef = useRef(onZoom);
+  const onZoomStartRef = useRef(onZoomStart);
   const onZoomEndRef = useRef(onZoomEnd);
   // What the map shows at zoom 1 (visibleExtent) and its home view there, set by `measure`.
   const extentRef = useRef<MapBounds>([
@@ -253,6 +256,7 @@ export function useMapZoom(
   // Declared before the setup effect below, so it runs first.
   useLayoutEffect(() => {
     onZoomRef.current = onZoom;
+    onZoomStartRef.current = onZoomStart;
     onZoomEndRef.current = onZoomEnd;
     homeRef.current = home;
   });
@@ -292,6 +296,7 @@ export function useMapZoom(
           report(transform.k);
         },
       )
+      .on('start.report', () => onZoomStartRef.current?.())
       .on('end.cursor', () => svg.removeAttribute(PANNING_ATTRIBUTE))
       .on('end.report', () => onZoomEndRef.current?.());
 

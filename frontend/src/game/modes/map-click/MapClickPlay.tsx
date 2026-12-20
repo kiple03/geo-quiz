@@ -1,10 +1,13 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import type { Position } from 'geojson';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { countryName, requireDataset } from '../../../data/load';
 import CountryFlag from '../../../flags/CountryFlag';
+import { countryDetail } from '../../../map/detail';
 import { formatKm, missDistance } from '../../../map/distance';
 import { getMapGeometry } from '../../../map/geometry';
 import WorldMap, { type AnswerMark, type MapHighlight, type MapPoint } from '../../../map/WorldMap';
 import DegreeFrame from '../../../ui/DegreeFrame';
+import { wrappingNameStyle } from '../../nameStyle';
 import { regionsFrame } from '../../regions';
 import { countryIdsInRound } from '../../setup';
 import TypedAnswer from '../../typing/TypedAnswer';
@@ -37,6 +40,31 @@ function MapClickPlay({
   const homeArea = useMemo(() => regionsFrame(config.regions), [config.regions]);
   // Where the player answered. The component is new for every question (RoundView).
   const [clickedAt, setClickedAt] = useState<MapPoint | null>(null);
+
+  // "N km off" is measured on the asked country's finer outline (ADR 0042), loaded while it
+  // is asked; without it, on the map's shape. The outline is the one there when the answer
+  // came, so the number never changes while it is shown.
+  const [outline, setOutline] = useState<{ id: string; lines: Position[][] } | null>(null);
+  useEffect(() => {
+    let live = true;
+    countryDetail(question.targetId).then(
+      (detail) => {
+        if (live && detail) {
+          setOutline({ id: detail.id, lines: detail.outline.geometry.coordinates });
+        }
+      },
+      () => {}, // the map's shape will do
+    );
+    return () => {
+      live = false;
+    };
+  }, [question.targetId]);
+  const [measuredOn, setMeasuredOn] = useState<{ lines?: Position[][] } | null>(null);
+  if (feedback && !measuredOn) {
+    setMeasuredOn({ lines: outline?.id === question.targetId ? outline.lines : undefined });
+  } else if (!feedback && measuredOn) {
+    setMeasuredOn(null);
+  }
 
   // Countries asked earlier in the round stay marked: found it, or missed it.
   const highlights: Record<string, MapHighlight> = {};
@@ -85,7 +113,7 @@ function MapClickPlay({
     } else {
       highlights[feedback.answer] = 'wrong';
       highlights[question.targetId] = 'reveal';
-      const miss = point && missDistance(world, question.targetId, point);
+      const miss = point && missDistance(world, question.targetId, point, measuredOn?.lines);
       // The number and its unit stay on one line.
       const km = miss && `${formatKm(miss.km)}\u00a0km`;
       const answered = (
@@ -163,7 +191,11 @@ function MapClickPlay({
           <span className="map-click-verb">Name the marked country</span>
         ) : (
           <>
-            <span className="map-click-verb">Find</span> {target}
+            <span className="map-click-verb">Find</span>{' '}
+            <strong style={wrappingNameStyle(targetName)}>
+              <CountryFlag data={data} id={question.targetId} />
+              {targetName}
+            </strong>
           </>
         )}
       </p>

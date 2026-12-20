@@ -66,13 +66,18 @@ tolerance is 250 m.
 
 ### When the detail comes
 
-- **Loading** starts once the view is past 4× the whole-world view, for the countries whose box
-  meets the view or one screen around it. Files stay cached for the visit.
-- **Showing**: from 8× on, the countries in view get their detail. Never while a drag, pinch,
+The zooms are counted in screen pixels per map unit, so a phone's map gets its detail where a
+laptop's does: 5 to load, 6 to show, 5.5 to go back (about 6.5×, 8× and 7× the whole-world view
+on a laptop's map; a region's own view is below all three).
+
+- **Loading** starts from 5 px per unit, for the countries whose box meets the view or half a
+  screen around it, also while the map moves; they are turned into paths only once it is still, one file at an
+  idle moment, as a large one takes a frame's time. Files stay cached for the visit.
+- **Showing**: from 6 px per unit, the countries in view get their detail. Never while a drag, pinch,
   wheel or animated zoom is under way: when it ends, every country in view that has its detail
   gets it at once, or none until the last of their files is there. They **fade in over 200 ms**
-  over the map's shapes (at once with animations off), which are then hidden. Below 6× the map
-  goes back to its own shapes, so the whole world is never drawn in detail.
+  over the map's shapes (at once with animations off), which are then hidden. Below 5.5 px per
+  unit the map goes back to its own shapes, so the whole world is never drawn in detail.
 - **Pieces** of a cut country are filled without an outline; its coast and borders are drawn as
   lines on top, so no seam shows where the pieces meet. Where its pieces aren't loaded, the
   map's shape is clipped away to the pieces' cells, never drawn over them.
@@ -85,10 +90,10 @@ tolerance is 250 m.
   keyboard cursor, the views a round and the inset glide to. The same on every screen and at
   every zoom.
 - **"N km off"** is measured on the asked country's detail, loaded while the question is asked
-  (a few kB; Canada's pieces about 190 kB). If it can't be had, on the map's shape. So it never
-  depends on how far the player zoomed.
-- **A click answers the country drawn under it.** That is what the player sees, and below 8×
-  the map and the detail differ by less than a pixel. The country is right when it is the one
+  (a few kB; Canada's pieces about 190 kB). If it isn't there when the answer comes, on the map's
+  shape, and that number stays. So it never depends on how far the player zoomed.
+- **A click answers the country drawn under it.** That is what the player sees, and below the
+  showing zoom the map and the detail differ by less than a pixel. The country is right when it is the one
   asked, as always.
 - **Saved rounds** don't change: the server checks country ids against `countries.json`, which
   this doesn't touch.
@@ -117,12 +122,20 @@ The detail is plain lon/lat, not tied to our flat map. `map/detail.ts` loads wha
 needs and gives GeoJSON features per country, cached for the visit, and the whole of one country
 (`countryDetail(id)`). The globe of issue #107 and the outlines of issue #119 take their shapes
 from there. The capital and flag rounds' map ([ADR 0038](0038-globe-beside-the-question.md),
-[ADR 0041](0041-round-window-on-wide-screens.md)) uses the same rules: it loads the asked
-country's detail while asking, and the country picked after a miss, and shows it once its glide
-has stopped.
+[ADR 0041](0041-round-window-on-wide-screens.md)) uses the same rules and code: it loads the
+asked country's detail while asking, the rest of its view during the answer's glide, and swaps
+everything in view at once when the glide (or the player's gesture) has stopped. Swapping only
+the asked and picked countries would leave their borders off their neighbours'. A phone's inset
+shows a country about 200 px across, mostly below the showing zoom, so it keeps the map's shapes
+there.
 
 ## Consequences
 
+- **The drag test passed** (2026-12-18, Chrome's processor slowed 4×, the three places on a
+  phone's and a laptop's map, at 8× and the deepest zoom): no long task while the map moves. The
+  press that starts a drag takes one frame of 55–70 ms, as it does with the map's shapes alone;
+  the swap after the release takes 150–160 ms (about 40 ms unslowed), when the map is still. So
+  the deepest zoom is 64.
 - **Positive:** Small places have real coasts: straits, islands, atolls, fjords. The start is as
   fast as today, as the map's file is the same size. Coasts beside small countries are as fine as
   theirs.

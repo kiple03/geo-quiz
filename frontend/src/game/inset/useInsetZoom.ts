@@ -45,6 +45,9 @@ interface InsetZoomOptions {
   onView: (view: InsetView) => void;
   /** Called when the player takes hold of the map. */
   onGrab: () => void;
+  /** Called when a gesture, glide or jump starts, and when it ends. */
+  onStart?: () => void;
+  onEnd?: () => void;
 }
 
 /**
@@ -82,6 +85,7 @@ export function useInsetZoom(
       .filter((event: MouseEvent) => latest.current.enabled && acceptsGesture(event))
       .wheelDelta(wheelDelta)
       .on('start', ({ sourceEvent }: { sourceEvent: Event | null }) => {
+        latest.current.onStart?.();
         if (sourceEvent) latest.current.onGrab();
       })
       .on(
@@ -92,7 +96,10 @@ export function useInsetZoom(
           latest.current.onView(transform);
         },
       )
-      .on('end', () => svg.removeAttribute(PANNING_ATTRIBUTE));
+      .on('end', () => {
+        svg.removeAttribute(PANNING_ATTRIBUTE);
+        latest.current.onEnd?.();
+      });
     const selection = select(svg);
     selection.call(behavior);
     behaviorRef.current = behavior;

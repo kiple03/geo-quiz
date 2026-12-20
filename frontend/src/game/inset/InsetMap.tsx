@@ -1,5 +1,15 @@
-import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { WorldTopology } from '../../data/types';
+import { countryDetail, shapeFills, type CountryDetail } from '../../map/detail';
 import {
   getMapGeometry,
   partBoundsAt,
@@ -8,6 +18,7 @@ import {
   type GeoBox,
   type MapBounds,
 } from '../../map/geometry';
+import { useMapDetail } from '../../map/useMapDetail';
 import ZoomButtons from '../../map/ZoomButtons';
 import { useMotion } from '../../settings/motion';
 import DegreeFrame from '../../ui/DegreeFrame';
@@ -236,13 +247,32 @@ function InsetMap({
     setFlatFor(targetId);
     onExplore?.();
   };
+  // Finer shapes once the map is zoomed in (ADR 0042), as on the map game's map: all of the
+  // view at once, after a glide or gesture. The asked country's are loaded while it is asked.
+  const layerRef = useRef<SVGGElement>(null);
+  const fadeRef = useRef<SVGGElement>(null);
+  const { detail, ...detailEvents } = useMapDetail({ world, svgRef, layerRef, fadeRef });
+  useEffect(() => {
+    countryDetail(targetId).catch(() => {}); // the map's shape will do
+  }, [targetId]);
   const zoom = useInsetZoom(svgRef, {
     size,
     geometry,
     enabled: answered,
-    onView: place,
+    onView: (view) => {
+      place(view);
+      detailEvents.onZoom({ k: view.k, pixelsPerUnit: 1 });
+    },
     onGrab: explore,
+    onStart: detailEvents.onZoomStart,
+    onEnd: detailEvents.onZoomEnd,
   });
+  // Stable, so Land is drawn again only for new detail.
+  const clipId = useCallback((id: string) => `${hatchId}-cells-${id}`, [hatchId]);
+  const fills = (id: string) => {
+    const d = shapeById.get(id)?.d;
+    return d ? shapeFills(d, detail.get(id), `url(#${clipId(id)})`) : [];
+  };
 
   // The answer's sequence, after the globe's turn: in on the answer, or first on the
   // country picked and then across to it.
@@ -334,24 +364,52 @@ function InsetMap({
                       <rect className={`inset-map-hatch-line--${kind}`} width="1.4" height="5" />
                     </pattern>
                   ))}
+                  {[...detail].map(
+                    ([id, finer]) =>
+                      finer.clip && (
+                        <clipPath key={id} id={clipId(id)}>
+                          <path d={finer.clip} clipRule="evenodd" />
+                        </clipPath>
+                      ),
+                  )}
                 </defs>
-                <g className="inset-map-zoom">
-                  <Land world={world} />
-                  {marks.map(({ id, kind, hatch }) => (
-                    <g key={id}>
-                      <path
-                        className={`inset-map-answer inset-map-answer--${kind}${kind === 'reveal' && picked ? ' inset-map-answer--after-picked' : ''}`}
-                        d={shapeById.get(id)?.d}
-                      />
-                      {hatch && (
-                        <path
-                          className="inset-map-hatching"
-                          d={shapeById.get(id)?.d}
-                          fill={`url(#${hatchId}-${hatch})`}
-                        />
-                      )}
-                    </g>
-                  ))}
+                <g ref={layerRef} className="inset-map-zoom">
+                  <Land world={world} detail={detail} clipId={clipId} />
+                  {marks.map(({ id, kind, hatch }) => {
+                    const coast = detail.get(id)?.coast;
+                    return (
+                      <g key={id}>
+                        {fills(id).map(({ d, clip, piece }, i) => (
+                          <path
+                            key={i}
+                            data-id={id}
+                            clipPath={clip}
+                            className={`inset-map-answer inset-map-answer--${kind}${kind === 'reveal' && picked ? ' inset-map-answer--after-picked' : ''}${piece ? ' map-detail-piece' : ''}`}
+                            d={d}
+                          />
+                        ))}
+                        {coast && (
+                          <path
+                            className={`inset-map-answer inset-map-answer--${kind} map-detail-coast`}
+                            d={coast}
+                          />
+                        )}
+                        {hatch &&
+                          fills(id).map(({ d, clip }, i) => (
+                            <path
+                              key={`hatch-${i}`}
+                              data-hatch-for={id}
+                              clipPath={clip}
+                              className="inset-map-hatching"
+                              d={d}
+                              fill={`url(#${hatchId}-${hatch})`}
+                            />
+                          ))}
+                      </g>
+                    );
+                  })}
+                  {/* The shapes the detail replaces fade out here (useMapDetail). */}
+                  <g ref={fadeRef} />
                 </g>
                 {answered && (
                   <g key={targetId} className="inset-map-marks">
@@ -442,14 +500,40 @@ function namePlace(x: number, boxWidth: number, width: number, gap: number, butt
   return { x: Math.max(clear, Math.min(-width / 2, right - width)), y: -gap - 4 };
 }
 
-/** Every shape, in map units: drawn once per world, whatever is asked. */
-const Land = memo(function Land({ world }: { world: WorldTopology }) {
+/**
+ * Every shape, in map units: drawn once per world and detail shown, whatever is asked. A
+ * shape with detail is drawn with it (ADR 0042).
+ */
+const Land = memo(function Land({
+  world,
+  detail,
+  clipId,
+}: {
+  world: WorldTopology;
+  detail: ReadonlyMap<string, CountryDetail>;
+  clipId: (id: string) => string;
+}) {
   const { shapes } = getMapGeometry(world);
   return (
     <g className="inset-map-land">
-      {shapes.map((shape) => (
-        <path key={shape.id} d={shape.d} />
-      ))}
+      {shapes.map(({ id, d }) => {
+        const finer = detail.get(id);
+        if (!finer) return <path key={id} data-id={id} d={d} />;
+        return (
+          <g key={id}>
+            {shapeFills(d, finer, `url(#${clipId(id)})`).map(({ d, clip, piece }, i) => (
+              <path
+                key={i}
+                data-id={id}
+                d={d}
+                clipPath={clip}
+                className={piece ? 'map-detail-piece' : undefined}
+              />
+            ))}
+            {finer.coast && <path className="map-detail-coast" d={finer.coast} />}
+          </g>
+        );
+      })}
     </g>
   );
 });

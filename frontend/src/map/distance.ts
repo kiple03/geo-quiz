@@ -58,15 +58,17 @@ function ringsOf(geometry: GeoJSON.Geometry | null): Position[][] {
 /**
  * How far the viewBox point `from` (where the player answered) is from country `id`:
  * along the globe to the nearest point of its outline (every part, so France's overseas
- * parts count), and in which direction. Null if either can't be placed.
+ * parts count), and in which direction. Measured on `outline`, its finer lines in degrees
+ * when they are loaded (ADR 0042), else on the map's shape. Null if either can't be placed.
  */
 export function missDistance(
   world: WorldTopology,
   id: string,
   from: [number, number],
+  outline?: Position[][],
 ): Miss | null {
   const start = toLonLat(world, from);
-  const rings = ringsOf(geoShapeOf(world, id)?.geometry ?? null);
+  const rings = outline ?? ringsOf(geoShapeOf(world, id)?.geometry ?? null);
   if (!start || rings.length === 0) return null;
   // An object: TypeScript doesn't follow assignments made inside `consider`.
   const found: { point: [number, number] | null; d: number } = { point: null, d: Infinity };
@@ -77,7 +79,7 @@ export function missDistance(
       found.point = point;
     }
   };
-  // The outline's points, plus points along any long edge (1:50m edges are short, a
+  // The outline's points, plus points along any long edge (the map's edges are short, a
   // straight border may not be), so the nearest point stands for the nearest edge.
   for (const ring of rings) {
     ring.forEach((point, i) => {

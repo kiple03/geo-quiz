@@ -110,7 +110,7 @@
 /* Wide: a column for the question, the map beside it. Next ends level with the map. */
 @media (min-width: 40rem) and (orientation: landscape) {
   .round:has(.map-click) {
-    grid-template-columns: minmax(12.5rem, 16rem) minmax(0, 1fr);
+    grid-template-columns: clamp(12.5rem, 23vw, 22rem) minmax(0, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr) auto;
     column-gap: var(--space-4);
     align-items: start;
@@ -150,11 +150,33 @@
     margin: var(--space-4) 0 0;
   }
 
-  /* Small enough for the longest one-word names in the column (Liechtenstein). */
+  /* The flag above the name, and the name as large as its longest word allows
+     (`--longest-word`, game/nameStyle.ts): "Chad" at full size, "Liechtenstein" still whole.
+     A name of many words is smaller, to leave the feedback its room. */
+  .game-prompt.map-click-prompt {
+    container-type: inline-size;
+  }
+
+  .map-click-verb {
+    font-size: 0.875rem;
+  }
+
   .game-prompt.map-click-prompt strong {
-    gap: 0.45em;
-    font-size: 1.25rem;
-    letter-spacing: 0.06em;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+    font-size: clamp(
+      1.125rem,
+      min(100cqi / (var(--longest-word, 13) * 0.98), 60rem / var(--name-letters, 1)),
+      2.5rem
+    );
+    line-height: 1.12;
+    letter-spacing: 0.04em;
+  }
+
+  .game-prompt.map-click-prompt .flag {
+    height: 3.5rem;
   }
 
   .map-click .typed-answer-form {
@@ -207,6 +229,21 @@
   .game-prompt.map-click-prompt,
   .map-click .map-click-feedback {
     margin-top: var(--space-2);
+  }
+
+  .game-prompt.map-click-prompt strong {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.45em;
+    font-size: clamp(
+      1rem,
+      min(100cqi / (var(--longest-word, 13) * 0.98 + 2.2), 30rem / var(--name-letters, 1)),
+      1.25rem
+    );
+  }
+
+  .game-prompt.map-click-prompt .flag {
+    height: 0.9em;
   }
 
   .map-click .map-click-feedback {
