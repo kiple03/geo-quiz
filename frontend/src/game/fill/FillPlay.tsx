@@ -1,0 +1,495 @@
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
+import { fillBestFor, isBetterFill, type SavedFill } from '../../data/fillResults';
+import { requireDataset, type GameData } from '../../data/load';
+import type { Country } from '../../data/types';
+import DegreeFrame from '../../ui/DegreeFrame';
+import { randomUuid } from '../engine/random';
+import { findRegionByName, REGIONS } from '../regions';
+import { clipTyped, TYPED_MAX_LENGTH } from '../typing/typedKey';
+import FillEnd from './FillEnd';
+import {
+  addFound,
+  durationOf,
+  areaCountries,
+  finish,
+  nameIndex,
+  newFillGame,
+  pauseClock,
+  playingMs,
+  readTyped,
+  resumeClock,
+  startClock,
+  WAIT_MS,
+  type FillGame,
+  type FillSettings,
+} from './fillGame';
+import FillMap, { type MapMark } from './FillMap';
+import { fillAreaLabel, FILL_TITLE, formatFillClock } from './fillSettings';
+import FillSaveNote from './FillSaveNote';
+import { dropKeptFill, finishedFillFor, keepPlayingFill, playingFillFor } from './keptGame';
+import RegionBars from './RegionBars';
+import { useFillBests } from './useFillBests';
+
+interface FillPlayProps {
+  data: GameData;
+  settings: FillSettings;
+  /** The logged-in player, if any: a game left comes back only for them. */
+  player: string | undefined;
+  /**
+   * The player who just logged in to save a game kept for these settings: it is shown, and
+   * saved, instead of a new game.
+   */
+  resumeFor?: string;
+  onPlayAgain: () => void;
+}
+
+/** What the line under the field says (ADR 0044): never red. */
+type Message = {
+  kind: 'found' | 'already' | 'territory' | 'elsewhere';
+  name: string;
+  key: number;
+} | null;
+
+/** The time, for the clock and the kept game (the same clock, so a reload keeps it). */
+const clockNow = () => Date.now();
+
+/** How often the clock is drawn again, ms. */
+const TICK_MS = 250;
+
+/** The phone layout (FillScreen.css): the field on top, the header hidden while the keyboard is open. */
+const PHONE = '(max-width: 760px)';
+
+/** Keeps the game in the tab, its clock stopped where it is now (ADR 0047). */
+function keepNow(game: FillGame, player: string | undefined) {
+  // A game that ended isn't waiting any more; one never started isn't worth going on with.
+  if (game.end) {
+    if (playingFillFor(game, player)) dropKeptFill();
+    return;
+  }
+  if (game.clock.kind === 'idle') return;
+  keepPlayingFill(pauseClock(game, clockNow()), player);
+}
+
+/**
+ * One game of Fill the map (ADR 0044): the column (title, count and clock, the field, the
+ * message, the region bars, "Give up"), the map beside it; at the end the column gives way
+ * to the result, and the map stays where it is.
+ */
+function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayProps) {
+  const world = requireDataset(data, 'world');
+  const area = useMemo(
+    () => areaCountries(data.countries, settings.region),
+    [data.countries, settings.region],
+  );
+  const areaIds = useMemo(() => new Set(area.map((c) => c.id)), [area]);
+  const index = useMemo(
+    () => nameIndex(data.countries, settings.region),
+    [data.countries, settings.region],
+  );
+  const tintOf = useCallback(
+    (id: string) => findRegionByName(data.countriesById.get(id)?.region ?? '')?.tint,
+    [data.countriesById],
+  );
+
+  // A finished game kept for saving after a login is shown again; a game left with these
+  // settings goes on, its clock running at once (ADR 0044). Read once per mount.
+  const [finished] = useState(() =>
+    resumeFor === undefined ? undefined : finishedFillFor(settings, resumeFor),
+  );
+  const [game, setGameState] = useState<FillGame>(() => {
+    if (finished) return finished.game;
+    const kept = playingFillFor(settings, player);
+    return kept ? resumeClock(kept.game, clockNow()) : newFillGame(settings, area.length);
+  });
+  // The id it is saved under: a new one each time a game is taken up (ADR 0029).
+  const [resultId] = useState(() => finished?.resultId ?? randomUuid());
+  // The best before this game, read once when it starts: "New best" is measured against it.
+  const fillBests = useFillBests();
+  const [bestBefore, setBestBefore] = useState<{ best: SavedFill | null } | undefined>();
+  if (bestBefore === undefined && fillBests.settled) {
+    const known = fillBests.bests && fillBestFor(fillBests.bests, settings.region, settings.hard);
+    setBestBefore({ best: known?.best ?? null });
+  }
+  const [saved, setSaved] = useState(false);
+  const onSaved = useCallback(() => setSaved(true), []);
+  const gameRef = useRef(game);
+  const setGame = (next: FillGame) => {
+    gameRef.current = next;
+    setGameState(next);
+  };
+
+  const [text, setText] = useState('');
+  const [message, setMessage] = useState<Message>(null);
+  const [latest, setLatest] = useState<MapMark | undefined>(() => {
+    const last = game.found.at(-1);
+    return last && { id: last.id, key: 0 };
+  });
+  const [pulse, setPulse] = useState<MapMark | undefined>();
+  const [askingGiveUp, setAskingGiveUp] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [keyboard, setKeyboard] = useState(false);
+  const [now, setNow] = useState(() => clockNow());
+  const waitRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const keyRef = useRef(1);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const giveUpRef = useRef<HTMLButtonElement>(null);
+  const keepGoingRef = useRef<HTMLButtonElement>(null);
+  const fieldId = useId();
+
+  // Kept after every change, and when leaving: another page, a reload, the tab hidden
+  // (in case it is discarded). Hiding isn't leaving: the clock goes on (ADR 0029).
+  const keep = useEffectEvent(() => keepNow(gameRef.current, player));
+  useEffect(() => keep(), [game]);
+  useEffect(() => {
+    const onHide = () => keep();
+    const onVisibility = () => document.visibilityState === 'hidden' && keep();
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onVisibility);
+      keep();
+      clearTimeout(waitRef.current);
+    };
+  }, []);
+
+  // The clock, while it runs.
+  const running = game.clock.kind === 'running';
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setNow(clockNow()), TICK_MS);
+    return () => clearInterval(timer);
+  }, [running]);
+
+  // The field keeps the focus (ADR 0044), without moving the page.
+  useLayoutEffect(() => {
+    fieldRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  // A phone's keyboard: what is left above it, for the layout while typing.
+  const sectionRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const section = sectionRef.current;
+    if (!viewport || !section) return;
+    // The screen's full height at this width (a turned phone starts again).
+    let tallest = { width: viewport.width, height: viewport.height };
+    const measure = () => {
+      section.style.setProperty('--fill-room', `${viewport.height}px`);
+      // Where the visible part starts: Safari moves it down the page as the keyboard opens.
+      section.style.setProperty('--fill-top', `${viewport.offsetTop}px`);
+      if (viewport.width !== tallest.width) tallest = { width: viewport.width, height: 0 };
+      tallest.height = Math.max(tallest.height, viewport.height);
+      // The keyboard is open when it takes a good part of the screen. The field may have the
+      // focus with it closed (a phone doesn't open it for focus the page gives, or it was put
+      // away): then the page keeps its usual layout.
+      setKeyboard(
+        window.matchMedia?.(PHONE).matches === true && viewport.height < tallest.height * 0.8,
+      );
+    };
+    measure();
+    viewport.addEventListener('resize', measure);
+    viewport.addEventListener('scroll', measure);
+    return () => {
+      viewport.removeEventListener('resize', measure);
+      viewport.removeEventListener('scroll', measure);
+    };
+  }, []);
+
+  const nameOf = (country: Country) => country.name;
+
+  /** Acts on `value` if it names something; true when the field is to be emptied. */
+  const act = (value: string, final: boolean): boolean => {
+    const current = gameRef.current;
+    if (current.end) return false;
+    const typed = readTyped(current, index, value, final);
+    if (typed.kind === 'none') return false;
+    if (typed.kind === 'wait') {
+      // Counts after a pause, unless more is typed (ADR 0044).
+      waitRef.current = setTimeout(() => {
+        if (act(value, true)) setText('');
+      }, WAIT_MS);
+      return false;
+    }
+    const key = keyRef.current++;
+    const { country } = typed;
+    if (typed.kind === 'found') {
+      setGame(addFound(current, country.id, clockNow()));
+      setLatest({ id: country.id, key });
+      setPulse(undefined);
+    } else if (typed.kind === 'already') {
+      setPulse({ id: country.id, key });
+    }
+    setMessage({ kind: typed.kind, name: nameOf(country), key });
+    return true;
+  };
+
+  const handleChange = (value: string) => {
+    clearTimeout(waitRef.current);
+    const clipped = clipTyped(value);
+    // The clock starts at the first letter of a new game.
+    if (clipped.trim() !== '' && gameRef.current.clock.kind === 'idle') {
+      setGame(startClock(gameRef.current, clockNow()));
+      setNow(clockNow());
+    }
+    setText(act(clipped, false) ? '' : clipped);
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    clearTimeout(waitRef.current);
+    if (act(text, true)) setText('');
+  };
+
+  const giveUp = () => {
+    clearTimeout(waitRef.current);
+    setAskingGiveUp(false);
+    setGame(finish(gameRef.current, 'gave-up', clockNow()));
+  };
+  // Asking once more: focus on "Keep going", the safe answer.
+  useEffect(() => {
+    if (askingGiveUp) keepGoingRef.current?.focus({ preventScroll: true });
+  }, [askingGiveUp]);
+  const keepGoing = () => {
+    setAskingGiveUp(false);
+    fieldRef.current?.focus({ preventScroll: true });
+  };
+
+  const ended = game.end !== undefined;
+  const ms = ended ? playingMs(game, 0) : playingMs(game, now);
+  const foundCount = game.found.length;
+  const found = useMemo(() => game.found.map((f) => f.id), [game.found]);
+  const isWorld = settings.region === null;
+  const foundIn = (region: string) =>
+    game.found.filter((f) => data.countriesById.get(f.id)?.region === region).length;
+  const regionCounts = REGIONS.map((region) => ({
+    region,
+    found: foundIn(region.name),
+    total: area.filter((c) => c.region === region.name).length,
+  }));
+
+  const messageText = message && messageFor(message, settings);
+  const [picked, setPicked] = useState<(MapMark & { name: string }) | undefined>();
+  const missed = useMemo(
+    () => (ended ? area.filter((c) => !found.includes(c.id)).map((c) => c.id) : undefined),
+    [ended, area, found],
+  );
+  const pick = (id: string) => {
+    const country = data.countriesById.get(id);
+    if (country) setPicked({ id, name: country.name, key: keyRef.current++ });
+  };
+
+  const classes = [
+    'fill-game',
+    isWorld ? 'fill-game--world' : 'fill-game--region',
+    ended ? 'fill-game--end' : 'fill-game--playing',
+    focused && keyboard && !ended ? 'fill-game--typing' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div ref={sectionRef} className={classes}>
+      <header className="fill-head">
+        <h1 className="fill-title">{FILL_TITLE}</h1>
+        <p className="fill-area note">{fillAreaLabel(settings)}</p>
+      </header>
+      <div className="fill-score">
+        <p className="fill-count figure">
+          <span className="fill-count-n">{foundCount}</span>
+          <span className="fill-count-of">
+            <span className="fill-count-wide"> of </span>
+            <span className="fill-count-narrow" aria-hidden="true">
+              /
+            </span>
+            {game.total}
+          </span>
+        </p>
+        {/* Ticking, so hidden from screen readers: the end's heading has the time. */}
+        <p className="fill-clock figure" aria-hidden="true">
+          {formatFillClock(ms)}
+        </p>
+      </div>
+      {!ended && (
+        <>
+          <form className="fill-form" onSubmit={handleSubmit}>
+            <label htmlFor={fieldId} className="visually-hidden">
+              Type a country
+            </label>
+            <input
+              ref={fieldRef}
+              id={fieldId}
+              className="fill-field"
+              type="text"
+              placeholder="Type a country"
+              value={text}
+              onChange={(event) => handleChange(event.target.value)}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              maxLength={TYPED_MAX_LENGTH}
+              // The letters must be right, so the phone mustn't "correct" a name.
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="words"
+              spellCheck={false}
+              enterKeyHint="go"
+            />
+          </form>
+          {/* The one live region (ADR 0047): each country found with the count. */}
+          <p className="fill-message note" aria-live="polite">
+            {messageText && (
+              <span key={message.key} className={`fill-message-text fill-message--${message.kind}`}>
+                {messageText}
+                {message.kind === 'found' && (
+                  <span className="visually-hidden">
+                    . {foundCount} of {game.total}.
+                  </span>
+                )}
+              </span>
+            )}
+          </p>
+          {isWorld && <RegionBars counts={regionCounts} />}
+          <div className="fill-actions">
+            {askingGiveUp ? (
+              <div className="fill-give-up-ask">
+                <span>Give up?</span>
+                <button type="button" className="button" onClick={giveUp}>
+                  Yes
+                </button>
+                <button ref={keepGoingRef} type="button" className="button" onClick={keepGoing}>
+                  Keep going
+                </button>
+              </div>
+            ) : (
+              <button
+                ref={giveUpRef}
+                type="button"
+                className="button fill-give-up"
+                onClick={() => setAskingGiveUp(true)}
+              >
+                Give up
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      {ended && (
+        <FillEnd
+          note={
+            <>
+              <BestLines game={game} before={bestBefore?.best ?? null} saved={saved} />
+              <FillSaveNote
+                resultId={resultId}
+                game={game}
+                ready={bestBefore !== undefined}
+                onSaved={onSaved}
+              />
+            </>
+          }
+          game={game}
+          data={data}
+          settings={settings}
+          missed={missed ?? []}
+          regionCounts={regionCounts}
+          onPick={pick}
+          onPlayAgain={onPlayAgain}
+        />
+      )}
+      <DegreeFrame className="fill-frame">
+        <FillMap
+          world={world}
+          area={areaIds}
+          tintOf={tintOf}
+          found={found}
+          latest={ended ? undefined : latest}
+          pulse={ended ? undefined : pulse}
+          hard={settings.hard}
+          missed={missed}
+          picked={picked}
+          onPick={ended ? pick : undefined}
+          homeArea={settings.region ? findRegionByName(settings.region)?.frame : undefined}
+          label={`Your map: ${foundCount} of ${game.total} countries`}
+        />
+      </DegreeFrame>
+    </div>
+  );
+}
+
+/**
+ * The player's best under the result (ADR 0044): "New best" once a better game is saved, "The
+ * whole map. 21 more than your best before.", or "Your best: 176 in 16:20".
+ */
+function BestLines({
+  game,
+  before,
+  saved,
+}: {
+  game: FillGame;
+  before: SavedFill | null;
+  saved: boolean;
+}) {
+  const result = { found: game.found.length, durationMs: durationOf(game) };
+  const isNew = saved && before !== null && isBetterFill(result, before);
+  const full = game.end === 'full';
+  const more = before !== null && result.found > before.found ? result.found - before.found : 0;
+  return (
+    <>
+      {isNew && (
+        <p className="fill-new-best">
+          <strong>New best</strong>
+        </p>
+      )}
+      {full && (
+        // A rubber stamp, as for the site's other good news (ADR 0018).
+        <p className="stamp-note fill-full" data-stamp="Map complete">
+          <span className="note">
+            The whole map: all {game.total} {areaName(game.region)}.
+            {more > 0 && ` ${more} more than your best before.`}
+          </span>
+        </p>
+      )}
+      {!isNew && !full && before !== null && (
+        <p className="fill-best note">
+          Your best:{' '}
+          <strong>
+            {before.found} in {formatFillClock(before.durationMs)}
+          </strong>
+        </p>
+      )}
+    </>
+  );
+}
+
+/** "countries", or "countries of Oceania". */
+function areaName(region: string | null): string {
+  const label = region && (findRegionByName(region)?.label ?? region);
+  return label ? `countries of ${label}` : 'countries';
+}
+
+/** "✓ Norway", "You already have Norway", "Greenland is a territory". */
+function messageFor(message: NonNullable<Message>, settings: FillSettings): string {
+  switch (message.kind) {
+    case 'found':
+      return `✓ ${message.name}`;
+    case 'already':
+      return `You already have ${message.name}`;
+    case 'territory':
+      return `${message.name} is a territory`;
+    case 'elsewhere': {
+      const region = findRegionByName(settings.region ?? '')?.label ?? settings.region;
+      return `${message.name} isn’t in ${region}`;
+    }
+  }
+}
+
+export default FillPlay;

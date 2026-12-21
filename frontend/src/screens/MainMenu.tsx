@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { bestAmong, type SettingsBest } from '../data/rounds';
-import { gameTiles, tileGroups, type GameTile } from '../game/modes/tiles';
+import { homeTiles, isFillTile, tileGroups, type GameTile } from '../game/modes/tiles';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import { usePlayerBests } from '../game/usePlayerBests';
 import { roundProgress, useWaitingRound } from '../game/useWaitingRound';
@@ -9,6 +9,7 @@ import { motionEnabled } from '../settings/motion';
 import RoughBorder from '../ui/RoughBorder';
 import { isAccountDeleted } from './accountDeleted';
 import { formatScoreAndTime } from './format';
+import FillHomeTile from './home/FillHomeTile';
 import RegionBook from './home/RegionBook';
 import TilePicture from './home/TilePicture';
 import './MainMenu.css';
@@ -149,6 +150,13 @@ function MainMenu() {
             </h2>
             <ul className="home-tiles">
               {tiles.map((tile) => {
+                if (isFillTile(tile)) {
+                  return (
+                    <li key={tile.id} className={tiles.length === 1 ? 'home-tile-wide' : undefined}>
+                      <FillHomeTile tile={tile} regions={regions} pictured={pictured} />
+                    </li>
+                  );
+                }
                 const best = bests && tileBest(bests, tile, regions, territories);
                 const round = pinned?.state.config;
                 const pin = round && tile.modes.some((m) => m.id === round.modeId) && pinned;
@@ -159,7 +167,7 @@ function MainMenu() {
                 return (
                   <li key={tile.id} className={tiles.length === 1 ? 'home-tile-wide' : undefined}>
                     <Link className={`home-tile tint-${tile.tint}`} to={to}>
-                      <RoughBorder seed={gameTiles.indexOf(tile)} />
+                      <RoughBorder seed={homeTiles.indexOf(tile)} />
                       <TilePicture picture={tile.picture} choice={pictured} />
                       <span className="home-tile-name">{tile.title}</span>
                       {bests !== null && (

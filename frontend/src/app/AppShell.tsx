@@ -5,6 +5,7 @@ import ErrorBoundary from './ErrorBoundary';
 import HatchPatterns from './HatchPatterns';
 import { usePageScroll } from './pageScroll';
 import ContourPaper from '../ui/ContourPaper';
+import { FILL_ID } from '../game/fill/fillSettings';
 import { findGameMode } from '../game/modes/registry';
 
 /**
@@ -19,7 +20,9 @@ function AppShell() {
   // that doesn't exist are "not found", which has paper.
   const game =
     matchPath('/games/:modeId', location.pathname) ?? matchPath('/play/:modeId', location.pathname);
-  const inGame = game !== null && findGameMode(game.params.modeId) !== undefined;
+  const inGame =
+    game !== null &&
+    (findGameMode(game.params.modeId) !== undefined || game.params.modeId === FILL_ID);
   return (
     <div className="app-shell">
       <AppHeader />

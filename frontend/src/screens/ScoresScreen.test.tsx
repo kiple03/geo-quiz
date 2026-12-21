@@ -1,6 +1,7 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../data/api';
+import type { FillBest } from '../data/fillResults';
 import type { RoundsApi, RoundsPage, SavedRound, SettingsBest } from '../data/rounds';
 import { logOutFromHeader } from '../test/accountMenu';
 import { renderApp } from '../test/renderApp';
@@ -9,6 +10,25 @@ import { scoresBackState } from './scores/scoresLinks';
 const loggedIn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
 
 const T0 = Date.parse('2026-12-03T10:00:00Z');
+
+/** Ann's best map: 40 of Europe's 47 in hard mode. */
+const fillBest: FillBest = {
+  region: 'Europe',
+  hard: true,
+  played: 4,
+  full: 0,
+  best: {
+    id: 'f1',
+    region: 'Europe',
+    hard: true,
+    found: 40,
+    total: 47,
+    durationMs: 725_000,
+    startedAt: T0,
+    finishedAt: T0 + 725_000,
+    savedAt: T0 + 725_000,
+  },
+};
 
 const round = (overrides: Partial<SavedRound>): SavedRound => ({
   id: 'r1',
@@ -104,18 +124,27 @@ describe('My scores contents (/scores)', () => {
     renderApp('/scores', {
       auth: loggedIn,
       rounds: { listMine: onePage(rounds), bests: () => Promise.resolve(bests) },
+      fill: { bests: () => Promise.resolve([fillBest]) },
     });
 
     expect(screen.getByRole('heading', { level: 1, name: 'My scores' })).toBeInTheDocument();
     await screen.findByRole('table', { name: 'Map modes' });
+    await screen.findByText('best: Europe, hard');
     const totals = document.querySelector('.scores-totals')!;
     // An old mode's rounds count, though it has no line of its own; it isn't one of the 5.
     expect(totals).toHaveTextContent('rounds played16');
     expect(totals).toHaveTextContent('games tried2 of 5');
     expect(totals).toHaveTextContent('perfect rounds2');
 
-    expect(rowTexts('Map modes')).toEqual([['Find the country', '10 / 10', '0:42', '3']]);
-    expect(subTexts('Map modes')).toEqual(['best: Whole world, by clicking']);
+    expect(rowTexts('Map modes')).toEqual([
+      ['Find the country', '10 / 10', '0:42', '3'],
+      ['Fill the map', '40 / 47', '12:05', '4'],
+    ]);
+    expect(subTexts('Map modes')).toEqual(['best: Whole world, by clicking', 'best: Europe, hard']);
+    expect(screen.getByRole('link', { name: 'Fill the map' })).toHaveAttribute(
+      'href',
+      '/scores/fill-the-map',
+    );
     expect(rowTexts('Capitals and flags')).toEqual([
       ['Name the capital', '9 / 10', '1:05', '12'],
       ['Whose capital?', 'not played yet', ''],
@@ -164,7 +193,11 @@ describe('My scores contents (/scores)', () => {
     renderApp('/scores', { auth: loggedIn });
     expect(await screen.findByText(/No saved rounds yet/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'atlas' })).toHaveAttribute('href', '/');
-    expect(rowTexts('Map modes')).toEqual([['Find the country', 'not played yet', '']]);
+    await waitFor(() => expect(rowTexts('Map modes')[1][1]).toBe('not played yet'));
+    expect(rowTexts('Map modes')).toEqual([
+      ['Find the country', 'not played yet', ''],
+      ['Fill the map', 'not played yet', ''],
+    ]);
     expect(document.querySelector('.scores-totals')).toBeNull();
   });
 
