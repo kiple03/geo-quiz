@@ -243,8 +243,10 @@
   margin: 0 0 0.3rem;
 }
 
-.fill-full {
+.fill-summary .fill-full {
+  margin: 0.4rem 0 0.8rem 0.375rem;
   font-size: 1.05rem;
+  font-weight: 400;
 }
 
 .fill-missed {

@@ -450,8 +450,12 @@ function BestLines({
         </p>
       )}
       {full && (
-        <p className="fill-full note">
-          The whole map.{more > 0 && ` ${more} more than your best before.`}
+        // A rubber stamp, as for the site's other good news (ADR 0018).
+        <p className="stamp-note fill-full" data-stamp="Map complete">
+          <span className="note">
+            The whole map: all {game.total} {areaName(game.region)}.
+            {more > 0 && ` ${more} more than your best before.`}
+          </span>
         </p>
       )}
       {!isNew && !full && before !== null && (
@@ -464,6 +468,12 @@ function BestLines({
       )}
     </>
   );
+}
+
+/** "countries", or "countries of Oceania". */
+function areaName(region: string | null): string {
+  const label = region && (findRegionByName(region)?.label ?? region);
+  return label ? `countries of ${label}` : 'countries';
 }
 
 /** "✓ Norway", "You already have Norway", "Greenland is a territory". */

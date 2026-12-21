@@ -99,7 +99,8 @@ record sheet of regions by normal and hard, then the maps played, 20 at a time.
 
 **The end** (`game/fill/FillSaveNote`) saves a logged-in player's game by itself when at least one
 country was found, with "12th on the world leaderboard." or "Saved to your scores."; above it
-"New best" once a better game is saved, "The whole map. 21 more than your best before." or
+"New best" once a better game is saved, a full map as a green "Map complete" stamp (`.stamp-note`:
+"The whole map: all 14 countries of Oceania. 21 more than your best before."), or
 "Your best: 176 in 16:20", measured against the best read when the game started. A logged-out
 player is told the place it would have, and the game is kept (`finished`) to be saved after
 logging in, as in ADR 0012.
