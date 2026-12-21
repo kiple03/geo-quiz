@@ -1,4 +1,4 @@
-import { geoEquirectangular, geoGraticule, geoNaturalEarth1, geoPath } from 'd3-geo';
+import { geoArea, geoGraticule, geoNaturalEarth1, geoPath } from 'd3-geo';
 import type { Feature } from 'geojson';
 import { findRegionBySlug } from '../../game/regions';
 import { useId, useMemo } from 'react';
@@ -78,53 +78,60 @@ function capitalPlate(
 }
 
 interface FillPicture {
-  shapes: { id: string; d: string; found: boolean }[];
-  /** A region's map fades out at the edges; the world's doesn't. */
-  fades: boolean;
+  fill: true;
+  /** `outside`: land beyond the region, drawn faintly around it. */
+  shapes: { id: string; d: string; found: boolean; outside: boolean }[];
 }
 
 /**
- * Fill the map (ADR 0044): the region's map, or the world's, some of its countries hatched
- * as if found, the rest outlined; in ink like the other tiles, no frame, sea or colours.
+ * Fill the map's picture: the world, or the region's countries filling the tile, two of every
+ * three hatched (the same ones each time) and the land around them faint. A region is fitted
+ * to each country's largest piece, so far islands (Hawaii, Kiribati's east) don't shrink it,
+ * and turned to its centre, so Oceania isn't cut at 180°.
  */
 function fillPicture(world: WorldTopology, countries: readonly Country[], choice: string | null) {
   const region = choice ? findRegionBySlug(choice) : undefined;
   const all = worldFeatures(world).filter((f) => String(f.id) !== 'ATA');
-  let projection;
-  if (region) {
-    const [[west, south], [east, north]] = region.frame;
-    const frame: Feature = {
-      type: 'Feature',
-      properties: {},
-      geometry: {
-        type: 'MultiPoint',
-        coordinates: [
-          [west, south],
-          [east, north],
-          [west, north],
-          [east, south],
-        ],
-      },
-    };
-    projection = geoEquirectangular()
-      .rotate([-(west + east) / 2, 0])
-      .fitExtent(VIEW, frame);
-  } else {
-    projection = geoNaturalEarth1().fitExtent(VIEW, { type: 'FeatureCollection', features: all });
-  }
-  const path = geoPath(projection.clipExtent(BEYOND));
-  // Some of the region's countries, the same ones each time: two of every three.
   const inArea = countries
     .filter((c) => c.isCountry && (!region || c.region === region.name))
     .map((c) => c.id)
     .sort();
+  const areaIds = new Set(inArea);
+  let projection;
+  if (region) {
+    const pieces = all
+      .filter((f) => areaIds.has(String(f.id)))
+      .map((f) => largestPiece(f))
+      .filter((f) => geoArea(f) > MIN_FIT_AREA);
+    projection = geoNaturalEarth1()
+      .rotate([-region.centre[0], 0])
+      .fitExtent(VIEW, { type: 'FeatureCollection', features: pieces });
+  } else {
+    projection = geoNaturalEarth1().fitExtent(VIEW, { type: 'FeatureCollection', features: all });
+  }
+  const path = geoPath(projection.clipExtent(BEYOND));
   const found = new Set(inArea.filter((_, i) => i % 3 !== 2));
   const shapes = all.flatMap((f) => {
     const id = String(f.id);
     const d = path(f);
-    return d ? [{ id, d, found: found.has(id) }] : [];
+    return d ? [{ id, d, found: found.has(id), outside: !areaIds.has(id) }] : [];
   });
-  return { shapes, fades: region !== undefined } satisfies FillPicture;
+  return { fill: true, shapes } satisfies FillPicture;
+}
+
+/** Pieces smaller than this (steradians, about 3 000 km²) don't count when fitting a region. */
+const MIN_FIT_AREA = 7.5e-5;
+
+/** A country's largest polygon, for fitting a view to the main land. */
+function largestPiece(feature: Feature): Feature {
+  const { geometry } = feature;
+  if (geometry.type !== 'MultiPolygon') return feature;
+  const polygons = geometry.coordinates.map((coordinates): Feature => ({
+    type: 'Feature',
+    properties: {},
+    geometry: { type: 'Polygon', coordinates },
+  }));
+  return polygons.reduce((a, b) => (geoArea(b) > geoArea(a) ? b : a));
 }
 
 /** The map symbol for a capital: a five-pointed star in a ring. */
@@ -209,27 +216,22 @@ function TilePicture({ picture, choice }: TilePictureProps) {
           <line className="tile-hatch-line" x1="0" y1="0" x2="0" y2="5" />
         </pattern>
       </defs>
-      {drawing && 'fades' in drawing && (
-        <>
-          <defs>
-            <radialGradient id={`${hatch}-fade`}>
-              <stop offset="0.55" stopColor="#fff" />
-              <stop offset="1" stopColor="#000" />
-            </radialGradient>
-            <mask id={`${hatch}-mask`}>
-              <rect width={WIDTH} height={HEIGHT} fill={`url(#${hatch}-fade)`} />
-            </mask>
-          </defs>
-          <g mask={drawing.fades ? `url(#${hatch}-mask)` : undefined}>
-            {drawing.shapes.map(({ id, d, found }) =>
-              found ? (
-                <path key={id} className="tile-picture-asked" d={d} fill={`url(#${hatch})`} />
-              ) : (
-                <path key={id} className="tile-picture-border" d={d} />
-              ),
-            )}
-          </g>
-        </>
+      {drawing && 'fill' in drawing && (
+        <g>
+          {drawing.shapes.map(({ id, d, found, outside }) =>
+            found ? (
+              <path key={id} className="tile-picture-asked" d={d} fill={`url(#${hatch})`} />
+            ) : (
+              <path
+                key={id}
+                className={
+                  outside ? 'tile-picture-border tile-picture-outside' : 'tile-picture-border'
+                }
+                d={d}
+              />
+            ),
+          )}
+        </g>
       )}
       {drawing && 'pin' in drawing && (
         <>

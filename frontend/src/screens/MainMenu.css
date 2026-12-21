@@ -376,7 +376,7 @@
 @keyframes tile-pin-drop {
   from {
     transform: translateY(-26px);
-    opacity: 0;
+    opacity: 0.35;
   }
 }
 
@@ -539,4 +539,9 @@
   .home-tile-wide .tile-picture {
     height: 7rem;
   }
+}
+
+/* Land beyond the region on Fill the map's tile: faint, so the region stands out. */
+.tile-picture--fill .tile-picture-outside {
+  opacity: 0.35;
 }
