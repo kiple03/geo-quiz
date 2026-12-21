@@ -69,9 +69,15 @@ describe('StartScreen (ADR 0018, Screens)', () => {
 
     expect(await screen.findByRole('radio', { name: '1 country' })).toBeChecked();
     expect(screen.getByText('Territories not asked: Gammaland.')).toBeInTheDocument();
+    const noBoard = /on no leaderboard/;
+    expect(screen.queryByText(noBoard)).not.toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: 'All 2, with territories' }));
     expect(screen.getByRole('radio', { name: 'All 2, with territories' })).toHaveFocus();
     expect(screen.getByText('Territories asked too: Gammaland.')).toBeInTheDocument();
+    // ADR 0046: said before the round.
+    expect(
+      screen.getByText('These rounds count for your own bests, but are on no leaderboard.'),
+    ).toBeInTheDocument();
     expect(startLink()).toHaveAttribute('href', '/play/map-click?region=europe&territories=on');
     // Kept on the way back to the atlas, for the next game.
     expect(screen.getByRole('link', { name: 'Back to the atlas' })).toHaveAttribute(

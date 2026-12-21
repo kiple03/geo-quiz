@@ -15,15 +15,14 @@ export interface LeaderboardEntry {
 }
 
 /**
- * A board: one mode and answer method, on the whole world or one region (ADR 0022), with
- * or without territories (ADR 0027).
+ * A board: one mode and answer method, on the whole world or one region (ADR 0022). Rounds
+ * with territories are on no board (ADR 0046).
  */
 export interface Leaderboard {
   modeId: string;
   method: AnswerMethod;
   /** A `Country.region` value; null for the whole world. */
   region: string | null;
-  territories: boolean;
   /** The top of the board (20 at most), best first. */
   entries: LeaderboardEntry[];
   /** The logged-in player's own entry when they are on the board but not in `entries`. */
@@ -31,21 +30,28 @@ export interface Leaderboard {
 }
 
 /**
- * The leaderboard endpoint (ADR 0014, 0022, 0027). An interface so tests can pass their own (like
+ * A world board on the first page (ADR 0046): who is 1st, and the player's own rank.
+ */
+export interface BoardSummary {
+  modeId: string;
+  method: AnswerMethod;
+  /** How many players are on it. */
+  players: number;
+  first: LeaderboardEntry;
+  /** Null when logged out or not on it. */
+  yourRank: number | null;
+}
+
+/**
+ * The leaderboard endpoint (ADR 0014, 0022, 0046). An interface so tests can pass their own (like
  * `RoundsApi`); the app uses `leaderboardsApi`. Public: no login needed. Rejects with an
  * `ApiError` (400 for an unknown mode or region).
  */
 export interface LeaderboardsApi {
-  /**
-   * The board for `modeId` answered by `method`, on `region` (null: the whole world), with
-   * or without territories.
-   */
-  board(
-    modeId: string,
-    method: AnswerMethod,
-    region: string | null,
-    territories: boolean,
-  ): Promise<Leaderboard>;
+  /** Each world board somebody is on (ADR 0046), in no particular order. */
+  boards(): Promise<BoardSummary[]>;
+  /** The board for `modeId` answered by `method`, on `region` (null: the whole world). */
+  board(modeId: string, method: AnswerMethod, region: string | null): Promise<Leaderboard>;
   /**
    * The rank a round that isn't saved would have on that board (ADR 0040); null if it was
    * too fast to be ranked.
@@ -54,20 +60,25 @@ export interface LeaderboardsApi {
     modeId: string,
     method: AnswerMethod,
     region: string | null,
-    territories: boolean,
     round: { score: number; durationMs: number },
   ): Promise<number | null>;
 }
 
 export const leaderboardsApi: LeaderboardsApi = {
-  async board(modeId, method, region, territories) {
-    const params = boardParams(method, region, territories);
+  async boards() {
+    const body = await apiFetch('/leaderboards');
+    if (typeof body !== 'object' || body === null || !('boards' in body)) throw unreachable(200);
+    if (!Array.isArray(body.boards)) throw unreachable(200);
+    return body.boards.map(parseSummary);
+  },
+  async board(modeId, method, region) {
+    const params = boardParams(method, region);
     return parseLeaderboard(
       await apiFetch(`/leaderboards/${encodeURIComponent(modeId)}?${params.toString()}`),
     );
   },
-  async wouldRank(modeId, method, region, territories, { score, durationMs }) {
-    const params = boardParams(method, region, territories);
+  async wouldRank(modeId, method, region, { score, durationMs }) {
+    const params = boardParams(method, region);
     params.set('score', String(score));
     params.set('durationMs', String(Math.round(durationMs)));
     const body = await apiFetch(
@@ -80,8 +91,8 @@ export const leaderboardsApi: LeaderboardsApi = {
   },
 };
 
-function boardParams(method: AnswerMethod, region: string | null, territories: boolean) {
-  const params = new URLSearchParams({ method, territories: String(territories) });
+function boardParams(method: AnswerMethod, region: string | null) {
+  const params = new URLSearchParams({ method });
   if (region !== null) params.set('region', region);
   return params;
 }
@@ -89,12 +100,11 @@ function boardParams(method: AnswerMethod, region: string | null, territories: b
 /** A board from the API. Anything in another shape didn't come from the API. */
 function parseLeaderboard(value: unknown): Leaderboard {
   if (typeof value !== 'object' || value === null) throw unreachable(200);
-  const { modeId, method, region, territories, entries, you } = value as Record<string, unknown>;
+  const { modeId, method, region, entries, you } = value as Record<string, unknown>;
   if (
     typeof modeId !== 'string' ||
     !isAnswerMethod(method) ||
     (region !== null && typeof region !== 'string') ||
-    typeof territories !== 'boolean' ||
     !Array.isArray(entries)
   ) {
     throw unreachable(200);
@@ -103,10 +113,23 @@ function parseLeaderboard(value: unknown): Leaderboard {
     modeId,
     method,
     region,
-    territories,
     entries: entries.map(parseEntry),
     you: you === null || you === undefined ? null : parseEntry(you),
   };
+}
+
+function parseSummary(value: unknown): BoardSummary {
+  if (typeof value !== 'object' || value === null) throw unreachable(200);
+  const { modeId, method, players, first, yourRank } = value as Record<string, unknown>;
+  if (
+    typeof modeId !== 'string' ||
+    !isAnswerMethod(method) ||
+    typeof players !== 'number' ||
+    (yourRank !== null && yourRank !== undefined && typeof yourRank !== 'number')
+  ) {
+    throw unreachable(200);
+  }
+  return { modeId, method, players, first: parseEntry(first), yourRank: yourRank ?? null };
 }
 
 function parseEntry(value: unknown): LeaderboardEntry {

@@ -1,22 +1,15 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
-import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { authLinkState } from '../auth/returnTo';
-import { ApiError } from '../data/api';
 import type { Leaderboard, LeaderboardEntry } from '../data/leaderboards';
 import { useLeaderboardsApi } from '../data/leaderboardsContext';
 import { DEFAULT_QUESTION_COUNT } from '../game/engine/types';
-import { findGameMode, gameModes } from '../game/modes/registry';
+import { findGameMode } from '../game/modes/registry';
 import { roundTitleParts } from '../game/roundTitle';
-import {
-  ANSWER_METHOD_LABELS,
-  defaultAnswerMethod,
-  roundConfigFromSearch,
-  roundSearchFor,
-} from '../game/settings';
+import { ANSWER_METHOD_LABELS, roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import type { AnswerMethod } from '../game/engine/types';
 import AnswerChoice from '../game/start/AnswerChoice';
-import CountriesChoice from '../game/start/CountriesChoice';
 import ChipPicker from '../ui/ChipPicker';
 import { useNarrow } from '../ui/useNarrow';
 import Highlighter from '../ui/Highlighter';
@@ -28,6 +21,7 @@ import './LeaderboardScreen.css';
 import './scoresTable.css';
 import { REGION_OPTIONS, regionChoice, regionsForChoice } from './regionChoice';
 import { regionsText } from './scores/scoresLinks';
+import { boardBackState, errorMessage } from './leaderboard/boardsLinks';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
 
@@ -36,12 +30,11 @@ type Loaded =
   | { request: string; status: 'ready'; board: Leaderboard; username: string | null }
   | { request: string; status: 'error'; message: string };
 
-const GAME_OPTIONS = gameModes.map(({ id, title }) => ({ value: id, label: title }));
-
 /**
  * A leaderboard (ADR 0014): each player's best round in one game, on the whole world
- * or one region, countries only or with territories too (ADR 0027), chosen on the screen and kept in the URL
- * (`/leaderboard/map-click?region=europe`). Public; a logged-in player sees their own
+ * or one region, chosen on the screen and kept in the URL
+ * (`/leaderboard/map-click?region=europe`). Only rounds without territories are on a board
+ * (ADR 0046): an old link with `?territories=on` shows the board without. Public; a logged-in player sees their own
  * row marked, and their place below the top when they aren't in it. On a phone the choices
  * fold up into a slip that names the board (ADR 0040). While another board loads, the last
  * one stays, dimmed, so the page keeps its height.
@@ -49,12 +42,11 @@ const GAME_OPTIONS = gameModes.map(({ id, title }) => ({ value: id, label: title
 function LeaderboardScreen() {
   const { modeId = '' } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
   const location = useLocation();
   const { state } = useAuth();
   const api = useLeaderboardsApi();
   const mode = findGameMode(modeId);
-  const { regions, answerMethod, territories } = roundConfigFromSearch(modeId, searchParams);
+  const { regions, answerMethod } = roundConfigFromSearch(modeId, searchParams);
   // Undefined for several regions: no board stands for them.
   const region = regions.length > 1 ? undefined : (regions[0] ?? null);
   const username = state.status === 'user' ? state.user.username : null;
@@ -69,23 +61,24 @@ function LeaderboardScreen() {
   // session, so a logged-in player's board isn't loaded twice.
   const request =
     mode && region !== undefined && state.status !== 'loading'
-      ? JSON.stringify([mode.id, answerMethod, region, territories, username, attempt])
+      ? JSON.stringify([mode.id, answerMethod, region, username, attempt])
       : null;
   useEffect(() => {
     if (request === null || !mode || region === undefined) return;
     let current = true;
-    api.board(mode.id, answerMethod, region, territories).then(
+    api.board(mode.id, answerMethod, region).then(
       (board) => {
         if (current) setLoaded({ request, status: 'ready', board, username });
       },
       (error: unknown) => {
-        if (current) setLoaded({ request, status: 'error', message: errorMessage(error) });
+        if (current)
+          setLoaded({ request, status: 'error', message: errorMessage(error, 'leaderboard') });
       },
     );
     return () => {
       current = false;
     };
-  }, [api, request, mode, answerMethod, region, territories, username]);
+  }, [api, request, mode, answerMethod, region, username]);
 
   const result = loaded?.request === request ? loaded : null;
 
@@ -102,44 +95,16 @@ function LeaderboardScreen() {
     );
   }
 
-  const search = roundSearchFor({ modeId: mode.id, answerMethod, regions, territories });
-  // Another game keeps the answer method when it offers it: "Type the name" on capitals
-  // goes to typing on flags, but "Pick the flag" can only be picked.
-  const chooseGame = (id: string) => {
-    const offered = findGameMode(id)?.answerMethods.includes(answerMethod);
-    const method = offered ? answerMethod : defaultAnswerMethod(id);
-    navigate(
-      {
-        pathname: `/leaderboard/${id}`,
-        search: roundSearchFor({ modeId: id, answerMethod: method, regions, territories }),
-      },
-      { replace: true },
-    );
-  };
+  const search = roundSearchFor({ modeId: mode.id, answerMethod, regions });
   const chooseMethod = (method: AnswerMethod) =>
-    setSearchParams(
-      roundSearchFor({
-        modeId: mode.id,
-        answerMethod: method,
-        regions,
-        territories,
-      }),
-      { replace: true },
-    );
-  const chooseRegion = (value: string) =>
-    setSearchParams(
-      roundSearchFor({
-        modeId: mode.id,
-        answerMethod,
-        regions: regionsForChoice(value),
-        territories,
-      }),
-      { replace: true },
-    );
-  const chooseTerritories = (on: boolean) =>
-    setSearchParams(roundSearchFor({ modeId: mode.id, answerMethod, regions, territories: on }), {
+    setSearchParams(roundSearchFor({ modeId: mode.id, answerMethod: method, regions }), {
       replace: true,
     });
+  const chooseRegion = (value: string) =>
+    setSearchParams(
+      roundSearchFor({ modeId: mode.id, answerMethod, regions: regionsForChoice(value) }),
+      { replace: true },
+    );
 
   function retry() {
     // "Try again" is about to disappear: keep focus on the screen instead of the page.
@@ -147,18 +112,16 @@ function LeaderboardScreen() {
     setAttempt((n) => n + 1);
   }
 
-  // The game, the method (for a game with several), the region and territories when
-  // asked: "Name the capital, typing: Europe", "Pick the flag: Europe, with territories".
+  // The game, the method (for a game with several) and the region: "Name the capital,
+  // typing: Europe", "Pick the flag: Whole world".
   const methodLabel =
     mode.answerMethods.length > 1 ? `, ${ANSWER_METHOD_LABELS[answerMethod].toLowerCase()}` : '';
-  const boardTitle = `${mode.title}${methodLabel}: ${regionsText(regions, territories)}`;
-  // The tab's title names the board like the game page's heading (ADR 0031), with the
-  // territories setting, as each setting is its own board; several regions are on none,
-  // so they are left out: "Leaderboard · Name the capital · Europe · with territories".
+  const boardTitle = `${mode.title}${methodLabel}: ${regionsText(regions)}`;
+  // The tab's title names the board like the game page's heading (ADR 0031); several
+  // regions are on none, so they are left out: "Leaderboard · Name the capital · Europe".
   const leaderboardTitle = pageTitle(
     'Leaderboard',
     ...roundTitleParts(mode, { answerMethod, regions: region === undefined ? [] : regions }),
-    territories && 'with territories',
   );
 
   let content;
@@ -218,7 +181,7 @@ function LeaderboardScreen() {
   const rules = (
     <p className="leaderboard-rules">
       Each player’s best round of {DEFAULT_QUESTION_COUNT} questions: the most right answers first,
-      then the fastest. Rounds on several regions don’t count.
+      then the fastest. Rounds on several regions or with territories don’t count.
       {state.status === 'anonymous' && (
         <>
           {' '}
@@ -236,13 +199,6 @@ function LeaderboardScreen() {
   );
   const choices = (
     <>
-      <ChipPicker
-        legend="Game"
-        name="game"
-        options={GAME_OPTIONS}
-        checked={mode.id}
-        onChoose={chooseGame}
-      />
       <AnswerChoice mode={mode} answerMethod={answerMethod} onChoose={chooseMethod} />
       <ChipPicker
         legend="Region"
@@ -251,25 +207,25 @@ function LeaderboardScreen() {
         checked={regionChoice(regions)}
         onChoose={chooseRegion}
       />
-      <CountriesChoice
-        mode={mode}
-        regions={regions}
-        territories={territories}
-        onChoose={chooseTerritories}
-      />
     </>
   );
 
   return (
     <section className="leaderboard-screen">
       <PageTitle title={leaderboardTitle} />
+      {/* Back to the first page, with the focus on this board's line (ADR 0046). */}
+      <p className="leaderboard-back">
+        <Link to="/leaderboard" state={boardBackState(mode.id, answerMethod)}>
+          ← All leaderboards
+        </Link>
+      </p>
       <h1 ref={headingRef} tabIndex={-1}>
         Leaderboard
       </h1>
       {narrow ? (
         <FilterSlip
           title={mode.title}
-          details={`${ANSWER_METHOD_LABELS[answerMethod]} · ${regionsText(regions, territories)}`}
+          details={`${ANSWER_METHOD_LABELS[answerMethod]} · ${regionsText(regions)}`}
         >
           {choices}
         </FilterSlip>
@@ -413,22 +369,6 @@ function EntryRow({
       </td>
     </tr>
   );
-}
-
-/** `/leaderboard`: the first game's board, keeping a chosen region. */
-export function LeaderboardIndex() {
-  const { search } = useLocation();
-  return <Navigate to={{ pathname: `/leaderboard/${gameModes[0].id}`, search }} replace />;
-}
-
-/** Why the board couldn't be shown. A rate limit (429, ADR 0015) says how long to wait. */
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (!error.reachedApi)
-      return 'Can’t reach the server right now, so the leaderboard can’t be shown.';
-    if (error.status === 429) return error.message;
-  }
-  return 'Something went wrong loading the leaderboard.';
 }
 
 export default LeaderboardScreen;

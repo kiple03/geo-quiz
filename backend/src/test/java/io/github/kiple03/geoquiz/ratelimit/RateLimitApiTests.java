@@ -198,22 +198,15 @@ class RateLimitApiTests {
   @Test
   void leaderboardRequestsArePerAddress() {
     BrowserClient browser = new BrowserClient(port);
-    assertThat(browser.get("/api/leaderboards/map-click?method=click&territories=false").status())
-        .isEqualTo(200);
-    assertThat(
-            browser
-                .get("/api/leaderboards/map-click?method=click&region=Europe&territories=false")
-                .status())
+    assertThat(browser.get("/api/leaderboards/map-click?method=click").status()).isEqualTo(200);
+    assertThat(browser.get("/api/leaderboards/map-click?method=click&region=Europe").status())
         .isEqualTo(200);
 
-    assertRefused(
-        new BrowserClient(port).get("/api/leaderboards/flag-pick?method=pick&territories=false"));
+    assertRefused(new BrowserClient(port).get("/api/leaderboards/flag-pick?method=pick"));
     // The place a round would have shares the bucket (ADR 0040).
     assertRefused(
         new BrowserClient(port)
-            .get(
-                "/api/leaderboards/map-click/place?method=click&territories=false"
-                    + "&score=1&durationMs=9000"));
+            .get("/api/leaderboards/map-click/place?method=click" + "&score=1&durationMs=9000"));
   }
 
   private static Map<String, Object> round(String id) {
@@ -334,7 +327,7 @@ class RateLimitApiTests {
     assertThat(noToken.status()).isEqualTo(200);
     assertThat(noToken.json().get("id").asString()).isEqualTo(id);
     assertThat(noToken.json().get("place").isNull()).isTrue();
-    assertRefused(player.get("/api/leaderboards/map-click?method=click&territories=false"));
+    assertRefused(player.get("/api/leaderboards/map-click?method=click"));
   }
 
   @Test

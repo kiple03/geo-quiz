@@ -51,7 +51,8 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
   places plus Palestine, Taiwan and Kosovo (`build.ts` `COUNTED_AS_COUNTRIES`; 197 of
   them). A round asks only about countries unless `RoundConfig.territories` (in the URL
   as `?territories=on`, only when on); left-out places are neutral land. It is a round
-  setting like the answer method: saved with the round, with its own bests and boards.
+  setting like the answer method: saved with the round, with its own bests; rounds with
+  territories are on no leaderboard (ADR 0046).
 - The `Country` type and `parseCountries()` in `frontend/src/data/` are shared: the
   frontend uses them, and `data/build.ts` imports them (so imports there need `.ts`
   extensions, since Node runs that code directly).
@@ -101,7 +102,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   (a "Several regions" row once played) then the game's rounds; `scores/ScoresRoundsScreen`
   at `/scores/rounds?mode=`; all share `scores/useMyScores` (rounds 5 more at a time,
   focus to the first new row) and `scores/ScoresParts`; "← My scores" from a game focuses
-  its line via `scoresBackState`), `LeaderboardScreen` at `/leaderboard/:modeId` (the top
+  its line via `scoresBackState`), `LeaderboardsScreen` at `/leaderboard` (ADR 0046: the
+  first page, a line per world board in the home page's order with who is 1st and the
+  player's place; "← All leaderboards" on a board focuses its line via `boardBackState`),
+  `LeaderboardScreen` at `/leaderboard/:modeId` (the top
   three as hills above the table, `leaderboard/BoardPeaks`: podium order, height by
   place, `aria-hidden`, a new `key` per board so they rise again; on a phone
   (`ui/useNarrow`) the choices fold into `leaderboard/FilterSlip`, which names the board, and
@@ -382,17 +386,21 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   own id. It is dropped once saved or rejected (400), on "Play again", and whenever a
   new round starts (so a reload of finished results gives a new round). `setupTests.ts` clears
   `sessionStorage`.
-- Leaderboards (ADRs 0014, 0022): `data/leaderboards.ts` has `LeaderboardsApi`
-  (`board(modeId, method, region, territories)`, region null for the world), got with `useLeaderboardsApi()`;
+- Leaderboards (ADRs 0014, 0022, 0046): `data/leaderboards.ts` has `LeaderboardsApi`
+  (`boards()` for the first page, `board(modeId, method, region)`, region null for the
+  world), got with `useLeaderboardsApi()`;
   tests pass `renderApp(path, { leaderboards })` (default `fakeLeaderboardsApi()`: every
   board empty). `LeaderboardScreen` takes the region and answer method from the URL like
   `/play` (`game/settings.ts`, `leaderboardLink(modeId, method, regions, territories)`:
-  undefined for several regions, which are on no board), with "Answer by" chips for
-  games with several and the start screen's Countries row. A game's My scores page
+  undefined for several regions or territories, which are on no board; `?territories=on`
+  is ignored there), with "Answer by" chips for games with several and the Region chips;
+  the game is chosen on the first page. The start screen says rounds with territories are
+  on no board, and the results' note too. A game's My scores page
   splits its record sheet by the setting (chips once played with territories; without
   `?territories=` it opens on the one the player has played, so rounds saved before
-  ADR 0027, all with territories, don't look gone). The header's `LeaderboardNavLink` and the results'
-  "Leaderboard" link are hidden when the API can't be reached.
+  ADR 0027, all with territories, don't look gone). The header's `LeaderboardNavLink`
+  (always `/leaderboard`) and the results' "Leaderboard" link are hidden when the API
+  can't be reached.
 
 - Atlas look (ADR 0018): tokens in `index.css` (`--color-paper`, `ink`, `muted`, `line`
   (decoration only), `frame`, `red`, `ok`, `found`, `you` + `on-you`, `water`, `sheet`,
@@ -567,15 +575,17 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `countries.json`, which the Maven build copies from `frontend/public/data/`. A new
   game mode must also add its id and methods to `round/GameModes`, or its rounds can't be
   saved. `GET /api/account` adds `createdAt` and `roundsSaved`.
-- Leaderboards (ADRs 0014, 0022): `leaderboard/`,
-  `GET /api/leaderboards/{modeId}?method=&region=&territories=` (public; `method` and
-  `territories` required). A board is a mode, method and territories setting on the
-  whole world or one region; each player's best round
+- Leaderboards (ADRs 0014, 0022, 0046): `leaderboard/`,
+  `GET /api/leaderboards/{modeId}?method=&region=` (public; `method` required). A board is
+  a mode and method on the whole world or one region, of rounds without territories (54
+  boards); each player's best round
   of `LeaderboardService.QUESTIONS` (10, tested against the frontend's
   `DEFAULT_QUESTION_COUNT`) taking at least 0.5 s per question: score, then time in
   tenths of a second (as shown; ties share a rank), then first saved; top 20 plus the
   logged-in player's own entry (`you`). Only regions with at least 10 places asked
-  (`CountryData.countIn(region, withTerritories)`). Worked out when read,
+  (`CountryData.countIn(region, false)`). `GET /api/leaderboards` (the first page): each
+  world board somebody is on, its `players`, `first` and `yourRank`, in one query. Worked
+  out when read,
   not stored. `GET /api/leaderboards/{modeId}/place?...&score=&durationMs=` (ADR 0040, public,
   same rate limit) gives the `rank` a round would have, null if too fast; it takes the
   browser's word, as nothing is stored. Hide a player by hand:

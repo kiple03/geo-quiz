@@ -41,7 +41,7 @@ import org.springframework.test.context.ActiveProfiles;
 @Import(TestcontainersConfiguration.class)
 class HostedSiteTests {
 
-  private static final String BOARD = "/api/leaderboards/map-click?method=click&territories=false";
+  private static final String BOARD = "/api/leaderboards/map-click?method=click";
 
   @LocalServerPort private int port;
   @Autowired private RateLimits limits;

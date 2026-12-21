@@ -108,6 +108,23 @@ describe('RoundSaveNote', () => {
     expect(save).toHaveBeenCalledExactlyOnceWith('round-1', result);
   });
 
+  it('says a saved round with territories is on no leaderboard (ADR 0046)', async () => {
+    const played = { ...result, config: { ...result.config, territories: true } };
+    render(
+      <AuthProvider api={{ ...fakeAuthApi(), ...loggedIn }}>
+        <RoundsApiContext value={fakeRoundsApi()}>
+          <MemoryRouter>
+            <RoundSaveNote roundId="round-1" result={played} />
+          </MemoryRouter>
+        </RoundsApiContext>
+      </AuthProvider>,
+    );
+    await screen.findByRole('link', { name: 'your scores' });
+    expect(document.querySelector('.results-save')).toHaveTextContent(
+      'Saved to your scores. With territories, it’s on no leaderboard.',
+    );
+  });
+
   it('saves only once in StrictMode, which runs its effects twice', async () => {
     const { save } = renderNote({ auth: loggedIn, strict: true });
     await screen.findByRole('link', { name: 'your scores' });
@@ -286,10 +303,19 @@ describe('RoundSaveNote', () => {
   describe('the place a logged-out player would have (ADR 0040)', () => {
     async function offer(
       wouldRank: LeaderboardsApi['wouldRank'],
-      { regions = [], total = 10 }: { regions?: string[]; total?: number } = {},
+      {
+        regions = [],
+        total = 10,
+        territories = false,
+      }: { regions?: string[]; total?: number; territories?: boolean } = {},
     ) {
       const asked = vi.fn(wouldRank);
-      const played = { ...result, config: { ...result.config, regions }, score: 9, total };
+      const played = {
+        ...result,
+        config: { ...result.config, regions, territories },
+        score: 9,
+        total,
+      };
       render(
         <AuthProvider api={fakeAuthApi()}>
           <LeaderboardsApiContext value={{ ...fakeLeaderboardsApi(), wouldRank: asked }}>
@@ -309,7 +335,7 @@ describe('RoundSaveNote', () => {
       expect(note).toHaveTextContent(
         'That would put you 4th on the Europe leaderboard. Log in or register to save this round.',
       );
-      expect(asked).toHaveBeenCalledExactlyOnceWith('map-click', 'click', 'Europe', false, {
+      expect(asked).toHaveBeenCalledExactlyOnceWith('map-click', 'click', 'Europe', {
         score: 9,
         durationMs: 1000,
       });
@@ -328,6 +354,9 @@ describe('RoundSaveNote', () => {
       expect((await offer(rank, { regions: ['Asia', 'Europe'] })).asked).not.toHaveBeenCalled();
       document.body.innerHTML = '';
       expect((await offer(rank, { total: 5 })).asked).not.toHaveBeenCalled();
+      document.body.innerHTML = '';
+      // ADR 0046: rounds with territories are on no board.
+      expect((await offer(rank, { territories: true })).asked).not.toHaveBeenCalled();
     });
   });
 });
