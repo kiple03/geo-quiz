@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { scrollToTop } from '../../app/pageScroll';
 import { useAuth } from '../../auth/authContext';
+import { isBackFromAuth } from '../../auth/returnTo';
 import { useGameData } from '../../data/gameDataContext';
 import PageTitle from '../../ui/PageTitle';
 import { pageTitle } from '../../ui/titles';
 import FillPlay from './FillPlay';
 import { fillSearchFor, fillSettingsFromSearch, fillTitleParts } from './fillSettings';
-import { playingFillOwner } from './keptGame';
+import { dropFinishedFill, playingFillOwner } from './keptGame';
 import './FillScreen.css';
 
 /** Fill the map at `/play/fill-the-map` (ADRs 0044, 0047), with its settings from the URL. */
@@ -19,6 +20,9 @@ function FillScreen() {
   const { state: auth } = useAuth();
   const [gameNumber, setGameNumber] = useState(0);
   const player = auth.status === 'user' ? auth.user.username : undefined;
+  const location = useLocation();
+  // Back from logging in: a game kept for saving is shown again (ADR 0047).
+  const resumeFor = player !== undefined && isBackFromAuth(location) ? player : undefined;
   // A game left by a known player goes on only for them (ADR 0029): wait for the session.
   const waitForPlayer = auth.status === 'loading' && playingFillOwner(settings) !== undefined;
   const loading = dataState.status === 'loading' || waitForPlayer;
@@ -43,7 +47,9 @@ function FillScreen() {
           data={dataState.data}
           settings={settings}
           player={player}
+          resumeFor={gameNumber === 0 ? resumeFor : undefined}
           onPlayAgain={() => {
+            dropFinishedFill();
             scrollToTop();
             setGameNumber((n) => n + 1);
           }}

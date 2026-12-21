@@ -9,14 +9,17 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { fillBestFor, isBetterFill, type SavedFill } from '../../data/fillResults';
 import { requireDataset, type GameData } from '../../data/load';
 import type { Country } from '../../data/types';
 import DegreeFrame from '../../ui/DegreeFrame';
+import { randomUuid } from '../engine/random';
 import { findRegionByName, REGIONS } from '../regions';
 import { clipTyped, TYPED_MAX_LENGTH } from '../typing/typedKey';
 import FillEnd from './FillEnd';
 import {
   addFound,
+  durationOf,
   areaCountries,
   finish,
   nameIndex,
@@ -32,14 +35,21 @@ import {
 } from './fillGame';
 import FillMap, { type MapMark } from './FillMap';
 import { fillAreaLabel, FILL_TITLE, formatFillClock } from './fillSettings';
-import { dropKeptFill, keepPlayingFill, playingFillFor } from './keptGame';
+import FillSaveNote from './FillSaveNote';
+import { dropKeptFill, finishedFillFor, keepPlayingFill, playingFillFor } from './keptGame';
 import RegionBars from './RegionBars';
+import { useFillBests } from './useFillBests';
 
 interface FillPlayProps {
   data: GameData;
   settings: FillSettings;
   /** The logged-in player, if any: a game left comes back only for them. */
   player: string | undefined;
+  /**
+   * The player who just logged in to save a game kept for these settings: it is shown, and
+   * saved, instead of a new game.
+   */
+  resumeFor?: string;
   onPlayAgain: () => void;
 }
 
@@ -75,7 +85,7 @@ function keepNow(game: FillGame, player: string | undefined) {
  * message, the region bars, "Give up"), the map beside it; at the end the column gives way
  * to the result, and the map stays where it is.
  */
-function FillPlay({ data, settings, player, onPlayAgain }: FillPlayProps) {
+function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayProps) {
   const world = requireDataset(data, 'world');
   const area = useMemo(
     () => areaCountries(data.countries, settings.region),
@@ -91,11 +101,27 @@ function FillPlay({ data, settings, player, onPlayAgain }: FillPlayProps) {
     [data.countriesById],
   );
 
-  // A game left with these settings goes on, its clock running at once (ADR 0044).
+  // A finished game kept for saving after a login is shown again; a game left with these
+  // settings goes on, its clock running at once (ADR 0044). Read once per mount.
+  const [finished] = useState(() =>
+    resumeFor === undefined ? undefined : finishedFillFor(settings, resumeFor),
+  );
   const [game, setGameState] = useState<FillGame>(() => {
+    if (finished) return finished.game;
     const kept = playingFillFor(settings, player);
     return kept ? resumeClock(kept.game, clockNow()) : newFillGame(settings, area.length);
   });
+  // The id it is saved under: a new one each time a game is taken up (ADR 0029).
+  const [resultId] = useState(() => finished?.resultId ?? randomUuid());
+  // The best before this game, read once when it starts: "New best" is measured against it.
+  const fillBests = useFillBests();
+  const [bestBefore, setBestBefore] = useState<{ best: SavedFill | null } | undefined>();
+  if (bestBefore === undefined && fillBests.settled) {
+    const known = fillBests.bests && fillBestFor(fillBests.bests, settings.region, settings.hard);
+    setBestBefore({ best: known?.best ?? null });
+  }
+  const [saved, setSaved] = useState(false);
+  const onSaved = useCallback(() => setSaved(true), []);
   const gameRef = useRef(game);
   const setGame = (next: FillGame) => {
     gameRef.current = next;
@@ -340,6 +366,17 @@ function FillPlay({ data, settings, player, onPlayAgain }: FillPlayProps) {
       )}
       {ended && (
         <FillEnd
+          note={
+            <>
+              <BestLines game={game} before={bestBefore?.best ?? null} saved={saved} />
+              <FillSaveNote
+                resultId={resultId}
+                game={game}
+                ready={bestBefore !== undefined}
+                onSaved={onSaved}
+              />
+            </>
+          }
           game={game}
           data={data}
           settings={settings}
@@ -366,6 +403,47 @@ function FillPlay({ data, settings, player, onPlayAgain }: FillPlayProps) {
         />
       </DegreeFrame>
     </div>
+  );
+}
+
+/**
+ * The player's best under the result (ADR 0044): "New best" once a better game is saved, "The
+ * whole map. 21 more than your best before.", or "Your best: 176 in 16:20".
+ */
+function BestLines({
+  game,
+  before,
+  saved,
+}: {
+  game: FillGame;
+  before: SavedFill | null;
+  saved: boolean;
+}) {
+  const result = { found: game.found.length, durationMs: durationOf(game) };
+  const isNew = saved && before !== null && isBetterFill(result, before);
+  const full = game.end === 'full';
+  const more = before !== null && result.found > before.found ? result.found - before.found : 0;
+  return (
+    <>
+      {isNew && (
+        <p className="fill-new-best">
+          <strong>New best</strong>
+        </p>
+      )}
+      {full && (
+        <p className="fill-full note">
+          The whole map.{more > 0 && ` ${more} more than your best before.`}
+        </p>
+      )}
+      {!isNew && !full && before !== null && (
+        <p className="fill-best note">
+          Your best:{' '}
+          <strong>
+            {before.found} in {formatFillClock(before.durationMs)}
+          </strong>
+        </p>
+      )}
+    </>
   );
 }
 

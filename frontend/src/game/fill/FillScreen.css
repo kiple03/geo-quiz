@@ -572,3 +572,21 @@
 .fill-waiting-bar > span {
   background: var(--fill-tint);
 }
+
+/* "New best": the ochre of "you", like the rounds' cartouche (never red). */
+.fill-summary .fill-new-best {
+  display: inline-block;
+  margin: 0.2rem 0 0.5rem;
+  padding: 0.15rem 0.7rem;
+  border: 2px solid color-mix(in srgb, var(--color-you) 55%, var(--color-ink));
+  background: color-mix(in srgb, var(--color-you) 25%, transparent);
+  font-size: var(--text-lg);
+  font-stretch: var(--figure-stretch);
+  font-weight: var(--figure-weight);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.fill-save:empty {
+  display: none;
+}

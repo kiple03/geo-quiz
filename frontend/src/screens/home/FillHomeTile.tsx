@@ -1,7 +1,9 @@
 import { Link } from 'react-router';
 import { useAuth } from '../../auth/authContext';
-import { fillSearchFor, FILL_ID } from '../../game/fill/fillSettings';
+import { fillBestFor } from '../../data/fillResults';
+import { fillScoreText, fillSearchFor, FILL_ID } from '../../game/fill/fillSettings';
 import { waitingFill } from '../../game/fill/keptGame';
+import { useFillBests } from '../../game/fill/useFillBests';
 import { homeTiles, type FillTile } from '../../game/modes/tiles';
 import RoughBorder from '../../ui/RoughBorder';
 import TilePicture from './TilePicture';
@@ -12,18 +14,19 @@ interface FillHomeTileProps {
   regions: readonly string[];
   /** The region the picture shows (its slug, or WORLD). */
   pictured: string;
-  /** "Best 176 of 197 in 16:20", or "Not played here yet"; undefined when logged out. */
-  best?: string;
 }
 
 /**
  * Fill the map's home tile (ADR 0044): it opens the start screen for the region chosen. A
  * game left in that region is pinned to it ("89 of 197"), and the tile opens its settings.
  */
-function FillHomeTile({ tile, regions, pictured, best }: FillHomeTileProps) {
+function FillHomeTile({ tile, regions, pictured }: FillHomeTileProps) {
   const { state: auth } = useAuth();
   const player = auth.status === 'user' ? auth.user.username : undefined;
   const region = regions.length === 1 ? regions[0] : null;
+  // The best in normal mode for the region chosen, logged in only.
+  const { bests } = useFillBests();
+  const best = bests && fillBestFor(bests, region, false);
   const waiting = waitingFill(player);
   const pinned = waiting && waiting.region === region ? waiting : undefined;
   const to = {
@@ -35,7 +38,11 @@ function FillHomeTile({ tile, regions, pictured, best }: FillHomeTileProps) {
       <RoughBorder seed={homeTiles.indexOf(tile)} />
       <TilePicture picture={tile.picture} choice={pictured} />
       <span className="home-tile-name">{tile.title}</span>
-      {best !== undefined && <span className="home-tile-best note">{best}</span>}
+      {bests !== null && (
+        <span className="home-tile-best note">
+          {best ? `Best ${fillScoreText(best.best)}` : 'Not played here yet'}
+        </span>
+      )}
       {pinned && (
         <span className="home-tile-pin figure">
           <span className="visually-hidden">Your map is waiting at </span>

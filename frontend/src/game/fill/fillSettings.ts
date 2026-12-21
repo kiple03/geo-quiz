@@ -67,3 +67,7 @@ export function formatFillClock(ms: number): string {
   const s = String(seconds % 60).padStart(2, '0');
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
+
+/** A saved game in short: "176 of 197 in 16:20". */
+export const fillScoreText = (game: { found: number; total: number; durationMs: number }) =>
+  `${game.found} of ${game.total} in ${formatFillClock(game.durationMs)}`;

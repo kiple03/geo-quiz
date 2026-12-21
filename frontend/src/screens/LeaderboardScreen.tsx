@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type Ref } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { authLinkState } from '../auth/returnTo';
 import { ApiError } from '../data/api';
-import type { Leaderboard, LeaderboardEntry } from '../data/leaderboards';
+import type { Leaderboard } from '../data/leaderboards';
 import { useLeaderboardsApi } from '../data/leaderboardsContext';
 import { DEFAULT_QUESTION_COUNT } from '../game/engine/types';
 import { findGameMode, gameModes } from '../game/modes/registry';
@@ -19,11 +19,13 @@ import AnswerChoice from '../game/start/AnswerChoice';
 import CountriesChoice from '../game/start/CountriesChoice';
 import ChipPicker from '../ui/ChipPicker';
 import { useNarrow } from '../ui/useNarrow';
-import Highlighter from '../ui/Highlighter';
-import { IslandMark } from '../ui/Island';
 import BoardPeaks from './leaderboard/BoardPeaks';
+import BoardTable from './leaderboard/BoardTable';
+import { isPlayer } from './leaderboard/isPlayer';
+import FillLeaderboard from './leaderboard/FillLeaderboard';
 import FilterSlip from './leaderboard/FilterSlip';
-import { dateFormat, formatBehind, formatClock, isoDuration } from './format';
+import { GAME_OPTIONS } from './leaderboard/gameOptions';
+import { FILL_ID } from '../game/fill/fillSettings';
 import './LeaderboardScreen.css';
 import './scoresTable.css';
 import { REGION_OPTIONS, regionChoice, regionsForChoice } from './regionChoice';
@@ -36,8 +38,6 @@ type Loaded =
   | { request: string; status: 'ready'; board: Leaderboard; username: string | null }
   | { request: string; status: 'error'; message: string };
 
-const GAME_OPTIONS = gameModes.map(({ id, title }) => ({ value: id, label: title }));
-
 /**
  * A leaderboard (ADR 0014): each player's best round in one game, on the whole world
  * or one region, countries only or with territories too (ADR 0027), chosen on the screen and kept in the URL
@@ -48,6 +48,11 @@ const GAME_OPTIONS = gameModes.map(({ id, title }) => ({ value: id, label: title
  */
 function LeaderboardScreen() {
   const { modeId = '' } = useParams();
+  // Fill the map has a board of its own (ADR 0047).
+  return modeId === FILL_ID ? <FillLeaderboard /> : <RoundsLeaderboard modeId={modeId} />;
+}
+
+function RoundsLeaderboard({ modeId }: { modeId: string }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -106,6 +111,10 @@ function LeaderboardScreen() {
   // Another game keeps the answer method when it offers it: "Type the name" on capitals
   // goes to typing on flags, but "Pick the flag" can only be picked.
   const chooseGame = (id: string) => {
+    if (id === FILL_ID) {
+      navigate(`/leaderboard/${FILL_ID}`, { replace: true });
+      return;
+    }
     const offered = findGameMode(id)?.answerMethods.includes(answerMethod);
     const method = offered ? answerMethod : defaultAnswerMethod(id);
     navigate(
@@ -288,130 +297,6 @@ function LeaderboardScreen() {
       </section>
       {narrow && rules}
     </section>
-  );
-}
-
-/** Whether an entry is the logged-in player's: usernames are unique ignoring case. */
-function isPlayer(username: string | null) {
-  return (entry: LeaderboardEntry) =>
-    username !== null && entry.username.toLowerCase() === username.toLowerCase();
-}
-
-function BoardTable({
-  board,
-  title,
-  isYou,
-}: {
-  board: Leaderboard;
-  title: string;
-  isYou: (entry: LeaderboardEntry) => boolean;
-}) {
-  const [youRow, setYouRow] = useState<HTMLTableRowElement | null>(null);
-  // The best perfect round, which every other perfect round is measured against.
-  const leader = board.entries[0];
-  const best = leader && leader.score === leader.total ? leader : null;
-  const row = (entry: LeaderboardEntry, you: boolean) => (
-    <EntryRow
-      key={entry.username}
-      entry={entry}
-      you={you}
-      best={best}
-      rowRef={you ? setYouRow : undefined}
-    />
-  );
-  return (
-    <div className="scores-table-wrap">
-      {youRow && <Highlighter row={youRow} />}
-      <table className="scores-table" aria-label={title}>
-        <colgroup>
-          <col className="scores-col-rank" />
-          <col />
-          <col className="scores-col-score" />
-          <col className="scores-col-time" />
-          <col className="scores-col-date scores-wide" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col" className="scores-number">
-              Rank
-            </th>
-            <th scope="col">Player</th>
-            <th scope="col" className="scores-number">
-              Score
-            </th>
-            <th scope="col" className="scores-number">
-              Time
-            </th>
-            <th scope="col" className="scores-wide">
-              Date
-            </th>
-          </tr>
-        </thead>
-        <tbody>{board.entries.map((entry) => row(entry, isYou(entry)))}</tbody>
-        {board.you && (
-          // Below the top: the player's own place, after a gap.
-          <tbody className="leaderboard-you">
-            <tr className="leaderboard-gap" aria-hidden="true">
-              <td colSpan={5}>⋯</td>
-            </tr>
-            {row(board.you, true)}
-          </tbody>
-        )}
-      </table>
-    </div>
-  );
-}
-
-function EntryRow({
-  entry,
-  you,
-  best,
-  rowRef,
-}: {
-  entry: LeaderboardEntry;
-  you: boolean;
-  best: LeaderboardEntry | null;
-  rowRef?: Ref<HTMLTableRowElement>;
-}) {
-  // Under each perfect round but the first: how far behind the best one it is.
-  const behind =
-    best && entry.rank > 1 && entry.score === entry.total
-      ? formatBehind(entry.durationMs, best.durationMs)
-      : null;
-  return (
-    <tr ref={rowRef} className={you ? 'leaderboard-row--you' : undefined}>
-      <td className={`scores-number scores-rank${entry.rank <= 3 ? ' scores-rank--top' : ''}`}>
-        {entry.rank}
-      </td>
-      <td className="scores-lead">
-        <span className="scores-lead-line">
-          {you && <IslandMark name={entry.username} className="leaderboard-island" />}
-          {you ? (
-            // A long name is cut with "…" before "(you)" is.
-            <span className="scores-lead-text leaderboard-you-text">
-              <span className="leaderboard-you-name">{entry.username}</span>
-              <span className="leaderboard-you-label"> (you)</span>
-            </span>
-          ) : (
-            <span className="scores-lead-text">{entry.username}</span>
-          )}
-        </span>
-      </td>
-      <td className="scores-number">
-        <strong>{entry.score}</strong> / {entry.total}
-      </td>
-      <td className="scores-number scores-time">
-        <time dateTime={isoDuration(entry.durationMs, { tenths: true })}>
-          {formatClock(entry.durationMs, { tenths: true })}
-        </time>
-        {behind && <span className="scores-behind">{behind}</span>}
-      </td>
-      <td className="scores-wide">
-        <time dateTime={new Date(entry.savedAt).toISOString()}>
-          {dateFormat.format(entry.savedAt)}
-        </time>
-      </td>
-    </tr>
   );
 }
 

@@ -17,6 +17,7 @@ import { emailProblem, newPasswordProblem, passwordHint } from '../auth/rules';
 import type { AccountDetails } from '../data/account';
 import { useAccountApi } from '../data/accountContext';
 import { ApiError } from '../data/api';
+import { dropKeptFill } from '../game/fill/keptGame';
 import { clearPendingRound } from '../game/pendingRound';
 import Glide from '../ui/Glide';
 import { Island } from '../ui/Island';
@@ -676,6 +677,7 @@ function DeleteAccountForm({
     }
     // A round kept for this player to save after logging in can't be saved any more.
     clearPendingRound();
+    dropKeptFill();
     onDeleted();
   }
 

@@ -15,6 +15,7 @@ import RegisterScreen from '../screens/RegisterScreen';
 import ResetPasswordScreen from '../screens/ResetPasswordScreen';
 import ScoresScreen from '../screens/ScoresScreen';
 import ScoresGameScreen from '../screens/scores/ScoresGameScreen';
+import FillScoresScreen from '../screens/scores/FillScoresScreen';
 import ScoresRoundsScreen from '../screens/scores/ScoresRoundsScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import AppShell from './AppShell';
@@ -37,6 +38,7 @@ function App() {
         <Route path="register" element={<RegisterScreen />} />
         <Route path="scores" element={<ScoresScreen />} />
         <Route path="scores/rounds" element={<ScoresRoundsScreen />} />
+        <Route path="scores/fill-the-map" element={<FillScoresScreen />} />
         <Route path="scores/:modeId" element={<ScoresGameScreen />} />
         <Route path="account" element={<AccountScreen />} />
         <Route path="settings" element={<SettingsScreen />} />

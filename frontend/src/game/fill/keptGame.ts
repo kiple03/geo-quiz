@@ -81,6 +81,16 @@ export function finishedFillFor(settings: FillSettings, player: string) {
   return kept;
 }
 
+/** Drops a finished game kept for saving: a new game was asked for. */
+export function dropFinishedFill(): void {
+  if (read()?.kind === 'finished') dropKeptFill();
+}
+
+/** Drops a game kept for this player: a new account of the same name isn't theirs. */
+export function dropKeptFillOwnedBy(username: string): void {
+  if (read()?.owner?.toLowerCase() === username.toLowerCase()) dropKeptFill();
+}
+
 export function dropKeptFill(): void {
   try {
     sessionStorage.removeItem(KEY);

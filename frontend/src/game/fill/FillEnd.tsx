@@ -17,7 +17,7 @@ interface FillEndProps {
   /** A missed name picked: shown on the map. */
   onPick: (id: string) => void;
   onPlayAgain: () => void;
-  /** The best and the place (FillSaveNote), under the result. */
+  /** The best, "The whole map." and the place (FillSaveNote), under the result. */
   note?: ReactNode;
 }
 
@@ -58,7 +58,6 @@ function FillEnd({
         <h2 ref={headingRef} tabIndex={-1} className="visually-hidden">
           {full ? 'The whole map' : 'Game over'}: {game.found.length} of {game.total} in {time}
         </h2>
-        {full && <p className="fill-full note">The whole map.</p>}
         {note}
       </div>
       {!full && missed.length > 0 && (

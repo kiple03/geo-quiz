@@ -1,6 +1,7 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type { MouseEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAuth } from '../../auth/authContext';
+import { fillBestFor } from '../../data/fillResults';
 import { useGameData } from '../../data/gameDataContext';
 import ChipPicker from '../../ui/ChipPicker';
 import Glide from '../../ui/Glide';
@@ -14,6 +15,7 @@ import './FillScreen.css';
 import { playingMs, type FillGame } from './fillGame';
 import {
   fillAreaLabel,
+  fillScoreText,
   fillSearchFor,
   fillSettingsFromSearch,
   fillTitleParts,
@@ -24,20 +26,16 @@ import {
   sameSettings,
 } from './fillSettings';
 import { dropKeptFill, waitingFill } from './keptGame';
+import { useFillBests } from './useFillBests';
 
 type MapChoice = keyof typeof FILL_DESCRIPTIONS;
-
-interface FillStartScreenProps {
-  /** The player's best for these settings ("Your best here: 176 of 197 in 16:20"), if any. */
-  best?: (settings: { region: string | null; hard: boolean }) => ReactNode;
-}
 
 /**
  * Fill the map's start screen (ADR 0044), `/games/fill-the-map`: the lilac sheet and the
  * globe, one row of chips ("Map": Normal / Hard), the region read-only with "Change", the
  * best, and "Start the map". A game left with these settings is offered to go on with.
  */
-function FillStartScreen({ best }: FillStartScreenProps) {
+function FillStartScreen() {
   const [searchParams, setSearchParams] = useSearchParams();
   const settings = fillSettingsFromSearch(searchParams);
   const { state: auth } = useAuth();
@@ -50,6 +48,9 @@ function FillStartScreen({ best }: FillStartScreenProps) {
   const atlas = { pathname: '/', search: roundSearchFor({ regions }) };
   const play = { pathname: `/play/${FILL_ID}`, search: fillSearchFor(settings) };
   const choice: MapChoice = settings.hard ? 'hard' : 'normal';
+  // The best for exactly these settings, logged in only.
+  const { bests } = useFillBests();
+  const best = bests && fillBestFor(bests, settings.region, settings.hard);
 
   return (
     <section className="start-screen start-screen--globe tint-lilac">
@@ -102,7 +103,17 @@ function FillStartScreen({ best }: FillStartScreenProps) {
           </div>
           <Glide>{goOn && <WaitingNote game={goOn} />}</Glide>
           <div className="start-foot fill-start-foot">
-            {best?.(settings)}
+            {bests !== null && (
+              <p className="start-best note" aria-live="polite">
+                {best ? (
+                  <>
+                    Your best here: <span className="figure">{fillScoreText(best.best)}</span>
+                  </>
+                ) : (
+                  'No map played with these settings yet.'
+                )}
+              </p>
+            )}
             {goOn ? (
               <div className="start-actions">
                 <Link className="button button--map" to={play}>
