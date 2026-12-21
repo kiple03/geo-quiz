@@ -186,6 +186,8 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
     let tallest = { width: viewport.width, height: viewport.height };
     const measure = () => {
       section.style.setProperty('--fill-room', `${viewport.height}px`);
+      // Where the visible part starts: Safari moves it down the page as the keyboard opens.
+      section.style.setProperty('--fill-top', `${viewport.offsetTop}px`);
       if (viewport.width !== tallest.width) tallest = { width: viewport.width, height: 0 };
       tallest.height = Math.max(tallest.height, viewport.height);
       // The keyboard is open when it takes a good part of the screen. The field may have the
@@ -197,7 +199,11 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
     };
     measure();
     viewport.addEventListener('resize', measure);
-    return () => viewport.removeEventListener('resize', measure);
+    viewport.addEventListener('scroll', measure);
+    return () => {
+      viewport.removeEventListener('resize', measure);
+      viewport.removeEventListener('scroll', measure);
+    };
   }, []);
 
   const nameOf = (country: Country) => country.name;

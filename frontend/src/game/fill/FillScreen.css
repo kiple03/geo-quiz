@@ -406,7 +406,13 @@
     padding: 0;
   }
 
+  /* Pinned to what is visible above the keyboard, whatever the browser scrolled. */
   .fill-game--typing {
+    position: fixed;
+    top: var(--fill-top, 0);
+    left: 0;
+    width: 100%;
+    z-index: 10;
     height: var(--fill-room, 320px);
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas:
