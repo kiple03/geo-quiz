@@ -224,12 +224,13 @@ function isBetter(a: SavedRound, b: SavedRound): boolean {
 
 /**
  * Leaderboard calls for tests, for `renderApp(path, { leaderboards })`: every board is
- * empty. Override `board` to show entries or errors.
+ * empty. Override `boards` or `board` to show entries or errors.
  */
 export function fakeLeaderboardsApi(): LeaderboardsApi {
   return {
-    board: (modeId, method, region, territories) =>
-      Promise.resolve({ modeId, method, region, territories, entries: [], you: null }),
+    boards: () => Promise.resolve([]),
+    board: (modeId, method, region) =>
+      Promise.resolve({ modeId, method, region, entries: [], you: null }),
     wouldRank: () => Promise.resolve(1),
   };
 }

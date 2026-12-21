@@ -14,10 +14,12 @@ describe('page titles', () => {
     ['/play/map-click?region=europe', 'Find the country · Europe — Paper Globe'],
     ['/play/flag-name?region=europe&region=africa', 'Name the flag · Africa, Europe — Paper Globe'],
     ['/leaderboard/capital?region=europe', 'Leaderboard · Name the capital · Europe — Paper Globe'],
+    // ADR 0046: an old link with territories is the board without.
     [
       '/leaderboard/capital?region=europe&territories=on',
-      'Leaderboard · Name the capital · Europe · with territories — Paper Globe',
+      'Leaderboard · Name the capital · Europe — Paper Globe',
     ],
+    ['/leaderboard', 'Leaderboards — Paper Globe'],
     // Several regions are on no board, so the title doesn't name them.
     [
       '/leaderboard/map-click?region=europe&region=africa',

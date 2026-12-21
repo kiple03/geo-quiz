@@ -2,6 +2,7 @@ package io.github.kiple03.geoquiz.leaderboard;
 
 import io.github.kiple03.geoquiz.account.AccountUser;
 import io.github.kiple03.geoquiz.leaderboard.LeaderboardService.Board;
+import io.github.kiple03.geoquiz.leaderboard.LeaderboardService.Boards;
 import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,10 +28,20 @@ class LeaderboardController {
   }
 
   /**
+   * The first page (ADR 0046): each world board somebody is on, with who is 1st and the logged-in
+   * player's own rank. Shares the boards' rate limit.
+   */
+  @GetMapping("/leaderboards")
+  Boards boards(@AuthenticationPrincipal AccountUser user, HttpServletRequest request) {
+    limits.leaderboards().take(ClientAddress.of(request));
+    return leaderboards.worldBoards(user == null ? null : user.id());
+  }
+
+  /**
    * The board for a mode and answer method ({@code ?method=click}, required; ADR 0022), on the
-   * whole world or on one region ({@code ?region=Europe}, a {@code Country.region} value), with or
-   * without territories ({@code ?territories=false}, required; ADR 0027). A logged-in player
-   * outside the top also gets their own entry.
+   * whole world or on one region ({@code ?region=Europe}, a {@code Country.region} value). Only
+   * rounds without territories are on a board (ADR 0046). A logged-in player outside the top also
+   * gets their own entry.
    */
   @GetMapping("/leaderboards/{modeId}")
   Board board(
@@ -38,10 +49,9 @@ class LeaderboardController {
       @PathVariable String modeId,
       @RequestParam(required = false) String method,
       @RequestParam(required = false) String region,
-      @RequestParam(required = false) Boolean territories,
       HttpServletRequest request) {
     limits.leaderboards().take(ClientAddress.of(request));
-    return leaderboards.board(modeId, method, region, territories, user == null ? null : user.id());
+    return leaderboards.board(modeId, method, region, user == null ? null : user.id());
   }
 
   /**
@@ -61,12 +71,10 @@ class LeaderboardController {
       @PathVariable String modeId,
       @RequestParam(required = false) String method,
       @RequestParam(required = false) String region,
-      @RequestParam(required = false) Boolean territories,
       @RequestParam(required = false) Integer score,
       @RequestParam(required = false) Long durationMs,
       HttpServletRequest request) {
     limits.leaderboards().take(ClientAddress.of(request));
-    return new WouldBe(
-        leaderboards.rankFor(modeId, method, region, territories, score, durationMs));
+    return new WouldBe(leaderboards.rankFor(modeId, method, region, score, durationMs));
   }
 }

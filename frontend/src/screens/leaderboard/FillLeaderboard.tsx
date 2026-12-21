@@ -1,23 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useAuth } from '../../auth/authContext';
 import { authLinkState } from '../../auth/returnTo';
-import { ApiError } from '../../data/api';
 import type { FillBoard, FillEntry } from '../../data/fillResults';
 import { useFillResultsApi } from '../../data/fillResultsContext';
 import type { LeaderboardEntry } from '../../data/leaderboards';
 import { FILL_ID, FILL_TITLE } from '../../game/fill/fillSettings';
-import { defaultAnswerMethod, roundSearchFor } from '../../game/settings';
-import ChipPicker from '../../ui/ChipPicker';
 import PageTitle from '../../ui/PageTitle';
-import { useNarrow } from '../../ui/useNarrow';
 import { pageTitle } from '../../ui/titles';
 import '../LeaderboardScreen.css';
 import '../scoresTable.css';
 import BoardPeaks from './BoardPeaks';
 import BoardTable from './BoardTable';
-import FilterSlip from './FilterSlip';
-import { GAME_OPTIONS } from './gameOptions';
+import { boardBackState, errorMessage } from './boardsLinks';
 import { isPlayer } from './isPlayer';
 
 type Loaded =
@@ -30,14 +25,13 @@ const asEntry = ({ found, ...entry }: FillEntry): LeaderboardEntry => ({ ...entr
 /**
  * Fill the map's one board (ADRs 0044, 0047), `/leaderboard/fill-the-map`: each player's best
  * map of the whole world in normal mode, the most countries first, then the fastest. The same
- * table and hills as the other boards; the only choice is the game.
+ * table and hills as the other boards, with no choices: it is reached from the first page
+ * (ADR 0046).
  */
 function FillLeaderboard() {
-  const navigate = useNavigate();
   const location = useLocation();
   const { state } = useAuth();
   const api = useFillResultsApi();
-  const narrow = useNarrow();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const username = state.status === 'user' ? state.user.username : null;
   const [attempt, setAttempt] = useState(0);
@@ -52,7 +46,8 @@ function FillLeaderboard() {
         if (current) setLoaded({ request, status: 'ready', board, username });
       },
       (error: unknown) => {
-        if (current) setLoaded({ request, status: 'error', message: errorMessage(error) });
+        if (current)
+          setLoaded({ request, status: 'error', message: errorMessage(error, 'leaderboard') });
       },
     );
     return () => {
@@ -61,16 +56,6 @@ function FillLeaderboard() {
   }, [api, request, username]);
 
   const result = loaded?.request === request ? loaded : null;
-  const chooseGame = (id: string) => {
-    if (id === FILL_ID) return;
-    navigate(
-      {
-        pathname: `/leaderboard/${id}`,
-        search: roundSearchFor({ modeId: id, answerMethod: defaultAnswerMethod(id), regions: [] }),
-      },
-      { replace: true },
-    );
-  };
   const boardTitle = `${FILL_TITLE}: Whole world`;
   const isYou = isPlayer(username);
 
@@ -132,50 +117,25 @@ function FillLeaderboard() {
       )}
     </p>
   );
-  const choices = (
-    <ChipPicker
-      legend="Game"
-      name="game"
-      options={GAME_OPTIONS}
-      checked={FILL_ID}
-      onChoose={chooseGame}
-    />
-  );
-
   return (
     <section className="leaderboard-screen">
       <PageTitle title={pageTitle('Leaderboard', FILL_TITLE)} />
+      {/* Back to the first page, with the focus on this board's line (ADR 0046). */}
+      <p className="leaderboard-back">
+        <Link to="/leaderboard" state={boardBackState(FILL_ID)}>
+          ← All leaderboards
+        </Link>
+      </p>
       <h1 ref={headingRef} tabIndex={-1}>
         Leaderboard
       </h1>
-      {narrow ? (
-        <FilterSlip title={FILL_TITLE} details="Whole world · Normal">
-          {choices}
-        </FilterSlip>
-      ) : (
-        <>
-          {rules}
-          {choices}
-        </>
-      )}
+      {rules}
       <section className="leaderboard-board" aria-labelledby="leaderboard-board-heading">
-        <h2 id="leaderboard-board-heading" className={narrow ? 'visually-hidden' : undefined}>
-          {boardTitle}
-        </h2>
+        <h2 id="leaderboard-board-heading">{boardTitle}</h2>
         {content}
       </section>
-      {narrow && rules}
     </section>
   );
-}
-
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (!error.reachedApi)
-      return 'Can’t reach the server right now, so the leaderboard can’t be shown.';
-    if (error.status === 429) return error.message;
-  }
-  return 'Something went wrong loading the leaderboard.';
 }
 
 export default FillLeaderboard;

@@ -58,21 +58,20 @@ export const ANSWER_METHOD_LABELS: Readonly<Record<AnswerMethod, string>> = {
 };
 
 /**
- * The leaderboard for a round of `modeId` answered by `answerMethod` on `regions`, with
- * or without territories (ADRs 0014, 0022, 0027), e.g.
- * `/leaderboard/capital?region=europe&answer=type`. Undefined for several regions: such
- * rounds are on no board.
+ * The leaderboard for a round of `modeId` answered by `answerMethod` on `regions` (ADRs
+ * 0014, 0022), e.g. `/leaderboard/capital?region=europe&answer=type`. Undefined for
+ * several regions or with territories: such rounds are on no board (ADR 0046).
  */
 export function leaderboardLink(
   modeId: string,
   answerMethod: AnswerMethod,
   regions: readonly string[],
-  territories: boolean,
+  territories = false,
 ): { pathname: string; search: string } | undefined {
-  if (regions.length > 1) return undefined;
+  if (regions.length > 1 || territories) return undefined;
   return {
     pathname: `/leaderboard/${modeId}`,
-    search: roundSearchFor({ modeId, answerMethod, regions, territories }),
+    search: roundSearchFor({ modeId, answerMethod, regions }),
   };
 }
 

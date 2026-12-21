@@ -61,6 +61,10 @@ describe('Fill the map’s scores and board', () => {
     const rows = within(table).getAllByRole('row');
     expect(rows[1]).toHaveTextContent('Bo197 / 197');
     expect(rows[2]).toHaveTextContent('Ann (you)176 / 197');
-    expect(screen.getByRole('radio', { name: 'Fill the map' })).toBeChecked();
+    // ADR 0046: no Game chips; the first page is for that.
+    expect(screen.getByRole('link', { name: '← All leaderboards' })).toHaveAttribute(
+      'href',
+      '/leaderboard',
+    );
   });
 });

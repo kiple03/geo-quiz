@@ -6,7 +6,8 @@ import StartScreen from '../game/start/StartScreen';
 import AccountScreen from '../screens/AccountScreen';
 import ConfirmEmailScreen from '../screens/ConfirmEmailScreen';
 import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
-import LeaderboardScreen, { LeaderboardIndex } from '../screens/LeaderboardScreen';
+import LeaderboardScreen from '../screens/LeaderboardScreen';
+import LeaderboardsScreen from '../screens/LeaderboardsScreen';
 import LoginScreen from '../screens/LoginScreen';
 import MainMenu from '../screens/MainMenu';
 import NotFound from '../screens/NotFound';
@@ -46,7 +47,7 @@ function App() {
         <Route path="forgot-password" element={<ForgotPasswordScreen />} />
         <Route path="reset-password" element={<ResetPasswordScreen />} />
         <Route path="confirm-email" element={<ConfirmEmailScreen />} />
-        <Route path="leaderboard" element={<LeaderboardIndex />} />
+        <Route path="leaderboard" element={<LeaderboardsScreen />} />
         <Route path="leaderboard/:modeId" element={<LeaderboardScreen />} />
         <Route path="*" element={<NotFound />} />
       </Route>

@@ -161,6 +161,13 @@
   font-size: var(--text-lg);
 }
 
+/* Rounds with territories are on no leaderboard (ADR 0046). */
+.start-no-board {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-muted);
+}
+
 .start-best .figure {
   color: var(--color-ink);
   font-style: normal;
