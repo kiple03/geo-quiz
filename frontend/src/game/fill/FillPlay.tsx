@@ -66,7 +66,7 @@ const clockNow = () => Date.now();
 /** How often the clock is drawn again, ms. */
 const TICK_MS = 250;
 
-/** The phone layout (FillScreen.css): the field on top, the header hidden while typing. */
+/** The phone layout (FillScreen.css): the field on top, the header hidden while the keyboard is open. */
 const PHONE = '(max-width: 760px)';
 
 /** Keeps the game in the tab, its clock stopped where it is now (ADR 0047). */
@@ -136,7 +136,8 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
   });
   const [pulse, setPulse] = useState<MapMark | undefined>();
   const [askingGiveUp, setAskingGiveUp] = useState(false);
-  const [typing, setTyping] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [keyboard, setKeyboard] = useState(false);
   const [now, setNow] = useState(() => clockNow());
   const waitRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const keyRef = useRef(1);
@@ -181,7 +182,19 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
     const viewport = window.visualViewport;
     const section = sectionRef.current;
     if (!viewport || !section) return;
-    const measure = () => section.style.setProperty('--fill-room', `${viewport.height}px`);
+    // The screen's full height at this width (a turned phone starts again).
+    let tallest = { width: viewport.width, height: viewport.height };
+    const measure = () => {
+      section.style.setProperty('--fill-room', `${viewport.height}px`);
+      if (viewport.width !== tallest.width) tallest = { width: viewport.width, height: 0 };
+      tallest.height = Math.max(tallest.height, viewport.height);
+      // The keyboard is open when it takes a good part of the screen. The field may have the
+      // focus with it closed (a phone doesn't open it for focus the page gives, or it was put
+      // away): then the page keeps its usual layout.
+      setKeyboard(
+        window.matchMedia?.(PHONE).matches === true && viewport.height < tallest.height * 0.8,
+      );
+    };
     measure();
     viewport.addEventListener('resize', measure);
     return () => viewport.removeEventListener('resize', measure);
@@ -274,7 +287,7 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
     'fill-game',
     isWorld ? 'fill-game--world' : 'fill-game--region',
     ended ? 'fill-game--end' : 'fill-game--playing',
-    typing && !ended ? 'fill-game--typing' : '',
+    focused && keyboard && !ended ? 'fill-game--typing' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -315,8 +328,8 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
               placeholder="Type a country"
               value={text}
               onChange={(event) => handleChange(event.target.value)}
-              onFocus={() => setTyping(window.matchMedia?.(PHONE).matches ?? false)}
-              onBlur={() => setTyping(false)}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
               maxLength={TYPED_MAX_LENGTH}
               // The letters must be right, so the phone mustn't "correct" a name.
               autoComplete="off"
