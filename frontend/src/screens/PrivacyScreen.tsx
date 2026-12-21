@@ -90,7 +90,10 @@ function PrivacyScreen() {
         <li>Backups: up to 15 days, so a deleted account is gone from them after that.</li>
         <li>Server logs: up to 14 days.</li>
         <li>Sent mail: Lettermint keeps it for up to 28 days.</li>
-        <li>A login: it ends after 7 days without a visit.</li>
+        <li>
+          A login: it ends after 90 days without a visit, also when you close the browser, or when
+          you log out. A new password ends it on every other device.
+        </li>
       </ul>
 
       <h2>Your rights</h2>

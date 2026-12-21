@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kiple03.geoquiz.TestcontainersConfiguration;
 import io.github.kiple03.geoquiz.auth.BrowserClient;
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,6 +60,18 @@ class SessionStoreTests {
     assertThat(isLoggedIn()).isFalse();
   }
 
+  /** ADR 0045: each visit starts the 90 days again. */
+  @Test
+  void aLoginEndsAfter90DaysWithoutAVisit() {
+    assertThat(
+            jdbc.sql(
+                    "SELECT max_inactive_interval FROM spring_session WHERE principal_name = :name")
+                .param("name", name)
+                .query(Integer.class)
+                .single())
+        .isEqualTo(Duration.ofDays(90).toSeconds());
+  }
+
   @Test
   void visitorsWithoutALoginStoreNothing() {
     int before = jdbc.sql("SELECT count(*) FROM spring_session").query(Integer.class).single();
@@ -77,7 +90,7 @@ class SessionStoreTests {
     assertThat(isLoggedIn()).isTrue();
   }
 
-  /** E.g. written by an older version of Spring Security: logged out, not an error for 7 days. */
+  /** E.g. written by an older version of Spring Security: logged out, not an error for 90 days. */
   @Test
   void aSessionThatCannotBeReadCountsAsLoggedOut() {
     jdbc.sql(

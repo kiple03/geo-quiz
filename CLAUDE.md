@@ -527,8 +527,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `X-XSRF-TOKEN` header on every POST/PUT/DELETE). `security/SecurityConfig` denies
   every endpoint unless listed there as public; a new public endpoint goes in that list.
   Playing never needs an account.
-- Sessions are in the database (ADR 0033, Spring Session JDBC, `V10`): a login starts a
-  new session and ends the old one (`auth/SessionLogin`), never `changeSessionId`; whatever
+- Sessions are in the database (ADR 0033, Spring Session JDBC, `V10`). A login ends after
+  90 days without a visit; its cookie, sent only when a login starts, lasts 400 days (ADR
+  0045). A login starts a new session and ends the old one (`auth/SessionLogin`), never `changeSessionId`; whatever
   is put in a session must stay serializable; one that can't be read counts as logged out
   (`SessionStoreConfig`); `AccountService.delete` deletes the account's rows too
   (`TokenCleanup` any left over);
