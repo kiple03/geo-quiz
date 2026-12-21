@@ -73,7 +73,7 @@ describe('FillMap', () => {
 
   it('drops the name when the map moves by itself', async () => {
     const { container } = draw({ found: ['AAA'], nameOf: (id) => `Name of ${id}` });
-    const label = container.querySelector('.fill-map__plate')!;
+    const label = container.querySelector('.fill-map__pointed')!;
     fireEvent.pointerMove(firstCopy(container).querySelector('[data-id="AAA"]')!);
     expect(label).toBeVisible();
     const layer = firstCopy(container).parentElement!;
@@ -83,7 +83,7 @@ describe('FillMap', () => {
 
   it('names a found country pointed at, never one still to find', () => {
     const { container } = draw({ found: ['AAA'], nameOf: (id) => `Name of ${id}` });
-    const label = container.querySelector('.fill-map__plate')!;
+    const label = container.querySelector('.fill-map__pointed')!;
     const copy = firstCopy(container);
     fireEvent.pointerMove(copy.querySelector('[data-id="BBB"]')!);
     expect(label).not.toBeVisible();

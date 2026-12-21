@@ -283,7 +283,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `spelling.ts`, shows the right one, which Tab fills in), the clock (starts at the first letter, `atMs` at least
   `MIN_GAP_MS` apart, as the server checks). `FillMap` is built from `WorldMap`'s parts; hard mode
   draws all land as one merged path (greyer outside a region game's region), so unfound countries
-  have no `data-id`, hover or name; `FillMapPointer` names the found one pointed at on a plate. Kept in
+  have no `data-id`, hover or name; `FillMapPointer` letters the name on the found one pointed at. Kept in
   the tab in its own slot (`keptGame.ts`, `geo-quiz.fillGame`: `playing`, or `finished` for saving
   after a login), not `pendingRound`. Its tile is `fillTile` in `tiles.ts` (`isFillTile`; code that
   lists a tile's modes skips it), drawn by `home/FillHomeTile`. API in `data/fillResults.ts`
