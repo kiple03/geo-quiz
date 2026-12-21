@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import worldRaw from '../../../public/data/world.topo.json?raw';
 import { parseWorld } from '../../data/validate';
 import { fixtureWorld } from '../../test/fixtures';
@@ -69,6 +69,16 @@ describe('FillMap', () => {
     expect(lands[0]).toHaveClass('fill-map__land--outside');
     expect(lands[1]).not.toHaveClass('fill-map__land--outside');
     expect(firstCopy(container).querySelectorAll('[data-id]')).toHaveLength(0);
+  });
+
+  it('drops the name when the map moves by itself', async () => {
+    const { container } = draw({ found: ['AAA'], nameOf: (id) => `Name of ${id}` });
+    const label = container.querySelector('.fill-map__pointed')!;
+    fireEvent.pointerMove(firstCopy(container).querySelector('[data-id="AAA"]')!);
+    expect(label).toBeVisible();
+    const layer = firstCopy(container).parentElement!;
+    await act(async () => layer.setAttribute('transform', 'translate(5,0) scale(2)'));
+    expect(label).not.toBeVisible();
   });
 
   it('names a found country pointed at, never one still to find', () => {

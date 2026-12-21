@@ -440,6 +440,7 @@ function FillMap({
       {nameOf && (
         <FillMapPointer
           svgRef={svgRef}
+          layerRef={layerRef}
           viewRef={viewRef}
           shapeById={shapeById}
           named={(id) =>
