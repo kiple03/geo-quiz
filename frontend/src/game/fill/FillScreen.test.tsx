@@ -94,6 +94,45 @@ describe('Fill the map', () => {
     expect(field).toHaveValue('gam');
   });
 
+  it('gives the spelling of a close name on Enter, for Tab and Enter to count', async () => {
+    const { user, field } = await startGame();
+    await user.type(field, 'alfaland');
+    expect(message()).toBeEmptyDOMElement();
+    await user.clear(field);
+    await user.type(field, 'bettalamd');
+    await act(() => vi.advanceTimersByTime(WAIT_MS));
+    expect(message()).toHaveTextContent('Nearly right: press Enter for the spelling');
+    expect(count()).toBe('0 of 4');
+    await user.type(field, '{Enter}');
+    expect(message()).toHaveTextContent('Close! It’s spelled Betaland. Press Tab, then Enter');
+    expect(field).toHaveValue('bettalamd');
+    expect(count()).toBe('0 of 4');
+    await user.keyboard('{Tab}');
+    expect(field).toHaveValue('Betaland');
+    expect(field).toHaveFocus();
+    await act(() => vi.advanceTimersByTime(WAIT_MS));
+    expect(count()).toBe('0 of 4');
+    await user.keyboard('{Enter}');
+    expect(message()).toHaveTextContent('✓ Betaland');
+    expect(field).toHaveValue('');
+  });
+
+  it('fills in the spelling when it is tapped', async () => {
+    const { user, field } = await startGame();
+    await user.type(field, 'bettalamd{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Betaland' }));
+    expect(field).toHaveValue('Betaland');
+    expect(field).toHaveFocus();
+  });
+
+  it('shows the parts of the region in a region game', async () => {
+    const { user, field } = await startGame('/play/fill-the-map?region=africa');
+    const parts = screen.getByRole('list', { name: 'Found by part of the region' });
+    await user.type(field, 'gammaria');
+    expect(within(parts).getAllByRole('listitem').length).toBeGreaterThan(0);
+    expect(parts).toHaveTextContent('1 of');
+  });
+
   it('starts the clock at the first letter', async () => {
     const { user, field } = await startGame();
     await act(() => vi.advanceTimersByTime(5000));

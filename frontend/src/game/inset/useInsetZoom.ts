@@ -11,6 +11,7 @@ import {
   DEEPEST_PIXELS_PER_UNIT,
   PANNING_ATTRIBUTE,
   TAP_DISTANCE,
+  keepWheel,
   wheelDelta,
 } from '../../map/useMapZoom';
 import { motionEnabled } from '../../settings/motion';
@@ -110,8 +111,10 @@ export function useInsetZoom(
       });
     const selection = select(svg);
     selection.call(behavior);
+    const letWheelGo = keepWheel(svg, () => latest.current.enabled);
     behaviorRef.current = behavior;
     return () => {
+      letWheelGo();
       selection.interrupt().on('.zoom', null);
       behaviorRef.current = null;
     };

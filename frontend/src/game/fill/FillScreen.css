@@ -149,6 +149,18 @@
   display: block;
 }
 
+/* The right spelling: Tab or a click puts it in the field. */
+.fill-spelling {
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1.5px solid var(--color-red);
+  cursor: pointer;
+}
+
 .fill-regions {
   grid-area: regions;
   align-self: end;
@@ -165,6 +177,11 @@
   align-items: center;
   gap: 0.75rem;
   font-size: 0.9rem;
+}
+
+/* A region game's parts have longer names ("South-Eastern Asia"). */
+.fill-game--region .fill-region {
+  grid-template-columns: 8.6rem 1fr auto;
 }
 
 .fill-region-bar {
@@ -386,6 +403,11 @@
     display: none;
   }
 
+  /* No Tab key: the name is tapped. */
+  .fill-spelling-keys {
+    display: none;
+  }
+
   .fill-message {
     min-height: 1.4em;
     margin: 0.3rem 0 0.4rem;
@@ -434,6 +456,8 @@
       'map map';
   }
 
+  /* The parts of a region have no row: their names are too long, and the map needs the room. */
+  .fill-game--typing.fill-game--region .fill-regions,
   .fill-game--typing .fill-head,
   .fill-game--typing .fill-actions {
     display: none;
@@ -494,7 +518,7 @@
     text-overflow: ellipsis;
   }
 
-  .fill-game--typing .fill-message:has(.fill-message--already) {
+  .fill-game--typing .fill-message:has(.fill-message--already, .fill-message--spelling) {
     font-size: 13.5px;
   }
 

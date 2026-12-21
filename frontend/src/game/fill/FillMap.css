@@ -76,6 +76,11 @@
   stroke: none;
 }
 
+/* A region game: the land outside is greyer, as in normal mode. */
+.fill-map__land--outside {
+  fill: var(--color-land-quiet);
+}
+
 .fill-map__coast {
   fill: none;
   stroke: var(--color-muted);
@@ -174,4 +179,28 @@
   stroke-width: 3px;
   stroke-linejoin: round;
   pointer-events: none;
+}
+
+/* The name of the found country pointed at, beside the pointer (FillMapPointer.tsx). */
+.fill-map__pointed {
+  position: absolute;
+  z-index: 1;
+  padding: 0.1rem 0.5rem;
+  transform: translate(14px, -120%);
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  color: var(--color-ink);
+  background: var(--color-sheet);
+  border: 1px solid var(--color-frame);
+  pointer-events: none;
+}
+
+.fill-map__pointed[data-left] {
+  transform: translate(calc(-100% - 6px), -120%);
+}
+
+.fill-map__pointed[hidden] {
+  display: none;
 }

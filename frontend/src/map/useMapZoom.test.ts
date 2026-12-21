@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { zoomTransform } from 'd3-zoom';
 import type { MapBounds } from './geometry';
-import { useMapZoom, visibleExtent } from './useMapZoom';
+import { keepWheel, useMapZoom, visibleExtent } from './useMapZoom';
 
 describe('visibleExtent', () => {
   it('is the viewBox in a box of its shape', () => {
@@ -127,5 +127,21 @@ describe('a map whose frame changes shape', () => {
     const drawn = -map.drawnAt() / map.view().k;
     expect(drawn).toBeGreaterThanOrEqual(0);
     expect(drawn).toBeLessThan(1100);
+  });
+});
+
+describe('the wheel over a map', () => {
+  it('never zooms the page, nor scrolls it while zooming in', () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const letGo = keepWheel(svg);
+    /** Whether the map took the event from the browser. */
+    const taken = (init: WheelEventInit) =>
+      !svg.dispatchEvent(new WheelEvent('wheel', { cancelable: true, ...init }));
+    expect(taken({ deltaY: -5, ctrlKey: true })).toBe(true); // a trackpad's pinch
+    expect(taken({ deltaY: 5, ctrlKey: true })).toBe(true);
+    expect(taken({ deltaY: -100 })).toBe(true);
+    expect(taken({ deltaY: 100 })).toBe(false);
+    letGo();
+    expect(taken({ deltaY: -100 })).toBe(false);
   });
 });

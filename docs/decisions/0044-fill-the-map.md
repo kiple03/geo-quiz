@@ -4,7 +4,8 @@
   to the build (see "Left to the build"), which records it in an ADR of its own. Changes
   [ADR 0037](0037-small-countries-on-the-map.md) for this game only: no dots.
 - **Date:** 2026-12-21
-- **Issue:** #127
+- **Issue:** #127, and #138 after the first games (names on hover, close spellings, parts of a
+  region, grey land in hard mode)
 - **Pictures:** [docs/previews/fill-the-map/](../previews/fill-the-map/README.md)
 
 ## Context
@@ -30,6 +31,18 @@ both, so the game can be built from the repository alone.
   begins the same country's full name (Bosnia, Trinidad, Antigua, St Vincent, St Kitts) waits
   too, or the rest of the name is left in the field. If Niger is found already and the player
   is typing Nigeria, nothing happens at "niger": no message, and the field isn't emptied.
+- **A name that wins nothing never interrupts a longer one** (#138): a country outside the region,
+  a territory or one found already waits in the same way when any longer name begins with it, and
+  always when it has at most three letters ("us", "uk" on the Asia map), which may begin a name in
+  another spelling ("Usbekistan").
+- **A close spelling gets the right one on Enter** (#138), and doesn't count by itself, so the
+  player sees how the name is spelled: "Close! It’s spelled Azerbaijan. Press Tab, then Enter".
+  Tab, or a tap on the name (phones), puts it in the field and Enter counts it; typing it right
+  counts as always. It helps with "Azherbaijan", "Kirgistan", "Philipines". Names are
+  compared by their sound (y as i, z as s, no h, doubled letters once), then one letter may be off,
+  or two in a long name. After a pause the message line says "Nearly right: press Enter for
+  the spelling", without the name. Not for short names (Iran, Iraq), a name as close to two countries, or one
+  that only isn't finished. The other typing games stay exact (ADR 0039).
 - **A territory** gives "Greenland is a territory" and costs nothing. **A country already
   found** gives "You already have Norway". Both empty the field. Neither is red.
 - **The clock counts up from the first letter** of a new game. It ends when the map is full or
@@ -46,14 +59,16 @@ both, so the game can be built from the repository alone.
 
 - **Found countries take their region's colour** (`Region.tint`: Africa rose, Americas sage,
   Asia amber, Europe lilac, Oceania sky), so the world ends up looking like an atlas. Unfound
-  countries are paper-coloured land. No names on the map while playing.
+  countries are paper-coloured land. Pointing at a found country, or tapping it, shows its name
+  (#138); near a tiny one is enough. No other names on the map while playing.
 - **No dots for small countries, in normal or hard mode.** They looked wrong here, and there is
   nothing to click. A country that counts shows where it is instead (below).
 - **Normal:** borders are shown. In a region game, land outside the region is greyer.
-- **Hard:** one blank land with only its coast. Territories and land outside the region look
-  the same as the rest. A found country gets its colour and its own outline. Borders must not
-  be given away: no seams between countries, and nothing on hover, on a click or in what screen
-  readers are told.
+- **Hard:** one blank land with only its coast. Territories look the
+  same as the rest. In a region game the land outside the region is greyer, as in normal mode
+  (#138); the region's territories, and neutral land beside it, stay part of it. A found country gets its colour and its own outline. Borders inside the region
+  must not be given away: no seams between countries, and nothing on hover or on a click for a
+  country still to find, or in what screen readers are told.
 - **When a country counts**, its colour washes in. A country that looks under about 24 px wide
   at the current zoom also gets a ring that fades; a larger one gets a strong ink outline instead.
   "You already have …" pulses that ring or outline once.
@@ -74,7 +89,8 @@ both, so the game can be built from the repository alone.
   1.5rem; 3.5rem and 1.9rem on a large screen, so "1:02:14" fits beside "171 of 197"); the text
   field (52 px, "Type a country"); the message (room for two lines); in the world game, five
   region bars in the region colours with "Africa 14 of 54"; "Give up" at the foot.
-- **A region game** has no region bars.
+- **A region game** has bars for the parts of the region instead (#138): "Western Africa 3 of 16",
+  from `Country.subregion`, with Turkey in Southeast Europe. Not on a phone while typing.
 
 ### The game on a phone (375×640, picked: layout 1)
 

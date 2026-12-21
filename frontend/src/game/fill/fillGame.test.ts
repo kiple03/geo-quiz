@@ -11,6 +11,7 @@ import {
   newFillGame,
   pauseClock,
   playingMs,
+  readClose,
   readTyped,
   resumeClock,
   startClock,
@@ -90,6 +91,64 @@ describe('typed names', () => {
     const game = newFillGame({ region: 'Europe', hard: false }, 47);
     expect(read(game, 'japan', false, europe)).toBe('elsewhere JPN');
     expect(read(game, 'france', false, europe)).toBe('found FRA');
+  });
+});
+
+describe('names that win nothing', () => {
+  const asia = nameIndex(countries, 'Asia');
+  const asiaGame = newFillGame({ region: 'Asia', hard: false }, 47);
+
+  it('never interrupt a longer name (issue #138)', () => {
+    expect(read(asiaGame, 'us', false, asia)).toBe('wait');
+    expect(read(asiaGame, 'uk', false, asia)).toBe('wait');
+    expect(read(asiaGame, 'niger', false, asia)).toBe('wait');
+    expect(read(asiaGame, 'us', true, asia)).toBe('elsewhere USA');
+    // Found already, and so is the longer one: still typed to the end.
+    expect(read(worldGame(['NER', 'NGA']), 'niger')).toBe('wait');
+  });
+});
+
+describe('a close spelling', () => {
+  const close = (text: string, game = worldGame(), index = world) => {
+    const typed = readClose(game, index, text)?.typed;
+    return typed && 'country' in typed ? `${typed.kind} ${typed.country.id}` : 'none';
+  };
+
+  it('finds the country of a hard name', () => {
+    expect(close('Azherbaijan')).toBe('found AZE');
+    expect(close('Usbekistan')).toBe('found UZB');
+    expect(close('Kirgistan')).toBe('found KGZ');
+    expect(close('Philipines')).toBe('found PHL');
+    expect(close('Lichtenstein')).toBe('found LIE');
+    expect(close('Azherbaijan', worldGame(['AZE']))).toBe('already AZE');
+  });
+
+  it('gives the spelling of the name that was meant', () => {
+    expect(readClose(worldGame(), world, 'Azherbaijan')?.spelling).toBe('Azerbaijan');
+    expect(readClose(worldGame(), world, 'Swasiland')?.spelling).toBe('Swaziland');
+  });
+
+  it('gives nothing for short, unfinished or doubtful names', () => {
+    expect(close('Irak')).toBe('none');
+    expect(close('azerbaij')).toBe('none');
+    expect(close('Slovania')).toBe('none');
+    expect(close('Atlantis')).toBe('none');
+  });
+
+  it('never takes a name with one letter missing for another country', () => {
+    const wrong = countries
+      .filter((c) => c.isCountry)
+      .flatMap((c) =>
+        [...c.name].flatMap((_, i) => {
+          const text = c.name.slice(0, i) + c.name.slice(i + 1);
+          const typed = readClose(worldGame(), world, text)?.typed;
+          return typed && 'country' in typed && typed.country.id !== c.id
+            ? [`${c.name} without letter ${i + 1}: ${typed.country.name}`]
+            : [];
+        }),
+      );
+    // Holland, by its sound.
+    expect(wrong).toEqual(['Poland without letter 1: Netherlands']);
   });
 });
 

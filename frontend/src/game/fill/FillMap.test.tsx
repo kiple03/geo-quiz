@@ -61,6 +61,32 @@ describe('FillMap', () => {
     );
   });
 
+  it('greys the land outside the region in hard mode, not its territories', () => {
+    const regionOf = (id: string) => (id === 'AAA' ? 'Europe' : id === 'BBB' ? 'Asia' : undefined);
+    const { container } = draw({ hard: true, region: 'Europe', regionOf });
+    const lands = firstCopy(container).querySelectorAll('.fill-map__land');
+    expect(lands).toHaveLength(2);
+    expect(lands[0]).toHaveClass('fill-map__land--outside');
+    expect(lands[1]).not.toHaveClass('fill-map__land--outside');
+    expect(firstCopy(container).querySelectorAll('[data-id]')).toHaveLength(0);
+  });
+
+  it('names a found country pointed at, never one still to find', () => {
+    const { container } = draw({ found: ['AAA'], nameOf: (id) => `Name of ${id}` });
+    const label = container.querySelector('.fill-map__pointed')!;
+    const copy = firstCopy(container);
+    fireEvent.pointerMove(copy.querySelector('[data-id="BBB"]')!);
+    expect(label).not.toBeVisible();
+    fireEvent.pointerMove(copy.querySelector('[data-id="AAA"]')!);
+    expect(label).toBeVisible();
+    expect(label).toHaveTextContent('Name of AAA');
+    fireEvent.pointerMove(container.querySelector('svg')!);
+    expect(label).not.toBeVisible();
+    // A tap.
+    fireEvent.click(copy.querySelector('[data-id="AAA"]')!);
+    expect(label).toBeVisible();
+  });
+
   it('draws the real world as one land in hard mode', () => {
     const real = parseWorld(JSON.parse(worldRaw));
     const { container } = render(

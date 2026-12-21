@@ -7,14 +7,14 @@ import { REGIONS } from '../regions';
 import { roundSearchFor } from '../settings';
 import { durationOf, type FillGame, type FillSettings } from './fillGame';
 import { FILL_ID, formatFillClock, onBoard } from './fillSettings';
-import RegionBars, { type RegionCount } from './RegionBars';
+import RegionBars, { type BarCount } from './RegionBars';
 
 interface FillEndProps {
   game: FillGame;
   data: GameData;
   settings: FillSettings;
   missed: readonly string[];
-  regionCounts: RegionCount[];
+  regionCounts: BarCount[];
   /** A missed name picked: shown on the map. */
   onPick: (id: string) => void;
   onPlayAgain: () => void;
@@ -53,7 +53,7 @@ function FillEnd({
       .filter((c) => c !== undefined && c.region === region.name)
       .map((c) => c!)
       .sort((a, b) => a.name.localeCompare(b.name)),
-    count: regionCounts.find((r) => r.region.name === region.name),
+    count: regionCounts.find((r) => r.name === region.name),
   })).filter((group) => group.names.length > 0);
   const isWorld = settings.region === null;
 
