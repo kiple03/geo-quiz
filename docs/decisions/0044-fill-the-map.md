@@ -59,8 +59,9 @@ both, so the game can be built from the repository alone.
 
 - **Found countries take their region's colour** (`Region.tint`: Africa rose, Americas sage,
   Asia amber, Europe lilac, Oceania sky), so the world ends up looking like an atlas. Unfound
-  countries are paper-coloured land. Pointing at a found country, or tapping it, shows its name
-  (#138); near a tiny one is enough. No other names on the map while playing.
+  countries are paper-coloured land. Pointing at a found country, or tapping it, shows its flag
+  and name on a plate at the foot of the map (at the top while the pointer is down there), and
+  outlines it in ink (#138); near a tiny one is enough. No other names on the map while playing.
 - **No dots for small countries, in normal or hard mode.** They looked wrong here, and there is
   nothing to click. A country that counts shows where it is instead (below).
 - **Normal:** borders are shown. In a region game, land outside the region is greyer.

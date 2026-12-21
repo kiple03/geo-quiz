@@ -181,26 +181,68 @@
   pointer-events: none;
 }
 
-/* The name of the found country pointed at, beside the pointer (FillMapPointer.tsx). */
-.fill-map__pointed {
-  position: absolute;
-  z-index: 1;
-  padding: 0.1rem 0.5rem;
-  transform: translate(14px, -120%);
-  font-family: var(--font-letter);
-  font-style: italic;
-  font-size: 0.95rem;
-  white-space: nowrap;
-  color: var(--color-ink);
-  background: var(--color-sheet);
-  border: 1px solid var(--color-frame);
+.fill-map__pointed-outline {
   pointer-events: none;
 }
 
-.fill-map__pointed[data-left] {
-  transform: translate(calc(-100% - 6px), -120%);
+/*
+ * The found country pointed at: its flag and name on a plate at the foot of the map, always in
+ * the same place, or at the top while the pointer is down there (FillMapPointer.tsx).
+ */
+.fill-map__plate {
+  position: absolute;
+  z-index: 1;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: max-content;
+  /* Clear of the zoom buttons, on both sides as it is centred. */
+  max-width: calc(100% - 7rem);
+  margin: 0;
+  padding: 0.4rem 1.1rem;
+  font-family: var(--font-letter);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  border: 1.5px solid var(--color-frame);
+  box-shadow:
+    inset 0 0 0 2px var(--color-paper),
+    inset 0 0 0 3px var(--color-frame);
+  pointer-events: none;
 }
 
-.fill-map__pointed[hidden] {
+.fill-map__plate[data-top] {
+  top: 14px;
+  bottom: auto;
+}
+
+.fill-map__plate .flag {
+  flex: none;
+  height: 1.1em;
+  margin: 0;
+}
+
+.fill-map__plate[hidden] {
   display: none;
+}
+
+@media (max-width: 760px) {
+  .fill-map__plate {
+    bottom: 8px;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+  }
+
+  .fill-map__plate[data-top] {
+    top: 8px;
+  }
 }
