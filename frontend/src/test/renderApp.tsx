@@ -5,6 +5,8 @@ import type { AccountApi } from '../data/account';
 import { AccountApiContext } from '../data/accountContext';
 import { AuthProvider } from '../auth/AuthProvider';
 import type { AuthApi } from '../data/auth';
+import type { FillResultsApi } from '../data/fillResults';
+import { FillResultsApiContext } from '../data/fillResultsContext';
 import { GameDataProvider } from '../data/GameDataProvider';
 import type { LeaderboardsApi } from '../data/leaderboards';
 import { LeaderboardsApiContext } from '../data/leaderboardsContext';
@@ -14,6 +16,7 @@ import { RoundsApiContext } from '../data/roundsContext';
 import {
   fakeAccountApi,
   fakeAuthApi,
+  fakeFillResultsApi,
   fakeLeaderboardsApi,
   fakeRoundsApi,
   fixtureLoaders,
@@ -30,12 +33,14 @@ interface RenderAppOptions {
   leaderboards?: Partial<LeaderboardsApi>;
   /** Replaces some email and password calls; by default they all work. */
   account?: Partial<AccountApi>;
+  /** Replaces some Fill the map calls; by default saving works and the board is empty. */
+  fill?: Partial<FillResultsApi>;
 }
 
 /** Renders the whole app at `path`, with the same providers as main.tsx. */
 export function renderApp(
   path: InitialEntry = '/',
-  { loaders, auth, rounds, leaderboards, account }: RenderAppOptions = {},
+  { loaders, auth, rounds, leaderboards, account, fill }: RenderAppOptions = {},
 ) {
   return render(
     <GameDataProvider loaders={{ ...fixtureLoaders, ...loaders }}>
@@ -43,9 +48,11 @@ export function renderApp(
         <RoundsApiContext value={{ ...fakeRoundsApi(), ...rounds }}>
           <LeaderboardsApiContext value={{ ...fakeLeaderboardsApi(), ...leaderboards }}>
             <AccountApiContext value={{ ...fakeAccountApi(), ...account }}>
-              <MemoryRouter initialEntries={[path]}>
-                <App />
-              </MemoryRouter>
+              <FillResultsApiContext value={{ ...fakeFillResultsApi(), ...fill }}>
+                <MemoryRouter initialEntries={[path]}>
+                  <App />
+                </MemoryRouter>
+              </FillResultsApiContext>
             </AccountApiContext>
           </LeaderboardsApiContext>
         </RoundsApiContext>

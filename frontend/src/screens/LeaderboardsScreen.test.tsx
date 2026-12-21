@@ -61,6 +61,8 @@ describe('LeaderboardsScreen (ADR 0046)', () => {
     expect(lines('Map modes')).toEqual([
       ['Find the country, clicking the mapclicking the map', 'Mapmaker_220:23.4', '4thof 23'],
       ['Find the country, typingtyping', 'ann0:41.8', '1stof 9'],
+      // Fill the map, second as on the home page (ADR 0047): nobody on it in the fake.
+      ['Fill the map, typingtyping', 'nobody yet', '–'],
     ]);
     const capitals = lines('Capitals and flags');
     expect(capitals[0]).toEqual([
@@ -82,6 +84,40 @@ describe('LeaderboardsScreen (ADR 0046)', () => {
     expect(
       screen.getByRole('link', { name: 'Name the capital, picking from four' }),
     ).toHaveAttribute('href', '/leaderboard/capital');
+  });
+
+  it("shows Fill the map's board, found as the score, and opens it (ADR 0047)", async () => {
+    const fill = {
+      board: () =>
+        Promise.resolve({
+          entries: [
+            { ...first({ username: 'Bo' }), found: 190, total: 197, durationMs: 1_200_000 },
+            { ...first({ rank: 2, username: 'Ann' }), found: 150, total: 197 },
+          ],
+          you: null,
+          players: 2,
+        }),
+    };
+    renderApp('/leaderboard', { auth: loggedIn, leaderboards: { boards: boardsWith([]) }, fill });
+
+    expect(await screen.findByRole('link', { name: 'Fill the map, typing' })).toHaveAttribute(
+      'href',
+      '/leaderboard/fill-the-map',
+    );
+    expect(lines('Map modes')[2]).toEqual([
+      'Fill the map, typingtyping',
+      'Bo190/197 · 20:00.0',
+      '2ndof 2',
+    ]);
+  });
+
+  it('says when only the Fill the map board could not be loaded', async () => {
+    renderApp('/leaderboard', {
+      leaderboards: { boards: boardsWith(summaries) },
+      fill: { board: () => Promise.reject(new Error('down')) },
+    });
+    await screen.findByRole('table', { name: 'Map modes' });
+    expect(lines('Map modes')[2]).toEqual(['Fill the map, typingtyping', 'can’t be shown']);
   });
 
   it('has no column of places when logged out', async () => {

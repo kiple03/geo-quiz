@@ -1,8 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router';
+import type { FillBest } from '../data/fillResults';
 import { bestAmong, roundTotals, type SavedRound, type SettingsBest } from '../data/rounds';
+import { FILL_ID, FILL_TITLE, formatFillClock } from '../game/fill/fillSettings';
+import { useFillBests } from '../game/fill/useFillBests';
 import { gameModes } from '../game/modes/registry';
-import { tileGroups } from '../game/modes/tiles';
+import { isFillTile, tileGroups } from '../game/modes/tiles';
+import { findRegionByName } from '../game/regions';
 import './ScoresScreen.css';
 import './scoresTable.css';
 import { Duration, RoundsTable, Score, ScoresNotReady } from './scores/ScoresParts';
@@ -63,6 +67,7 @@ function Contents({
     else focusInPlace(line ?? null);
   }, [backFrom, navigationType]);
 
+  const fillBests = useFillBests().bests;
   const totals = bests && roundTotals(bests);
   // Of today's games: one this version no longer has counts in the rounds, not here.
   const gamesTried = bests && new Set(bests.map((b) => b.modeId).filter(isKnownGame)).size;
@@ -97,8 +102,11 @@ function Contents({
                 key={group.id}
                 id={group.id}
                 label={group.label}
-                modeIds={tiles.flatMap((tile) => tile.modes.map((mode) => mode.id))}
+                modeIds={tiles.flatMap((tile) =>
+                  isFillTile(tile) ? [FILL_ID] : tile.modes.map((mode) => mode.id),
+                )}
                 bests={bests}
+                fillBests={fillBests}
               />
             ))}
           </div>
@@ -130,11 +138,13 @@ function GameGroup({
   label,
   modeIds,
   bests,
+  fillBests,
 }: {
   id: string;
   label: string;
   modeIds: string[];
   bests: readonly SettingsBest[];
+  fillBests: readonly FillBest[] | null;
 }) {
   const headingId = `scores-group-${id}`;
   return (
@@ -166,6 +176,7 @@ function GameGroup({
           </thead>
           <tbody>
             {modeIds.map((modeId) => {
+              if (modeId === FILL_ID) return <FillLine key={modeId} bests={fillBests} />;
               const own = bests.filter((b) => b.modeId === modeId);
               const best = bestAmong(own, () => true);
               const settings = best && own.find((b) => b.best.id === best.id);
@@ -215,6 +226,58 @@ function GameGroup({
         </table>
       </div>
     </>
+  );
+}
+
+/**
+ * Fill the map's line (ADR 0047): its best map over every setting (the largest share of the
+ * map, then the fastest) and how many maps were played.
+ */
+function FillLine({ bests }: { bests: readonly FillBest[] | null }) {
+  const best = bests?.reduce<FillBest | undefined>((a, b) => {
+    if (!a) return b;
+    const share = b.best.found * a.best.total - a.best.found * b.best.total;
+    if (share !== 0) return share > 0 ? b : a;
+    return b.best.durationMs < a.best.durationMs ? b : a;
+  }, undefined);
+  const played = bests?.reduce((sum, b) => sum + b.played, 0) ?? 0;
+  const area =
+    best && (best.region === null ? 'Whole world' : findRegionByName(best.region)?.label);
+  return (
+    <tr>
+      <td className="scores-lead">
+        <span className="scores-lead-line">
+          <Link
+            to={`/scores/${FILL_ID}`}
+            className="scores-lead-text scores-game-link"
+            data-mode={FILL_ID}
+          >
+            {FILL_TITLE}
+          </Link>
+        </span>
+        {best && (
+          <span className="scores-sub">
+            best: {area}, {best.hard ? 'hard' : 'normal'}
+          </span>
+        )}
+      </td>
+      {best ? (
+        <>
+          <td className="scores-number">
+            <Score round={{ score: best.best.found, total: best.best.total }} />
+          </td>
+          <td className="scores-number scores-time">{formatFillClock(best.best.durationMs)}</td>
+          <td className="scores-number scores-wide">{played}</td>
+        </>
+      ) : (
+        <>
+          <td colSpan={2} className="scores-number scores-none">
+            {bests === null ? '' : 'not played yet'}
+          </td>
+          <td className="scores-wide" />
+        </>
+      )}
+    </tr>
   );
 }
 

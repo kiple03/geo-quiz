@@ -6,10 +6,14 @@ export interface BackFromBoard {
   board: string;
 }
 
-/** A board's key on the first page, as on its line's `data-board`. */
-export const boardKey = (modeId: string, method: AnswerMethod) => `${modeId}:${method}`;
+/**
+ * A board's key on the first page, as on its line's `data-board`. Fill the map's board has
+ * no answer method.
+ */
+export const boardKey = (modeId: string, method?: AnswerMethod) =>
+  method ? `${modeId}:${method}` : modeId;
 
-export const boardBackState = (modeId: string, method: AnswerMethod): BackFromBoard => ({
+export const boardBackState = (modeId: string, method?: AnswerMethod): BackFromBoard => ({
   board: boardKey(modeId, method),
 });
 

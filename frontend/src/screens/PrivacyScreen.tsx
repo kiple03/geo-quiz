@@ -36,9 +36,10 @@ function PrivacyScreen() {
         </dd>
         <dt>Your rounds</dt>
         <dd>
-          The rounds you play while logged in: the questions, your answers and the times. They make
-          your scores and the leaderboards. <strong>Leaderboards are public</strong> and show your
-          username, so don’t pick a name you want to keep private.
+          The rounds you play while logged in: the questions, your answers and the times. For Fill
+          the map, the countries you found and your time. They make your scores and the
+          leaderboards. <strong>Leaderboards are public</strong> and show your username, so don’t
+          pick a name you want to keep private.
         </dd>
         <dt>Your email address, if you add one</dt>
         <dd>
@@ -98,7 +99,7 @@ function PrivacyScreen() {
         or limit how it is used. Write to the address above. If you think your data is handled
         wrongly, you can also complain to the data protection authority where you live.
       </p>
-      <p className="note privacy-date">Last changed on 12 December 2026.</p>
+      <p className="note privacy-date">Last changed on 21 December 2026.</p>
     </article>
   );
 }

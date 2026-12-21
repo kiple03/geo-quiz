@@ -1,5 +1,5 @@
 import { findGameMode, gameModes } from './registry';
-import { gameTiles, tileGroups, tileOf } from './tiles';
+import { gameTiles, homeTiles, tileGroups, tileOf } from './tiles';
 
 describe('game mode registry', () => {
   it('has unique, URL-safe mode ids', () => {
@@ -37,9 +37,16 @@ describe('game mode registry', () => {
   it("keeps a group's tiles together and never tints neighbouring tiles alike", () => {
     const groups = tileGroups().map(({ group }) => group.id);
     expect(new Set(groups).size).toBe(groups.length);
-    for (let i = 1; i < gameTiles.length; i++) {
-      expect(gameTiles[i].tint, gameTiles[i].id).not.toBe(gameTiles[i - 1].tint);
+    for (let i = 1; i < homeTiles.length; i++) {
+      expect(homeTiles[i].tint, homeTiles[i].id).not.toBe(homeTiles[i - 1].tint);
     }
+  });
+
+  it('puts Fill the map second under "Map modes" (ADR 0044)', () => {
+    const [maps] = tileGroups();
+    expect(maps.group.label).toBe('Map modes');
+    expect(maps.tiles.map((tile) => tile.title)).toEqual(['Find the country', 'Fill the map']);
+    expect(maps.tiles[1].tint).toBe('lilac');
   });
 
   it('finds a mode by id', () => {

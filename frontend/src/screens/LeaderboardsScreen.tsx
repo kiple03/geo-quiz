@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router';
 import { useAuth } from '../auth/authContext';
-import type { BoardSummary } from '../data/leaderboards';
+import type { FillBoard } from '../data/fillResults';
+import { useFillResultsApi } from '../data/fillResultsContext';
+import type { BoardSummary, LeaderboardEntry } from '../data/leaderboards';
 import { useLeaderboardsApi } from '../data/leaderboardsContext';
-import { DEFAULT_QUESTION_COUNT, type AnswerMethod } from '../game/engine/types';
-import { tileGroups } from '../game/modes/tiles';
+import { DEFAULT_QUESTION_COUNT } from '../game/engine/types';
+import { FILL_ID, FILL_TITLE } from '../game/fill/fillSettings';
+import { isFillTile, tileGroups } from '../game/modes/tiles';
 import { ANSWER_METHOD_LABELS, leaderboardLink } from '../game/settings';
 import { focusInPlace } from '../ui/focusInPlace';
 import { IslandMark } from '../ui/Island';
@@ -17,17 +20,19 @@ import './ScoresScreen.css';
 import './scoresTable.css';
 
 type Loaded =
-  | { request: string; status: 'ready'; boards: BoardSummary[] }
+  | { request: string; status: 'ready'; boards: BoardSummary[]; fill: FillBoard | null }
   | { request: string; status: 'error'; message: string };
 
 /**
  * The leaderboards' first page (ADR 0046): the world board of every game and answer
  * method, grouped and ordered like the home page's games, each with who is 1st and the
- * player's own place, and opening the full board (where the regions are).
+ * player's own place, and opening the full board (where the regions are). Fill the map's
+ * board (ADR 0047) comes from its own request; if only that fails, its line says so.
  */
 function LeaderboardsScreen() {
   const { state } = useAuth();
   const api = useLeaderboardsApi();
+  const fillApi = useFillResultsApi();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const username = state.status === 'user' ? state.user.username : null;
   const [attempt, setAttempt] = useState(0);
@@ -38,9 +43,9 @@ function LeaderboardsScreen() {
   useEffect(() => {
     if (request === null) return;
     let current = true;
-    api.boards().then(
-      (boards) => {
-        if (current) setLoaded({ request, status: 'ready', boards });
+    Promise.all([api.boards(), fillApi.board().catch(() => null)]).then(
+      ([boards, fill]) => {
+        if (current) setLoaded({ request, status: 'ready', boards, fill });
       },
       (error: unknown) => {
         if (current)
@@ -50,7 +55,7 @@ function LeaderboardsScreen() {
     return () => {
       current = false;
     };
-  }, [api, request]);
+  }, [api, fillApi, request]);
   const result = loaded?.request === request ? loaded : null;
 
   function retry() {
@@ -71,7 +76,7 @@ function LeaderboardsScreen() {
       </div>
     );
   } else {
-    content = <Boards boards={result.boards} username={username} />;
+    content = <Boards boards={result.boards} fill={result.fill} username={username} />;
   }
 
   return (
@@ -89,7 +94,15 @@ function LeaderboardsScreen() {
   );
 }
 
-function Boards({ boards, username }: { boards: BoardSummary[]; username: string | null }) {
+function Boards({
+  boards,
+  fill,
+  username,
+}: {
+  boards: BoardSummary[];
+  fill: FillBoard | null;
+  username: string | null;
+}) {
   const location = useLocation();
   const navigationType = useNavigationType();
   const listRef = useRef<HTMLDivElement>(null);
@@ -111,8 +124,21 @@ function Boards({ boards, username }: { boards: BoardSummary[]; username: string
     <div ref={listRef}>
       {tileGroups().map(({ group, tiles }) => {
         const headingId = `leaderboards-group-${group.id}`;
-        const lines = tiles.flatMap((tile) =>
-          tile.modes.flatMap((mode) => mode.answerMethods.map((method) => ({ mode, method }))),
+        const lines: Line[] = tiles.flatMap((tile) =>
+          isFillTile(tile)
+            ? [fillLine(fill, username)]
+            : tile.modes.flatMap((mode) =>
+                mode.answerMethods.map((method) => {
+                  const key = boardKey(mode.id, method);
+                  return {
+                    key,
+                    to: leaderboardLink(mode.id, method, [])!,
+                    title: mode.title,
+                    sub: ANSWER_METHOD_LABELS[method].toLowerCase(),
+                    board: byKey.get(key),
+                  };
+                }),
+              ),
         );
         return (
           <section key={group.id} aria-labelledby={headingId}>
@@ -138,15 +164,8 @@ function Boards({ boards, username }: { boards: BoardSummary[]; username: string
                   </tr>
                 </thead>
                 <tbody>
-                  {lines.map(({ mode, method }) => (
-                    <BoardLine
-                      key={boardKey(mode.id, method)}
-                      modeId={mode.id}
-                      title={mode.title}
-                      method={method}
-                      board={byKey.get(boardKey(mode.id, method))}
-                      username={username}
-                    />
+                  {lines.map((line) => (
+                    <BoardLine key={line.key} line={line} username={username} />
                   ))}
                 </tbody>
               </table>
@@ -158,41 +177,67 @@ function Boards({ boards, username }: { boards: BoardSummary[]; username: string
   );
 }
 
-/** One board's line: the game, who is 1st, and the player's own place. */
-function BoardLine({
-  modeId,
-  title,
-  method,
-  board,
-  username,
-}: {
-  modeId: string;
+/** A line on the first page: a board, and what is known of it. */
+interface Line {
+  key: string;
+  to: string | { pathname: string; search: string };
   title: string;
-  method: AnswerMethod;
-  board: BoardSummary | undefined;
-  username: string | null;
-}) {
+  /** Under the title: how the game is answered. */
+  sub: string;
+  /** Undefined when nobody is on it; null when it couldn't be loaded. */
+  board: Pick<BoardSummary, 'players' | 'first' | 'yourRank'> | null | undefined;
+}
+
+/** Fill the map's line (ADR 0047): its board in the shape of the others, found as the score. */
+function fillLine(fill: FillBoard | null, username: string | null): Line {
+  const line = { key: boardKey(FILL_ID), to: `/leaderboard/${FILL_ID}`, title: FILL_TITLE };
+  if (fill === null) return { ...line, sub: 'typing', board: null };
+  const asEntry = ({ found, ...entry }: FillBoard['entries'][number]): LeaderboardEntry => ({
+    ...entry,
+    score: found,
+  });
+  const top = fill.entries[0];
+  const mine =
+    fill.you ??
+    fill.entries.find(
+      (entry) => username !== null && entry.username.toLowerCase() === username.toLowerCase(),
+    );
+  return {
+    ...line,
+    sub: 'typing',
+    board: top && {
+      players: fill.players,
+      first: asEntry(top),
+      yourRank: mine?.rank ?? null,
+    },
+  };
+}
+
+/** One board's line: the game, who is 1st, and the player's own place. */
+function BoardLine({ line, username }: { line: Line; username: string | null }) {
+  const { board } = line;
   const first = board?.first;
   const firstIsYou =
     first !== undefined &&
     username !== null &&
     first.username.toLowerCase() === username.toLowerCase();
   const yourRank = board?.yourRank ?? null;
+  const players = board?.players ?? 0;
   return (
     <tr className="leaderboards-line">
       <td className="scores-lead">
         <span className="scores-lead-line">
           <Link
-            to={leaderboardLink(modeId, method, [])!}
+            to={line.to}
             className="scores-lead-text scores-game-link leaderboards-link"
-            data-board={boardKey(modeId, method)}
+            data-board={line.key}
           >
-            {title}
-            <span className="visually-hidden">, {ANSWER_METHOD_LABELS[method].toLowerCase()}</span>
+            {line.title}
+            <span className="visually-hidden">, {line.sub}</span>
           </Link>
         </span>
         <span className="scores-sub" aria-hidden="true">
-          {ANSWER_METHOD_LABELS[method].toLowerCase()}
+          {line.sub}
         </span>
       </td>
       {first ? (
@@ -213,18 +258,18 @@ function BoardLine({
           </span>
         </td>
       ) : (
-        <td className="scores-none">nobody yet</td>
+        <td className="scores-none">{board === null ? 'can’t be shown' : 'nobody yet'}</td>
       )}
       {username !== null && (
         <td className="scores-number">
-          {yourRank !== null && board ? (
+          {yourRank !== null ? (
             <>
               <span
                 className={`leaderboards-rank figure${yourRank === 1 ? ' leaderboards-rank--first' : ''}`}
               >
                 {ordinal(yourRank)}
               </span>
-              <span className="scores-sub">of {board.players}</span>
+              <span className="scores-sub">of {players}</span>
             </>
           ) : (
             <span className="scores-none" aria-label="not on it">

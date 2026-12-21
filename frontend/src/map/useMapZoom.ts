@@ -78,6 +78,11 @@ export interface MapZoomControls {
    * always closer than now (until the deepest zoom).
    */
   zoomTo(bounds: MapBounds, pxPerUnit: number): void;
+  /**
+   * Moves the map only as far as needed to bring the bounds into view, at the same zoom
+   * (ADR 0044: never zooms by itself). Bounds larger than the view are centred.
+   */
+  nudge(bounds: MapBounds): void;
 }
 
 /** What the map shows right now. */
@@ -157,6 +162,21 @@ function padded([[x0, y0], [x1, y1]]: MapBounds): MapBounds {
     [x0 - padX, y0 - padY],
     [x1 + padX, y1 + padY],
   ];
+}
+
+/** Room kept round bounds brought into view by `nudge`, as a share of the view. */
+const NUDGE_MARGIN = 0.08;
+
+/**
+ * How far to move the view (`low` to `high`, one axis) so `from`–`to` is in it with some room:
+ * 0 if it already is, its middle to the view's if it is too large to fit.
+ */
+export function nudgeBy(from: number, to: number, low: number, high: number): number {
+  const margin = (high - low) * NUDGE_MARGIN;
+  if (to - from > high - low - 2 * margin) return (from + to) / 2 - (low + high) / 2;
+  if (from < low) return from - low - margin;
+  if (to > high) return to - high + margin;
+  return 0;
 }
 
 /** The view at zoom `k`, with map point `[x, y]` in the middle of the viewBox. */
@@ -455,6 +475,18 @@ export function useMapZoom(
           // Never zoom in: keep the current zoom if the bounds fit at it.
           if (fitted.k <= t.k) return fitted;
           return centeredOn([(x0 + x1) / 2, (y0 + y1) / 2], t.k, width, height);
+        }),
+      nudge: (bounds) =>
+        moveTo((t) => {
+          const [middleX, middleY] = t.invert([width / 2, height / 2]);
+          const [[x0, y0], [x1, y1]] = nearestBounds(bounds, middleX);
+          const [topLeft, bottomRight] = extentRef.current;
+          const [left, top] = t.invert(topLeft);
+          const [right, bottom] = t.invert(bottomRight);
+          const dx = nudgeBy(x0, x1, left, right);
+          const dy = nudgeBy(y0, y1, top, bottom);
+          if (dx === 0 && dy === 0) return null;
+          return centeredOn([middleX + dx, middleY + dy], t.k, width, height);
         }),
       zoomTo: (bounds, pxPerUnit) =>
         moveTo((t) => {
