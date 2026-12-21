@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { scrollToTop } from '../../app/pageScroll';
 import type { GameData } from '../../data/load';
 import { focusInPlace } from '../../ui/focusInPlace';
 import { REGIONS } from '../regions';
@@ -36,8 +37,12 @@ function FillEnd({
   note,
 }: FillEndProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  // The field is gone: focus to the result, which screen readers then read.
-  useLayoutEffect(() => focusInPlace(headingRef.current), []);
+  // The field is gone: focus to the result, which screen readers then read. On a phone the
+  // player scrolled down to "Give up": the count and time come first again (ADR 0044).
+  useLayoutEffect(() => {
+    scrollToTop();
+    focusInPlace(headingRef.current);
+  }, []);
   const full = game.end === 'full';
   const time = formatFillClock(durationOf(game));
   const missedSet = new Set(missed);

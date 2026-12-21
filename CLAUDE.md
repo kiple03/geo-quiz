@@ -274,6 +274,19 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   zoom). Pointing hand while answering; `data-panning` (set by `useMapZoom`, not a class:
   React owns the SVG's class) gives the grabbing hand only while dragging.
 - `game/engine/`: the mode-agnostic round engine (pure, no React).
+- Fill the map (ADRs 0044, 0047): a game of its own in `game/fill/`, not a mode (no
+  `RoundView`, no registry entry): `/games/fill-the-map` (`FillStartScreen`), `/play/fill-the-map`
+  (`FillScreen`, `FillPlay`), `/scores/fill-the-map`, `/leaderboard/fill-the-map`, routes before the
+  `:modeId` ones; `region` and `map=hard` in the URL (`fillSettings.ts`). `fillGame.ts` is pure:
+  typed text → found / already / territory / elsewhere / waits (a name that begins a longer one not
+  yet found counts after `WAIT_MS` or Enter), the clock (starts at the first letter, `atMs` at least
+  `MIN_GAP_MS` apart, as the server checks). `FillMap` is built from `WorldMap`'s parts; hard mode
+  draws all land as one merged path, so unfound countries have no `data-id`, hover or name. Kept in
+  the tab in its own slot (`keptGame.ts`, `geo-quiz.fillGame`: `playing`, or `finished` for saving
+  after a login), not `pendingRound`. Its tile is `fillTile` in `tiles.ts` (`isFillTile`; code that
+  lists a tile's modes skips it), drawn by `home/FillHomeTile`. API in `data/fillResults.ts`
+  (`useFillResultsApi()`; tests `renderApp(path, { fill })`, default `fakeFillResultsApi()`),
+  bests by `game/fill/useFillBests`; the end saves by itself (`FillSaveNote`).
 - `game/setup.ts`: shared round filters (`RoundConfig.regions`, `territories`) applied to every
   mode's pool. Put new cross-mode filters here, not in a mode.
 - `game/settings.ts`: round settings in the URL (`/play/map-click?region=europe`),
@@ -567,6 +580,12 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `countries.json`, which the Maven build copies from `frontend/public/data/`. A new
   game mode must also add its id and methods to `round/GameModes`, or its rounds can't be
   saved. `GET /api/account` adds `createdAt` and `roundsSaved`.
+- Fill the map (ADR 0047): `fill/`, table `fill_results` (V11, the found ids in `found_ids`,
+  cascades with the account). `POST /api/fill-results` (`FillRules` checks ids, region, order and
+  times; savingRounds bucket; the same id again saves nothing new), `GET /api/fill-results/mine`
+  and `/mine/bests`, and one public board, `GET /api/leaderboards/fill-the-map` (whole world,
+  normal mode; most found, then tenths, then first saved; at least `MIN_GAP` per country) with its
+  `/place?found=&durationMs=`.
 - Leaderboards (ADRs 0014, 0022): `leaderboard/`,
   `GET /api/leaderboards/{modeId}?method=&region=&territories=` (public; `method` and
   `territories` required). A board is a mode, method and territories setting on the

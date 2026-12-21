@@ -27,11 +27,16 @@ in any order would bend all of it. Fill the map is a game of its own in `game/fi
 - **A pure engine** (`game/fill/fillGame.ts`, no React): the region and hard setting, the
   countries found with when each was found (ms of playing time), the clock's state (not started,
   running since, or stopped with the time so far), given up or full. It answers a typed text
-  (found, already found, territory, waits, nothing) and makes the result.
+  (found, already found, territory, in another region, waits, nothing) and makes the result.
+  In a region game, a country of another region says so ("Japan isn’t in Europe"), like a
+  territory, and the field is emptied.
 - **Its own map** (`game/fill/FillMap.tsx`), built from `WorldMap`'s parts (`useMapZoom`,
   `useMapDetail`, `map/cull.ts`, `map/wrap.ts`, `ZoomButtons`, the two copies of ADR 0043) but
   not `WorldMap` itself: nothing is clicked to answer, there are no dots (ADR 0044) and no
   keyboard cursor. `WorldMap` and the map game don't change.
+  A country found out of view is brought in with `useMapZoom`'s `nudge` (the least move at the
+  same zoom). The phone layout is by width (`max-width: 760px`), not orientation: the keyboard
+  shrinks the screen's height.
 - **Shared:** `countryNames()` and `typedKey()` (ADR 0023, 0039), `DegreeFrame`, `ScaleBar`, the
   start screen's frame and globe, the tiles, page titles, My scores and the leaderboard pages.
 - **The tiles** (`game/modes/tiles.ts`) take a tile with a game instead of modes: `GameTile` gets
@@ -63,7 +68,7 @@ time. The server checks, and answers 400 with `errors` otherwise:
 
 - every id is a country (`isCountry`, not a territory), in the region, and none comes twice;
 - `total` is worked out by the server from the region, never sent;
-- the `atMs` go up, at least 300 ms apart (a name can't be typed faster), and the last is no
+- the `atMs` go up, at least 250 ms apart (a name can't be typed faster), and the last is no
   later than `durationMs`;
 - `durationMs` is no longer than `finishedAt - startedAt`, and times are in order.
 
@@ -81,9 +86,23 @@ ties share a rank), then first saved. A full map isn't needed.
 (public, the boards' rate limit, in `SecurityConfig`'s public list) with the top 20 and the
 player's own entry, hidden players left out, each player's best. `GET
 /api/leaderboards/fill-the-map/place?found=&durationMs=` gives the rank a game would have (ADR
-0040), for a logged-out player. A game is ranked only if it took at least 300 ms per country
-found. Worked out when read, not stored, like the other boards. `/leaderboard`'s list of boards
-(ADR 0046) gets a line for it in the "Map modes" group.
+0040), for a logged-out player. A game is ranked only if it took at least 250 ms per country
+found. Worked out when read, not stored, like the other boards. Until `/leaderboard`'s list of
+boards (ADR 0046) is built, the board is reached from the end and from the leaderboard page's
+"Game" chips, where Fill the map is second, as on the home page; the list gets a line for it in
+the "Map modes" group. The page (`screens/leaderboard/FillLeaderboard`) shares the other boards'
+table and hills (`BoardTable`, `BoardPeaks`), with the countries found as the score.
+
+**My scores:** a line in "Map modes" with the best over every setting (the largest share of
+its map, then the fastest), and `/scores/fill-the-map` (`screens/scores/FillScoresScreen`): a
+record sheet of regions by normal and hard, then the maps played, 20 at a time.
+
+**The end** (`game/fill/FillSaveNote`) saves a logged-in player's game by itself when at least one
+country was found, with "12th on the world leaderboard." or "Saved to your scores."; above it
+"New best" once a better game is saved, "The whole map. 21 more than your best before." or
+"Your best: 176 in 16:20", measured against the best read when the game started. A logged-out
+player is told the place it would have, and the game is kept (`finished`) to be saved after
+logging in, as in ADR 0012.
 
 **Account deletion:** the rows cascade with the account. `AccountService.delete` needs nothing
 more.
