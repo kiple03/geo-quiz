@@ -112,7 +112,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   at `/scores/rounds?mode=`; all share `scores/useMyScores` (rounds 5 more at a time,
   focus to the first new row) and `scores/ScoresParts`; "← My scores" from a game focuses
   its line via `scoresBackState`), `LeaderboardsScreen` at `/leaderboard` (ADR 0046: the
-  first page, a line per world board in the home page's order with who is 1st and the
+  first page, a line per world board (two for Fill the map: normal, hard) in the home page's order with who is 1st and the
   player's place; "← All leaderboards" on a board focuses its line via `boardBackState`),
   `LeaderboardScreen` at `/leaderboard/:modeId` (the top
   three as hills above the table, `leaderboard/BoardPeaks`: podium order, height by
@@ -324,7 +324,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   after a login), not `pendingRound`. Its tile is `fillTile` in `tiles.ts` (`isFillTile`; code that
   lists a tile's modes skips it), drawn by `home/FillHomeTile`. API in `data/fillResults.ts`
   (`useFillResultsApi()`; tests `renderApp(path, { fill })`, default `fakeFillResultsApi()`),
-  bests by `game/fill/useFillBests`; the end saves by itself (`FillSaveNote`).
+  bests by `game/fill/useFillBests`; the end saves by itself (`FillSaveNote`) and tells the place on
+  the map's board: a board per region and map (ADR 0054, `screens/leaderboard/FillLeaderboard`,
+  links with `fillBoardLink`).
 - `game/setup.ts`: shared round filters (`RoundConfig.regions`, `territories`) applied to every
   mode's pool. Put new cross-mode filters here, not in a mode.
 - `game/settings.ts`: round settings in the URL (`/play/map-click?region=europe`),
@@ -627,9 +629,10 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 - Fill the map (ADR 0047): `fill/`, table `fill_results` (V11, the found ids in `found_ids`,
   cascades with the account). `POST /api/fill-results` (`FillRules` checks ids, region, order and
   times; savingRounds bucket; the same id again saves nothing new), `GET /api/fill-results/mine`
-  and `/mine/bests` (fewest missed, then time), and one public board, `GET /api/leaderboards/fill-the-map` (whole world,
-  normal mode; most found, then tenths, then first saved; at least `MIN_GAP` per country) with its
-  `/place?found=&durationMs=`.
+  and `/mine/bests` (fewest missed, then time), and 12 public boards (ADR 0054),
+  `GET /api/leaderboards/fill-the-map?region=&hard=` (neither: whole world, normal; most found,
+  then tenths, then first saved; at least `MIN_GAP` per country; only games whose `total` is the
+  region's size today) with `/place?region=&hard=&found=&durationMs=`.
 - Leaderboards (ADRs 0014, 0022, 0046): `leaderboard/`,
   `GET /api/leaderboards/{modeId}?method=&region=` (public; `method` required). A board is
   a mode and method on the whole world or one region, of rounds without territories (54

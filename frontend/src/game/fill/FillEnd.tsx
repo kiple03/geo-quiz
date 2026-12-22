@@ -7,7 +7,7 @@ import RegionPicker from '../RegionPicker';
 import { REGIONS } from '../regions';
 import { roundSearchFor } from '../settings';
 import { durationOf, type FillGame, type FillSettings } from './fillGame';
-import { FILL_ID, formatFillClock, onBoard } from './fillSettings';
+import { fillBoardLink, formatFillClock } from './fillSettings';
 import type { RegionFound } from './WorldFlags';
 
 interface FillEndProps {
@@ -131,7 +131,7 @@ function FillEnd({
           >
             Back to the atlas
           </Link>
-          {onBoard(settings) && <Link to={`/leaderboard/${FILL_ID}`}>Leaderboard</Link>}
+          <Link to={fillBoardLink(settings)}>Leaderboard</Link>
         </div>
       </div>
     </>

@@ -31,7 +31,7 @@ export interface FillToSave {
   found: readonly { id: string; atMs: number }[];
 }
 
-/** The player's place on the board (the whole world, normal mode). */
+/** The player's place on a board. */
 export interface FillPlace {
   /** Shared by players with as many countries in the same tenths of a second. */
   rank: number;
@@ -53,6 +53,12 @@ export interface FillPage {
   next: string | null;
 }
 
+/** Which board (ADR 0054): a region, or null for the whole world, on the normal or hard map. */
+export interface FillBoardSettings {
+  region: string | null;
+  hard: boolean;
+}
+
 export interface FillEntry {
   rank: number;
   username: string;
@@ -62,7 +68,7 @@ export interface FillEntry {
   savedAt: number;
 }
 
-/** The board: each player's best game of the whole world in normal mode. */
+/** A board: each player's best game with its settings. */
 export interface FillBoard {
   /** The top 20, best first. */
   entries: FillEntry[];
@@ -82,9 +88,12 @@ export interface FillResultsApi {
   listMine(options?: { before?: string }): Promise<FillPage>;
   /** The player's best per region and hard setting. */
   bests(): Promise<FillBest[]>;
-  board(): Promise<FillBoard>;
-  /** The rank a game that isn't saved would have on the board; null if too fast. */
-  wouldRank(found: number, durationMs: number): Promise<number | null>;
+  board(settings: FillBoardSettings): Promise<FillBoard>;
+  /** The rank a game that isn't saved would have on its board; null if too fast. */
+  wouldRank(
+    settings: FillBoardSettings,
+    game: { found: number; durationMs: number },
+  ): Promise<number | null>;
 }
 
 export const fillResultsApi: FillResultsApi = {
@@ -120,8 +129,10 @@ export const fillResultsApi: FillResultsApi = {
     if (!Array.isArray(bests)) throw unreachable(200);
     return bests.map(parseBest);
   },
-  async board() {
-    const { entries, you, players } = record(await apiFetch('/leaderboards/fill-the-map'));
+  async board(settings) {
+    const params = boardParams(settings);
+    const query = params.size > 0 ? `?${params}` : '';
+    const { entries, you, players } = record(await apiFetch(`/leaderboards/fill-the-map${query}`));
     if (!Array.isArray(entries) || typeof players !== 'number') throw unreachable(200);
     return {
       entries: entries.map(parseEntry),
@@ -129,16 +140,23 @@ export const fillResultsApi: FillResultsApi = {
       players,
     };
   },
-  async wouldRank(found, durationMs) {
-    const params = new URLSearchParams({
-      found: String(found),
-      durationMs: String(Math.round(durationMs)),
-    });
+  async wouldRank(settings, { found, durationMs }) {
+    const params = boardParams(settings);
+    params.set('found', String(found));
+    params.set('durationMs', String(Math.round(durationMs)));
     const { rank } = record(await apiFetch(`/leaderboards/fill-the-map/place?${params}`));
     if (rank === null || typeof rank === 'number') return rank;
     throw unreachable(200);
   },
 };
+
+/** Which board, for the API: neither for the whole world, normal. */
+function boardParams({ region, hard }: FillBoardSettings) {
+  const params = new URLSearchParams();
+  if (region !== null) params.set('region', region);
+  if (hard) params.set('hard', 'true');
+  return params;
+}
 
 /** The best of `bests` for these settings, if the player has one. */
 export function fillBestFor(
