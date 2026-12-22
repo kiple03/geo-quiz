@@ -142,12 +142,34 @@ describe('Fill the map', () => {
     expect(screen.getByRole('button', { name: 'Keep going' })).toHaveFocus();
   });
 
-  it('shows the parts of the region in a region game', async () => {
+  it('collects flags in a region game, and says nothing about the hidden countries', async () => {
     const { user, field } = await startGame('/play/fill-the-map?region=africa');
-    const parts = screen.getByRole('list', { name: 'Found by part of the region' });
+    const flags = screen.getByRole('list', { name: 'Countries found' });
+    const hidden = () => document.querySelectorAll('.fill-unknown');
+    expect(within(flags).queryAllByRole('img')).toHaveLength(0);
+    expect(hidden()).toHaveLength(3);
     await user.type(field, 'gammaria');
-    expect(within(parts).getAllByRole('listitem').length).toBeGreaterThan(0);
-    expect(parts).toHaveTextContent('1 of');
+    await user.type(field, 'betaland');
+    // The newest first.
+    const names = within(flags).getAllByRole('img');
+    expect(names.map((flag) => flag.getAttribute('alt'))).toEqual(['Betaland', 'Gammaria']);
+    expect(hidden()).toHaveLength(1);
+    expect(document.querySelector('.fill-flags')).not.toHaveTextContent('Gamma');
+
+    // Pointing at a flag names the country, and lifts it on the map.
+    await user.hover(names[0]);
+    expect(document.querySelector('.fill-flag-name')).toHaveTextContent('Betaland');
+    expect(document.querySelector('.fill-map__pointed')).toHaveTextContent('Betaland');
+    expect(document.querySelector('.fill-map__lifted')).toBeInTheDocument();
+    await user.unhover(names[0]);
+    expect(document.querySelector('.fill-flag-name')).not.toBeInTheDocument();
+    expect(document.querySelector('.fill-map__lifted')).not.toBeInTheDocument();
+    // A tap, until another place is tapped. The field keeps the focus.
+    await user.pointer({ keys: '[TouchA]', target: names[1] });
+    expect(document.querySelector('.fill-flag-name')).toHaveTextContent('Gammaria');
+    expect(field).toHaveFocus();
+    await user.pointer({ keys: '[TouchA]', target: message() });
+    expect(document.querySelector('.fill-flag-name')).not.toBeInTheDocument();
   });
 
   it('starts the clock at the first letter', async () => {

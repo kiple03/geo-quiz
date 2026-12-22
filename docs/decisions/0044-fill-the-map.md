@@ -93,8 +93,10 @@ both, so the game can be built from the repository alone.
   1.5rem; 3.5rem and 1.9rem on a large screen, so "1:02:14" fits beside "171 of 197"); the text
   field (52 px, "Type a country"); the message (room for two lines); in the world game, five
   region bars in the region colours with "Africa 14 of 54"; "Give up" at the foot.
-- **A region game** has bars for the parts of the region instead (#138): "Western Africa 3 of 16",
-  from `Country.subregion`, with Turkey in Southeast Europe. Not on a phone while typing.
+- **A region game** has its countries as flags instead (#138): "Found", the flags of those
+  found, the newest first; "Still hidden", a piece of unknown land (hatching and a question
+  mark) for each one left, all alike so they give nothing away. Pointing at a flag, or tapping
+  it, shows the country's name and lifts it on the map. Not on a phone while typing.
 
 ### The game on a phone (375×640, picked: layout 1)
 

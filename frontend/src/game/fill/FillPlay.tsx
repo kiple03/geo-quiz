@@ -37,12 +37,13 @@ import {
   type FillGame,
   type FillSettings,
 } from './fillGame';
+import type { FillMapHandle } from './FillMapPointer';
 import FillMap, { type MapMark } from './FillMap';
 import { fillAreaLabel, FILL_TITLE, formatFillClock } from './fillSettings';
 import FillSaveNote from './FillSaveNote';
 import { dropKeptFill, finishedFillFor, keepPlayingFill, playingFillFor } from './keptGame';
+import FlagPanel from './FlagPanel';
 import RegionBars from './RegionBars';
-import { subregionCounts } from './subregions';
 import { useFillBests } from './useFillBests';
 
 interface FillPlayProps {
@@ -88,7 +89,7 @@ function keepNow(game: FillGame, player: string | undefined) {
 
 /**
  * One game of Fill the map (ADR 0044): the column (title, count and clock, the field, the
- * message, the region bars, "Give up"), the map beside it; at the end the column gives way
+ * message, the region bars or a region's flags, "Give up"), the map beside it; at the end the column gives way
  * to the result, and the map stays where it is.
  */
 function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayProps) {
@@ -333,7 +334,8 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
     total: area.filter((c) => c.region === region.name).length,
   }));
 
-  const partCounts = useMemo(() => subregionCounts(area, new Set(found)), [area, found]);
+  const mapRef = useRef<FillMapHandle>(null);
+  const pointOnMap = useCallback((id: string | undefined) => mapRef.current?.point(id), []);
   const nameToShow = useCallback(
     (id: string) => (areaIds.has(id) ? data.countriesById.get(id)?.name : undefined),
     [areaIds, data.countriesById],
@@ -444,7 +446,7 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
           {isWorld ? (
             <RegionBars counts={regionCounts} />
           ) : (
-            <RegionBars counts={partCounts} label="Found by part of the region" />
+            <FlagPanel found={found} total={game.total} nameOf={nameToShow} onPoint={pointOnMap} />
           )}
           <div className="fill-actions">
             {askingGiveUp ? (
@@ -499,6 +501,7 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
           region={settings.region ?? undefined}
           regionOf={regionOf}
           nameOf={nameToShow}
+          handleRef={mapRef}
           tintOf={tintOf}
           found={found}
           latest={ended ? undefined : latest}

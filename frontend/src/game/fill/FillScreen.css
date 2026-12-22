@@ -179,11 +179,6 @@
   font-size: 0.9rem;
 }
 
-/* A region game's parts have longer names ("South-Eastern Asia"). */
-.fill-game--region .fill-region {
-  grid-template-columns: 8.6rem 1fr auto;
-}
-
 .fill-region-bar {
   height: 9px;
   border: 1px solid var(--color-muted);
@@ -222,6 +217,115 @@
 }
 .fill-region--sky {
   --fill-tint: var(--tint-sky);
+}
+
+/* A region game's flags (issue #138), 8 to a row at 1280. All 54 of Africa fit at 1280×650;
+   on a lower screen the panel scrolls. The padding is room for the ring round a flag. */
+.fill-flags {
+  grid-area: regions;
+  align-self: start;
+  position: relative;
+  box-sizing: border-box;
+  max-height: 100%;
+  margin-inline: -4px;
+  padding: 0 4px 4px;
+  overflow-y: auto;
+}
+
+.fill-flags-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.75rem 0 0.45rem;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--color-line);
+  font-family: var(--font-text);
+  font-size: 0.72rem;
+  font-stretch: normal;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.fill-flags-count {
+  color: var(--color-muted);
+}
+
+.fill-flags-none {
+  margin: 0;
+  height: 20px;
+  line-height: 20px;
+  color: var(--color-muted);
+}
+
+.fill-flags-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 30px);
+  justify-content: space-between;
+  gap: 7px 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fill-flag,
+.fill-unknown {
+  display: block;
+  width: 30px;
+  height: 20px;
+}
+
+.fill-flag {
+  display: grid;
+  place-items: center;
+}
+
+.fill-flag .flag {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.fill-flag--pointed {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.fill-flag-name {
+  position: absolute;
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100% - 8px);
+  box-sizing: border-box;
+  padding: 2px 8px;
+  background: var(--color-sheet);
+  border: 1.5px solid var(--color-frame);
+  font-family: var(--font-letter);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Unknown land: a hatched piece of map with a question mark. */
+.fill-unknown-land {
+  stroke: color-mix(in srgb, var(--color-ink) 50%, transparent);
+}
+
+.fill-unknown-hatch {
+  stroke: color-mix(in srgb, var(--color-ink) 32%, transparent);
+}
+
+.fill-unknown-clear {
+  fill: var(--color-paper);
+}
+
+.fill-unknown-mark {
+  fill: color-mix(in srgb, var(--color-ink) 70%, transparent);
+  font-family: var(--font-letter);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 700;
 }
 
 .fill-actions {
@@ -418,6 +522,13 @@
     margin: var(--space-3, 12px) 0;
   }
 
+  .fill-flags {
+    max-height: none;
+    overflow: visible;
+    padding-inline: 0;
+    margin-bottom: var(--space-3, 12px);
+  }
+
   /* Typing: the keyboard takes the lower half; what is left (--fill-room) holds the field
      with the count and clock, one message line, the map, and a slim row of region counts. */
   :root:has(.fill-game--typing) .app-header,
@@ -456,8 +567,8 @@
       'map map';
   }
 
-  /* The parts of a region have no row: their names are too long, and the map needs the room. */
-  .fill-game--typing.fill-game--region .fill-regions,
+  /* No flags while typing: the map needs the room. */
+  .fill-game--typing .fill-flags,
   .fill-game--typing .fill-head,
   .fill-game--typing .fill-actions {
     display: none;

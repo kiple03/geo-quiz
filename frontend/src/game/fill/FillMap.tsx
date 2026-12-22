@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   type MouseEvent,
+  type Ref,
 } from 'react';
 import { merge, mesh, neighbors } from 'topojson-client';
 import type { GeometryCollection, MultiPolygon, Polygon, Topology } from 'topojson-specification';
@@ -26,7 +27,7 @@ import { useMapZoom, type MapView } from '../../map/useMapZoom';
 import { needsSecondCopy, nearestX } from '../../map/wrap';
 import ZoomButtons from '../../map/ZoomButtons';
 import type { AtlasTint } from '../regions';
-import FillMapPointer from './FillMapPointer';
+import FillMapPointer, { type FillMapHandle } from './FillMapPointer';
 import './FillMap.css';
 
 /** A country looks small under this width on screen (px): it gets a ring, not an outline. */
@@ -67,6 +68,8 @@ export interface FillMapProps {
    * the game is over (issue #138).
    */
   nameOf?: (id: string) => string | undefined;
+  /** Points at a found country from outside the map (its flag). */
+  handleRef?: Ref<FillMapHandle>;
   /**
    * A region game's region: in hard mode the land outside it is greyer. Undefined for the
    * whole world.
@@ -151,6 +154,7 @@ function FillMap({
   area,
   tintOf,
   nameOf,
+  handleRef,
   region,
   regionOf,
   found,
@@ -449,6 +453,7 @@ function FillMap({
       </svg>
       {nameOf && (
         <FillMapPointer
+          handleRef={handleRef}
           svgRef={svgRef}
           layerRef={layerRef}
           viewRef={viewRef}

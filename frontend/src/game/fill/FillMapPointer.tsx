@@ -1,10 +1,12 @@
 import {
   useEffect,
   useEffectEvent,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
+  type Ref,
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -30,7 +32,13 @@ const LIFT_MAX_GROWTH = 0.25;
 const LIFT_UP_PX = 2;
 const LIFT_SHADOW_PX = [3, 4] as const;
 
+export interface FillMapHandle {
+  /** Lifts and names a found country from outside the map (its flag); undefined ends it. */
+  point: (id: string | undefined) => void;
+}
+
 interface FillMapPointerProps {
+  handleRef?: Ref<FillMapHandle>;
   svgRef: RefObject<SVGSVGElement | null>;
   /** The zoomed layer: the name goes when it moves. */
   layerRef: RefObject<SVGGElement | null>;
@@ -76,6 +84,7 @@ function liftOf({ bounds: [[x0, y0], [x1, y1]] }: MapShape, scale: number) {
  * the map is one image for them (ADR 0047).
  */
 function FillMapPointer({
+  handleRef,
   svgRef,
   layerRef,
   viewRef,
@@ -90,8 +99,8 @@ function FillMapPointer({
   const id = pointed?.id;
   const name = id && named(id);
   const nameRef = useRef<HTMLSpanElement>(null);
-  /** Where the pointer is on the map, px. */
-  const pointerRef = useRef<[number, number]>([0, 0]);
+  /** Where the pointer is on the map, px; null when it is on a flag instead. */
+  const pointerRef = useRef<[number, number] | null>(null);
 
   /** The tiny country nearest the pointer, no further than `within` px. */
   const tinyNear = (x: number, y: number, box: DOMRect, within: number) => {
@@ -120,8 +129,9 @@ function FillMapPointer({
     const label = nameRef.current;
     const svg = svgRef.current;
     if (!label || !svg || !outlined) return;
-    const [px, py] = pointerRef.current;
     const { width, height } = svg.getBoundingClientRect();
+    const pointer = pointerRef.current;
+    const [px, py] = pointer ?? [width / 2, height / 2];
     const [w, h] = [label.offsetWidth, label.offsetHeight];
     const { transform: t, extent, pixelsPerUnit } = viewRef.current;
     const scale = pixelsPerUnit || 1;
@@ -130,12 +140,18 @@ function FillMapPointer({
     const [sx, sy] = t.apply([nearestX(lx, t.invertX(px / scale + left)), ly]);
     // The country's middle on screen; the pointer when that is out of view (Russia, zoomed in).
     let [x, y] = [(sx - left) * scale, (sy - top) * scale];
-    if (x < 0 || x > width || y < 0 || y > height) [x, y] = [px, py];
+    const outside = x < 0 || x > width || y < 0 || y > height;
+    label.style.visibility = outside && !pointer ? 'hidden' : '';
+    if (outside) [x, y] = [px, py];
     const [[x0, y0], [x1, y1]] = outlined.labelBounds;
     if (Math.max(x1 - x0, y1 - y0) * t.k * scale <= BESIDE_PX) {
       const right = x + BESIDE_GAP_PX + w + CLEAR_PX <= width;
       x += (BESIDE_GAP_PX + w / 2) * (right ? 1 : -1);
-    } else if (Math.abs(px - x) < w / 2 + CLEAR_PX && Math.abs(py - y) < h / 2 + CLEAR_PX) {
+    } else if (
+      pointer &&
+      Math.abs(px - x) < w / 2 + CLEAR_PX &&
+      Math.abs(py - y) < h / 2 + CLEAR_PX
+    ) {
       // Above the pointer, which would cover it.
       y = py - CLEAR_PX - h / 2;
     }
@@ -148,6 +164,16 @@ function FillMapPointer({
     if (name) place();
   }, [id, name]);
 
+  const show = (next: string | undefined) => {
+    const { transform, pixelsPerUnit } = viewRef.current;
+    setPointed((now) => {
+      if (now?.id === next) return now;
+      if (!next) return undefined;
+      const hosts = [...(svgRef.current?.querySelectorAll('.fill-map__lift') ?? [])];
+      return { id: next, scale: transform.k * (pixelsPerUnit || 1), hosts };
+    });
+  };
+
   const point = useEffectEvent((event: PointerEvent | MouseEvent) => {
     const svg = svgRef.current;
     if (!svg) return;
@@ -157,15 +183,16 @@ function FillMapPointer({
     const x = event.clientX;
     const y = event.clientY;
     const next = tinyNear(x, y, box, under ? NEAR_ON_NAMED_PX : NEAR_PX) ?? under;
-    const { transform, pixelsPerUnit } = viewRef.current;
-    setPointed((now) => {
-      if (now?.id === next) return now;
-      if (!next) return undefined;
-      const hosts = [...svg.querySelectorAll('.fill-map__lift')];
-      return { id: next, scale: transform.k * (pixelsPerUnit || 1), hosts };
-    });
+    show(next);
     pointerRef.current = [x - box.left, y - box.top];
   });
+
+  useImperativeHandle(handleRef, () => ({
+    point: (id) => {
+      show(id);
+      pointerRef.current = null;
+    },
+  }));
 
   useEffect(() => {
     const svg = svgRef.current;

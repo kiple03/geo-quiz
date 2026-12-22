@@ -1,6 +1,5 @@
 import type { AtlasTint } from '../regions';
 
-/** A region, or a part of one. */
 export interface BarCount {
   name: string;
   label: string;
@@ -10,12 +9,12 @@ export interface BarCount {
 }
 
 /**
- * How many are found in each region, in the world game, or in each part of the region
- * (issue #138): a bar in the region's colour and "Africa 14 of 54". The only hint the game gives.
+ * How many are found in each region, in the world game: a bar in the region's colour and
+ * "Africa 14 of 54". The only hint the game gives.
  */
-function RegionBars({ counts, label = 'Found by region' }: { counts: BarCount[]; label?: string }) {
+function RegionBars({ counts }: { counts: BarCount[] }) {
   return (
-    <ul className="fill-regions" aria-label={label}>
+    <ul className="fill-regions" aria-label="Found by region">
       {counts.map(({ name, label: shown, tint, found, total }) => (
         <li key={name} className={`fill-region fill-region--${tint}`}>
           <span className="fill-region-name">{shown}</span>
