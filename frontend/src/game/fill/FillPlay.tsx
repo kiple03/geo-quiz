@@ -58,7 +58,8 @@ interface FillPlayProps {
   resumeFor?: string;
   /** The game turned out to be another player's: they need a new one. */
   onNotTheirs: () => void;
-  onPlayAgain: () => void;
+  /** A new game in this region (null: the whole world), picked at the end (ADR 0051). */
+  onPlayAgain: (region: string | null) => void;
 }
 
 /** What the line under the field says (ADR 0044): never red. `close` names

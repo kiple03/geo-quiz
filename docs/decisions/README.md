@@ -30,11 +30,11 @@ supersede it with a new one.
 | [0021](0021-compass-without-swing-north.md)           | The login compass doesn't swing north                         | Accepted                                          |
 | [0022](0022-answer-methods.md)                        | Answer methods: saved with rounds, own boards and bests       | Accepted                                          |
 | [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Partly superseded by 0039                         |
-| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028, 0050                   |
+| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028, 0050, 0051             |
 | [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Partly superseded by 0038                         |
 | [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Accepted                                          |
 | [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Partly superseded by 0046                         |
-| [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Partly superseded by 0040                         |
+| [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Partly superseded by 0040, 0051                   |
 | [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Accepted                                          |
 | [0030](0030-favicon.md)                               | The favicon: a small atlas globe                              | Accepted                                          |
 | [0031](0031-page-titles-and-meta.md)                  | Page titles, description, theme-color, icons and share image  | Partly superseded by 0033                         |
@@ -56,3 +56,4 @@ supersede it with a new one.
 | [0047](0047-fill-the-map-build.md)                    | Fill the map: a game of its own, its table and its board      | Partly superseded by 0050                         |
 | [0048](0048-paper-map.md)                             | The flat maps look printed on old paper, drawn by a worker    | Accepted                                          |
 | [0050](0050-turkey-in-asia.md)                        | Turkey counts as Asia                                         | Accepted                                          |
+| [0051](0051-region-choice-and-intro.md)               | The region on start screens and results, and an intro         | Accepted                                          |

@@ -25,6 +25,7 @@ import { regionsFrame, regionsLabel } from './regions';
 import { newBest, type NewBest } from './results/newBest';
 import { pointsAt } from './results/pointsAt';
 import RoundMap from './results/RoundMap';
+import RegionPicker from './RegionPicker';
 import RoundSaveNote from './RoundSaveNote';
 import { roundTitleParts } from './roundTitle';
 import { ANSWER_METHOD_LABELS, leaderboardLink, roundSearchFor } from './settings';
@@ -43,7 +44,8 @@ interface ResultsViewProps {
    * never read after its own save (a kept round's results show as the player logs in).
    */
   bestsSettled: boolean;
-  onPlayAgain: () => void;
+  /** A new round with these settings, in the regions picked for it. */
+  onPlayAgain: (regions: readonly string[]) => void;
 }
 
 /** What a wrong answer was, after "You clicked", "You picked" or "You typed". */
@@ -93,6 +95,8 @@ function ResultsView({
   const onSaved = useCallback(() => setSavedAfter((performance.now() - shownAt) / 1000), [shownAt]);
   const saved = savedAfter !== null;
   const { config } = result;
+  // Where the next round is (ADR 0051): this one's regions until another is picked.
+  const [nextRegions, setNextRegions] = useState(config.regions);
   // The round's board (ADR 0014), unless it's on none (several regions) or the API
   // can't be reached.
   const apiReachable = state.status === 'anonymous' || state.status === 'user';
@@ -201,20 +205,26 @@ function ResultsView({
         <Glide>
           <RoundSaveNote roundId={roundId} result={result} ready={bestsSettled} onSaved={onSaved} />
         </Glide>
+        <RegionPicker
+          legend="Region for the next round"
+          regions={nextRegions}
+          onChoose={setNextRegions}
+          className="results-regions"
+        />
         <div className="results-actions">
           <button
             ref={playAgainRef}
             type="button"
             className="button button--map"
-            onClick={onPlayAgain}
+            onClick={() => onPlayAgain(nextRegions)}
           >
             Play again
           </button>
-          {/* Back to the home page with the same region chosen. */}
+          {/* Back to the home page with the region picked above chosen. */}
           <Link
             to={{
               pathname: '/',
-              search: roundSearchFor({ regions: config.regions, territories: config.territories }),
+              search: roundSearchFor({ regions: nextRegions, territories: config.territories }),
             }}
             className="button"
           >

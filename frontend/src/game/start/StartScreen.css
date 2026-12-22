@@ -99,18 +99,6 @@
   background: color-mix(in srgb, var(--start-tint) 70%, transparent);
 }
 
-.start-only {
-  margin: var(--space-6) 0 0;
-}
-
-.start-only p {
-  margin: 0;
-}
-
-.start-only .note {
-  font-size: var(--text-lg);
-}
-
 .start-foot {
   display: flex;
   flex-wrap: wrap;

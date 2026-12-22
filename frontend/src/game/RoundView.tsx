@@ -45,7 +45,8 @@ interface RoundViewProps {
    * (`pendingRound`): its results are shown, and saved, instead of a new round.
    */
   resumeFor?: string;
-  onPlayAgain: () => void;
+  /** A new round in these regions, picked on the results (ADR 0051). */
+  onPlayAgain: (regions: readonly string[]) => void;
 }
 
 /**
@@ -77,9 +78,9 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
   // can say whether it beat them before its own save shows up there.
   const { bests, settled: bestsSettled } = usePlayerBestsState();
   // "Play again" moves on from this round, so it no longer waits to be saved.
-  const playAgain = (roundId: string) => () => {
+  const playAgain = (roundId: string) => (regions: readonly string[]) => {
     clearPendingRound(roundId);
-    onPlayAgain();
+    onPlayAgain(regions);
   };
 
   if (kept) {
@@ -123,7 +124,7 @@ function resumableRound(
 }
 
 interface NewRoundProps extends Omit<RoundViewProps, 'resumeFor' | 'onPlayAgain'> {
-  playAgain: (roundId: string) => () => void;
+  playAgain: (roundId: string) => (regions: readonly string[]) => void;
   bests: readonly SettingsBest[] | null;
   bestsSettled: boolean;
   /** The logged-in player, who the kept round belongs to. */
