@@ -1,6 +1,7 @@
 import { Link, Outlet, matchPath, useLocation } from 'react-router';
 import AppHeader from './AppHeader';
 import './AppShell.css';
+import { CameFromContext, useTrackCameFrom } from './cameFrom';
 import ErrorBoundary from './ErrorBoundary';
 import HatchPatterns from './HatchPatterns';
 import { usePageScroll } from './pageScroll';
@@ -16,6 +17,7 @@ import { findGameMode } from '../game/modes/registry';
 function AppShell() {
   const location = useLocation();
   usePageScroll();
+  const cameFrom = useTrackCameFrom();
   // Only a game's pages, its start screen and its round: /play, /play/a/b and a game
   // that doesn't exist are "not found", which has paper.
   const game =
@@ -33,7 +35,9 @@ function AppShell() {
           {/* location.key changes on every navigation (also to the same path, e.g. "Back
               to the atlas" from a crashed home page), which clears the error. */}
           <ErrorBoundary resetKey={location.key}>
-            <Outlet />
+            <CameFromContext value={cameFrom}>
+              <Outlet />
+            </CameFromContext>
           </ErrorBoundary>
         </main>
       </div>

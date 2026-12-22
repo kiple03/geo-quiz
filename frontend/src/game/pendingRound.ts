@@ -45,6 +45,8 @@ export interface PlayingRound {
    * there (`resumeRound`). Unset while the round is on screen.
    */
   leftAt?: number;
+  /** When it was last kept: with a map waiting too, the later one was left last (ADR 0052). */
+  keptAt?: number;
 }
 
 const KEY = 'geo-quiz.pendingRound';
@@ -82,7 +84,7 @@ export function keepPendingRound(roundId: string, result: RoundResult, owner?: s
  */
 export function keepPlayingRound(roundId: string, state: RoundState, owner?: string): void {
   if (state.phase === 'finished') return;
-  writeSlot({ kind: 'playing', roundId, state, owner });
+  writeSlot({ kind: 'playing', roundId, state, owner, keptAt: Date.now() });
 }
 
 /**
@@ -92,7 +94,7 @@ export function keepPlayingRound(roundId: string, state: RoundState, owner?: str
 export function markRoundLeft(roundId: string, at: number): void {
   const slot = readSlot();
   if (slot?.kind !== 'playing' || slot.roundId !== roundId) return;
-  writeSlot({ ...slot, leftAt: at });
+  writeSlot({ ...slot, leftAt: at, keptAt: at });
 }
 
 /**
@@ -143,7 +145,7 @@ export const sameSettings = (kept: RoundSettings, config: RoundSettings) =>
   roundSearchFor(kept) === roundSearchFor(config);
 
 /** A round with a known player is only for them; usernames match regardless of case. */
-const ownedBy = (slot: { owner?: string }, username: string | undefined) =>
+export const ownedBy = (slot: { owner?: string }, username: string | undefined) =>
   slot.owner === undefined ||
   username === undefined ||
   slot.owner.toLowerCase() === username.toLowerCase();
@@ -228,7 +230,8 @@ function parseSlot(stored: string): Slot | undefined {
     const state = parseRoundState(value.state);
     if (!state || (value.leftAt !== undefined && !isNumber(value.leftAt))) return undefined;
     const leftAt = isNumber(value.leftAt) ? { leftAt: value.leftAt } : {};
-    return { kind: 'playing', roundId: value.roundId, state, ...owner, ...leftAt };
+    const keptAt = isNumber(value.keptAt) ? { keptAt: value.keptAt } : {};
+    return { kind: 'playing', roundId: value.roundId, state, ...owner, ...leftAt, ...keptAt };
   }
   return undefined;
 }
@@ -266,7 +269,7 @@ function parseRoundState(value: unknown): RoundState | undefined {
   };
 }
 
-function parseRoundResult(value: unknown): RoundResult | undefined {
+export function parseRoundResult(value: unknown): RoundResult | undefined {
   if (!isObject(value)) return undefined;
   const { config, answers, score, total, startedAt, finishedAt, durationMs } = value;
   if (

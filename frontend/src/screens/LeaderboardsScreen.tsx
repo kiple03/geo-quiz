@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router';
+import BackLine from '../app/BackLine';
 import { useAuth } from '../auth/authContext';
 import type { FillBoard } from '../data/fillResults';
 import { useFillResultsApi } from '../data/fillResultsContext';
@@ -82,6 +83,7 @@ function LeaderboardsScreen() {
   return (
     <section className="leaderboards-screen">
       <PageTitle title={pageTitle('Leaderboards')} />
+      <BackLine />
       <h1 ref={headingRef} tabIndex={-1}>
         Leaderboards
       </h1>

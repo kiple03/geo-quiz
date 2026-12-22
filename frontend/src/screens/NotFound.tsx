@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
+import { useAtlasSearch } from '../app/atlasSearch';
 import DegreeFrame from '../ui/DegreeFrame';
 import { Edge } from './motifs/Edge';
 import './NotFound.css';
@@ -17,6 +18,7 @@ interface NotFoundProps {
  */
 function NotFound({ children }: NotFoundProps) {
   const { pathname } = useLocation();
+  const search = useAtlasSearch();
   return (
     <section className="not-found">
       <PageTitle title={pageTitle('Off the map')} />
@@ -31,7 +33,7 @@ function NotFound({ children }: NotFoundProps) {
       <DegreeFrame className="not-found-plate">
         <Edge />
       </DegreeFrame>
-      <Link to="/" className="button not-found-back">
+      <Link to={{ pathname: '/', search }} className="button not-found-back">
         <span aria-hidden="true">←&nbsp;</span>Back to the atlas
       </Link>
     </section>

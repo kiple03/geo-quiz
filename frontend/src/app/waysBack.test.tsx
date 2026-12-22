@@ -1,0 +1,250 @@
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useNavigate, type InitialEntry } from 'react-router';
+import { addFound, newFillGame, pauseClock } from '../game/fill/fillGame';
+import { keepPlayingFill } from '../game/fill/keptGame';
+import { fixtureCountries, fakeRoundsApi, fakeFillResultsApi } from '../test/fixtures';
+import { renderApp } from '../test/renderApp';
+
+const asAnn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
+
+/** The browser's Back button. */
+function Back() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      Browser back
+    </button>
+  );
+}
+
+function open(path: InitialEntry, options?: Parameters<typeof renderApp>[1]) {
+  const user = userEvent.setup();
+  renderApp(path, { beside: <Back />, ...options });
+  return user;
+}
+
+const strip = () => screen.queryByRole('region', { name: /^Your waiting/ });
+const click = (user: ReturnType<typeof userEvent.setup>, name: string | RegExp) =>
+  user.click(screen.getByRole('link', { name }));
+const clickNext = () =>
+  act(() => screen.getByRole('button', { name: /^(Next question|See results)$/ }).click());
+
+/** Answers the question shown right. */
+async function answer(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findByRole('application', { name: 'World map' });
+  const name = document.querySelector('.map-click-prompt strong')?.textContent;
+  const { id } = fixtureCountries.find((c) => c.name === name)!;
+  await user.click(document.querySelector(`[data-id="${id}"]`)!);
+}
+
+/** Plays a round of Europe (one country) to its results. */
+async function finish(user: ReturnType<typeof userEvent.setup>) {
+  await answer(user);
+  await clickNext();
+  await screen.findByRole('heading', { name: /^Round complete/ });
+}
+
+describe('The strip with the waiting round (ADR 0052)', () => {
+  it('shows where the round stands and leads back to it', async () => {
+    const user = open('/play/map-click');
+    await answer(user);
+    await clickNext();
+    expect(strip()).not.toBeInTheDocument();
+
+    await click(user, 'Settings');
+    expect(strip()).toHaveTextContent('Find the country Waiting at question 2 of 2');
+    await click(user, 'Go on with the round');
+    expect(await screen.findByText('Question 2 of 2')).toBeInTheDocument();
+    expect(strip()).not.toBeInTheDocument();
+  });
+
+  it('is left out on the round’s own start page, and on log in', async () => {
+    const user = open('/play/map-click?region=europe');
+    await screen.findByRole('application', { name: 'World map' });
+
+    await click(user, 'Leave round');
+    expect(screen.getByRole('link', { name: 'Go on with the round' })).toBeInTheDocument();
+    expect(strip()).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /Whole world/ }));
+    expect(strip()).toHaveTextContent('Find the country · Europe');
+    await click(user, 'Log in');
+    expect(strip()).not.toBeInTheDocument();
+  });
+
+  it('shows the one left last when a round and a map wait', async () => {
+    const now = vi.spyOn(Date, 'now');
+    const user = open('/play/map-click');
+    await screen.findByRole('application', { name: 'World map' });
+    await click(user, 'Settings');
+    cleanup();
+
+    const later = Date.now() + 60_000;
+    now.mockReturnValue(later);
+    const settings = { region: null, hard: false };
+    keepPlayingFill(pauseClock(addFound(newFillGame(settings, 4), 'AAA', later), later));
+    now.mockRestore();
+    open('/privacy');
+    expect(await screen.findByRole('region', { name: 'Your waiting map' })).toHaveTextContent(
+      'Fill the map Waiting at 1 of 4',
+    );
+    expect(screen.getByRole('link', { name: 'Go on with the map' })).toHaveAttribute(
+      'href',
+      '/play/fill-the-map',
+    );
+  });
+});
+
+describe('Finished results (ADR 0052)', () => {
+  it('shows them again on Back, without saving them twice', async () => {
+    const save = vi.fn(fakeRoundsApi().save);
+    const user = open('/play/map-click?region=europe', { auth: asAnn, rounds: { save } });
+    await finish(user);
+    await screen.findByText(/^Saved to/);
+
+    await click(user, 'Settings');
+    await click(user, 'Back to your results');
+    expect(screen.getByRole('heading', { name: /^Round complete: 1 of 1/ })).toBeInTheDocument();
+    expect(screen.getByText(/^Saved to/)).toBeInTheDocument();
+
+    await click(user, 'Settings');
+    await user.click(screen.getByRole('button', { name: 'Browser back' }));
+    expect(screen.getByRole('heading', { name: /^Round complete: 1 of 1/ })).toBeInTheDocument();
+    expect(save).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Play again' }));
+    expect(await screen.findByText('Question 1 of 1')).toBeInTheDocument();
+  });
+
+  it('starts a new round when the game is opened anew', async () => {
+    const user = open('/play/map-click?region=europe');
+    await finish(user);
+    cleanup();
+    open({ pathname: '/play/map-click', search: '?region=europe', key: 'anew' });
+    expect(await screen.findByText('Question 1 of 1')).toBeInTheDocument();
+  });
+
+  it('never shows them to another player', async () => {
+    const user = open('/play/map-click?region=europe', { auth: asAnn });
+    await finish(user);
+    await screen.findByText(/^Saved to/);
+    cleanup();
+    open('/play/map-click?region=europe', {
+      auth: { getSession: () => Promise.resolve({ username: 'Bo' }) },
+    });
+    expect(await screen.findByText('Question 1 of 1')).toBeInTheDocument();
+  });
+
+  it('forgets them once another round began', async () => {
+    const user = open('/play/map-click?region=europe');
+    await finish(user);
+    await click(user, 'Settings');
+    cleanup();
+    open({ pathname: '/play/map-click', key: 'other' });
+    await screen.findByText('Question 1 of 2');
+    cleanup();
+    open('/play/map-click?region=europe');
+    expect(await screen.findByText('Question 1 of 1')).toBeInTheDocument();
+  });
+
+  it('shows a finished map again, saved once', async () => {
+    const save = vi.fn(fakeFillResultsApi().save);
+    const user = open('/play/fill-the-map?region=europe', { auth: asAnn, fill: { save } });
+    await user.type(await screen.findByRole('textbox', { name: 'Type a country' }), 'alphaland');
+    const ended = { name: /^The whole map: 1 of 1/ };
+    await screen.findByRole('heading', ended);
+    await waitFor(() =>
+      expect(document.querySelector('.fill-save')).not.toHaveTextContent('Saving'),
+    );
+    expect(screen.queryByRole('link', { name: 'Leave map' })).not.toBeInTheDocument();
+
+    await click(user, 'Settings');
+    await click(user, 'Back to your results');
+    expect(screen.getByRole('heading', ended)).toBeInTheDocument();
+    await act(async () => {});
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('The line above a heading (ADR 0052)', () => {
+  it('leads to the page the player came from, as they left it', async () => {
+    const user = open('/leaderboard/capital?region=europe');
+    await screen.findByText(/No ranked rounds yet/);
+    await user.click(screen.getByRole('radio', { name: 'Asia' }));
+    await click(user, 'Settings');
+    await click(user, 'Back to the leaderboard');
+    expect(screen.getByRole('radio', { name: 'Asia' })).toBeChecked();
+  });
+
+  it('leads to the page above for a page opened directly, or from an unfinished round', async () => {
+    const user = open('/play/map-click?region=europe');
+    await screen.findByRole('application', { name: 'World map' });
+    await click(user, 'Settings');
+    expect(screen.getByRole('link', { name: 'Back to the atlas' })).toHaveAttribute(
+      'href',
+      '/?region=europe',
+    );
+    cleanup();
+    open({ pathname: '/leaderboard/capital', key: 'direct' });
+    expect(screen.getByRole('link', { name: 'All leaderboards' })).toHaveAttribute(
+      'href',
+      '/leaderboard',
+    );
+  });
+
+  it('goes up from a board to the first page, and from there to the atlas', async () => {
+    const user = open('/leaderboard/capital');
+    await click(user, 'All leaderboards');
+    expect(await screen.findByRole('heading', { name: 'Leaderboards' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the atlas' })).toBeInTheDocument();
+  });
+
+  it('survives a setting changed in the URL', async () => {
+    const user = open('/privacy');
+    await screen.findByRole('link', { name: 'Leaderboard' });
+    await click(user, 'Leaderboard');
+    expect(screen.getByRole('link', { name: 'Back to the privacy page' })).toBeInTheDocument();
+    cleanup();
+
+    const again = open('/play/map-click?region=europe');
+    await finish(again);
+    await again.click(
+      within(document.querySelector<HTMLElement>('.results-actions')!).getByRole('link', {
+        name: 'Leaderboard',
+      }),
+    );
+    await again.click(await screen.findByRole('radio', { name: 'Asia' }));
+    await click(again, 'Back to your results');
+    expect(screen.getByRole('heading', { name: /^Round complete/ })).toBeInTheDocument();
+  });
+});
+
+describe('The region on the way home (ADR 0052)', () => {
+  it('is remembered on pages without one, with the territories setting', async () => {
+    const user = open('/?region=europe&territories=on');
+    await click(user, 'Settings');
+    expect(screen.getByRole('link', { name: 'Paper Globe' })).toHaveAttribute(
+      'href',
+      '/?region=europe&territories=on',
+    );
+    await click(user, 'Paper Globe');
+    await user.click(screen.getByRole('radio', { name: /Whole world/ }));
+    await click(user, 'Settings');
+    expect(screen.getByRole('link', { name: 'Paper Globe' })).toHaveAttribute(
+      'href',
+      '/?territories=on',
+    );
+  });
+
+  it('isn’t lost by looking at a board of the whole world', async () => {
+    const user = open('/?region=europe');
+    await screen.findByRole('link', { name: 'Leaderboard' });
+    await click(user, 'Settings');
+    cleanup();
+    open({ pathname: '/leaderboard/capital', key: 'board' });
+    expect(screen.getByRole('link', { name: 'Paper Globe' })).toHaveAttribute(
+      'href',
+      '/?region=europe',
+    );
+  });
+});

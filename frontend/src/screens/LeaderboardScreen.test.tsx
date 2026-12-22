@@ -81,7 +81,7 @@ describe('LeaderboardScreen', () => {
     const user = userEvent.setup();
     renderApp('/leaderboard/capital?answer=type', { leaderboards: { board: boardWith(entries) } });
 
-    await user.click(screen.getByRole('link', { name: '← All leaderboards' }));
+    await user.click(screen.getByRole('link', { name: 'All leaderboards' }));
 
     expect(await screen.findByRole('link', { name: 'Name the capital, typing' })).toHaveFocus();
   });

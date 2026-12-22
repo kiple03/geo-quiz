@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import BackLine from '../../app/BackLine';
 import type { AnswerMethod } from '../engine/types';
 import { bestFor } from '../../data/rounds';
 import { findGameMode } from '../modes/registry';
@@ -80,7 +81,6 @@ function StartScreen() {
     setSearchParams(roundSearchFor({ ...settings, territories: on }), { replace: true });
   const chooseRegions = (chosen: string[]) =>
     setSearchParams(roundSearchFor({ ...settings, regions: chosen }), { replace: true });
-  const atlas = { pathname: '/', search: roundSearchFor({ regions, territories }) };
 
   const best = bests && bestFor(bests, settings);
   const play = { pathname: `/play/${mode.id}`, search };
@@ -178,9 +178,7 @@ function StartScreen() {
         {tile.start.kind === 'globe' && <RegionGlobe regions={regions} marks={tile.start.marks} />}
         <div className="start-body">
           <div className="start-head">
-            <Link className="start-back" to={atlas}>
-              Back to the atlas
-            </Link>
+            <BackLine />
             <h1 className="start-title">
               <span className="start-tint" aria-hidden="true" />
               {tile.title}

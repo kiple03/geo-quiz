@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import BackLine from '../../app/BackLine';
 import { useAuth } from '../../auth/authContext';
 import { fillBestFor } from '../../data/fillResults';
 import { useGameData } from '../../data/gameDataContext';
@@ -9,7 +10,6 @@ import PageTitle from '../../ui/PageTitle';
 import { pageTitle } from '../../ui/titles';
 import { REGIONS } from '../regions';
 import RegionPicker from '../RegionPicker';
-import { roundSearchFor } from '../settings';
 import RegionGlobe from '../start/RegionGlobe';
 import '../start/StartScreen.css';
 import './FillScreen.css';
@@ -46,7 +46,6 @@ function FillStartScreen() {
   const dropped = waiting && !goOn ? waiting : undefined;
 
   const regions = settings.region ? [settings.region] : [];
-  const atlas = { pathname: '/', search: roundSearchFor({ regions }) };
   const play = { pathname: `/play/${FILL_ID}`, search: fillSearchFor(settings) };
   const choice: MapChoice = settings.hard ? 'hard' : 'normal';
   // The best for exactly these settings, logged in only.
@@ -60,9 +59,7 @@ function FillStartScreen() {
         <RegionGlobe regions={regions} marks="countries" />
         <div className="start-body">
           <div className="start-head">
-            <Link className="start-back" to={atlas}>
-              Back to the atlas
-            </Link>
+            <BackLine />
             <h1 className="start-title">
               <span className="start-tint" aria-hidden="true" />
               {FILL_TITLE}

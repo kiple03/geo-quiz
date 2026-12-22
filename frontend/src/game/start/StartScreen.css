@@ -39,13 +39,8 @@
   min-height: 32rem;
 }
 
-.start-back {
-  display: inline-block;
+.start-head .back-line {
   margin-bottom: var(--space-3);
-  font-weight: 600;
-  color: var(--color-ink);
-  text-decoration-color: var(--color-line);
-  text-underline-offset: 3px;
 }
 
 .start-title {

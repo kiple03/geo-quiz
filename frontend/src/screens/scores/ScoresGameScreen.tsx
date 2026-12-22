@@ -1,11 +1,12 @@
 import { useRef } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
+import BackLine from '../../app/BackLine';
 import type { SettingsBest } from '../../data/rounds';
 import { bestAmong } from '../../data/rounds';
 import type { GameMode } from '../../game/modes/types';
 import { findGameMode } from '../../game/modes/registry';
 import { REGIONS } from '../../game/regions';
-import { ANSWER_METHOD_LABELS } from '../../game/settings';
+import { ANSWER_METHOD_LABELS, roundSearchFor } from '../../game/settings';
 import ChipPicker from '../../ui/ChipPicker';
 import { formatClock, isoDuration } from '../format';
 import { scoresBackState } from './scoresLinks';
@@ -97,11 +98,9 @@ function GameScores({ mode }: { mode: GameMode }) {
 
   return (
     <section className="scores-screen">
-      <p className="scores-back">
-        <Link to="/scores" state={scoresBackState(mode.id)}>
-          <span aria-hidden="true">← </span>My scores
-        </Link>
-      </p>
+      <BackLine
+        parent={{ pathname: '/scores', label: 'My scores', state: scoresBackState(mode.id) }}
+      />
       <PageTitle title={pageTitle(mode.title, 'My scores')} />
       <h1 ref={headingRef} tabIndex={-1}>
         {mode.title}
@@ -134,6 +133,17 @@ function GameScores({ mode }: { mode: GameMode }) {
               <RecordSheet mode={mode} bests={sheetBests ?? []} territories={territories} />
             </>
           )}
+          <p className="scores-play">
+            <Link
+              className="button"
+              to={{
+                pathname: `/games/${mode.id}`,
+                search: roundSearchFor({ regions: [], territories }),
+              }}
+            >
+              Play this game
+            </Link>
+          </p>
           <section className="scores-section" aria-labelledby="scores-game-rounds-heading">
             <h2 id="scores-game-rounds-heading">Rounds</h2>
             <RoundsTable

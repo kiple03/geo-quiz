@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -7,7 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { scrollToTop } from '../app/pageScroll';
 import { useAuth } from '../auth/authContext';
 import type { GameData } from '../data/load';
@@ -28,6 +29,7 @@ import RoundMap from './results/RoundMap';
 import RegionPicker from './RegionPicker';
 import RoundSaveNote from './RoundSaveNote';
 import { roundTitleParts } from './roundTitle';
+import { keepShownResults, type ShownRound } from './shownResults';
 import { ANSWER_METHOD_LABELS, leaderboardLink, roundSearchFor } from './settings';
 import './results/results.css';
 
@@ -44,6 +46,8 @@ interface ResultsViewProps {
    * never read after its own save (a kept round's results show as the player logs in).
    */
   bestsSettled: boolean;
+  /** Results the player came back to, as they were kept (ADR 0052). */
+  shown?: ShownRound;
   /** A new round with these settings, in the regions picked for it. */
   onPlayAgain: (regions: readonly string[]) => void;
 }
@@ -69,6 +73,7 @@ function ResultsView({
   data,
   bests,
   bestsSettled,
+  shown,
   onPlayAgain,
 }: ResultsViewProps) {
   const { state } = useAuth();
@@ -91,7 +96,7 @@ function ResultsView({
   // When the results showed, and how long after that the round was saved (s), so the
   // cartouche presses in at the end of the replay, not a replay's length after a slow save.
   const [shownAt] = useState(() => performance.now());
-  const [savedAfter, setSavedAfter] = useState<number | null>(null);
+  const [savedAfter, setSavedAfter] = useState<number | null>(shown?.saved ? 0 : null);
   const onSaved = useCallback(() => setSavedAfter((performance.now() - shownAt) / 1000), [shownAt]);
   const saved = savedAfter !== null;
   const { config } = result;
@@ -106,7 +111,14 @@ function ResultsView({
   const time = formatClock(result.durationMs, { tenths: true });
   const region = regionsLabel(config.regions) ?? 'the whole world';
   // Only a best that is on record: once this round is saved.
-  const best = saved && bests ? newBest(roundId, result, bestFor(bests, config)) : null;
+  const before = shown?.saved ? shown.before : bests ? bestFor(bests, config) : undefined;
+  const best = saved ? newBest(roundId, result, before) : null;
+  // Back on this page, the results show again (ADR 0052).
+  const { key: entry } = useLocation();
+  const username = state.status === 'user' ? state.user.username : undefined;
+  useEffect(() => {
+    keepShownResults({ kind: 'round', entry, id: roundId, result, owner: username, before });
+  }, [entry, roundId, result, username, before]);
   const world = data.datasets.world;
   const hintId = useId();
   // One frame per round, so the map isn't worked out again on each hover.
@@ -203,7 +215,13 @@ function ResultsView({
       <div className="results-foot">
         {/* Its text changes once the server has answered. */}
         <Glide>
-          <RoundSaveNote roundId={roundId} result={result} ready={bestsSettled} onSaved={onSaved} />
+          <RoundSaveNote
+            roundId={roundId}
+            result={result}
+            ready={bestsSettled}
+            onSaved={onSaved}
+            saved={shown?.saved}
+          />
         </Glide>
         <RegionPicker
           legend="Region for the next round"

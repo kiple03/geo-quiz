@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import BackLine from '../../app/BackLine';
 import { useAuth } from '../../auth/authContext';
 import { authLinkState } from '../../auth/returnTo';
 import { ApiError } from '../../data/api';
@@ -121,6 +122,11 @@ function FillScoresScreen() {
           played.
         </p>
         <RecordSheet bests={result.bests} />
+        <p className="scores-play">
+          <Link className="button" to={`/games/${FILL_ID}`}>
+            Play this game
+          </Link>
+        </p>
         <section className="scores-section" aria-labelledby="fill-scores-games-heading">
           <h2 id="fill-scores-games-heading">Maps</h2>
           <GamesTable games={result.games} />
@@ -142,11 +148,9 @@ function FillScoresScreen() {
 
   return (
     <section className="scores-screen">
-      <p className="scores-back">
-        <Link to="/scores" state={scoresBackState(FILL_ID)}>
-          <span aria-hidden="true">← </span>My scores
-        </Link>
-      </p>
+      <BackLine
+        parent={{ pathname: '/scores', label: 'My scores', state: scoresBackState(FILL_ID) }}
+      />
       <PageTitle title={pageTitle(FILL_TITLE, 'My scores')} />
       <h1 ref={headingRef} tabIndex={-1}>
         {FILL_TITLE}

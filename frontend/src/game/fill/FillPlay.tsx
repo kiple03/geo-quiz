@@ -11,12 +11,14 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
+import { Link, useLocation } from 'react-router';
 import { fillBestFor, isBetterFill, type SavedFill } from '../../data/fillResults';
 import { requireDataset, type GameData } from '../../data/load';
 import type { Country } from '../../data/types';
 import DegreeFrame from '../../ui/DegreeFrame';
 import { randomUuid } from '../engine/random';
 import { findRegionByName, REGIONS } from '../regions';
+import { dropShownResults, keepShownResults, shownMapAt } from '../shownResults';
 import { clipTyped, TYPED_MAX_LENGTH } from '../typing/typedKey';
 import FillEnd from './FillEnd';
 import {
@@ -39,7 +41,7 @@ import {
 } from './fillGame';
 import type { FillMapHandle } from './FillMapPointer';
 import FillMap, { type MapMark } from './FillMap';
-import { fillAreaLabel, FILL_TITLE, formatFillClock } from './fillSettings';
+import { fillAreaLabel, fillSearchFor, FILL_ID, FILL_TITLE, formatFillClock } from './fillSettings';
 import FillSaveNote from './FillSaveNote';
 import { dropKeptFill, finishedFillFor, keepPlayingFill, playingFillFor } from './keptGame';
 import FlagPanel from './FlagPanel';
@@ -117,9 +119,13 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
 
   // A finished game kept for saving after a login is shown again; a game left with these
   // settings goes on, its clock running at once (ADR 0044). Read once per mount.
-  const [finished] = useState(() =>
+  const [toSave] = useState(() =>
     resumeFor === undefined ? undefined : finishedFillFor(settings, resumeFor),
   );
+  // Back on a finished map (or a reload): it shows again (ADR 0052).
+  const { key: entry } = useLocation();
+  const [shown] = useState(() => (toSave ? undefined : shownMapAt(entry, settings, player)));
+  const finished = toSave ?? (shown && { game: shown.game, resultId: shown.id });
   const [kept] = useState(() => {
     const left = finished ? undefined : playingFillFor(settings, player);
     // One begun before its region changed size can no longer be finished (ADR 0050).
@@ -143,12 +149,14 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   const [resultId] = useState(() => finished?.resultId ?? randomUuid());
   // The best before this game, read once when it starts: "New best" is measured against it.
   const fillBests = useFillBests();
-  const [bestBefore, setBestBefore] = useState<{ best: SavedFill | null } | undefined>();
+  const [bestBefore, setBestBefore] = useState<{ best: SavedFill | null } | undefined>(
+    shown?.saved && { best: shown.before ?? null },
+  );
   if (bestBefore === undefined && fillBests.settled) {
     const known = fillBests.bests && fillBestFor(fillBests.bests, settings.region, settings.hard);
     setBestBefore({ best: known?.best ?? null });
   }
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(shown?.saved !== undefined);
   const onSaved = useCallback(() => setSaved(true), []);
   const gameRef = useRef(game);
   const setGame = (next: FillGame) => {
@@ -207,6 +215,16 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
       clearTimeout(waitRef.current);
     };
   }, []);
+
+  // The end is kept for Back; the last results are history once another map has begun.
+  const before = bestBefore?.best ?? undefined;
+  useEffect(() => {
+    if (game.end) {
+      keepShownResults({ kind: 'map', entry, id: resultId, game, owner: player, before });
+    } else if (game.clock.kind !== 'idle') {
+      dropShownResults();
+    }
+  }, [entry, resultId, game, player, before]);
 
   // The clock, while it runs.
   const running = game.clock.kind === 'running';
@@ -417,6 +435,15 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
       <header className="fill-head">
         <h1 className="fill-title">{FILL_TITLE}</h1>
         <p className="fill-area note">{fillAreaLabel(settings)}</p>
+        {/* The map is kept, and the start page offers to go on with it (ADR 0052). */}
+        {!ended && (
+          <Link
+            to={{ pathname: `/games/${FILL_ID}`, search: fillSearchFor(settings) }}
+            className="fill-leave"
+          >
+            Leave map
+          </Link>
+        )}
       </header>
       <div className="fill-score">
         <p className="fill-count figure">
@@ -528,6 +555,7 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
                 game={game}
                 ready={bestBefore !== undefined && !notTheirs}
                 onSaved={onSaved}
+                saved={shown?.saved}
               />
             </>
           }

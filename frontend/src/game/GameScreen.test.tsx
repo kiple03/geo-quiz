@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
+import { MemoryRouter, Route, Routes, useNavigate, type InitialEntry } from 'react-router';
 import { GameDataProvider } from '../data/GameDataProvider';
 import { fixtureCountries, fixtureLoaders } from '../test/fixtures';
 import { ApiError, unreachable } from '../data/api';
@@ -62,7 +62,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function startGame(path = '/play/map-click', options?: Parameters<typeof renderApp>[1]) {
+async function startGame(
+  path: InitialEntry = '/play/map-click',
+  options?: Parameters<typeof renderApp>[1],
+) {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   renderApp(path, options);
   const map = await screen.findByRole('application', { name: 'World map' });
@@ -584,7 +587,8 @@ describe('Leaving a round and coming back (ADR 0029)', () => {
     expect(save.mock.calls[0][0]).not.toBe(firstId);
     cleanup();
     // Finished and saved: opening the game again starts a new round.
-    await startGame('/play/map-click?region=europe', { auth: asAnn, rounds: { save } });
+    const anew = { pathname: '/play/map-click', search: '?region=europe', key: 'anew' };
+    await startGame(anew, { auth: asAnn, rounds: { save } });
     expect(screen.getByText('Question 1 of 1')).toBeInTheDocument();
     expect(screen.queryByRole('status')).toHaveTextContent('');
     expect(save).toHaveBeenCalledTimes(1);
@@ -953,7 +957,7 @@ describe('Saving rounds (ADR 0012)', () => {
   });
 
   it.each([
-    ['opening the game again (e.g. a reload)', false],
+    ['opening the game anew', false],
     ['"Play again"', true],
   ])('starts a new round on %s, which drops the kept round', async (_, playAgain) => {
     const save = vi.fn(fakeRoundsApi().save);
@@ -965,7 +969,8 @@ describe('Saving rounds (ADR 0012)', () => {
       await user.click(screen.getByRole('button', { name: 'Play again' }));
     } else {
       cleanup();
-      user = await startGame(path, { rounds: { save } });
+      const [pathname, search] = path.split('?');
+      user = await startGame({ pathname, search: `?${search}`, key: 'anew' }, { rounds: { save } });
     }
     expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
 

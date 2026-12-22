@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
+import BackLine from '../app/BackLine';
 import { useAuth } from '../auth/authContext';
 import { authLinkState } from '../auth/returnTo';
 import type { Leaderboard } from '../data/leaderboards';
@@ -180,6 +181,12 @@ function RoundsLeaderboard({ modeId }: { modeId: string }) {
         {/* Its own key per board, so the peaks rise again when the board changes. */}
         <BoardPeaks key={result.request} entries={result.board.entries} isYou={isYou} />
         <BoardTable board={result.board} title={boardTitle} isYou={isYou} />
+        {/* To the game's start page, not into a round (ADR 0052). */}
+        <p className="board-play">
+          <Link className="button" to={{ pathname: `/games/${mode.id}`, search }}>
+            Play this game
+          </Link>
+        </p>
       </>
     );
   }
@@ -220,11 +227,13 @@ function RoundsLeaderboard({ modeId }: { modeId: string }) {
     <section className="leaderboard-screen">
       <PageTitle title={leaderboardTitle} />
       {/* Back to the first page, with the focus on this board's line (ADR 0046). */}
-      <p className="leaderboard-back">
-        <Link to="/leaderboard" state={boardBackState(mode.id, answerMethod)}>
-          ← All leaderboards
-        </Link>
-      </p>
+      <BackLine
+        parent={{
+          pathname: '/leaderboard',
+          label: 'All leaderboards',
+          state: boardBackState(mode.id, answerMethod),
+        }}
+      />
       <h1 ref={headingRef} tabIndex={-1}>
         Leaderboard
       </h1>
