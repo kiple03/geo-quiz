@@ -30,7 +30,7 @@ supersede it with a new one.
 | [0021](0021-compass-without-swing-north.md)           | The login compass doesn't swing north                         | Accepted                                          |
 | [0022](0022-answer-methods.md)                        | Answer methods: saved with rounds, own boards and bests       | Accepted                                          |
 | [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Partly superseded by 0039                         |
-| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028                         |
+| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028, 0050                   |
 | [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Partly superseded by 0038                         |
 | [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Accepted                                          |
 | [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Partly superseded by 0046                         |
@@ -53,4 +53,5 @@ supersede it with a new one.
 | [0044](0044-fill-the-map.md)                          | Fill the map: type every country until the map is full        | Accepted                                          |
 | [0045](0045-logins-that-last.md)                      | Logins last 90 days without a visit, and outlast the browser  | Accepted                                          |
 | [0046](0046-fewer-leaderboards.md)                    | Fewer leaderboards, and a first page with the world's nine    | Accepted                                          |
-| [0047](0047-fill-the-map-build.md)                    | Fill the map: a game of its own, its table and its board      | Accepted                                          |
+| [0047](0047-fill-the-map-build.md)                    | Fill the map: a game of its own, its table and its board      | Partly superseded by 0050                         |
+| [0050](0050-turkey-in-asia.md)                        | Turkey counts as Asia                                         | Accepted                                          |

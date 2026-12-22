@@ -31,8 +31,8 @@ class FillRulesTests {
     assertThat(rules.totalIn(null)).isEqualTo(197);
     assertThat(rules.totalIn("Africa")).isEqualTo(54);
     assertThat(rules.totalIn("Americas")).isEqualTo(35);
-    assertThat(rules.totalIn("Asia")).isEqualTo(47);
-    assertThat(rules.totalIn("Europe")).isEqualTo(47);
+    assertThat(rules.totalIn("Asia")).isEqualTo(48);
+    assertThat(rules.totalIn("Europe")).isEqualTo(46);
     assertThat(rules.totalIn("Oceania")).isEqualTo(14);
     assertThat(rules.totalIn("Atlantis")).isZero();
   }

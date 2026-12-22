@@ -171,8 +171,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   start layout. A new mode needs a registry entry and a tile, nothing in the screens.
 - Start screens (ADR 0024), `game/start/`: `StartScreen` at `/games/:modeId` (a tile opens
   its first mode's): rows Question (a tile's modes; keeps the method where offered) and
-  Answer by (`AnswerChoice`, shared with the leaderboard: a row also for one method), in the URL, then Countries (`CountriesChoice`, ADR 0027: "47 countries" /
-  "All 52, with territories", counted from the mode's pool for the region, the
+  Answer by (`AnswerChoice`, shared with the leaderboard: a row also for one method), in the URL, then Countries (`CountriesChoice`, ADR 0027: "46 countries" /
+  "All 51, with territories", counted from the mode's pool for the region, the
   territories named above), then "After a right answer" (the speedrun setting, not in the URL), and the region read-only with "Change" back to the home
   page; the best for exactly these settings
   (`usePlayerBests` + `bestFor`, logged in only); "Start the round" links to
@@ -301,8 +301,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 - `game/settings.ts`: round settings in the URL (`/play/map-click?region=europe`),
   parsed on top of `defaultRoundConfig(modeId, answerMethod)`; `game/regions.ts`: the regions the menu
   offers, with their map frames (ADR 0006), globe centres and tints (`Region.tint`,
-  `WORLD_TINT`). Each country has one region; `data/build.ts` `REGION_OVERRIDES` moves
-  Turkey to Europe. Modes get the config via `PlayProps.config`.
+  `WORLD_TINT`). Each country has one region, the source's (Turkey is in Asia, Russia in
+  Europe, ADR 0050). Modes get the config via `PlayProps.config`.
 - `game/choice/`: shared multiple-choice parts (ADR 0007): `buildChoiceQuestions`
   (options are country ids, no repeated labels, optional `conflicts`; wrong ones are drawn
   from nearby: land neighbours and the subregion, at least 6, in the region, and no territories
@@ -597,7 +597,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 - Fill the map (ADR 0047): `fill/`, table `fill_results` (V11, the found ids in `found_ids`,
   cascades with the account). `POST /api/fill-results` (`FillRules` checks ids, region, order and
   times; savingRounds bucket; the same id again saves nothing new), `GET /api/fill-results/mine`
-  and `/mine/bests`, and one public board, `GET /api/leaderboards/fill-the-map` (whole world,
+  and `/mine/bests` (fewest missed, then time), and one public board, `GET /api/leaderboards/fill-the-map` (whole world,
   normal mode; most found, then tenths, then first saved; at least `MIN_GAP` per country) with its
   `/place?found=&durationMs=`.
 - Leaderboards (ADRs 0014, 0022, 0046): `leaderboard/`,
