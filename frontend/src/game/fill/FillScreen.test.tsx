@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import type { Country } from '../../data/types';
 import { fixtureCountries } from '../../test/fixtures';
 import { renderApp } from '../../test/renderApp';
-import { HINT_MS, WAIT_MS } from './fillGame';
-import { waitingFill } from './keptGame';
+import { addFound, HINT_MS, newFillGame, pauseClock, WAIT_MS } from './fillGame';
+import { keepPlayingFill, waitingFill } from './keptGame';
 
 const place = (id: string, name: string, region: string, isCountry = true): Country => ({
   ...fixtureCountries[0],
@@ -230,5 +230,53 @@ describe('Fill the map', () => {
     expect(clock()).toHaveTextContent('0:10');
     await act(() => vi.advanceTimersByTime(2000));
     expect(clock()).toHaveTextContent('0:12');
+  });
+
+  it('leaves out the time on another site when the browser shows the page again', async () => {
+    const { user, field } = await startGame();
+    await user.type(field, 'alphaland');
+    await act(() => vi.advanceTimersByTime(10_000));
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    vi.setSystemTime(Date.now() + 600_000);
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+    expect(clock()).toHaveTextContent('0:10');
+    await act(() => vi.advanceTimersByTime(2000));
+    expect(clock()).toHaveTextContent('0:12');
+  });
+
+  describe('a map Ann left', () => {
+    beforeEach(() => {
+      const now = Date.now();
+      const game = addFound(newFillGame({ region: null, hard: false }, 4), 'AAA', now, now);
+      keepPlayingFill(pauseClock(game, now), 'Ann');
+    });
+    const kept = () => JSON.parse(sessionStorage.getItem('geo-quiz.fillGame')!);
+
+    it('goes on, and stays Ann’s, when it can’t be known who plays', async () => {
+      const { user, field } = await startGame();
+      expect(count()).toBe('1 of 4');
+      await user.type(field, 'betaland');
+      expect(kept()).toMatchObject({
+        owner: 'Ann',
+        game: { found: [{ id: 'AAA' }, { id: 'BBB' }] },
+      });
+    });
+
+    it('gives way to a new map when the session answers late, with someone else', async () => {
+      let answer!: (user: { username: string }) => void;
+      const session = new Promise<{ username: string }>((resolve) => (answer = resolve));
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderApp('/play/fill-the-map', { loaders, auth: { getSession: () => session } });
+      await screen.findByText('Loading the map…');
+      await act(() => vi.advanceTimersByTime(5000));
+      await screen.findByRole('textbox', { name: 'Type a country' });
+      expect(count()).toBe('1 of 4');
+      await act(async () => answer({ username: 'Bob' }));
+      expect(count()).toBe('0 of 4');
+      await user.type(screen.getByRole('textbox', { name: 'Type a country' }), 'betaland');
+      expect(kept()).toMatchObject({ owner: 'Bob', game: { found: [{ id: 'BBB' }] } });
+    });
   });
 });

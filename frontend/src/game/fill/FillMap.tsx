@@ -311,8 +311,9 @@ function FillMap({
     const { id } = shape;
     const finer = detail.has(id);
     const key = finer ? `${id}-finer` : id;
-    // Marked ones aren't culled: shown again, their animation would play again.
-    const culled = id === latestId ? undefined : id;
+    // Marked ones aren't culled: shown again, their animation would play again. Nor is finer
+    // detail, which has islands far outside the shape's bounds (Easter Island), as in WorldMap.
+    const culled = id === latestId || finer ? undefined : id;
     return [
       ...fills(shape).map(({ d, clip, piece }, i) => (
         <path

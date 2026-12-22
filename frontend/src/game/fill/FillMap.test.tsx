@@ -122,6 +122,9 @@ describe('FillMap', () => {
       nameOf: (id) => `Name of ${id}`,
     });
     const copy = firstCopy(container);
+    // The detail may have islands far off the shape: never hidden as out of view.
+    expect(copy.querySelector('[data-cull="BBB"]')).toBeInTheDocument();
+    expect(copy.querySelector('[data-cull="AAA"]')).toBeNull();
     fireEvent.pointerMove(copy.querySelector('[data-id="AAA"]')!);
     for (const part of ['.fill-map__lift', '.fill-map__mark--new']) {
       const [own, fine, ...more] = copy.querySelectorAll(`${part} .fill-map__outline`);

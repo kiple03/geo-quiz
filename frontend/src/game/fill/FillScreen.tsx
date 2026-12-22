@@ -48,6 +48,7 @@ function FillScreen() {
           settings={settings}
           player={player}
           resumeFor={gameNumber === 0 ? resumeFor : undefined}
+          onNotTheirs={() => setGameNumber((n) => n + 1)}
           onPlayAgain={() => {
             dropFinishedFill();
             scrollToTop();

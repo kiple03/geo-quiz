@@ -228,7 +228,11 @@ export function addFound(
   return finish(next, 'full', now, wallClock);
 }
 
-/** Ends the game: the clock stops where it is (never before the last country found). */
+/**
+ * Ends the game: the clock stops where it is (never before the last country found). It never
+ * ends sooner after its start than the time on the clock, or the server would refuse it: the
+ * last country may count a little late (`MIN_GAP_MS`), and a computer's clock may be set back.
+ */
 export function finish(
   game: FillGame,
   end: 'full' | 'gave-up',
@@ -238,11 +242,12 @@ export function finish(
   if (game.end) return game;
   const lastAt = game.found.at(-1)?.atMs ?? 0;
   const ms = Math.max(Math.round(playingMs(game, now)), lastAt);
+  const startedAt = game.startedAt ?? wallClock;
   return {
     ...game,
     clock: { kind: 'stopped', ms },
-    startedAt: game.startedAt ?? wallClock,
-    finishedAt: wallClock,
+    startedAt,
+    finishedAt: Math.max(wallClock, startedAt + ms),
     end,
   };
 }

@@ -27,7 +27,8 @@ function FillHomeTile({ tile, regions, pictured }: FillHomeTileProps) {
   // The best in normal mode for the region chosen, logged in only.
   const { bests } = useFillBests();
   const best = bests && fillBestFor(bests, region, false);
-  const waiting = waitingFill(player);
+  // Not before it's known who plays: it may be someone else's.
+  const waiting = auth.status === 'loading' ? undefined : waitingFill(player);
   const pinned = waiting && waiting.region === region ? waiting : undefined;
   const to = {
     pathname: `/games/${FILL_ID}`,
