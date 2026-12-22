@@ -472,7 +472,12 @@ describe('WorldMap zoom', () => {
 
   describe('with animations (no reduced-motion preference)', () => {
     beforeEach(() => {
-      vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query }));
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
     });
     afterEach(() => {
       vi.unstubAllGlobals();

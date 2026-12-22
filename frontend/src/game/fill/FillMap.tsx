@@ -25,6 +25,9 @@ import {
 import { useMapDetail } from '../../map/useMapDetail';
 import { useMapZoom, type MapView } from '../../map/useMapZoom';
 import { needsSecondCopy, nearestX } from '../../map/wrap';
+import { landOf, type LandPath } from '../../map/paper/land';
+import { inPixels } from '../../map/paper/sheet';
+import { usePaper } from '../../map/paper/usePaper';
 import ZoomButtons from '../../map/ZoomButtons';
 import type { AtlasTint } from '../regions';
 import FillMapPointer, { type FillMapHandle } from './FillMapPointer';
@@ -109,6 +112,18 @@ function mergedLand(world: WorldTopology, shapes: readonly MapShape[]) {
   const result = { land, coast: `${outline}${antarctica}` };
   landCache.set(world, result);
   return result;
+}
+
+const blankLands = new WeakMap<WorldTopology, LandPath>();
+/** The same land for the paper map's coast (ADR 0048), the same object each time. */
+function blankLand(world: WorldTopology, shapes: readonly MapShape[]): LandPath {
+  let blank = blankLands.get(world);
+  if (!blank) {
+    const { land, coast } = mergedLand(world, shapes);
+    blank = { d: land, coast };
+    blankLands.set(world, blank);
+  }
+  return blank;
 }
 
 /**
@@ -230,6 +245,15 @@ function FillMap({
 
   const home = useMemo(() => (homeArea ? projectBox(homeArea) : WORLD_VIEW), [homeArea]);
   const { detail, ...detailEvents } = useMapDetail({ svgRef, layerRef });
+  // The printed-paper look (ADR 0048). In hard mode from what is drawn there: the one blank land,
+  // never as fine as the detail of a country still to find, and the found ones on it.
+  const paperLand = useMemo(() => {
+    if (!hard) return landOf(shapes, detail);
+    const known = shapes.filter((s) => foundSet.has(s.id) || missedSet.has(s.id));
+    const finer = detail.size > 0 ? landOf(known, detail) : [];
+    return [blankLand(world, shapes), ...finer];
+  }, [hard, world, shapes, detail, foundSet, missedSet]);
+  const { underRef, overRef, paper } = usePaper(paperLand);
   const zoom = useMapZoom(svgRef, layerRef, {
     width,
     height,
@@ -237,10 +261,18 @@ function FillMap({
     home,
     onZoom: (view) => {
       update(view);
+      const { view: inPx, size } = inPixels(view);
+      paper.move(inPx, size);
       detailEvents.onZoom(view);
     },
-    onZoomStart: detailEvents.onZoomStart,
-    onZoomEnd: detailEvents.onZoomEnd,
+    onZoomStart: () => {
+      paper.hold();
+      detailEvents.onZoomStart();
+    },
+    onZoomEnd: () => {
+      paper.settle();
+      detailEvents.onZoomEnd();
+    },
   });
   useLayoutEffect(() => update(viewRef.current, true));
 
@@ -402,6 +434,7 @@ function FillMap({
 
   return (
     <div className={`fill-map${onPick ? ' fill-map--end' : ''}`}>
+      <div ref={underRef} className="paper-map" aria-hidden="true" />
       <svg
         ref={svgRef}
         className="fill-map__svg"
@@ -452,6 +485,7 @@ function FillMap({
           </text>
         )}
       </svg>
+      <div ref={overRef} className="paper-map" aria-hidden="true" />
       {nameOf && (
         <FillMapPointer
           handleRef={handleRef}

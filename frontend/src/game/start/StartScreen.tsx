@@ -1,7 +1,8 @@
-import type { MouseEvent } from 'react';
+import { useEffect, type MouseEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { AnswerMethod } from '../engine/types';
 import { bestFor } from '../../data/rounds';
+import { warmPaper } from '../../map/paper/paperPress';
 import { findGameMode } from '../modes/registry';
 import { tileOf } from '../modes/tiles';
 import { defaultAnswerMethod, roundConfigFromSearch, roundSearchFor } from '../settings';
@@ -40,6 +41,7 @@ const SPEEDRUN_LABELS: Record<SpeedrunChoice, string> = {
  * with; with other settings, the screen says starting drops it (ADR 0029).
  */
 function StartScreen() {
+  useEffect(warmPaper, []);
   const { modeId } = useParams();
   const mode = findGameMode(modeId);
   const tile = tileOf(modeId);

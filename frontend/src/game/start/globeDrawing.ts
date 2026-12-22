@@ -1,4 +1,11 @@
-import { geoArea, geoDistance, geoGraticule, geoOrthographic, geoPath } from 'd3-geo';
+import {
+  geoArea,
+  geoDistance,
+  geoGraticule,
+  geoOrthographic,
+  geoPath,
+  type GeoContext,
+} from 'd3-geo';
 import type { Feature, FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson';
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
@@ -256,15 +263,37 @@ function axes(centre: Centre): { front: Vector; east: Vector; north: Vector } {
 const EDGE = 0.01;
 const round = (value: number) => Math.round(value * 10) / 10;
 
+/** What a globe's lines are drawn with: a canvas, or `pathPen` for SVG path data. */
+export interface Pen {
+  moveTo(x: number, y: number): void;
+  lineTo(x: number, y: number): void;
+  closePath(): void;
+}
+
+/** A pen that writes SVG path data, to a tenth of a unit. */
+function pathPen(): Pen & { d: string } {
+  return {
+    d: '',
+    moveTo(x, y) {
+      this.d += `M${round(x)},${round(y)}`;
+    },
+    lineTo(x, y) {
+      this.d += `L${round(x)},${round(y)}`;
+    },
+    closePath() {
+      this.d += 'Z';
+    },
+  };
+}
+
 /**
- * The shapes' path on the globe facing `centre`. d3-geo works out the globe's edge for
+ * Draws the shapes on the globe facing `centre`. d3-geo works out the globe's edge for
  * every shape, which took most of a frame; only those on the edge need it. The others are
  * wholly hidden, or wholly in sight and placed directly, which more than halves the time.
  */
-export function landPath(shapes: readonly Feature[], centre: Centre): string {
+export function traceLand(pen: Pen, shapes: readonly Feature[], centre: Centre): void {
   const { front, east, north } = axes(centre);
   const onEdge: Position[][][] = [];
-  let d = '';
   for (const shape of shapes) {
     for (const { polygon, rings, middle, reach } of partsOf(shape)) {
       const away = angle(dot(front, middle));
@@ -278,15 +307,24 @@ export function landPath(shapes: readonly Feature[], centre: Centre): string {
           const [x, y, z] = [ring[i], ring[i + 1], ring[i + 2]];
           const px = SIZE / 2 + RADIUS * (east[0] * x + east[1] * y);
           const py = SIZE / 2 - RADIUS * (north[0] * x + north[1] * y + north[2] * z);
-          d += `${i === 0 ? 'M' : 'L'}${round(px)},${round(py)}`;
+          if (i === 0) pen.moveTo(px, py);
+          else pen.lineTo(px, py);
         }
-        d += 'Z';
+        pen.closePath();
       }
     }
   }
-  if (onEdge.length === 0) return d;
-  const edge = geoPath(globeProjection(centre)).digits(1);
-  return d + (edge({ type: 'MultiPolygon', coordinates: onEdge }) ?? '');
+  if (onEdge.length === 0) return;
+  // Polygons only need the pen's three strokes; d3-geo's type also has arcs, for points.
+  const edge = geoPath(globeProjection(centre), pen as unknown as GeoContext);
+  edge({ type: 'MultiPolygon', coordinates: onEdge });
+}
+
+/** The shapes' path on the globe facing `centre`, as SVG path data (`traceLand`). */
+export function landPath(shapes: readonly Feature[], centre: Centre): string {
+  const pen = pathPen();
+  traceLand(pen, shapes, centre);
+  return pen.d;
 }
 
 const globeProjection = (centre: Centre) =>
@@ -314,14 +352,14 @@ const graticuleLines = graticule.coordinates.map((line) =>
   }),
 );
 
-/** The degree lines on the globe facing `centre`, cut off at its edge. */
-export function graticulePath(centre: Centre): string {
+/** Draws the degree lines on the globe facing `centre`, cut off at its edge. */
+export function traceGraticule(pen: Pen, centre: Centre): void {
   const { front, east, north } = axes(centre);
-  let d = '';
   const add = (command: 'M' | 'L', v: Vector) => {
     const x = SIZE / 2 + RADIUS * dot(east, v);
     const y = SIZE / 2 - RADIUS * dot(north, v);
-    d += `${command}${round(x)},${round(y)}`;
+    if (command === 'M') pen.moveTo(x, y);
+    else pen.lineTo(x, y);
   };
   for (const line of graticuleLines) {
     let last: Vector | undefined;
@@ -341,7 +379,32 @@ export function graticulePath(centre: Centre): string {
       lastDepth = depth;
     }
   }
-  return d;
+}
+
+/** Draws lines of points on the unit sphere (x, y, z, x, y, z...), where they are in sight. */
+export function traceLines(pen: Pen, lines: readonly Float64Array[], centre: Centre): void {
+  const { front, east, north } = axes(centre);
+  for (const line of lines) {
+    let drawing = false;
+    for (let i = 0; i < line.length; i += 3) {
+      const [x, y, z] = [line[i], line[i + 1], line[i + 2]];
+      const inSight = front[0] * x + front[1] * y + front[2] * z > 0;
+      if (inSight) {
+        const px = SIZE / 2 + RADIUS * (east[0] * x + east[1] * y);
+        const py = SIZE / 2 - RADIUS * (north[0] * x + north[1] * y + north[2] * z);
+        if (drawing) pen.lineTo(px, py);
+        else pen.moveTo(px, py);
+      }
+      drawing = inSight;
+    }
+  }
+}
+
+/** The degree lines on the globe facing `centre`, as SVG path data. */
+export function graticulePath(centre: Centre): string {
+  const pen = pathPen();
+  traceGraticule(pen, centre);
+  return pen.d;
 }
 
 /** Where a place is on the globe facing `centre`; null when it is on the far side. */
