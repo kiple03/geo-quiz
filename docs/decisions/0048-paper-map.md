@@ -48,7 +48,8 @@ as they are, and so does the small picture of a country that runs off the map.
   chose this over a round that waits as a whole, and over coastlines first
   ([pictures](../previews/paper-map/loading-options.webp)). The first drawing is only as large as
   the view, and the start screens have the worker ready. That wait doesn't count in a round's time
-  (`PlayProps.onWaited`). If a drawing fails or takes over 3 seconds, the plain map shows.
+  (`PlayProps.onWaited`). If a drawing fails or takes over 3 seconds, the plain map shows. After
+  a failure the page draws no more: maps and globes are plain until it is loaded again.
 
 ### The globe
 

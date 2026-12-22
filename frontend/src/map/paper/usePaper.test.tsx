@@ -68,5 +68,8 @@ describe('a map before its first drawing', () => {
     // Without a drawing, the plain map after all.
     await act(async () => answers.at(-1)!(null));
     expect(map(other)).not.toHaveAttribute('data-paper-waits');
+    // And it stays, also when it moves.
+    other.rerender(<TestMap k={6} />);
+    expect(map(other)).not.toHaveAttribute('data-paper-waits');
   });
 });

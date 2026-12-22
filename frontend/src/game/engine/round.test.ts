@@ -138,6 +138,13 @@ describe('resumeRound (ADR 0029)', () => {
     expect(resumeRound(asking, 5000, 4000)).toBe(asking);
   });
 
+  it('never moves a question past now, when two waits overlap', () => {
+    const asked = startRound(config, questions, 1000);
+    // A page left while its map was still being drawn: away 60 s, and waiting 61 s.
+    const back = resumeRound(asked, 1500, 61500);
+    expect(resumeRound(back, 1000, 62000).askedAt).toBe(62000);
+  });
+
   it("is the reducer's resume action", () => {
     const state = startRound(config, questions, 1000);
     expect(roundReducer(state, { type: 'resume', leftAt: 2000, now: 7000 }).askedAt).toBe(6000);

@@ -90,6 +90,8 @@ export function usePaper(
   const timerRef = useRef<number | undefined>(undefined);
   // The map while it isn't shown, and since when.
   const waitRef = useRef<{ map: HTMLElement; from: number; timer: number } | null>(null);
+  // Shown once, a map is never hidden again, with or without a drawing.
+  const shownRef = useRef(false);
   const waitedRef = useRef(onWaited);
   useLayoutEffect(() => {
     waitedRef.current = onWaited;
@@ -99,6 +101,7 @@ export function usePaper(
   const show = useCallback(() => {
     const waited = waitRef.current;
     if (!waited) return;
+    shownRef.current = true;
     window.clearTimeout(waited.timer);
     waitRef.current = null;
     delete waited.map.dataset.paperWaits;
@@ -111,7 +114,7 @@ export function usePaper(
 
   const wait = useCallback(() => {
     const map = underRef.current?.parentElement;
-    if (!map || waitRef.current || sheetRef.current || !canDrawPaper()) return;
+    if (!map || shownRef.current || waitRef.current || sheetRef.current || !canDrawPaper()) return;
     map.dataset.paperWaits = '';
     waitRef.current = { map, from: Date.now(), timer: window.setTimeout(show, MOST_WAIT_MS) };
   }, [show]);
@@ -171,6 +174,7 @@ export function usePaper(
       window.clearTimeout(timerRef.current);
       const at = viewRef.current;
       const layer = underRef.current;
+      if (!canDrawPaper()) show();
       if (!at || !layer || drawingRef.current || !canDrawPaper()) return;
       const { land, night } = nowRef.current;
       const colors = readColors(layer, night);
@@ -220,6 +224,7 @@ export function usePaper(
 
   useLayoutEffect(() => {
     mountedRef.current = true;
+    shownRef.current = false;
     if (!lastSheet) wait();
     return () => {
       mountedRef.current = false;

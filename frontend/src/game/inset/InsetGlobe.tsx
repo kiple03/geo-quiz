@@ -3,9 +3,8 @@ import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { WorldTopology } from '../../data/types';
 import type { PaperColors } from '../../map/paper/drawPaper';
 import { readColors, useNight } from '../../map/paper/paperColors';
-import { canDrawPaper } from '../../map/paper/paperPress';
 import { motionEnabled, useMotion } from '../../settings/motion';
-import { printGlobe } from '../globe/globePress';
+import { canPrintGlobe, printGlobe } from '../globe/globePress';
 import { letterSize, NAMES_FROM, namePlace, OCEAN_NAMES } from '../globe/oceanNames';
 import {
   globePoint,
@@ -73,7 +72,7 @@ function InsetGlobe(props: InsetGlobeProps) {
   const globeRef = useRef<HTMLCanvasElement>(null);
   const coverRef = useRef<HTMLCanvasElement>(null);
   const night = useNight();
-  const [printed, setPrinted] = useState(canDrawPaper);
+  const [printed, setPrinted] = useState(canPrintGlobe);
   // The size and theme to draw in, and those of the cover on screen.
   const look = useRef({ side, night });
   const covered = useRef<{ key: string; colors: PaperColors } | null>(null);

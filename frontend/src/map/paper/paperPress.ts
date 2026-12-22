@@ -6,9 +6,12 @@ import type { SheetArea } from './sheet';
 
 /** The page's side of `paperWorker`: one worker for all maps, made for the first drawing. */
 
+/** A worker that couldn't be loaded, or a drawing that failed: no more of them on this page. */
+let failed = false;
+
 /** Whether the browser can: not jsdom. Without it a map has just its own shapes. */
 export const canDrawPaper = () =>
-  typeof Worker === 'function' && typeof OffscreenCanvas === 'function';
+  !failed && typeof Worker === 'function' && typeof OffscreenCanvas === 'function';
 
 const GRID_DEGREES = 15;
 const steps = (from: number, to: number) =>
@@ -32,8 +35,10 @@ function start(): Worker {
     waiting.get(data.id)?.(data);
     waiting.delete(data.id);
   };
-  // A worker that can't be loaded, or a drawing that failed: the map does without.
+  // The map does without. This can come before anyone waits (warmPaper), so it is kept.
   started.onerror = () => {
+    failed = true;
+    started.terminate();
     for (const answer of waiting.values()) answer(null);
     waiting.clear();
   };
@@ -52,6 +57,7 @@ export function printPaper(
   colors: PaperColors,
   phone: boolean,
 ): Promise<PaperDone | null> {
+  if (failed) return Promise.resolve(null);
   worker ??= start();
   const id = ++jobs;
   const at = known.findIndex((one) => one.land === land);
