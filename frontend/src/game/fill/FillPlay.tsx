@@ -43,8 +43,8 @@ import { fillAreaLabel, FILL_TITLE, formatFillClock } from './fillSettings';
 import FillSaveNote from './FillSaveNote';
 import { dropKeptFill, finishedFillFor, keepPlayingFill, playingFillFor } from './keptGame';
 import FlagPanel from './FlagPanel';
-import RegionBars from './RegionBars';
 import { useFillBests } from './useFillBests';
+import WorldFlags, { type RegionFound } from './WorldFlags';
 
 interface FillPlayProps {
   data: GameData;
@@ -75,8 +75,11 @@ const clockNow = () => Date.now();
 /** How often the clock is drawn again, ms. */
 const TICK_MS = 250;
 
-/** The phone layout (FillScreen.css): the field on top, the header hidden while the keyboard is open. */
-const PHONE = '(max-width: 760px)';
+/**
+ * The phone layouts (FillScreen.css), upright and held sideways: the field on top, the header
+ * hidden while the keyboard is open.
+ */
+const PHONE = '(max-width: 760px), (max-height: 500px)';
 
 /** Keeps the game in the tab, its clock stopped where it is now (ADR 0047). */
 function keepNow(game: FillGame, owner: string | undefined) {
@@ -91,7 +94,7 @@ function keepNow(game: FillGame, owner: string | undefined) {
 
 /**
  * One game of Fill the map (ADR 0044): the column (title, count and clock, the field, the
- * message, the region bars or a region's flags, "Give up"), the map beside it; at the end the column gives way
+ * message, the flags, "Give up"), the map beside it; at the end the column gives way
  * to the result, and the map stays where it is.
  */
 function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain }: FillPlayProps) {
@@ -355,13 +358,16 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   const foundCount = game.found.length;
   const found = useMemo(() => game.found.map((f) => f.id), [game.found]);
   const isWorld = settings.region === null;
-  const foundIn = (region: string) =>
-    game.found.filter((f) => data.countriesById.get(f.id)?.region === region).length;
-  const regionCounts = REGIONS.map((region) => ({
-    ...region,
-    found: foundIn(region.name),
-    total: area.filter((c) => c.region === region.name).length,
-  }));
+  const regions = useMemo<RegionFound[]>(
+    () =>
+      REGIONS.map(({ name, label }) => ({
+        name,
+        label,
+        found: found.filter((id) => data.countriesById.get(id)?.region === name),
+        total: area.filter((c) => c.region === name).length,
+      })),
+    [found, area, data.countriesById],
+  );
 
   const mapRef = useRef<FillMapHandle>(null);
   const pointOnMap = useCallback((id: string | undefined) => mapRef.current?.point(id), []);
@@ -385,11 +391,16 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
     if (country) setPicked({ id, name: country.name, key: keyRef.current++ });
   };
 
+  const typing = focused && keyboard && !ended;
+  const worldFlags = (
+    <WorldFlags regions={regions} slim={typing} nameOf={nameToShow} onPoint={pointOnMap} />
+  );
+
   const classes = [
     'fill-game',
     isWorld ? 'fill-game--world' : 'fill-game--region',
     ended ? 'fill-game--end' : 'fill-game--playing',
-    focused && keyboard && !ended ? 'fill-game--typing' : '',
+    typing ? 'fill-game--typing' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -473,7 +484,7 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
             )}
           </p>
           {isWorld ? (
-            <RegionBars counts={regionCounts} />
+            worldFlags
           ) : (
             <FlagPanel found={found} total={game.total} nameOf={nameToShow} onPoint={pointOnMap} />
           )}
@@ -518,7 +529,8 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
           data={data}
           settings={settings}
           missed={missed ?? []}
-          regionCounts={regionCounts}
+          regions={regions}
+          worldFlags={worldFlags}
           onPick={pick}
           onPlayAgain={onPlayAgain}
         />

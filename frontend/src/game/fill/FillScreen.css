@@ -161,48 +161,6 @@
   cursor: pointer;
 }
 
-.fill-regions {
-  grid-area: regions;
-  align-self: end;
-  list-style: none;
-  margin: 0 0 var(--space-6, 24px);
-  padding: 0;
-  display: grid;
-  gap: 0.55rem;
-}
-
-.fill-region {
-  display: grid;
-  grid-template-columns: 5.5rem 1fr auto;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.9rem;
-}
-
-.fill-region-bar {
-  height: 9px;
-  border: 1px solid var(--color-muted);
-  background: var(--color-sheet);
-  overflow: hidden;
-}
-
-.fill-region-fill {
-  display: block;
-  height: 100%;
-  background: var(--fill-tint);
-  border-right: 1px solid var(--color-muted);
-  transition: width 0.4s ease-out;
-}
-
-.fill-region-count {
-  min-width: 3.6rem;
-  text-align: right;
-}
-
-.fill-region-of {
-  color: var(--color-muted);
-}
-
 .fill-region--rose {
   --fill-tint: var(--tint-rose);
 }
@@ -219,9 +177,14 @@
   --fill-tint: var(--tint-sky);
 }
 
-/* A region game's flags (issue #138), 8 to a row at 1280. All 54 of Africa fit at 1280×650;
-   on a lower screen the panel scrolls. The padding is room for the ring round a flag. */
+/*
+ * The flags of the countries found (issue #138). Everything fits at 1280×650, also with Africa's
+ * 54 countries showing; on a lower screen the panel scrolls. The padding is room for the ring
+ * round a flag.
+ */
 .fill-flags {
+  --flag-width: 30px;
+  --flag-height: 20px;
   grid-area: regions;
   align-self: start;
   position: relative;
@@ -230,6 +193,11 @@
   margin-inline: -4px;
   padding: 0 4px 4px;
   overflow-y: auto;
+}
+
+.fill-flags--world {
+  --flag-width: 24px;
+  --flag-height: 18px;
 }
 
 .fill-flags-head {
@@ -259,7 +227,7 @@
 
 .fill-flags-row {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 30px);
+  grid-template-columns: repeat(auto-fill, var(--flag-width));
   justify-content: space-between;
   gap: 7px 6px;
   list-style: none;
@@ -269,14 +237,15 @@
 
 .fill-flag,
 .fill-unknown {
-  display: block;
-  width: 30px;
-  height: 20px;
-}
-
-.fill-flag {
   display: grid;
   place-items: center;
+  width: var(--flag-width);
+  height: var(--flag-height);
+}
+
+.fill-unknown svg {
+  display: block;
+  width: 100%;
 }
 
 .fill-flag .flag {
@@ -286,16 +255,16 @@
   max-height: 100%;
 }
 
-.fill-flag--pointed {
+.fill-flag[data-pointed] {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
 
 .fill-flag-name {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   width: max-content;
-  max-width: calc(100% - 8px);
+  max-width: 100%;
   box-sizing: border-box;
   padding: 2px 8px;
   background: var(--color-sheet);
@@ -305,6 +274,10 @@
   font-style: italic;
   font-weight: 600;
   pointer-events: none;
+}
+
+.fill-flag-name[hidden] {
+  display: none;
 }
 
 /* Unknown land: a hatched piece of map with a question mark. */
@@ -326,6 +299,105 @@
   font-size: 14px;
   font-style: italic;
   font-weight: 700;
+}
+
+/* The world game: a row per region, one of them open. */
+.fill-parts,
+.fill-part-newest {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fill-part {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.fill-part-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5.4rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4rem;
+  height: 26px;
+  font-size: 0.88rem;
+}
+
+.fill-part-name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* The whole row opens the region; its flags lie above this. */
+.fill-part-name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.fill-part-name:focus-visible {
+  outline: none;
+}
+
+.fill-part-name:focus-visible::after {
+  outline: 2px solid var(--color-red);
+  outline-offset: -2px;
+}
+
+.fill-part-arrow {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+}
+
+.fill-part-name[aria-expanded='true'] .fill-part-arrow {
+  transform: rotate(90deg);
+}
+
+/* As many of the newest as fit: the rest wrap out of view. */
+.fill-part-newest {
+  --flag-width: 20px;
+  --flag-height: 15px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  gap: 12px 4px;
+  height: 15px;
+  margin: -4px;
+  padding: 4px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fill-part-newest > * {
+  pointer-events: auto;
+}
+
+.fill-part-count {
+  grid-column: 3;
+  white-space: nowrap;
+}
+
+.fill-part-of {
+  color: var(--color-muted);
+}
+
+.fill-part .fill-flags-row {
+  gap: 5px 4px;
+  padding: 2px 0 7px;
 }
 
 .fill-actions {
@@ -467,9 +539,9 @@
 /*
  * Phones (layout 1); not by orientation, as an open keyboard may make the page wider than
  * it is high. Keyboard closed: the site header, then the same order, the
- * map 300 px high, the region bars as a list, "Give up" full width.
+ * map 300 px high, the flags, "Give up" full width.
  */
-@media (max-width: 760px) {
+@media (max-width: 560px), (max-width: 760px) and (min-height: 500.02px) {
   .app-main:has(.fill-game) {
     padding: var(--space-2, 8px) 0 0;
   }
@@ -518,10 +590,6 @@
     font-size: 15px;
   }
 
-  .fill-regions {
-    margin: var(--space-3, 12px) 0;
-  }
-
   .fill-flags {
     max-height: none;
     overflow: visible;
@@ -529,18 +597,19 @@
     margin-bottom: var(--space-3, 12px);
   }
 
+  .fill-flags--world {
+    --flag-width: 28px;
+    --flag-height: 21px;
+    margin-top: 4px;
+  }
+
+  /* Room for a finger. */
+  .fill-part-row {
+    height: 34px;
+  }
+
   /* Typing: the keyboard takes the lower half; what is left (--fill-room) holds the field
      with the count and clock, one message line, the map, and a slim row of region counts. */
-  :root:has(.fill-game--typing) .app-header,
-  :root:has(.fill-game--typing) .app-footer {
-    display: none;
-  }
-
-  .app-main:has(.fill-game--typing) {
-    min-height: 0;
-    padding: 0;
-  }
-
   /* Pinned to what is visible above the keyboard, whatever the browser scrolled. */
   .fill-game--typing {
     position: fixed;
@@ -567,8 +636,8 @@
       'map map';
   }
 
-  /* No flags while typing: the map needs the room. */
-  .fill-game--typing .fill-flags,
+  /* No region's flags while typing: the map needs the room. */
+  .fill-game--typing .fill-flags--region,
   .fill-game--typing .fill-head,
   .fill-game--typing .fill-actions {
     display: none;
@@ -633,45 +702,6 @@
     font-size: 13.5px;
   }
 
-  .fill-game--typing .fill-regions {
-    margin: 0;
-    padding: 5px 8px 6px;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
-  }
-
-  .fill-game--typing .fill-region {
-    grid-template-columns: 1fr;
-    grid-template-areas: 'name' 'count' 'bar';
-    gap: 1px;
-    font-size: 0.62rem;
-    line-height: 1.1;
-  }
-
-  .fill-game--typing .fill-region-name {
-    grid-area: name;
-  }
-
-  .fill-game--typing .fill-region-count {
-    grid-area: count;
-    text-align: left;
-    min-width: 0;
-  }
-
-  .fill-game--typing .fill-region-bar {
-    grid-area: bar;
-    height: 4px;
-  }
-
-  .fill-game--typing .fill-region .fill-count-wide {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   /* The end: the result, "Play again" and the links first, then the map, then the list.
      The map stays at the top while the list scrolls. */
   .fill-game--end {
@@ -696,10 +726,238 @@
   }
 }
 
-/* While typing on a phone the map is small: fingers zoom it, the buttons would cover it. */
-@media (max-width: 760px) {
+/*
+ * A phone held sideways, or a window as low: too low for the laptop's column. The field with
+ * the count and clock at its right, the message, the flags (they scroll) and "Give up"; no
+ * title. By width too: an open keyboard may leave an upright phone's page this low.
+ */
+@media (min-width: 561px) and (max-height: 500px) {
+  .app-main:has(.fill-game) {
+    padding: 8px;
+  }
+
+  .fill-game {
+    --fill-column: 300px;
+    column-gap: 12px;
+    height: calc(100svh - var(--header-height) - 16px);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'field map'
+      'message map'
+      'regions map'
+      'actions map';
+  }
+
+  .fill-head {
+    display: none;
+  }
+
+  .fill-form {
+    margin: 2px 104px 0 4px;
+  }
+
+  .fill-field {
+    height: 40px;
+    font-size: 1rem;
+  }
+
+  .fill-score {
+    margin: 0;
+  }
+
+  .fill-game--playing .fill-score {
+    grid-area: field;
+    justify-self: end;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .fill-count-n {
+    font-size: 1.5rem;
+  }
+
+  .fill-count-of {
+    font-size: 0.8rem;
+  }
+
+  .fill-clock {
+    font-size: 1.1rem;
+  }
+
+  .fill-message {
+    margin: 6px 0 0;
+    min-height: 1.3em;
+    font-size: 0.92rem;
+  }
+
+  .fill-spelling-keys {
+    display: none;
+  }
+
+  .fill-part-row {
+    height: 24px;
+  }
+
+  .fill-actions {
+    min-height: 0;
+    padding-top: 4px;
+  }
+
+  .fill-actions .button,
+  .fill-end-actions .button--map {
+    min-height: 0;
+    padding-block: 3px;
+    font-size: 0.85rem;
+  }
+
+  .fill-game--typing {
+    position: fixed;
+    top: var(--fill-top, 0);
+    left: 0;
+    z-index: 10;
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--fill-room, 150px);
+    padding: 4px 8px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'field map'
+      'message map'
+      'regions map';
+    background: var(--color-paper);
+  }
+
+  .fill-game--typing .fill-actions,
+  .fill-game--typing .fill-flags--region,
+  .fill-game--typing .degree-frame-bars {
+    display: none;
+  }
+
+  .fill-game--end {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'score map'
+      'summary map'
+      'actions map'
+      'list map';
+  }
+
+  .fill-summary,
+  .fill-missed {
+    font-size: 0.88rem;
+  }
+
+  .fill-summary {
+    margin-top: 4px;
+  }
+
+  .fill-end-actions {
+    padding-top: 4px;
+  }
+
+  /* Beside "Play again": the list needs the height. */
+  .fill-end-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .fill-end-links {
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    font-size: 0.8rem;
+  }
+}
+
+/*
+ * Typing on a phone, upright or sideways: a slim row with each region's newest flag and count.
+ * The map is small: fingers zoom it, the buttons would cover it.
+ */
+@media (max-width: 760px), (max-height: 500px) {
+  :root:has(.fill-game--typing) .app-header,
+  :root:has(.fill-game--typing) .app-footer {
+    display: none;
+  }
+
+  .app-main:has(.fill-game--typing) {
+    min-height: 0;
+    padding: 0;
+  }
+
   .fill-game--typing .zoom-buttons {
     display: none;
+  }
+
+  .fill-game--typing .fill-flags--world {
+    margin: 0;
+    padding: 5px 8px 6px;
+    overflow: visible;
+  }
+
+  .fill-game--typing .fill-parts {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  .fill-game--typing .fill-part {
+    border: 0;
+  }
+
+  .fill-game--typing .fill-part-row {
+    height: auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 5px;
+    font-size: 0.66rem;
+    line-height: 1.1;
+  }
+
+  .fill-game--typing .fill-part-name {
+    grid-column: 1 / -1;
+    pointer-events: none;
+  }
+
+  .fill-game--typing .fill-part-arrow,
+  .fill-game--typing .fill-part-newest > :nth-child(n + 2) {
+    display: none;
+  }
+
+  .fill-game--typing .fill-part-count {
+    grid-column: 2;
+  }
+
+  .fill-game--typing .fill-part-row .fill-count-wide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .fill-game--typing .fill-part-row .fill-count-narrow {
+    display: inline;
+  }
+}
+
+@media (min-width: 561px) and (max-height: 500px) {
+  .fill-game--typing .fill-flags--world {
+    padding-inline: 4px;
+  }
+
+  .fill-game--typing .fill-part-newest {
+    --flag-width: 16px;
+    --flag-height: 12px;
+    height: 12px;
+  }
+
+  .fill-game--typing .fill-part-row {
+    gap: 2px 3px;
+    font-size: 0.62rem;
   }
 }
 

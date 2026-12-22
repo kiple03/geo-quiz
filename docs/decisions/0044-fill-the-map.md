@@ -91,9 +91,13 @@ both, so the game can be built from the repository alone.
 - **The column, top to bottom:** "Fill the map"; the region in italics ("Whole world",
   "Whole world · Hard"); a large count "89 of 197" with the clock at its right (about 2.75rem and
   1.5rem; 3.5rem and 1.9rem on a large screen, so "1:02:14" fits beside "171 of 197"); the text
-  field (52 px, "Type a country"); the message (room for two lines); in the world game, five
-  region bars in the region colours with "Africa 14 of 54"; "Give up" at the foot.
-- **A region game** has its countries as flags instead (#138): "Found", the flags of those
+  field (52 px, "Type a country"); the message (room for two lines); the
+  countries found, as flags; "Give up" at the foot.
+- **The world game** has a row per region (#138): its newest flags and "14 of 54". Clicking the
+  row opens it, one at a time: all its flags, then its unknown land (below). Typing never opens
+  or closes one, so nothing moves. All 197 at once were too small, and a region that opened by
+  itself made the column jump.
+- **A region game** has all its countries as flags (#138): "Found", the flags of those
   found, the newest first; "Still hidden", a piece of unknown land (hatching and a question
   mark) for each one left, all alike so they give nothing away. Pointing at a flag, or tapping
   it, shows the country's name and lifts it on the map. Not on a phone while typing.
@@ -103,17 +107,21 @@ both, so the game can be built from the repository alone.
 - **Keyboard open** (about 320 px left above it): the text field (44 px) on top, with the count
   "89/197" and the clock stacked at its right; one message line (24 px, 15 px type, 13.5 px for
   long messages so "You already have Saint Vincent and the Grenadines" fits); the map edge to
-  edge, 375×196; a slim row of the five region counts with small bars. The site header, the
+  edge, 375×196; a slim row with each region's newest flag and count. The site header, the
   title and "Give up" are hidden while typing. With less room, the region row goes first. A
   region game has no row and a map 240 px high.
-- **Keyboard closed:** the site header, then the same order; the map 375×300, the region bars as
-  a list, "Give up" full width at the foot.
+- **Keyboard closed:** the site header, then the same order; the map 375×300, the flags,
+  "Give up" full width at the foot.
+- **Held sideways** (561 px wide or more, 500 px high or less; #138): the column stays beside the
+  map, without the title: the field (40 px) with the count and clock at its right, the message,
+  the flags, which scroll, and "Give up". Keyboard open (about 150 px left): only the field, the
+  message, the slim row and the map. The end has "Play again" and the links on one line.
 - The field keeps the focus.
 
 ### The end
 
 - **The page and the map stay where they were**, and so do the count and the clock. The text
-  field, message and bars give way to the result.
+  field, message and flags give way to the result.
 - **After "Give up"**, missed countries are hatched in red. The column has "Your best: 176 in
   16:20", "12th on the world leaderboard.", then a list headed "26 missed / Pick one to find it",
   grouped by region (swatch, name, "43 of 54"). The list scrolls inside the column, so "Play
@@ -122,7 +130,7 @@ both, so the game can be built from the repository alone.
   right of a small country), zooming in if it is small. Tapping a red country shows its name
   too.
 - **A full map** has no list: the "New best" label if it is one, "The whole map. 21 more than
-  your best before.", the place, and the five full bars.
+  your best before.", the place, and the five region rows.
 - **Regions and hard mode** show only the player's own best, with no leaderboard line or link.
   Logged out: "This would be 12th on the world leaderboard", with a link to log in.
 - **On a phone:** the count and time, best, place, "Play again" and the links come first, then

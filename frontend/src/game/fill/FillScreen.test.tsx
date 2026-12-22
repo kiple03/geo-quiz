@@ -50,6 +50,11 @@ const count = () => {
   const total = document.querySelector('.fill-count-of')!.textContent!.replace(/\D/g, '');
   return `${n} of ${total}`;
 };
+/** A closed region's flags, by name. */
+const newest = (region: string) =>
+  within(screen.getByRole('list', { name: `Newest in ${region}` }))
+    .getAllByRole('img')
+    .map((flag) => flag.getAttribute('alt'));
 const endLinks = () => within(document.querySelector<HTMLElement>('.fill-end-actions')!);
 const clock = () => document.querySelector('.fill-clock')!;
 
@@ -66,6 +71,37 @@ describe('Fill the map', () => {
     expect(screen.getByRole('list', { name: 'Found by region' })).toHaveTextContent(
       'Europe1 of /1',
     );
+    expect(newest('Europe')).toEqual(['Alphaland']);
+  });
+
+  it('opens one region at a time to show all its flags, never by typing', async () => {
+    const { user, field } = await startGame();
+    const unknown = () => document.querySelectorAll('.fill-unknown');
+    await user.type(field, 'gammaria');
+    await user.type(field, 'betaland');
+    expect(newest('Africa')).toEqual(['Betaland', 'Gammaria']);
+    expect(unknown()).toHaveLength(0);
+
+    const africa = screen.getByRole('button', { name: 'Africa' });
+    await user.click(africa);
+    expect(field).toHaveFocus();
+    expect(africa).toHaveAttribute('aria-expanded', 'true');
+    const flags = within(screen.getByRole('list', { name: 'Found in Africa' }));
+    expect(flags.getAllByRole('img')).toHaveLength(2);
+    expect(unknown()).toHaveLength(1);
+    await user.type(field, 'alphaland');
+    expect(africa).toHaveAttribute('aria-expanded', 'true');
+
+    // Pointing at a flag names the country, and lifts it on the map.
+    await user.hover(flags.getByRole('img', { name: 'Betaland' }));
+    expect(document.querySelector('.fill-flag-name')).toHaveTextContent('Betaland');
+    expect(document.querySelector('.fill-map__lifted')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Europe' }));
+    expect(africa).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('list', { name: 'Found in Europe' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Europe' }));
+    expect(newest('Europe')).toEqual(['Alphaland']);
   });
 
   it('says a country is found already, or a territory, and empties the field', async () => {

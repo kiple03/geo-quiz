@@ -255,7 +255,7 @@ export function finish(
 /** The game's time once over, ms. */
 export const durationOf = (game: FillGame): number => playingMs(game, 0);
 
-/** Found per region, for the region bars: region name → found. */
+/** Found per region, for the start screen: region name → found. */
 export function foundByRegion(
   game: FillGame,
   countriesById: ReadonlyMap<string, Country>,

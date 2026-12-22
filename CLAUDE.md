@@ -288,7 +288,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `MIN_GAP_MS` apart, as the server checks). `FillMap` is built from `WorldMap`'s parts; hard mode
   draws all land as one merged path (greyer outside a region game's region), so unfound countries
   have no `data-id`, hover or name; `FillMapPointer` letters the name on the found one pointed at and lifts it;
-  a region game has `FlagPanel` (found flags, unknown land for the hidden) instead of `RegionBars`. Kept in
+  the found flags are on a `FlagBoard` (names, lifts on the map): `WorldFlags`, a row per region that opens,
+  or a region game's `FlagPanel`, with `UnknownLand` for the hidden. `FillScreen.css` has layouts for
+  phones upright and sideways (`PHONE` in `FillPlay`). Kept in
   the tab in its own slot (`keptGame.ts`, `geo-quiz.fillGame`: `playing`, or `finished` for saving
   after a login), not `pendingRound`. Its tile is `fillTile` in `tiles.ts` (`isFillTile`; code that
   lists a tile's modes skips it), drawn by `home/FillHomeTile`. API in `data/fillResults.ts`
