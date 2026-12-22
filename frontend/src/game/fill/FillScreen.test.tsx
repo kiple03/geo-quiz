@@ -241,9 +241,9 @@ describe('Fill the map', () => {
     act(() => {
       window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
     });
-    expect(clock()).toHaveTextContent('0:10');
+    expect(clock()).toHaveTextContent(/^0:10$/);
     await act(() => vi.advanceTimersByTime(2000));
-    expect(clock()).toHaveTextContent('0:12');
+    expect(clock()).toHaveTextContent(/^0:12$/);
   });
 
   describe('a map Ann left', () => {

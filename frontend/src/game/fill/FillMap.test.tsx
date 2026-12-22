@@ -116,15 +116,12 @@ describe('FillMap', () => {
       onZoomStart: vi.fn(),
       onZoomEnd: vi.fn(),
     });
-    const { container } = draw({
+    const { container, rerender } = draw({
       found: ['AAA'],
       latest: { id: 'AAA', key: 1 },
       nameOf: (id) => `Name of ${id}`,
     });
     const copy = firstCopy(container);
-    // The detail may have islands far off the shape: never hidden as out of view.
-    expect(copy.querySelector('[data-cull="BBB"]')).toBeInTheDocument();
-    expect(copy.querySelector('[data-cull="AAA"]')).toBeNull();
     fireEvent.pointerMove(copy.querySelector('[data-id="AAA"]')!);
     for (const part of ['.fill-map__lift', '.fill-map__mark--new']) {
       const [own, fine, ...more] = copy.querySelectorAll(`${part} .fill-map__outline`);
@@ -133,6 +130,14 @@ describe('FillMap', () => {
       expect(fine).toHaveAttribute('d', finer.coast);
       expect(more).toHaveLength(0);
     }
+    // The detail may have islands far off the shape: never hidden as out of view, also once
+    // the country is no longer the latest.
+    rerender(
+      <FillMap world={world} area={area} tintOf={tintOf} found={['AAA']} hard={false} label="" />,
+    );
+    expect(copy.querySelector('[data-cull="BBB"]')).toBeInTheDocument();
+    expect(copy.querySelector('[data-id="AAA"]')).toBeInTheDocument();
+    expect(copy.querySelector('[data-cull="AAA"]')).toBeNull();
     vi.mocked(useMapDetail).mockRestore();
   });
 
