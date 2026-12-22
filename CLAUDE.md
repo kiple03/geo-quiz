@@ -629,10 +629,10 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 - Fill the map (ADR 0047): `fill/`, table `fill_results` (V11, the found ids in `found_ids`,
   cascades with the account). `POST /api/fill-results` (`FillRules` checks ids, region, order and
   times; savingRounds bucket; the same id again saves nothing new), `GET /api/fill-results/mine`
-  and `/mine/bests` (fewest missed, then time), and 12 public boards (ADR 0054), `GET
-/api/leaderboards/fill-the-map?region=&hard=` (neither: whole world, normal; most found, then
-  tenths, then first saved; at least `MIN_GAP` per country; only games whose `total` is the region's
-  size today) with `/place?region=&hard=&found=&durationMs=`.
+  and `/mine/bests` (fewest missed, then time), and 12 public boards (ADR 0054),
+  `GET /api/leaderboards/fill-the-map?region=&hard=` (neither: whole world, normal; most found,
+  then tenths, then first saved; at least `MIN_GAP` per country; only games whose `total` is the
+  region's size today) with `/place?region=&hard=&found=&durationMs=`.
 - Leaderboards (ADRs 0014, 0022, 0046): `leaderboard/`,
   `GET /api/leaderboards/{modeId}?method=&region=` (public; `method` required). A board is
   a mode and method on the whole world or one region, of rounds without territories (54
