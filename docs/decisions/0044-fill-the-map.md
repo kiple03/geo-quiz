@@ -73,7 +73,8 @@ both, so the game can be built from the repository alone.
 - **Dragging, clicking or zooming the map keeps the focus in the text field** (#138), so the
   player types on; on a phone a tap on the map doesn't close the keyboard, nor open it.
 - **When a country counts**, its colour washes in. A country that looks under about 24 px wide
-  at the current zoom also gets a ring that fades; a larger one gets a strong ink outline instead.
+  at the current zoom also gets a ring; a larger one gets a strong ink outline instead.
+  Either stays about two seconds, then fades away (#138).
   "You already have …" pulses that ring or outline once.
 - **The map moves only when the country is out of view**, only as far as needed, and **never
   zooms by itself**. The player can zoom and drag it (ADR 0043) at any time.

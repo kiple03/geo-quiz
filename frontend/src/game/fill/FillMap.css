@@ -137,14 +137,19 @@
   display: inline;
 }
 
-/* The ring of the country just found fades, and stays faint until the next one. */
-.fill-map__mark--new .fill-map__ring {
-  animation: fill-map-fade 2.4s ease-in 0.6s forwards;
+/* The country just found is marked for about two seconds, then the mark fades away. */
+.fill-map__mark--new {
+  animation: fill-map-fade 0.6s ease-in 2s forwards;
+}
+
+/* Animations off: no fade, but still marked for as long before it goes. */
+:root[data-motion='off'] .fill-map__mark--new {
+  animation-delay: 2.3s !important;
 }
 
 @keyframes fill-map-fade {
   to {
-    opacity: 0.35;
+    opacity: 0;
   }
 }
 
