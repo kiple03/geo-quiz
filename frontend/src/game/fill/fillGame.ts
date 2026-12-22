@@ -255,19 +255,6 @@ export function finish(
 /** The game's time once over, ms. */
 export const durationOf = (game: FillGame): number => playingMs(game, 0);
 
-/** Found per region, for the start screen: region name → found. */
-export function foundByRegion(
-  game: FillGame,
-  countriesById: ReadonlyMap<string, Country>,
-): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const { id } of game.found) {
-    const region = countriesById.get(id)?.region;
-    if (region) counts.set(region, (counts.get(region) ?? 0) + 1);
-  }
-  return counts;
-}
-
 /**
  * Orders results best first (ADR 0047): most found, then the time as shown (tenths of a
  * second), then the first saved. Negative if `a` is better.
