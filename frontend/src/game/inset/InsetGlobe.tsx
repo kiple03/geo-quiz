@@ -1,7 +1,12 @@
 import { geoDistance, geoInterpolate } from 'd3-geo';
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { WorldTopology } from '../../data/types';
+import type { PaperColors } from '../../map/paper/drawPaper';
+import { readColors, useNight } from '../../map/paper/paperColors';
+import { canDrawPaper } from '../../map/paper/paperPress';
 import { motionEnabled, useMotion } from '../../settings/motion';
+import { printGlobe } from '../globe/globePress';
+import { letterSize, NAMES_FROM, namePlace, OCEAN_NAMES } from '../globe/oceanNames';
 import {
   globePoint,
   globeShapes,
@@ -57,10 +62,25 @@ interface InsetGlobeProps {
  * The globe beside a question (ADR 0038): it turns a little and comes to rest, always
  * the same way whatever the answer is, and turns to the answer once there is one. Paths
  * are set on the elements frame by frame, not through React.
+ *
+ * It is printed like the paper map (ADR 0048): a worker draws it, one picture after another as
+ * fast as it can, and the marks and names in the SVG over it move with the picture shown.
+ * Where there are no workers it is drawn plainly, in the SVG.
  */
 function InsetGlobe(props: InsetGlobeProps) {
   const { world, centre, wholeWorld, question, marks, face, hidden, side, onFaced } = props;
   const svgRef = useRef<SVGSVGElement>(null);
+  const globeRef = useRef<HTMLCanvasElement>(null);
+  const coverRef = useRef<HTMLCanvasElement>(null);
+  const night = useNight();
+  const [printed, setPrinted] = useState(canDrawPaper);
+  // The size and theme to draw in, and those of the cover on screen.
+  const look = useRef({ side, night });
+  const covered = useRef<{ key: string; colors: PaperColors } | null>(null);
+  // The picture to draw next, while one is being drawn; and what to do with each one shown.
+  const wanted = useRef<Print | null>(null);
+  const printing = useRef(false);
+  const shown = useRef<(centre: Centre) => void>(() => {});
   const facing = useRef<Centre>([centre[0] - IDLE_TURN, centre[1]]);
   const { enabled } = useMotion();
   const hatchId = useId();
@@ -68,6 +88,46 @@ function InsetGlobe(props: InsetGlobeProps) {
   useLayoutEffect(() => {
     faced.current = onFaced;
   });
+
+  /** Has the globe drawn, or the last one asked for once there is time. */
+  const print = useCallback(async (next: Print) => {
+    wanted.current = next;
+    if (printing.current) return;
+    while (wanted.current) {
+      const { world, centre } = wanted.current;
+      const { side, night } = look.current;
+      wanted.current = null;
+      const layer = svgRef.current?.parentElement;
+      if (!layer || side <= 0) return;
+      const box = { side, pad: PAD, density: Math.min(2, Math.max(1, window.devicePixelRatio)) };
+      const key = `${side} ${box.density} ${night}`;
+      const cover = covered.current?.key !== key;
+      const colors = cover ? readColors(layer, night) : covered.current!.colors;
+      printing.current = true;
+      const done = await printGlobe(world, {
+        centre,
+        box,
+        colors,
+        cover,
+      });
+      printing.current = false;
+      if (!done) setPrinted(false);
+      if (!done || !globeRef.current || !coverRef.current) return;
+      put(globeRef.current, done.globe);
+      if (done.cover) {
+        put(coverRef.current, done.cover);
+        covered.current = { key, colors };
+      }
+      layer.dataset.drawn = '';
+      shown.current(centre);
+    }
+  }, []);
+
+  // A new size or theme: the same globe again.
+  useLayoutEffect(() => {
+    look.current = { side, night };
+    if (printed && !hidden) void print({ world, centre: facing.current });
+  }, [world, side, night, printed, hidden, print]);
 
   useLayoutEffect(() => {
     const svg = svgRef.current;
@@ -81,16 +141,31 @@ function InsetGlobe(props: InsetGlobeProps) {
       ring,
       at: marks.find((m) => m.id === ring.dataset.ring)?.lonLat,
     }));
-    const draw = (to: Centre) => {
-      facing.current = to;
-      svg.querySelector('[data-part="graticule"]')?.setAttribute('d', graticulePath(to));
-      svg.querySelector('[data-part="land"]')?.setAttribute('d', landPath(shapes, to));
+    const drawMarks = (to: Centre) => {
+      OCEAN_NAMES.forEach((name, i) => {
+        const line = svg.querySelector(`[data-line="${i}"]`);
+        if (!line) return; // The globe is too small for names.
+        const { d, opacity } = namePlace(name, to);
+        line.setAttribute('d', d);
+        svg.querySelector(`[data-name="${i}"]`)?.setAttribute('opacity', String(opacity));
+      });
       for (const { path, shape } of marked) path.setAttribute('d', landPath(shape, to));
       for (const { ring, at } of rings) {
         const point = at ? globePoint(at, to) : null;
         ring.setAttribute('visibility', point ? 'visible' : 'hidden');
         if (point) ring.setAttribute('transform', `translate(${point[0]}, ${point[1]})`);
       }
+    };
+    shown.current = drawMarks;
+    const draw = (to: Centre) => {
+      facing.current = to;
+      if (printed) {
+        void print({ world, centre: to });
+        return;
+      }
+      svg.querySelector('[data-part="graticule"]')?.setAttribute('d', graticulePath(to));
+      svg.querySelector('[data-part="land"]')?.setAttribute('d', landPath(shapes, to));
+      drawMarks(to);
     };
 
     if (!motionEnabled()) {
@@ -122,59 +197,101 @@ function InsetGlobe(props: InsetGlobeProps) {
       cancelAnimationFrame(frame);
       clearTimeout(hold);
     };
-  }, [world, centre, wholeWorld, question, marks, face, hidden, enabled]);
+  }, [world, centre, wholeWorld, question, marks, face, hidden, enabled, printed, print]);
 
   const unit = VIEW / Math.max(1, side);
   return (
-    <svg
-      ref={svgRef}
-      className="inset-globe"
-      viewBox={`${-PAD} ${-PAD} ${VIEW} ${VIEW}`}
-      aria-hidden="true"
-      focusable="false"
-    >
-      <defs>
-        {(['ok', 'wrong'] as const).map((kind) => (
-          <pattern
-            key={kind}
-            id={`${hatchId}-${kind}`}
-            patternUnits="userSpaceOnUse"
-            width="5"
-            height="5"
-            patternTransform={`rotate(45) scale(${unit})`}
-          >
-            <rect className={`inset-map-hatch-line--${kind}`} width="1.4" height="5" />
-          </pattern>
+    <div className="inset-globe">
+      {printed && <canvas ref={globeRef} style={{ width: side, height: side }} />}
+      <svg
+        ref={svgRef}
+        viewBox={`${-PAD} ${-PAD} ${VIEW} ${VIEW}`}
+        aria-hidden="true"
+        focusable="false"
+      >
+        <defs>
+          {(['ok', 'wrong'] as const).map((kind) => (
+            <pattern
+              key={kind}
+              id={`${hatchId}-${kind}`}
+              patternUnits="userSpaceOnUse"
+              width="5"
+              height="5"
+              patternTransform={`rotate(45) scale(${unit})`}
+            >
+              <rect className={`inset-map-hatch-line--${kind}`} width="1.4" height="5" />
+            </pattern>
+          ))}
+        </defs>
+        {!printed && (
+          <>
+            <circle className="inset-globe-sea" cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} />
+            <path className="inset-globe-graticule" data-part="graticule" />
+            <path className="inset-globe-land" data-part="land" />
+          </>
+        )}
+        {printed &&
+          side >= NAMES_FROM &&
+          OCEAN_NAMES.map(({ text, size }, i) => (
+            <g key={i}>
+              <path id={`${hatchId}-line-${i}`} data-line={i} fill="none" />
+              <text data-name={i} className="inset-globe-name" fontSize={letterSize(size, unit)}>
+                <textPath href={`#${hatchId}-line-${i}`} startOffset="50%" textAnchor="middle">
+                  {text}
+                </textPath>
+              </text>
+            </g>
+          ))}
+        {marks.map(({ id, kind, hatch }) => (
+          <g key={id}>
+            <path data-mark={id} className={`inset-map-answer inset-map-answer--${kind}`} />
+            {hatch && (
+              <path
+                data-mark={id}
+                className="inset-map-hatching"
+                fill={`url(#${hatchId}-${hatch})`}
+              />
+            )}
+          </g>
         ))}
-      </defs>
-      <circle className="inset-globe-sea" cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} />
-      <path className="inset-globe-graticule" data-part="graticule" />
-      <path className="inset-globe-land" data-part="land" />
-      {marks.map(({ id, kind, hatch }) => (
-        <g key={id}>
-          <path data-mark={id} className={`inset-map-answer inset-map-answer--${kind}`} />
-          {hatch && (
-            <path
-              data-mark={id}
-              className="inset-map-hatching"
-              fill={`url(#${hatchId}-${hatch})`}
+        <circle className="inset-globe-rim" cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} />
+        {printed && <path className="inset-globe-ticks" d={ticks(unit)} />}
+        {marks
+          .filter((m) => m.current && m.span * (GLOBE_UNITS * side) < 20)
+          .map(({ id, kind }) => (
+            <circle
+              key={id}
+              data-ring={id}
+              className={`inset-map-ring inset-map-ring--${kind}`}
+              r={RING * unit}
             />
-          )}
-        </g>
-      ))}
-      <circle className="inset-globe-rim" cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} />
-      {marks
-        .filter((m) => m.current && m.span * (GLOBE_UNITS * side) < 20)
-        .map(({ id, kind }) => (
-          <circle
-            key={id}
-            data-ring={id}
-            className={`inset-map-ring inset-map-ring--${kind}`}
-            r={RING * unit}
-          />
-        ))}
-    </svg>
+          ))}
+      </svg>
+      {printed && <canvas ref={coverRef} style={{ width: side, height: side }} />}
+    </div>
   );
+}
+
+/** A picture of the globe to have drawn. */
+interface Print {
+  world: WorldTopology;
+  centre: Centre;
+}
+
+/** Shows a picture from the worker, without a copy. */
+function put(canvas: HTMLCanvasElement, picture: ImageBitmap) {
+  canvas.width = picture.width;
+  canvas.height = picture.height;
+  canvas.getContext('bitmaprenderer')?.transferFromImageBitmap(picture);
+}
+
+/** Degree marks round the globe, every 5°, longer every 30°; px at `unit` units a px. */
+function ticks(unit: number): string {
+  return Array.from({ length: 72 }, (_, i) => {
+    const [x, y] = [Math.cos((i * Math.PI) / 36), Math.sin((i * Math.PI) / 36)];
+    const at = (r: number) => `${(SIZE / 2 + r * x).toFixed(1)},${(SIZE / 2 + r * y).toFixed(1)}`;
+    return `M${at(RADIUS + 3 * unit)}L${at(RADIUS + (i % 6 ? 6 : 9) * unit)}`;
+  }).join('');
 }
 
 /**

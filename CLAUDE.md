@@ -278,7 +278,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   zoom). Pointing hand while answering; `data-panning` (set by `useMapZoom`, not a class:
   React owns the SVG's class) gives the grabbing hand only while dragging.
 - Paper map (ADR 0048), `map/paper/`: every flat map (`WorldMap`, `FillMap`, `InsetMap`,
-  `RoundMap`; not globes) renders two layers of `usePaper(land)`, under and over its SVG, and
+  `RoundMap`) renders two layers of `usePaper(land)`, under and over its SVG, and
   calls `paper.move(view, size)` on every view, `hold` and `settle` round gestures. Under the
   land: grid, sea glow, coast (its outer half shows), the sea's names (`seaNames.ts`, elements;
   never a country's name); over it: land glow, stains and grain. Drawn by a worker
@@ -286,6 +286,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   moved along (`sheet.ts`). Never draw on the page's own thread, or a drag loses frames. `land`
   comes from `landOf(shapes, detail)`; in hard Fill the map from the blank land, so no border
   shows. Colours are the `--map-*` tokens, read when drawing. jsdom has no workers: no paper there.
+  The capital and flag globe (`InsetGlobe`) is printed too, by `game/globe/`: `printGlobe` has
+  its own worker draw one whole picture (`drawGlobe`) at a time, the newest asked for; marks and
+  ocean names stay in the SVG and move in `shown`, with the picture. The other globes are plain.
 - `game/engine/`: the mode-agnostic round engine (pure, no React).
 - Fill the map (ADRs 0044, 0047): a game of its own in `game/fill/`, not a mode (no
   `RoundView`, no registry entry): `/games/fill-the-map` (`FillStartScreen`), `/play/fill-the-map`

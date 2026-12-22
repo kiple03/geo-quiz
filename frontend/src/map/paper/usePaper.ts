@@ -1,7 +1,6 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { motionEnabled } from '../../settings/motion';
-import { useTheme } from '../../settings/theme';
-import type { PaperColors } from './drawPaper';
+import { readColors, useNight } from './paperColors';
 import type { LandPath } from './land';
 import { canDrawPaper, printPaper } from './paperPress';
 import { letterSea } from './seaNames';
@@ -36,45 +35,8 @@ const PHONE_WIDTH = 640;
  */
 let lastSheet: Sheet | null = null;
 
-const DARK_QUERY = '(prefers-color-scheme: dark)';
-// jsdom has no matchMedia.
-const darkQuery = () =>
-  typeof window.matchMedia === 'function' ? window.matchMedia(DARK_QUERY) : null;
-const listenToDevice = (listener: () => void) => {
-  const query = darkQuery();
-  query?.addEventListener('change', listener);
-  return () => query?.removeEventListener('change', listener);
-};
-
-/** Whether the night theme shows, chosen or the device's. */
-function useNight(): boolean {
-  const { choice } = useTheme();
-  const deviceDark = useSyncExternalStore(listenToDevice, () => darkQuery()?.matches ?? false);
-  return choice === 'night' || (choice === 'device' && deviceDark);
-}
-
-/** The colour tokens as the canvas takes them: it knows neither variables nor light-dark(). */
-function readColors(layer: HTMLElement, night: boolean): PaperColors {
-  const probe = document.createElement('i');
-  layer.append(probe);
-  const read = (token: string) => {
-    probe.style.color = `var(${token})`;
-    return getComputedStyle(probe).color;
-  };
-  const colors = {
-    coast: read('--map-coast'),
-    seaGlow: read('--map-sea-glow'),
-    landGlow: read('--map-land-glow'),
-    grid: read('--map-lettering'),
-    stain: read('--map-stain'),
-    night,
-  };
-  probe.remove();
-  return colors;
-}
-
 /** A canvas that shows a picture from the worker, without a copy. */
-function canvasFor(picture: ImageBitmap, { density }: SheetArea) {
+function canvasFor(picture: ImageBitmap, density: number) {
   const canvas = document.createElement('canvas');
   canvas.width = picture.width;
   canvas.height = picture.height;
@@ -194,8 +156,8 @@ export function usePaper(land: readonly LandPath[]) {
         area,
         land,
         colors: colorKey,
-        under: canvasFor(pictures.under, area),
-        over: canvasFor(pictures.over, area),
+        under: canvasFor(pictures.under, area.density),
+        over: canvasFor(pictures.over, area.density),
         names: letterSea(area, phone),
       });
       // The map may have moved on meanwhile.

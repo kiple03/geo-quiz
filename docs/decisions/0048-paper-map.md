@@ -16,8 +16,8 @@ dragging and zooming have to stay smooth on phones.
 ### The look
 
 On every flat map: the map game, Fill the map, the map beside a capital or flag question, and the
-results. Globes stay as they are, and so does the small picture of a country that runs off the
-map.
+results; and on the globe beside those questions, which turns into that map. The other globes stay
+as they are, and so does the small picture of a country that runs off the map.
 
 - From below: the sea, a grid every 15°, a glow along the coast on the sea's side, the sea's
   names, a dark coast line, the land with its borders and answers, a glow on the land's side, and
@@ -44,6 +44,18 @@ map.
   and costs phones less.
 - The last drawing is kept for the next question's map.
 
+### The globe
+
+- The same look, with the land plain (tinting it by region was the other option), shade towards
+  the edge, degree marks round it, and the oceans' names along the parallels
+  (`game/globe/oceanNames.ts`), which fade near the edge. No names on a small globe (phones).
+- **A worker of its own** draws it whole for every step of a turn, so the flat map being drawn
+  doesn't hold it up. One picture at a time, always the newest asked for: a slow device gets fewer
+  pictures, never a slow page. The marks and names in the SVG move when a picture is shown.
+- The paper and the shade don't turn, so they are a second picture, drawn once per size and theme.
+- Nothing is clipped to the land, and each coast and border is drawn once: that and
+  plainer loops made a picture more than twice as fast.
+
 ## Alternatives considered
 
 - **Drawing on the page's own thread:** simpler, but a drawing took over half a second on a
@@ -54,6 +66,6 @@ map.
 ## Consequences
 
 - During a fast zoom the coast is soft, and at the edges missing, for a moment.
-- Without workers or `OffscreenCanvas` the maps look as before. All browsers the site's CSS
+- Without workers or `OffscreenCanvas` the maps and the globe look as before. All browsers the site's CSS
   already needs have both.
 - A new flat map has to add the two layers and call `usePaper`.

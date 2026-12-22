@@ -4,6 +4,11 @@ import { blurred, clouds, distances, seaGlow } from './soften';
 
 /** The paper map's colours, from the tokens in index.css, as the canvas takes them. */
 export interface PaperColors {
+  /** The sea on a globe (the flat maps' is their background). */
+  globe: string;
+  /** A globe's land and borders. */
+  land: string;
+  border: string;
   coast: string;
   seaGlow: string;
   landGlow: string;
@@ -14,9 +19,9 @@ export interface PaperColors {
 
 /** How strong the look is (ADR 0048). */
 const GLOW = 0.267;
-const PAPER_DAY = 0.5;
+export const PAPER_DAY = 0.5;
 /** At night the grain is light on dark, and shows more. */
-const PAPER_NIGHT = 0.31;
+export const PAPER_NIGHT = 0.31;
 
 /** The glow is worked out this much smaller than the screen. */
 const SMALL = 1 / 4;
@@ -35,11 +40,16 @@ export interface PaperRequest {
   grid: { x: readonly number[]; y: readonly number[] };
 }
 
-const canvasOf = (width: number, height: number) =>
+export const canvasOf = (width: number, height: number) =>
   new OffscreenCanvas(Math.max(1, Math.ceil(width)), Math.max(1, Math.ceil(height)));
 
 /** A picture of one colour, with `alphaAt` (0 to 1) of it at each pixel. */
-function tinted(width: number, height: number, color: string, alphaAt: (i: number) => number) {
+export function tinted(
+  width: number,
+  height: number,
+  color: string,
+  alphaAt: (i: number) => number,
+) {
   const canvas = canvasOf(width, height);
   const c = canvas.getContext('2d')!;
   const image = c.createImageData(canvas.width, canvas.height);
@@ -54,7 +64,7 @@ function tinted(width: number, height: number, color: string, alphaAt: (i: numbe
 }
 
 const CLOUD_SIZE = 300;
-const GRAIN_SIZE = 320;
+export const GRAIN_SIZE = 320;
 /** The clouds' tile on screen, px, when it isn't as wide as the world. */
 const CLOUD_PX = 900;
 
@@ -66,7 +76,7 @@ interface Tiles {
 let tiles: Tiles | null = null;
 
 /** The paper's stains and grain, made once per theme. */
-function paperTiles({ stain, night }: PaperColors): Tiles {
+export function paperTiles({ stain, night }: PaperColors): Tiles {
   if (tiles?.color === stain) return tiles;
   const noise = clouds(CLOUD_SIZE);
   const strength = (night ? 300 : 420) / 255;
