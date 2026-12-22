@@ -10,6 +10,7 @@ import io.github.kiple03.geoquiz.fill.FillRequests.SavedFillResponse;
 import io.github.kiple03.geoquiz.fill.FillRequests.WouldBe;
 import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
+import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.Locale;
@@ -43,13 +44,23 @@ class FillController {
   /**
    * Saves a finished game: 201, or 200 if this id was saved before; with the player's place on the
    * board for a game of the whole world in normal mode. Shares the rounds' saving limit (by
-   * account): only a newly saved game counts.
+   * account): only a newly saved game counts. A repeat's place costs a leaderboard token, like a
+   * board request; without one the repeat comes without its place (as {@code RoundController}).
    */
   @PostMapping("/fill-results")
   ResponseEntity<SavedFillResponse> save(
-      @AuthenticationPrincipal AccountUser user, @Valid @RequestBody SaveFillRequest body) {
+      @AuthenticationPrincipal AccountUser user,
+      @Valid @RequestBody SaveFillRequest body,
+      HttpServletRequest request) {
     Optional<FillSummary> existing = fill.saved(user.id(), body.id());
     if (existing.isPresent()) {
+      if (FillService.isOnABoard(existing.get())) {
+        try {
+          limits.leaderboards().take(ClientAddress.of(request));
+        } catch (TooManyRequestsException e) {
+          return ResponseEntity.ok(new SavedFillResponse(existing.get(), null));
+        }
+      }
       return ResponseEntity.ok(withPlace(user, existing.get()));
     }
     String account = user.getUsername().toLowerCase(Locale.ROOT);

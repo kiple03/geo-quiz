@@ -1,3 +1,4 @@
+import BackLine from '../app/BackLine';
 import { Link } from 'react-router';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
@@ -15,10 +16,12 @@ function PrivacyScreen() {
   return (
     <article className="privacy-screen">
       <PageTitle title={pageTitle('Privacy')} />
+      <BackLine />
       <h1>Privacy</h1>
       <p className="note privacy-lede">
-        You can play without an account, and then nothing about your rounds leaves your browser.
-        There are no ads, no trackers and no visitor statistics.
+        You can play without an account, and then your rounds are not saved on the server. When one
+        could be on a leaderboard, only its game, how you answered, region, score and time are sent,
+        to tell you the place it would get. There are no ads, no trackers and no visitor statistics.
       </p>
 
       <h2>Who is responsible</h2>
@@ -61,9 +64,10 @@ function PrivacyScreen() {
 
       <h2>In your browser</h2>
       <p>
-        Two cookies, used only to keep you logged in and to protect forms. Your settings and the
-        round you are playing are kept in the browser’s own storage and are not sent anywhere until
-        you save a round.
+        Two cookies, used only to keep you logged in and to protect forms. Your settings, the round
+        you are playing or last finished, the region you picked, the way back between pages and
+        whether you have seen the intro are kept in the browser’s own storage. None of it is sent
+        anywhere until you save a round, except what is needed to tell you its place, as above.
       </p>
 
       <h2>Who handles the data</h2>
@@ -102,7 +106,7 @@ function PrivacyScreen() {
         or limit how it is used. Write to the address above. If you think your data is handled
         wrongly, you can also complain to the data protection authority where you live.
       </p>
-      <p className="note privacy-date">Last changed on 21 December 2026.</p>
+      <p className="note privacy-date">Last changed on 22 December 2026.</p>
     </article>
   );
 }

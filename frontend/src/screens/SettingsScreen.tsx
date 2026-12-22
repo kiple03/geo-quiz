@@ -1,3 +1,4 @@
+import BackLine from '../app/BackLine';
 import { MOTION_CHOICES, useMotion, type MotionChoice } from '../settings/motion';
 import { SPEEDRUN_CHOICES, useSpeedrun, type SpeedrunChoice } from '../settings/speedrun';
 import { THEME_CHOICES, useTheme, type ThemeChoice } from '../settings/theme';
@@ -40,6 +41,7 @@ function SettingsScreen() {
   return (
     <section className="settings-screen">
       <PageTitle title={pageTitle('Settings')} />
+      <BackLine />
       <h1>Settings</h1>
       <p className="note settings-lede">
         Kept in this browser, for every round you play here. No account needed.

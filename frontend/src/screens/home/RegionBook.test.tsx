@@ -15,7 +15,7 @@ describe('RegionBook (ADR 0028)', () => {
     renderApp('/?region=europe');
     const europe = screen.getByRole('radio', { name: 'Europe' });
     expect(europe).toBeChecked();
-    expect(screen.getByRole('group', { name: 'Region' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Pick a region' })).toBeInTheDocument();
     expect(globeName()).toBe('EUROPE');
     await vi.waitFor(() =>
       expect(europe).toHaveAccessibleDescription(`${countIn('Europe')} country`),

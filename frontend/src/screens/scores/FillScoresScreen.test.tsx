@@ -62,7 +62,7 @@ describe('Fill the map’s scores and board', () => {
     expect(rows[1]).toHaveTextContent('Bo197 / 197');
     expect(rows[2]).toHaveTextContent('Ann (you)176 / 197');
     // ADR 0046: no Game chips; the first page is for that.
-    expect(screen.getByRole('link', { name: '← All leaderboards' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'All leaderboards' })).toHaveAttribute(
       'href',
       '/leaderboard',
     );

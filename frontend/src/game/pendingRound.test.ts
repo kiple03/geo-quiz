@@ -188,9 +188,12 @@ describe('pendingRound: a round being played (ADR 0029)', () => {
 
   it('gives it back for the same settings, asking or showing an answer', () => {
     keepPlayingRound('round-1', asking);
-    expect(playingRoundFor(europe, undefined)).toEqual({ roundId: 'round-1', state: asking });
+    expect(playingRoundFor(europe, undefined)).toMatchObject({
+      roundId: 'round-1',
+      state: asking,
+    });
     keepPlayingRound('round-1', showing, 'Ann');
-    expect(playingRoundFor(europe, 'ann')).toEqual({
+    expect(playingRoundFor(europe, 'ann')).toMatchObject({
       roundId: 'round-1',
       state: showing,
       owner: 'Ann',

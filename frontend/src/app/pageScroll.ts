@@ -46,7 +46,7 @@ const entryOf = (key: string, pathname: string) =>
   key === 'default' ? `default ${pathname}` : key;
 
 /** Whether the browser itself opened this page anew (a link, the address bar). */
-function freshVisit(): boolean {
+export function freshVisit(): boolean {
   const [entry] = performance.getEntriesByType?.('navigation') ?? [];
   return (entry as PerformanceNavigationTiming | undefined)?.type === 'navigate';
 }
@@ -59,7 +59,7 @@ const section = (pathname: string) => pathname.split('/')[1];
  * the top; back, forward and a reload put the page where it was. A setting kept in the URL
  * (a chip: it replaces the entry, within the same part of the site) leaves the page alone.
  * A round always opens at the top: its entry may hold the position of finished results,
- * where a new round now starts.
+ * where a new round now starts, or the same results again, which open on the score (ADR 0052).
  * React Router's own ScrollRestoration needs a data router, which this app doesn't use.
  */
 export function usePageScroll() {

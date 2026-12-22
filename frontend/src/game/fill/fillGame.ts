@@ -61,6 +61,13 @@ export function areaCountries(countries: readonly Country[], region: string | nu
   return countries.filter((c) => c.isCountry && (region === null || c.region === region));
 }
 
+/**
+ * Whether a game left earlier can still be finished: not one begun before its region changed
+ * size (ADR 0050).
+ */
+export const canGoOnWithFill = (game: FillGame, countries: readonly Country[]): boolean =>
+  game.total === areaCountries(countries, game.region).length;
+
 export function newFillGame(settings: FillSettings, total: number): FillGame {
   return { ...settings, total, found: [], clock: { kind: 'idle' } };
 }
@@ -254,14 +261,3 @@ export function finish(
 
 /** The game's time once over, ms. */
 export const durationOf = (game: FillGame): number => playingMs(game, 0);
-
-/**
- * Orders results best first (ADR 0047): most found, then the time as shown (tenths of a
- * second), then the first saved. Negative if `a` is better.
- */
-export function compareResults(
-  a: { found: number; durationMs: number },
-  b: { found: number; durationMs: number },
-): number {
-  return b.found - a.found || Math.round(a.durationMs / 100) - Math.round(b.durationMs / 100);
-}

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class RateLimits {
 
+  private final AddressLimit requests;
   private final AddressLimit authAddress;
   private final RateLimit loginAccount;
   private final AddressLimit registration;
@@ -27,6 +28,7 @@ public class RateLimits {
   }
 
   RateLimits(RateLimitProperties properties, LongSupplier nanoTime) {
+    requests = new AddressLimit(properties.requests(), nanoTime);
     authAddress = new AddressLimit(properties.authAddress(), nanoTime);
     loginAccount = new RateLimit(properties.loginAccount(), nanoTime);
     registration = new AddressLimit(properties.registration(), nanoTime);
@@ -39,6 +41,11 @@ public class RateLimits {
     confirmationRecipient = new RateLimit(properties.confirmationRecipient(), nanoTime);
     passwordChanges = new RateLimit(properties.passwordChanges(), nanoTime);
     passwordChecks = new RateLimit(properties.passwordChecks(), nanoTime);
+  }
+
+  /** Every API request but the health checks, by client address (ADR 0053). */
+  public AddressLimit requests() {
+    return requests;
   }
 
   /** Every login and registration attempt, by client address. */
@@ -112,6 +119,7 @@ public class RateLimits {
    * address, so a test of the limits starts from full buckets.
    */
   public void reset() {
+    requests.clear();
     authAddress.clear();
     loginAccount.clear();
     registration.clear();

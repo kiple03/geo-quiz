@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router';
+import BackLine from '../app/BackLine';
+import { useAtlasSearch } from '../app/atlasSearch';
 import type { FillBest } from '../data/fillResults';
 import { bestAmong, roundTotals, type SavedRound, type SettingsBest } from '../data/rounds';
 import { FILL_ID, FILL_TITLE, formatFillClock } from '../game/fill/fillSettings';
@@ -32,6 +34,7 @@ function ScoresScreen() {
   return (
     <section className="scores-screen">
       <PageTitle title={pageTitle('My scores')} />
+      <BackLine />
       <h1 ref={headingRef} tabIndex={-1}>
         My scores
       </h1>
@@ -52,6 +55,7 @@ function Contents({
   latest: readonly SavedRound[];
 }) {
   const location = useLocation();
+  const atlasSearch = useAtlasSearch();
   const navigationType = useNavigationType();
   const gamesRef = useRef<HTMLDivElement>(null);
   const backFrom = (location.state as Partial<BackFromGame> | null)?.scoresGame;
@@ -116,8 +120,9 @@ function Contents({
         <h2 id="scores-latest-heading">Latest rounds</h2>
         {latest.length === 0 ? (
           <p>
-            No saved rounds yet. Play one from the <Link to="/">atlas</Link>, and it’s saved here
-            when you finish.
+            No saved rounds yet. Play one from the{' '}
+            <Link to={{ pathname: '/', search: atlasSearch }}>atlas</Link>, and it’s saved here when
+            you finish.
           </p>
         ) : (
           <>

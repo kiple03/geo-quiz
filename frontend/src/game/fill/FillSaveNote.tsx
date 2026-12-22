@@ -8,6 +8,7 @@ import { useFillResultsApi } from '../../data/fillResultsContext';
 import { ordinal } from '../../screens/format';
 import { durationOf, type FillGame } from './fillGame';
 import { onBoard } from './fillSettings';
+import { markShownSaved } from '../shownResults';
 import { dropKeptFill, keepFinishedFill } from './keptGame';
 
 interface FillSaveNoteProps {
@@ -17,6 +18,10 @@ interface FillSaveNoteProps {
   /** False to hold the save back, until the player's best before is read. */
   ready: boolean;
   onSaved: () => void;
+  /** A map shown again that was saved before (ADR 0052), with its place: not saved twice. */
+  saved?: { place: FillPlace | null };
+  /** Whose results shown again are, if known: kept for them only, also for saving later. */
+  owner?: string;
 }
 
 type SaveState =
@@ -45,12 +50,14 @@ function toSave(game: FillGame): FillToSave {
  * and the game is kept in the tab to be saved once they're back. A game with no country found
  * isn't saved. Never takes focus.
  */
-function FillSaveNote({ resultId, game, ready, onSaved }: FillSaveNoteProps) {
+function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSaveNoteProps) {
   const { state: auth, sessionExpired } = useAuth();
   const api = useFillResultsApi();
   const location = useLocation();
-  const [save, setSave] = useState<SaveState>({ status: 'idle' });
-  const started = useRef(false);
+  const [save, setSave] = useState<SaveState>(
+    saved ? { status: 'saved', place: saved.place } : { status: 'idle' },
+  );
+  const started = useRef(saved !== undefined);
   const savingFor = useRef<string | undefined>(undefined);
   const worth = game.found.length > 0;
 
@@ -58,6 +65,7 @@ function FillSaveNote({ resultId, game, ready, onSaved }: FillSaveNoteProps) {
     api.save(resultId, toSave(game)).then(
       ({ place }) => {
         dropKeptFill();
+        markShownSaved(resultId, place);
         setSave({ status: 'saved', place });
         onSaved();
       },
@@ -85,8 +93,8 @@ function FillSaveNote({ resultId, game, ready, onSaved }: FillSaveNoteProps) {
 
   const offerLogin = worth && save.status === 'idle' && auth.status === 'anonymous';
   useEffect(() => {
-    if (offerLogin) keepFinishedFill(game, resultId);
-  }, [offerLogin, game, resultId]);
+    if (offerLogin) keepFinishedFill(game, resultId, owner);
+  }, [offerLogin, game, resultId, owner]);
   const wouldBe = useWouldBe(offerLogin && onBoard(game), game);
 
   function retry() {

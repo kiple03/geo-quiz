@@ -1,0 +1,30 @@
+/* A region's swatch (RegionSwatch.tsx): whoever shows it sets --row-tint, and its size
+   where it isn't the book's. */
+.region-swatch {
+  flex: none;
+  width: 2.75rem;
+  height: 2rem;
+  overflow: visible;
+}
+
+.region-swatch-fill {
+  fill: var(--row-tint);
+  animation: region-swatch-fade 0.35s ease-out backwards;
+}
+
+.region-swatch-hatch {
+  fill: none;
+  stroke: color-mix(in srgb, var(--row-tint) 75%, var(--color-ink));
+  stroke-width: 1.6;
+}
+
+.region-swatch-line {
+  fill: none;
+  stroke: var(--color-ink);
+}
+
+@keyframes region-swatch-fade {
+  from {
+    opacity: 0;
+  }
+}

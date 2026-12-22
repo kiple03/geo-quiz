@@ -1,7 +1,9 @@
-import type { MouseEvent } from 'react';
+import { useEffect, type MouseEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import BackLine from '../../app/BackLine';
 import type { AnswerMethod } from '../engine/types';
 import { bestFor } from '../../data/rounds';
+import { warmPaper } from '../../map/paper/paperPress';
 import { findGameMode } from '../modes/registry';
 import { tileOf } from '../modes/tiles';
 import { defaultAnswerMethod, roundConfigFromSearch, roundSearchFor } from '../settings';
@@ -20,6 +22,7 @@ import ChipPicker from '../../ui/ChipPicker';
 import Glide from '../../ui/Glide';
 import AnswerChoice from './AnswerChoice';
 import CountriesChoice from './CountriesChoice';
+import RegionPicker from '../RegionPicker';
 import RegionGlobe from './RegionGlobe';
 import Specimen from './Specimen';
 import './StartScreen.css';
@@ -31,15 +34,15 @@ const SPEEDRUN_LABELS: Record<SpeedrunChoice, string> = {
 
 /**
  * A game's start screen (ADR 0018, Screens; ADR 0024), `/games/:modeId`: what the game
- * is, the choices (the question for a tile with two directions, the answer method,
+ * is, the region (ADR 0051), the choices (the question for a tile with two directions, the answer method,
  * countries only or territories too: ADR 0027), the
- * speedrun setting, the region chosen on the home page with a link back there to change it,
- * the player's best for exactly these settings and the start button. Every choice but
+ * speedrun setting, the player's best for exactly these settings and the start button. Every choice but
  * speedrun is in the URL, like the round's own settings (ADR 0006), and the start button passes them on to
  * `/play/:modeId`. A round the player left with these settings is offered to go on
  * with; with other settings, the screen says starting drops it (ADR 0029).
  */
 function StartScreen() {
+  useEffect(warmPaper, []);
   const { modeId } = useParams();
   const mode = findGameMode(modeId);
   const tile = tileOf(modeId);
@@ -78,7 +81,8 @@ function StartScreen() {
     setSearchParams(roundSearchFor({ ...settings, answerMethod: method }), { replace: true });
   const chooseTerritories = (on: boolean) =>
     setSearchParams(roundSearchFor({ ...settings, territories: on }), { replace: true });
-  const atlas = { pathname: '/', search: roundSearchFor({ regions, territories }) };
+  const chooseRegions = (chosen: string[]) =>
+    setSearchParams(roundSearchFor({ ...settings, regions: chosen }), { replace: true });
 
   const best = bests && bestFor(bests, settings);
   const play = { pathname: `/play/${mode.id}`, search };
@@ -113,16 +117,6 @@ function StartScreen() {
         checked={speedrun.choice}
         onChoose={(value) => speedrun.setChoice(value as SpeedrunChoice)}
       />
-      <div className="start-only">
-        <p className="chip-picker-legend">Region</p>
-        <p className="note">
-          {regionsLabel(regions) ?? 'Whole world'}
-          {' · '}
-          <Link to={atlas}>
-            Change <span className="visually-hidden">the region</span>
-          </Link>
-        </p>
-      </div>
     </div>
   );
 
@@ -186,9 +180,7 @@ function StartScreen() {
         {tile.start.kind === 'globe' && <RegionGlobe regions={regions} marks={tile.start.marks} />}
         <div className="start-body">
           <div className="start-head">
-            <Link className="start-back" to={atlas}>
-              Back to the atlas
-            </Link>
+            <BackLine />
             <h1 className="start-title">
               <span className="start-tint" aria-hidden="true" />
               {tile.title}
@@ -202,6 +194,12 @@ function StartScreen() {
               </div>
             )}
           </div>
+          <RegionPicker
+            legend="Region"
+            regions={regions}
+            counts={{ mode, territories }}
+            onChoose={chooseRegions}
+          />
           {specimen ? (
             <div className="start-columns">
               <Specimen mode={mode} answerMethod={answerMethod} regions={regions} />

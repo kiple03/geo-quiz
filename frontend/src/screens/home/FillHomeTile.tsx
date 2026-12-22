@@ -1,8 +1,7 @@
 import { Link } from 'react-router';
-import { useAuth } from '../../auth/authContext';
 import { fillBestFor } from '../../data/fillResults';
 import { fillScoreText, fillSearchFor, FILL_ID } from '../../game/fill/fillSettings';
-import { waitingFill } from '../../game/fill/keptGame';
+import { useWaitingFill } from '../../game/fill/useWaitingFill';
 import { useFillBests } from '../../game/fill/useFillBests';
 import { homeTiles, type FillTile } from '../../game/modes/tiles';
 import RoughBorder from '../../ui/RoughBorder';
@@ -21,14 +20,12 @@ interface FillHomeTileProps {
  * game left in that region is pinned to it ("89 of 197"), and the tile opens its settings.
  */
 function FillHomeTile({ tile, regions, pictured }: FillHomeTileProps) {
-  const { state: auth } = useAuth();
-  const player = auth.status === 'user' ? auth.user.username : undefined;
   const region = regions.length === 1 ? regions[0] : null;
   // The best in normal mode for the region chosen, logged in only.
   const { bests } = useFillBests();
   const best = bests && fillBestFor(bests, region, false);
   // Not before it's known who plays: it may be someone else's.
-  const waiting = auth.status === 'loading' ? undefined : waitingFill(player);
+  const waiting = useWaitingFill();
   const pinned = waiting && waiting.region === region ? waiting : undefined;
   const to = {
     pathname: `/games/${FILL_ID}`,

@@ -67,10 +67,11 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`, with `AppHeader`:
   "Paper Globe" with `ui/GlobeMark` (left out on `/`, whose title has the name), then
   the "Main" nav (`LeaderboardNavLink`, hidden when the API can't be reached, and
-  `SettingsNavLink`, a compass rose named "Settings") and `auth/AccountNav`; the footer
+  `SettingsNavLink`, a compass rose named "Settings", and `IntroLink`, a "?" that shows the
+  home page's intro, hidden by CSS while a round is played) and `auth/AccountNav`; the footer
   is a colophon crediting the data sources; always one line, the brand shrinks to the
   globe below 500px and the player's name is cut with "…"; it stays at the top
-  (`app-header--fixed`, ADR 0040) except on the home page, in a round and on screens under
+  (`app-header--fixed`, ADR 0040), with the waiting round's strip under it, except on the home page, in a round and on screens under
   30rem high, with `scroll-padding-top` keeping focus below it). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error
   boundary clears a shown error on every navigation (`resetKey={location.key}`) but
@@ -78,11 +79,19 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   chip the player just picked. It shows `ErrorPage` (ADR 0032): "Run aground" with the
   `Wreck` motif, focus on the heading, the raw message only in closed details, "Try
   again" reloads (`app/reloadPage.ts`, mocked in tests), "Your round is kept" on a play
-  page holding one (`useWaitingRound`, so it needs the `AuthProvider`).
+  page holding one (`useWaitingRound`, so it needs the `AuthProvider` and `GameDataProvider`).
+- Ways back (ADR 0052): `app/WaitingStrip` (in the header: the round or map left unfinished,
+  the one last kept by `keptAt`; it raises `--header-height`; read both through `useWaitingRound` and
+  `useWaitingFill`, which leave out one the data no longer fits, e.g. a country moved region); `app/BackLine` above every page's
+  heading but log in's and the like (where the player came from, by the browser's Back, else its
+  `parent`, the atlas by default; `app/cameFrom.ts` follows it in `AppShell`, so links carry
+  nothing; a new page needs a label in its `PAGES`); `app/atlasSearch.ts` `useAtlasSearch` (the
+  region for every link home, remembered in the tab); `game/shownResults.ts` (finished results
+  show again on Back and reload, by history entry, never saved twice; a new round drops them).
 - `screens/`: non-game screens (`MainMenu`, the home page (ADR 0024): title card with
-  a scale bar, `home/RegionBook` (ADR 0028, the only place the region is chosen: the
-  left page is a map key whose rows are the region radios, each a Rough.js swatch from
-  `home/keySwatch.ts` (hatched, filled when chosen; stand-in colours painted by CSS),
+  a scale bar, `home/RegionBook` (ADR 0028; the region is also chosen on start screens and results: the
+  left page is a map key, "Pick a region", whose rows are the region radios, each a Rough.js swatch from
+  `home/RegionSwatch`, drawn by `keySwatch.ts` (hatched, filled when chosen; stand-in colours painted by CSS),
   the name and its count (described by it, following the territories setting); the
   right page is `home/BookGlobe`, turning to the region in `TURN_MS` with the name
   lettered round the rim, the whole world turning once in `WORLD_SPIN_S`; paths set on
@@ -133,6 +142,12 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `DegreeFrame`), `Wreck` (the error page: a sea chart whose dashed course runs into a
   wreck in a dotted danger ring, in a `DegreeFrame`; CSS only). Each animates with CSS or the Web Animations API only when
   `motionEnabled()`, and is `aria-hidden`.
+- The intro (ADR 0051), `screens/home/Intro`: three cards over the shaded home page, by itself
+  once per browser (`settings/intro.ts`; `renderApp` marks it seen unless `firstVisit`) and from
+  the header's "?" (router state, `introState.ts`). A step lights the element with its
+  `data-intro` and makes everything else `inert`; `introLayout.ts` (pure) says where the card
+  goes and how far the page scrolls. `MainMenu` takes the request out of the
+  history entry, so Back or a reload doesn't show it again.
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
@@ -171,14 +186,14 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   start layout. A new mode needs a registry entry and a tile, nothing in the screens.
 - Start screens (ADR 0024), `game/start/`: `StartScreen` at `/games/:modeId` (a tile opens
   its first mode's): rows Question (a tile's modes; keeps the method where offered) and
-  Answer by (`AnswerChoice`, shared with the leaderboard: a row also for one method), in the URL, then Countries (`CountriesChoice`, ADR 0027: "47 countries" /
-  "All 52, with territories", counted from the mode's pool for the region, the
-  territories named above), then "After a right answer" (the speedrun setting, not in the URL), and the region read-only with "Change" back to the home
-  page; the best for exactly these settings
+  Answer by (`AnswerChoice`, shared with the leaderboard: a row also for one method), in the URL, then Countries (`CountriesChoice`, ADR 0027: "46 countries" /
+  "All 51, with territories", counted from the mode's pool for the region, the
+  territories named above), then "After a right answer" (the speedrun setting, not in the URL); above them the region, `game/RegionPicker` (ADR 0051: a row of
+  chips with the book's swatches; also on Fill the map's start screen and its end); the best for exactly these settings
   (`usePlayerBests` + `bestFor`, logged in only); "Start the round" links to
   `/play/:modeId` with the same search. A round left unfinished (`useWaitingRound`, ADR 0029) with these settings replaces it with "Go on with the round" and "Start a new
   round" (drops it first), under where it stands; other start screens say starting drops it. `RegionGlobe` faces the region's
-  `Region.centre` (the region can't change there, so it doesn't turn), tinting its countries or marking
+  `Region.centre` (it doesn't turn), tinting its countries or marking
   capitals; shapes thinned to a point per degree in `globeDrawing.ts` (a ring that
   thinning turns round is rewound, else it fills the sphere). `Specimen` (flag games)
   renders the mode's own `Play`, `inert` and `aria-hidden`, with a question built by the
@@ -277,6 +292,20 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   inks in with `pathLength=1` and fill mode `backwards` (solid again once done, at any
   zoom). Pointing hand while answering; `data-panning` (set by `useMapZoom`, not a class:
   React owns the SVG's class) gives the grabbing hand only while dragging.
+- Paper map (ADR 0048), `map/paper/`: every flat map (`WorldMap`, `FillMap`, `InsetMap`,
+  `RoundMap`) renders two layers of `usePaper(land)`, under and over its SVG, and
+  calls `paper.move(view, size)` on every view, `hold` and `settle` round gestures. Under the
+  land: grid, sea glow, coast (its outer half shows), the sea's names (`seaNames.ts`, elements;
+  never a country's name); over it: land glow, stains and grain. Drawn by a worker
+  (`paperWorker`, `drawPaper`) for more than the view; while the map moves the drawing is only
+  moved along (`sheet.ts`). Never draw on the page's own thread, or a drag loses frames. `land`
+  comes from `landOf(shapes, detail)`; in hard Fill the map from the blank land, so no border
+  shows. Colours are the `--map-*` tokens, read when drawing. jsdom has no workers: no paper there.
+  Until its first drawing a map is hidden (`data-paper-waits`, only the sea shows), then fades in;
+  `onWaited` takes that time off the question's clock.
+  The capital and flag globe (`InsetGlobe`) is printed too, by `game/globe/`: `printGlobe` has
+  its own worker draw one whole picture (`drawGlobe`) at a time, the newest asked for; marks and
+  ocean names stay in the SVG and move in `shown`, with the picture. The other globes are plain.
 - `game/engine/`: the mode-agnostic round engine (pure, no React).
 - Fill the map (ADRs 0044, 0047): a game of its own in `game/fill/`, not a mode (no
   `RoundView`, no registry entry): `/games/fill-the-map` (`FillStartScreen`), `/play/fill-the-map`
@@ -301,8 +330,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 - `game/settings.ts`: round settings in the URL (`/play/map-click?region=europe`),
   parsed on top of `defaultRoundConfig(modeId, answerMethod)`; `game/regions.ts`: the regions the menu
   offers, with their map frames (ADR 0006), globe centres and tints (`Region.tint`,
-  `WORLD_TINT`). Each country has one region; `data/build.ts` `REGION_OVERRIDES` moves
-  Turkey to Europe. Modes get the config via `PlayProps.config`.
+  `WORLD_TINT`). Each country has one region, the source's (Turkey is in Asia, Russia in
+  Europe, ADR 0050). Modes get the config via `PlayProps.config`.
 - `game/choice/`: shared multiple-choice parts (ADR 0007): `buildChoiceQuestions`
   (options are country ids, no repeated labels, optional `conflicts`; wrong ones are drawn
   from nearby: land neighbours and the subregion, at least 6, in the region, and no territories
@@ -393,7 +422,8 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   the top while the log scrolls), "New best" (`results/newBest.ts`,
   against the bests `RoundView` reads when the round starts; the save waits for them,
   `RoundSaveNote` `ready`; shown once saved), then
-  "Play again", "Back to the atlas", "Leaderboard".
+  the region for the next round (`RegionPicker`; another one than this round's puts it in the
+  URL, which starts a new round), "Play again", "Back to the atlas", "Leaderboard".
   A logged-out player is told the place the round would have (`LeaderboardsApi.wouldRank`,
   ADR 0040; left out for a round on no board or if it can't be had).
   A logged-out player's round is kept in `sessionStorage` (`game/pendingRound.ts`, one
@@ -402,7 +432,7 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   returns with `BACK_FROM_AUTH` router state; then `GameScreen` shows the kept round
   again (same mode, method and regions) instead of a new round, and the note saves it under its
   own id. It is dropped once saved or rejected (400), on "Play again", and whenever a
-  new round starts (so a reload of finished results gives a new round). `setupTests.ts` clears
+  new round starts. `setupTests.ts` clears
   `sessionStorage`.
 - Leaderboards (ADRs 0014, 0022, 0046): `data/leaderboards.ts` has `LeaderboardsApi`
   (`boards()` for the first page, `board(modeId, method, region)`, region null for the
@@ -597,7 +627,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 - Fill the map (ADR 0047): `fill/`, table `fill_results` (V11, the found ids in `found_ids`,
   cascades with the account). `POST /api/fill-results` (`FillRules` checks ids, region, order and
   times; savingRounds bucket; the same id again saves nothing new), `GET /api/fill-results/mine`
-  and `/mine/bests`, and one public board, `GET /api/leaderboards/fill-the-map` (whole world,
+  and `/mine/bests` (fewest missed, then time), and one public board, `GET /api/leaderboards/fill-the-map` (whole world,
   normal mode; most found, then tenths, then first saved; at least `MIN_GAP` per country) with its
   `/place?found=&durationMs=`.
 - Leaderboards (ADRs 0014, 0022, 0046): `leaderboard/`,
@@ -616,7 +646,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   browser's word, as nothing is stored. Hide a player by hand:
   `UPDATE users SET hidden_from_leaderboards = true WHERE ...`.
 - Rate limits (ADR 0015): `ratelimit/`, token buckets in memory (Bucket4j in Caffeine).
-  `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,
+  Every API request but the health checks takes from one roomy `AddressLimit`
+  (`security/RequestLimitFilter`, ADR 0053), before any database work; the rest are for single
+  endpoints. `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,
   leaderboards), keyed by `ClientAddress.of(request)`: the connection's address, IPv6 by
   /64 plus a 16× looser bucket per /48; never read `X-Forwarded-For` yourself. And
   `RateLimit`s by lower-cased username (failed logins, saving rounds, reset mail,
@@ -629,7 +661,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   with `Retry-After`. Numbers in `geoquiz.rate-limits.*`;
   `src/test/resources/config/application.properties` raises them for all tests (every
   test request comes from the same address), and `RateLimitApiTests` sets small ones and calls
-  `RateLimits.reset()` before each test. A new public or costly endpoint needs a limit.
+  `RateLimits.reset()` before each test. A new public or costly endpoint needs a limit of its own.
   In dev the real limits apply (everything comes from 127.0.0.1 or ::1 through Vite, e.g.
   5 new accounts an hour); restarting the backend resets them.
 - Invalid fields the server checks itself throw `web/InvalidFieldsException` (400 with

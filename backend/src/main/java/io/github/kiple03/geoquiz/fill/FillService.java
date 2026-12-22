@@ -159,7 +159,10 @@ public class FillService {
     return new Page(page, page.getLast().id());
   }
 
-  /** The player's best game for each region and hard setting they played. */
+  /**
+   * The player's best game for each region and hard setting they played: the fewest countries
+   * missed, then the time. Not the most found: a region can change size (ADR 0050).
+   */
   List<FillBest> bests(long userId) {
     return jdbc.sql(
             "SELECT DISTINCT ON (region, hard) "
@@ -170,7 +173,7 @@ public class FillService {
                 FROM fill_results
                 WHERE user_id = :userId
                 WINDOW settings AS (PARTITION BY region, hard)
-                ORDER BY region NULLS FIRST, hard, found DESC, round(duration_ms / 100.0),
+                ORDER BY region NULLS FIRST, hard, total - found, round(duration_ms / 100.0),
                          saved_at, id
                 """)
         .param("userId", userId)
@@ -247,12 +250,17 @@ public class FillService {
     return new FillBoard(entries, you, players);
   }
 
+  /** Whether the game is of the kind the board ranks: the whole world, normal mode. */
+  static boolean isOnABoard(FillSummary result) {
+    return result.region() == null && !result.hard();
+  }
+
   /**
    * The player's place on the board after saving {@code result}; empty for a game on no board. A
    * hidden player gets the place they would have.
    */
   Optional<FillPlace> placeOf(long userId, FillSummary result) {
-    if (result.region() != null || result.hard()) return Optional.empty();
+    if (!isOnABoard(result)) return Optional.empty();
     return jdbc.sql(RANKED + "SELECT rank, players FROM ranked WHERE user_id = :me")
         .param("minGap", FillRules.MIN_GAP.toMillis())
         .param("shownAnyway", userId)

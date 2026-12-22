@@ -1,7 +1,17 @@
-import { memo, useId, useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
+import {
+  memo,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type CSSProperties,
+  type MouseEvent,
+} from 'react';
 import type { WorldTopology } from '../../data/types';
 import { shapeCoasts, shapeFills } from '../../map/detail';
 import { getMapGeometry, MAP_WIDTH, type GeoBox, type MapShape } from '../../map/geometry';
+import { landOf } from '../../map/paper/land';
+import { usePaper } from '../../map/paper/usePaper';
 import { nearestX } from '../../map/wrap';
 import '../../map/detail.css';
 import DegreeFrame from '../../ui/DegreeFrame';
@@ -53,6 +63,11 @@ function RoundMap({ world, frame, answers, active, onActive, onSelect }: RoundMa
 
   const ready = size !== null && size.width > 0 && size.height > 0;
   const view = useMemo(() => (ready && size ? restView(size, area) : null), [ready, size, area]);
+  // The printed-paper look (ADR 0048).
+  const { underRef, overRef, paper } = usePaper(useMemo(() => landOf(geometry.shapes), [geometry]));
+  useLayoutEffect(() => {
+    if (view && size) paper.move(view, size);
+  }, [view, size, paper]);
   const transform = view ? `translate(${view.x} ${view.y}) scale(${view.k})` : '';
   // The copies of the map in view, side by side (ADR 0043): two for Oceania, across the cut.
   const copies = useMemo(() => {
@@ -97,6 +112,7 @@ function RoundMap({ world, frame, answers, active, onActive, onSelect }: RoundMa
     <div className="round-map" aria-hidden="true">
       <DegreeFrame className="round-map-frame">
         <div ref={boxRef} className="round-map-box">
+          <div ref={underRef} className="paper-map" aria-hidden="true" />
           {ready && view && (
             <svg
               className="round-map-svg"
@@ -170,6 +186,7 @@ function RoundMap({ world, frame, answers, active, onActive, onSelect }: RoundMa
               )}
             </svg>
           )}
+          <div ref={overRef} className="paper-map" aria-hidden="true" />
         </div>
       </DegreeFrame>
     </div>

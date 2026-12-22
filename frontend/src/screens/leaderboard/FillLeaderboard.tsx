@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import BackLine from '../../app/BackLine';
 import { useAuth } from '../../auth/authContext';
 import { authLinkState } from '../../auth/returnTo';
 import type { FillBoard, FillEntry } from '../../data/fillResults';
@@ -94,6 +95,12 @@ function FillLeaderboard() {
       <>
         <BoardPeaks key={result.request} entries={board.entries} isYou={isYou} />
         <BoardTable board={board} title={boardTitle} isYou={isYou} />
+        {/* To the game's start page, not into a round (ADR 0052). */}
+        <p className="board-play">
+          <Link className="button" to={`/games/${FILL_ID}`}>
+            Play this game
+          </Link>
+        </p>
       </>
     );
   }
@@ -121,11 +128,13 @@ function FillLeaderboard() {
     <section className="leaderboard-screen">
       <PageTitle title={pageTitle('Leaderboard', FILL_TITLE)} />
       {/* Back to the first page, with the focus on this board's line (ADR 0046). */}
-      <p className="leaderboard-back">
-        <Link to="/leaderboard" state={boardBackState(FILL_ID)}>
-          ← All leaderboards
-        </Link>
-      </p>
+      <BackLine
+        parent={{
+          pathname: '/leaderboard',
+          label: 'All leaderboards',
+          state: boardBackState(FILL_ID),
+        }}
+      />
       <h1 ref={headingRef} tabIndex={-1}>
         Leaderboard
       </h1>

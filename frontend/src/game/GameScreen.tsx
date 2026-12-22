@@ -1,16 +1,18 @@
-import { useMemo, useState } from 'react';
-import { useLocation, useParams, useSearchParams } from 'react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { scrollToTop } from '../app/pageScroll';
 import { useAuth } from '../auth/authContext';
 import { isBackFromAuth } from '../auth/returnTo';
 import { useGameData, type GameDataState } from '../data/gameDataContext';
 import type { ExtraDatasetId } from '../data/load';
+import { warmPaper } from '../map/paper/paperPress';
 import { findGameMode } from './modes/registry';
 import { playingRoundFor } from './pendingRound';
 import type { GameMode } from './modes/types';
 import RoundView from './RoundView';
 import { roundTitleParts } from './roundTitle';
 import { roundConfigFromSearch, roundSearchFor } from './settings';
+import { shownRoundAt } from './shownResults';
 import './game.css';
 import CornerGlobe from '../ui/CornerGlobe';
 import { autoAdvanceFor, useSpeedrun } from '../settings/speedrun';
@@ -24,6 +26,7 @@ import { pageTitle } from '../ui/titles';
  */
 function GameScreen() {
   const { modeId } = useParams();
+  useEffect(warmPaper, []);
   const mode = findGameMode(modeId);
   // What this mode needs, plus the world map that every round shows (the inset map,
   // the results map); a dataset loaded once stays cached (ADR 0007). The map is extra
@@ -32,9 +35,10 @@ function GameScreen() {
   const [roundNumber, setRoundNumber] = useState(0);
   const [searchParams] = useSearchParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const { state: auth } = useAuth();
   // Back from logging in (or registering) and logged in: a round kept for saving is
-  // shown again (ADR 0012). Anything else, like a reload, starts a new round.
+  // shown again (ADR 0012).
   const resumeFor =
     auth.status === 'user' && isBackFromAuth(location) ? auth.user.username : undefined;
   const search = searchParams.toString();
@@ -54,7 +58,9 @@ function GameScreen() {
   // is still loading (e.g. just after a reload), it isn't known who is playing, so the
   // round waits for it rather than deciding without.
   const waitForPlayer =
-    auth.status === 'loading' && playingRoundFor(config, undefined)?.owner !== undefined;
+    auth.status === 'loading' &&
+    (shownRoundAt(location.key, config, undefined) ?? playingRoundFor(config, undefined))?.owner !==
+      undefined;
   const roundState: GameDataState =
     waitForPlayer && dataState.status === 'ready' ? { status: 'loading' } : dataState;
 
@@ -72,15 +78,25 @@ function GameScreen() {
   return (
     <section className="game-screen">
       <PageTitle title={pageTitle(...titleParts)} />
-      <h1>
-        {title}
-        {settings.map((part) => (
-          <span key={part} className="game-region">
-            {' '}
-            · {part}
-          </span>
-        ))}
-      </h1>
+      <div className="game-title-line">
+        <h1>
+          {title}
+          {settings.map((part) => (
+            <span key={part} className="game-region">
+              {' '}
+              · {part}
+            </span>
+          ))}
+        </h1>
+        {/* The round is kept, and the start page offers to go on with it (ADRs 0029, 0052).
+          Not on the results (game.css). */}
+        <Link
+          to={{ pathname: `/games/${mode.id}`, search: roundSearchFor(config) }}
+          className="leave-round"
+        >
+          Leave round
+        </Link>
+      </div>
       {/* The round card: a calm page, only a faint globe in its corner (ADR 0018). */}
       <div className="round-card">
         <CornerGlobe />
@@ -103,10 +119,13 @@ function GameScreen() {
               data={roundState.data}
               config={config}
               resumeFor={resumeFor}
-              onPlayAgain={() => {
+              onPlayAgain={(regions) => {
                 // From the end of the results to the new round's first question.
                 scrollToTop();
-                setRoundNumber((n) => n + 1);
+                const next = roundSearchFor({ ...config, regions });
+                // Another region is another key, so a new round by itself (ADR 0051).
+                if (next === roundSearchFor(config)) setRoundNumber((n) => n + 1);
+                else navigate({ search: next }, { replace: true });
               }}
             />
           )}

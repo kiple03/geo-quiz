@@ -39,13 +39,8 @@
   min-height: 32rem;
 }
 
-.start-back {
-  display: inline-block;
+.start-head .back-line {
   margin-bottom: var(--space-3);
-  font-weight: 600;
-  color: var(--color-ink);
-  text-decoration-color: var(--color-line);
-  text-underline-offset: 3px;
 }
 
 .start-title {
@@ -97,18 +92,6 @@
 /* The chips take the tile's tint on hover, as the preview's do. */
 .start-choices .chip-option input:not(:checked):hover + span {
   background: color-mix(in srgb, var(--start-tint) 70%, transparent);
-}
-
-.start-only {
-  margin: var(--space-6) 0 0;
-}
-
-.start-only p {
-  margin: 0;
-}
-
-.start-only .note {
-  font-size: var(--text-lg);
 }
 
 .start-foot {

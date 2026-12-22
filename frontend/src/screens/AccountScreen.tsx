@@ -10,6 +10,7 @@ import {
 import { Link, Navigate, useLocation } from 'react-router';
 import { AccountForm, type FormField } from '../auth/AccountForm';
 import '../auth/auth.css';
+import BackLine from '../app/BackLine';
 import { useAuth } from '../auth/authContext';
 import { fieldMessage, formErrorsFrom, type FormErrors } from '../auth/formErrors';
 import { authLinkState } from '../auth/returnTo';
@@ -19,6 +20,7 @@ import { useAccountApi } from '../data/accountContext';
 import { ApiError } from '../data/api';
 import { dropKeptFill } from '../game/fill/keptGame';
 import { clearPendingRound } from '../game/pendingRound';
+import { dropShownResults } from '../game/shownResults';
 import Glide from '../ui/Glide';
 import { Island } from '../ui/Island';
 import { ACCOUNT_DELETED } from './accountDeleted';
@@ -81,6 +83,7 @@ function AccountScreen() {
   return (
     <section className="auth-screen account-screen">
       <PageTitle title={pageTitle('Account')} />
+      <BackLine />
       <h1>Account</h1>
       {content}
     </section>
@@ -678,6 +681,7 @@ function DeleteAccountForm({
     // A round kept for this player to save after logging in can't be saved any more.
     clearPendingRound();
     dropKeptFill();
+    dropShownResults();
     onDeleted();
   }
 

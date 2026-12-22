@@ -10,6 +10,7 @@ import { ordinal } from '../screens/format';
 import { regionsLabel } from './regions';
 import { DEFAULT_QUESTION_COUNT, type RoundResult } from './engine/types';
 import { clearPendingRound, keepPendingRound } from './pendingRound';
+import { markShownSaved } from './shownResults';
 
 interface RoundSaveNoteProps {
   /** The id the round is saved under, made once per round (RoundView). */
@@ -19,6 +20,10 @@ interface RoundSaveNoteProps {
   onSaved?: () => void;
   /** False to hold the save back for now, e.g. until the player's bests are read. */
   ready?: boolean;
+  /** Results shown again that were saved before (ADR 0052), with their place: not saved twice. */
+  saved?: { place: BoardPlace | null };
+  /** Whose results shown again are, if known: kept for them only, also for saving later. */
+  owner?: string;
 }
 
 type SaveState =
@@ -35,13 +40,22 @@ type SaveState =
  * the session loads or when the API can't be reached: the game never needs it. The note
  * never takes focus from "Play again".
  */
-function RoundSaveNote({ roundId, result, onSaved, ready = true }: RoundSaveNoteProps) {
+function RoundSaveNote({
+  roundId,
+  result,
+  onSaved,
+  ready = true,
+  saved,
+  owner,
+}: RoundSaveNoteProps) {
   const { state: auth, sessionExpired } = useAuth();
   const api = useRoundsApi();
   const location = useLocation();
-  const [save, setSave] = useState<SaveState>({ status: 'idle' });
+  const [save, setSave] = useState<SaveState>(
+    saved ? { status: 'saved', place: saved.place } : { status: 'idle' },
+  );
   // A ref, so StrictMode's double effects don't send the round twice.
-  const started = useRef(false);
+  const started = useRef(saved !== undefined);
   // Who the round is being saved for: after a 401 it is kept for them only.
   const savingFor = useRef<string | undefined>(undefined);
   const noteRef = useRef<HTMLParagraphElement>(null);
@@ -50,6 +64,7 @@ function RoundSaveNote({ roundId, result, onSaved, ready = true }: RoundSaveNote
     api.save(roundId, result).then(
       ({ place }) => {
         clearPendingRound(roundId);
+        markShownSaved(roundId, place);
         setSave({ status: 'saved', place });
         onSaved?.();
       },
@@ -85,8 +100,8 @@ function RoundSaveNote({ roundId, result, onSaved, ready = true }: RoundSaveNote
   // A logged-out player is offered to log in: keep the round until they're back.
   const offerLogin = save.status === 'idle' && auth.status === 'anonymous';
   useEffect(() => {
-    if (offerLogin) keepPendingRound(roundId, result);
-  }, [offerLogin, roundId, result]);
+    if (offerLogin) keepPendingRound(roundId, result, owner);
+  }, [offerLogin, roundId, result, owner]);
   const wouldBe = useWouldBe(offerLogin, result);
 
   function retry() {

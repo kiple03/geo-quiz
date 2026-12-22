@@ -102,6 +102,6 @@ class ApiExceptionHandlerTests {
   @ParameterizedTest
   @CsvSource({"1, 1 second", "59, 59 seconds", "60, 1 minute", "61, 2 minutes", "3600, 60 minutes"})
   void waitsAreInSecondsUnderAMinuteAndWholeMinutesAbove(long seconds, String words) {
-    assertThat(ApiExceptionHandler.waitInWords(seconds)).isEqualTo(words);
+    assertThat(TooManyRequestsException.waitInWords(seconds)).isEqualTo(words);
   }
 }

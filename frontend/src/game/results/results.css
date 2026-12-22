@@ -181,6 +181,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  background: var(--color-water);
 }
 
 .round-map-svg {
@@ -195,8 +196,9 @@
   cursor: pointer;
 }
 
+/* Takes the clicks beside the land; the paper map's sea shows through it. */
 .round-map-water {
-  fill: var(--color-water);
+  fill: transparent;
 }
 
 .round-map-land path {
@@ -422,6 +424,10 @@
 .results-save a:hover,
 .results-save-retry:hover {
   text-decoration-color: currentColor;
+}
+
+.results-regions {
+  margin: 0 0 var(--space-4);
 }
 
 .results-actions {

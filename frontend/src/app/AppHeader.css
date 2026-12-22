@@ -96,6 +96,11 @@
   min-width: 0;
 }
 
+/* The main links: the icons' targets are wider than they look. */
+.app-header-links nav[data-intro] {
+  gap: var(--space-4);
+}
+
 /* Header links and the name button: plain text, underlined on hover. */
 .header-link {
   position: relative;
@@ -157,6 +162,22 @@
 
 :root[data-motion='on'] .header-rose {
   transition: transform 0.4s ease-out;
+}
+
+/* The intro's "?" in a ring, the compass rose's size. */
+.header-question {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font: 800 0.85rem/1 var(--font-letter);
+}
+
+/* Not in a round, which it would take the player out of; its results have it again. */
+.app-shell:has(.app-header--play):not(:has(.results, .fill-end-actions)) .header-intro {
+  display: none;
 }
 
 .header-register {
@@ -225,6 +246,8 @@
  */
 .fold-menu {
   position: absolute;
+  /* Over the waiting round's strip (WaitingStrip.css). */
+  z-index: 1;
   top: calc(100% + 0.125rem);
   right: 0;
   min-width: 12rem;
@@ -342,9 +365,17 @@
     height: 1.1875rem;
   }
 
-  .app-header-links,
+  .app-header-links {
+    gap: var(--space-2);
+  }
+
   .app-header-links nav {
     gap: var(--space-3);
+  }
+
+  /* The icons' targets are wide enough to stand side by side. */
+  .app-header-links nav[data-intro] {
+    gap: 0;
   }
 
   .header-link,
@@ -368,5 +399,33 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* Narrow phones: closer still, so the "?" (ADR 0051) and the account links fit. The
+   player's name gives way, never the links beside it. */
+@media (max-width: 390px) {
+  .app-header-links nav[data-intro] {
+    flex: none;
+  }
+
+  .header-link--icon {
+    min-width: 2.25rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .app-header-inner,
+  .app-header-links,
+  .app-header-links nav {
+    gap: var(--space-1);
+  }
+
+  .header-link--icon {
+    min-width: 2rem;
+  }
+
+  .header-register {
+    padding: 0 0.4rem;
   }
 }

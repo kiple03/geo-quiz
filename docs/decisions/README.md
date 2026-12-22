@@ -18,10 +18,10 @@ supersede it with a new one.
 | [0009](0009-reverse-capital-mode.md)                  | Reverse capital mode: name the country from its capital       | Accepted                                          |
 | [0010](0010-backend-stack.md)                         | Backend stack: Spring Boot, Maven, PostgreSQL, `/api`         | Accepted                                          |
 | [0011](0011-accounts-and-authentication.md)           | Accounts: session cookies, usernames, anonymous play          | Partly superseded by 0016, 0017, 0033, 0045       |
-| [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server            | Partly superseded by 0013, 0022, 0026             |
+| [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server            | Partly superseded by 0013, 0022, 0026, 0052       |
 | [0013](0013-paged-rounds-and-bests.md)                | A player's rounds: paged by round, best round per mode        | Partly superseded by 0022                         |
 | [0014](0014-leaderboards.md)                          | Leaderboards: a board per mode and region                     | Partly superseded by 0022, 0026, 0046             |
-| [0015](0015-rate-limiting.md)                         | Rate limiting: token buckets per address and account          | Accepted                                          |
+| [0015](0015-rate-limiting.md)                         | Rate limiting: token buckets per address and account          | Partly superseded by 0053                         |
 | [0016](0016-account-deletion.md)                      | Account deletion: password again, all sessions end            | Accepted                                          |
 | [0017](0017-email-and-password-reset.md)              | Email and password reset: confirmed addresses, one-time links | Accepted                                          |
 | [0018](0018-design-system-atlas-page.md)              | Design system: an atlas page                                  | Partly superseded by 0019, 0020, 0021, 0036, 0038 |
@@ -30,12 +30,12 @@ supersede it with a new one.
 | [0021](0021-compass-without-swing-north.md)           | The login compass doesn't swing north                         | Accepted                                          |
 | [0022](0022-answer-methods.md)                        | Answer methods: saved with rounds, own boards and bests       | Accepted                                          |
 | [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Partly superseded by 0039                         |
-| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028                         |
+| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028, 0050, 0051             |
 | [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Partly superseded by 0038                         |
 | [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Accepted                                          |
 | [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Partly superseded by 0046                         |
-| [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Partly superseded by 0040                         |
-| [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Accepted                                          |
+| [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Partly superseded by 0040, 0051                   |
+| [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Partly superseded by 0052                         |
 | [0030](0030-favicon.md)                               | The favicon: a small atlas globe                              | Accepted                                          |
 | [0031](0031-page-titles-and-meta.md)                  | Page titles, description, theme-color, icons and share image  | Partly superseded by 0033                         |
 | [0032](0032-error-page.md)                            | The error page: run aground, Try again reloads                | Accepted                                          |
@@ -53,4 +53,9 @@ supersede it with a new one.
 | [0044](0044-fill-the-map.md)                          | Fill the map: type every country until the map is full        | Accepted                                          |
 | [0045](0045-logins-that-last.md)                      | Logins last 90 days without a visit, and outlast the browser  | Accepted                                          |
 | [0046](0046-fewer-leaderboards.md)                    | Fewer leaderboards, and a first page with the world's nine    | Accepted                                          |
-| [0047](0047-fill-the-map-build.md)                    | Fill the map: a game of its own, its table and its board      | Accepted                                          |
+| [0047](0047-fill-the-map-build.md)                    | Fill the map: a game of its own, its table and its board      | Partly superseded by 0050                         |
+| [0048](0048-paper-map.md)                             | The flat maps look printed on old paper, drawn by a worker    | Accepted                                          |
+| [0050](0050-turkey-in-asia.md)                        | Turkey counts as Asia                                         | Accepted                                          |
+| [0051](0051-region-choice-and-intro.md)               | The region on start screens and results, and an intro         | Accepted                                          |
+| [0052](0052-ways-back-between-pages.md)               | Ways back between pages: a strip, a back line, kept results   | Accepted                                          |
+| [0053](0053-a-limit-on-every-request.md)              | One roomy rate limit on every API request                     | Accepted                                          |

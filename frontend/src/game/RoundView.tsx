@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { countryName, type GameData } from '../data/load';
 import {
@@ -29,6 +29,8 @@ import { centreFor } from './start/globeDrawing';
 import ResultsView from './ResultsView';
 import { roundSearchFor } from './settings';
 import { createRoundQuestions } from './setup';
+import { dropShownResults, shownRoundAt } from './shownResults';
+import { canGoOnWith } from './useWaitingRound';
 import { focusInPlace } from '../ui/focusInPlace';
 import ScaleBar, { type ScaleSegment } from '../ui/ScaleBar';
 import type { SettingsBest } from '../data/rounds';
@@ -45,7 +47,8 @@ interface RoundViewProps {
    * (`pendingRound`): its results are shown, and saved, instead of a new round.
    */
   resumeFor?: string;
-  onPlayAgain: () => void;
+  /** A new round in these regions, picked on the results (ADR 0051). */
+  onPlayAgain: (regions: readonly string[]) => void;
 }
 
 /**
@@ -60,8 +63,13 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
   const [kept] = useState(() =>
     resumeFor === undefined ? undefined : pendingRoundFor(props.config, resumeFor),
   );
+  // Back on finished results (or a reload): they show again (ADR 0052).
+  const { key: entry } = useLocation();
+  const [shown, setShown] = useState(() =>
+    kept ? undefined : shownRoundAt(entry, props.config, username),
+  );
   const [playing, setPlaying] = useState(() =>
-    kept ? undefined : resumableRound(props.config, username, props.data),
+    kept || shown ? undefined : resumableRound(props.config, username, props.data),
   );
   // The round went on before it was known who is logged in (a slow server, see
   // AuthProvider), and it is someone else: they get a new round. Logging in on purpose
@@ -73,25 +81,36 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
   ) {
     setPlaying(undefined);
   }
+  // The same for results shown again: they are never saved for someone else.
+  if (
+    shown?.owner !== undefined &&
+    username !== undefined &&
+    shown.owner.toLowerCase() !== username.toLowerCase()
+  ) {
+    setShown(undefined);
+  }
   // The player's bests as the round starts (a new round is a new mount), so the results
   // can say whether it beat them before its own save shows up there.
   const { bests, settled: bestsSettled } = usePlayerBestsState();
   // "Play again" moves on from this round, so it no longer waits to be saved.
-  const playAgain = (roundId: string) => () => {
+  const playAgain = (roundId: string) => (regions: readonly string[]) => {
     clearPendingRound(roundId);
-    onPlayAgain();
+    dropShownResults();
+    onPlayAgain(regions);
   };
 
-  if (kept) {
+  const finished = kept ?? (shown && { roundId: shown.id, result: shown.result });
+  if (finished) {
     return (
       <ResultsView
-        roundId={kept.roundId}
-        result={kept.result}
+        roundId={finished.roundId}
+        result={finished.result}
+        shown={shown}
         mode={props.mode}
         data={props.data}
         bests={bests}
         bestsSettled={bestsSettled}
-        onPlayAgain={playAgain(kept.roundId)}
+        onPlayAgain={playAgain(finished.roundId)}
       />
     );
   }
@@ -102,28 +121,18 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
   return <NewRound {...roundProps} />;
 }
 
-/**
- * The round the player left with these settings, if every country it asks about or was
- * answered with is still in the data (a new dataset may have dropped one, and the server
- * would refuse the round).
- */
+/** The round the player left with these settings, if it can still be gone on with. */
 function resumableRound(
   config: RoundConfig,
   username: string | undefined,
   data: GameData,
 ): PlayingRound | undefined {
   const playing = playingRoundFor(config, username);
-  if (!playing) return undefined;
-  const known = (id: string) => data.countriesById.has(id);
-  const { questions, answers } = playing.state;
-  const valid =
-    questions.every((q) => known(q.targetId) && (q.options ?? []).every(known)) &&
-    answers.every(({ answer }) => answer === '' || known(answer));
-  return valid ? playing : undefined;
+  return playing && canGoOnWith(playing, data) ? playing : undefined;
 }
 
 interface NewRoundProps extends Omit<RoundViewProps, 'resumeFor' | 'onPlayAgain'> {
-  playAgain: (roundId: string) => () => void;
+  playAgain: (roundId: string) => (regions: readonly string[]) => void;
   bests: readonly SettingsBest[] | null;
   bestsSettled: boolean;
   /** The logged-in player, who the kept round belongs to. */
@@ -189,6 +198,9 @@ function ActiveRound({
   useEffect(() => {
     mode.preload?.(questions, data);
   }, [mode, questions, data]);
+
+  // The last results are history once another round is on screen (ADR 0052).
+  useEffect(() => dropShownResults(), []);
 
   // The round is kept in this tab after every change (ADR 0029), so a player who leaves
   // comes back to it. Its player is whoever was last logged in while playing it: one who
@@ -354,6 +366,7 @@ function ActiveRound({
         feedback={feedback}
         onAnswer={answer}
         onTypedAnswer={answerTyped}
+        onWaited={(from) => dispatch({ type: 'resume', leftAt: from, now: Date.now() })}
       />
       {/* Under the question, beside the map's feedback (game.css). */}
       <div className="round-next">

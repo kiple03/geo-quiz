@@ -1,5 +1,6 @@
 import { useId, useRef } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
+import BackLine from '../../app/BackLine';
 import { findGameMode, gameModes } from '../../game/modes/registry';
 import '../ScoresScreen.css';
 import '../scoresTable.css';
@@ -24,11 +25,7 @@ function ScoresRoundsScreen() {
 
   return (
     <section className="scores-screen">
-      <p className="scores-back">
-        <Link to="/scores">
-          <span aria-hidden="true">← </span>My scores
-        </Link>
-      </p>
+      <BackLine parent={{ pathname: '/scores', label: 'My scores' }} />
       <PageTitle title={pageTitle('All rounds', modeId && gameTitle(modeId), 'My scores')} />
       <h1 id="scores-rounds-heading" ref={headingRef} tabIndex={-1}>
         All rounds

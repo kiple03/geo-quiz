@@ -1,0 +1,128 @@
+/*
+ * The home page's intro (Intro.tsx; ADR 0051): the page shaded but for the part a step is
+ * about, and a card. Placed in page px, so the light stays on its part as the page scrolls.
+ */
+.intro {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 50;
+}
+
+/* The shade is the light's own shadow, far larger than any screen. */
+.intro-light {
+  position: absolute;
+  box-shadow: 0 0 0 max(300vw, 300vh) rgb(28 20 10 / 0.66);
+  pointer-events: none;
+  transition:
+    left 0.4s ease-out,
+    top 0.4s ease-out,
+    width 0.4s ease-out,
+    height 0.4s ease-out;
+  animation: intro-fade 0.3s ease-out backwards;
+}
+
+.intro-light svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Light by day and by night: the shade is dark on both. */
+.intro-light rect {
+  fill: none;
+  stroke: light-dark(var(--color-paper), var(--color-ink));
+  stroke-width: 2;
+  stroke-dasharray: 9 4 2 4;
+}
+
+.intro-card {
+  position: absolute;
+  box-sizing: border-box;
+  width: min(24.4rem, 100vw - 2rem);
+  padding: 1.1rem 1.3rem 1.2rem;
+  border: 2px solid var(--color-frame);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  box-shadow:
+    0 0 0 5px var(--color-sheet),
+    0 0 0 6px var(--color-frame),
+    0 14px 30px rgb(0 0 0 / 0.4);
+  animation: intro-fade 0.3s ease-out backwards;
+}
+
+.intro-card--pinned {
+  position: fixed;
+  bottom: 1rem;
+}
+
+.intro-card:focus {
+  outline: none;
+}
+
+.intro-card h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.intro-card p {
+  margin: 0.45rem 0 0;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.intro-card .intro-welcome {
+  margin: 0 0 0.15rem;
+  color: var(--color-muted);
+}
+
+/* How far along: a small scale bar. */
+.intro-steps {
+  display: flex;
+  width: 6rem;
+  height: 8px;
+  margin-bottom: 0.8rem;
+  border: 1px solid var(--color-frame);
+}
+
+.intro-steps span {
+  flex: 1;
+}
+
+.intro-steps span + span {
+  border-left: 1px solid var(--color-frame);
+}
+
+.intro-steps .is-done {
+  background: var(--color-frame);
+}
+
+.intro-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.intro-skip {
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}
