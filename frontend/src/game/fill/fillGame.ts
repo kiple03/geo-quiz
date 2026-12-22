@@ -7,8 +7,14 @@ import { countryNames } from '../typing/names';
 import { typedKey } from '../typing/typedKey';
 import { allowedTypos, soundKey, typosBetween } from './spelling';
 
-/** How long a name that begins another one waits before it counts, ms (ADR 0044). */
-export const WAIT_MS = 800;
+/**
+ * How long a name that begins another one waits before it counts, ms (ADR 0044): long enough
+ * for a slow typist's next letter ("us", "uk" of Ukraine). Enter counts it at once.
+ */
+export const WAIT_MS = 2000;
+
+/** The pause after which a close spelling is hinted at, ms: it counts nothing, so it is short. */
+export const HINT_MS = 800;
 
 /**
  * Countries are never found closer together than this, ms of playing time: no name can be

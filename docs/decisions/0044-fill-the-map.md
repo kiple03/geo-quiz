@@ -25,8 +25,8 @@ both, so the game can be built from the repository alone.
 - **One text field.** A country counts as soon as its name is typed, and the field empties for
   the next one. Names and spelling are those of the other typing games: `countryNames()` and
   `typedKey()` in `game/typing/` (ADR 0023, 0039), so "Turkey" and "uk" count.
-- **A name that begins another country's name waits** for Enter or a pause of about 0.8 s, while
-  the longer name could still come: Niger (Nigeria), Guinea (Guinea-Bissau), Congo, Dominica (Dominican
+- **A name that begins another country's name waits** for Enter or a pause of 2 s (0.8 s was too
+  short for slow typists, #138), while the longer name could still come: Niger (Nigeria), Guinea (Guinea-Bissau), Congo, Dominica (Dominican
   Republic), UK (Ukraine). The list is worked out from the data, not hard-coded. A short name that
   begins the same country's full name (Bosnia, Trinidad, Antigua, St Vincent, St Kitts) waits
   too, or the rest of the name is left in the field. If Niger is found already and the player

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { Country } from '../../data/types';
 import { fixtureCountries } from '../../test/fixtures';
 import { renderApp } from '../../test/renderApp';
-import { WAIT_MS } from './fillGame';
+import { HINT_MS, WAIT_MS } from './fillGame';
 import { waitingFill } from './keptGame';
 
 const place = (id: string, name: string, region: string, isCountry = true): Country => ({
@@ -82,8 +82,11 @@ describe('Fill the map', () => {
   it('waits on a name that begins another, for a pause or Enter', async () => {
     const { user, field } = await startGame();
     await user.type(field, 'gamma');
+    // A slow typist's next letter still comes in time.
+    await act(() => vi.advanceTimersByTime(1500));
     expect(field).toHaveValue('gamma');
-    await act(() => vi.advanceTimersByTime(WAIT_MS));
+    expect(count()).toBe('0 of 4');
+    await act(() => vi.advanceTimersByTime(WAIT_MS - 1500));
     expect(field).toHaveValue('');
     expect(message()).toHaveTextContent('✓ Gamma');
 
@@ -100,7 +103,7 @@ describe('Fill the map', () => {
     expect(message()).toBeEmptyDOMElement();
     await user.clear(field);
     await user.type(field, 'bettalamd');
-    await act(() => vi.advanceTimersByTime(WAIT_MS));
+    await act(() => vi.advanceTimersByTime(HINT_MS));
     expect(message()).toHaveTextContent('Nearly right: press Enter for the spelling');
     expect(count()).toBe('0 of 4');
     await user.type(field, '{Enter}');

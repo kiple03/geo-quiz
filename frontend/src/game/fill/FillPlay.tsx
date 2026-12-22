@@ -24,6 +24,7 @@ import {
   durationOf,
   areaCountries,
   finish,
+  HINT_MS,
   nameIndex,
   newFillGame,
   pauseClock,
@@ -239,7 +240,7 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
     }
     if (typed.kind === 'none') {
       // After a pause: Enter gives the spelling.
-      if (!final) waitRef.current = setTimeout(() => hintClose(value), WAIT_MS);
+      if (!final) waitRef.current = setTimeout(() => hintClose(value), HINT_MS);
       return false;
     }
     if (typed.kind === 'wait') {
