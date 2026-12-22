@@ -314,6 +314,14 @@ describe('Fill the map', () => {
     expect(clock()).toHaveTextContent(/^0:12$/);
   });
 
+  it('starts anew when the area changed size since the map was left', async () => {
+    const now = Date.now();
+    const game = addFound(newFillGame({ region: null, hard: false }, 5), 'AAA', now, now);
+    keepPlayingFill(pauseClock(game, now));
+    await startGame();
+    expect(count()).toBe('0 of 4');
+  });
+
   describe('a map Ann left', () => {
     beforeEach(() => {
       const now = Date.now();

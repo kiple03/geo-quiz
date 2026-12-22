@@ -1,6 +1,7 @@
 # 0050. Turkey counts as Asia
 
-- **Status:** Accepted. Supersedes "Turkey is in Europe" in [ADR 0024](0024-start-screens-and-game-tiles.md).
+- **Status:** Accepted. Supersedes "Turkey is in Europe" in [ADR 0024](0024-start-screens-and-game-tiles.md), and how
+  [ADR 0047](0047-fill-the-map-build.md) ranks bests (its board is unchanged).
 - **Date:** 2026-12-22
 - **Issue:** #143
 
@@ -24,3 +25,4 @@ old 46 of 47 in Europe must not outrank a full 46 of 46.
 - An old full map stays a full map: it is compared with a new one by time alone, so an old 47
   of 47 in Asia is likely to stay ahead of a full 48 of 48.
 - A Europe round or map begun before the deploy that includes Turkey is refused when saved.
+- A Europe or Asia map left unfinished across the deploy starts anew.

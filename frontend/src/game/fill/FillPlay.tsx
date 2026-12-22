@@ -119,7 +119,11 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   const [finished] = useState(() =>
     resumeFor === undefined ? undefined : finishedFillFor(settings, resumeFor),
   );
-  const [kept] = useState(() => (finished ? undefined : playingFillFor(settings, player)));
+  const [kept] = useState(() => {
+    const left = finished ? undefined : playingFillFor(settings, player);
+    // One begun before its region changed size can no longer be finished (ADR 0050).
+    return left?.game.total === area.length ? left : undefined;
+  });
   const [game, setGameState] = useState<FillGame>(() => {
     if (finished) return finished.game;
     return kept ? resumeClock(kept.game, clockNow()) : newFillGame(settings, area.length);

@@ -4,7 +4,6 @@ import { parseCountries } from '../../data/validate';
 import {
   addFound,
   areaCountries,
-  compareResults,
   durationOf,
   finish,
   MIN_GAP_MS,
@@ -214,21 +213,6 @@ describe('the result', () => {
     expect(game.end).toBe('full');
     expect(durationOf(game)).toBe(MIN_GAP_MS);
     expect(game.finishedAt! - game.startedAt!).toBeGreaterThanOrEqual(durationOf(game));
-  });
-
-  it('ranks most found first, then the time as shown', () => {
-    const results = [
-      { found: 150, durationMs: 60_000 },
-      { found: 171, durationMs: 900_000 },
-      { found: 171, durationMs: 800_040 },
-      { found: 171, durationMs: 800_000 },
-    ];
-    expect([...results].sort(compareResults)).toEqual([
-      { found: 171, durationMs: 800_040 },
-      { found: 171, durationMs: 800_000 },
-      { found: 171, durationMs: 900_000 },
-      { found: 150, durationMs: 60_000 },
-    ]);
   });
 });
 
