@@ -149,12 +149,16 @@ export function fillBestFor(
   return bests.find((best) => best.region === region && best.hard === hard);
 }
 
-/** Better by the board's rule: more countries, then fewer tenths of a second. */
+/**
+ * Better by the server's rule for bests: fewer countries missed (a region can change size,
+ * ADR 0050), then fewer tenths of a second.
+ */
 export function isBetterFill(
-  a: { found: number; durationMs: number },
-  b: { found: number; durationMs: number },
+  a: { found: number; total: number; durationMs: number },
+  b: { found: number; total: number; durationMs: number },
 ): boolean {
-  if (a.found !== b.found) return a.found > b.found;
+  const missed = a.total - a.found - (b.total - b.found);
+  if (missed !== 0) return missed < 0;
   return Math.round(a.durationMs / 100) < Math.round(b.durationMs / 100);
 }
 
