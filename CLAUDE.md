@@ -17,6 +17,7 @@ personal learning project. Repo: `github.com/kiple03/geo-quiz`, default branch `
 | `docs/hosting.md` | How the site is hosted: setup, deploys, restore                               |
 | `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it        |
 | `docs/backlog.md` | Deferred design items for planned features (zoom, regions, subdivisions)      |
+| `docs/previews/`  | Agreed mock-ups of planned screens, one folder per feature (with its ADR)     |
 
 ## Architecture: static data first (ADR 0001)
 
@@ -50,7 +51,8 @@ Read [docs/decisions/0001-static-data-first.md](docs/decisions/0001-static-data-
   places plus Palestine, Taiwan and Kosovo (`build.ts` `COUNTED_AS_COUNTRIES`; 197 of
   them). A round asks only about countries unless `RoundConfig.territories` (in the URL
   as `?territories=on`, only when on); left-out places are neutral land. It is a round
-  setting like the answer method: saved with the round, with its own bests and boards.
+  setting like the answer method: saved with the round, with its own bests; rounds with
+  territories are on no leaderboard (ADR 0046).
 - The `Country` type and `parseCountries()` in `frontend/src/data/` are shared: the
   frontend uses them, and `data/build.ts` imports them (so imports there need `.ts`
   extensions, since Node runs that code directly).
@@ -100,7 +102,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   (a "Several regions" row once played) then the game's rounds; `scores/ScoresRoundsScreen`
   at `/scores/rounds?mode=`; all share `scores/useMyScores` (rounds 5 more at a time,
   focus to the first new row) and `scores/ScoresParts`; "← My scores" from a game focuses
-  its line via `scoresBackState`), `LeaderboardScreen` at `/leaderboard/:modeId` (the top
+  its line via `scoresBackState`), `LeaderboardsScreen` at `/leaderboard` (ADR 0046: the
+  first page, a line per world board in the home page's order with who is 1st and the
+  player's place; "← All leaderboards" on a board focuses its line via `boardBackState`),
+  `LeaderboardScreen` at `/leaderboard/:modeId` (the top
   three as hills above the table, `leaderboard/BoardPeaks`: podium order, height by
   place, `aria-hidden`, a new `key` per board so they rise again; on a phone
   (`ui/useNarrow`) the choices fold into `leaderboard/FilterSlip`, which names the board, and
@@ -273,6 +278,24 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   zoom). Pointing hand while answering; `data-panning` (set by `useMapZoom`, not a class:
   React owns the SVG's class) gives the grabbing hand only while dragging.
 - `game/engine/`: the mode-agnostic round engine (pure, no React).
+- Fill the map (ADRs 0044, 0047): a game of its own in `game/fill/`, not a mode (no
+  `RoundView`, no registry entry): `/games/fill-the-map` (`FillStartScreen`), `/play/fill-the-map`
+  (`FillScreen`, `FillPlay`), `/scores/fill-the-map`, `/leaderboard/fill-the-map`, routes before the
+  `:modeId` ones; `region` and `map=hard` in the URL (`fillSettings.ts`). `fillGame.ts` is pure:
+  typed text → found / already / territory / elsewhere / waits (a name that begins a longer one not
+  yet found counts after `WAIT_MS` or Enter; `readClose`: Enter on a close spelling, by
+  `spelling.ts`, shows the right one, which Tab fills in), the clock (starts at the first letter, `atMs` at least
+  `MIN_GAP_MS` apart, as the server checks). `FillMap` is built from `WorldMap`'s parts; hard mode
+  draws all land as one merged path (greyer outside a region game's region), so unfound countries
+  have no `data-id`, hover or name; `FillMapPointer` letters the name on the found one pointed at and lifts it;
+  the found flags are on a `FlagBoard` (names, lifts on the map): `WorldFlags`, a row per region that opens,
+  or a region game's `FlagPanel`, with `UnknownLand` for the hidden. `FillScreen.css` has layouts for
+  phones upright and sideways (`PHONE` in `FillPlay`). Kept in
+  the tab in its own slot (`keptGame.ts`, `geo-quiz.fillGame`: `playing`, or `finished` for saving
+  after a login), not `pendingRound`. Its tile is `fillTile` in `tiles.ts` (`isFillTile`; code that
+  lists a tile's modes skips it), drawn by `home/FillHomeTile`. API in `data/fillResults.ts`
+  (`useFillResultsApi()`; tests `renderApp(path, { fill })`, default `fakeFillResultsApi()`),
+  bests by `game/fill/useFillBests`; the end saves by itself (`FillSaveNote`).
 - `game/setup.ts`: shared round filters (`RoundConfig.regions`, `territories`) applied to every
   mode's pool. Put new cross-mode filters here, not in a mode.
 - `game/settings.ts`: round settings in the URL (`/play/map-click?region=europe`),
@@ -381,17 +404,21 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   own id. It is dropped once saved or rejected (400), on "Play again", and whenever a
   new round starts (so a reload of finished results gives a new round). `setupTests.ts` clears
   `sessionStorage`.
-- Leaderboards (ADRs 0014, 0022): `data/leaderboards.ts` has `LeaderboardsApi`
-  (`board(modeId, method, region, territories)`, region null for the world), got with `useLeaderboardsApi()`;
+- Leaderboards (ADRs 0014, 0022, 0046): `data/leaderboards.ts` has `LeaderboardsApi`
+  (`boards()` for the first page, `board(modeId, method, region)`, region null for the
+  world), got with `useLeaderboardsApi()`;
   tests pass `renderApp(path, { leaderboards })` (default `fakeLeaderboardsApi()`: every
   board empty). `LeaderboardScreen` takes the region and answer method from the URL like
   `/play` (`game/settings.ts`, `leaderboardLink(modeId, method, regions, territories)`:
-  undefined for several regions, which are on no board), with "Answer by" chips for
-  games with several and the start screen's Countries row. A game's My scores page
+  undefined for several regions or territories, which are on no board; `?territories=on`
+  is ignored there), with "Answer by" chips for games with several and the Region chips;
+  the game is chosen on the first page. The start screen says rounds with territories are
+  on no board, and the results' note too. A game's My scores page
   splits its record sheet by the setting (chips once played with territories; without
   `?territories=` it opens on the one the player has played, so rounds saved before
-  ADR 0027, all with territories, don't look gone). The header's `LeaderboardNavLink` and the results'
-  "Leaderboard" link are hidden when the API can't be reached.
+  ADR 0027, all with territories, don't look gone). The header's `LeaderboardNavLink`
+  (always `/leaderboard`) and the results' "Leaderboard" link are hidden when the API
+  can't be reached.
 
 - Atlas look (ADR 0018): tokens in `index.css` (`--color-paper`, `ink`, `muted`, `line`
   (decoration only), `frame`, `red`, `ok`, `found`, `you` + `on-you`, `water`, `sheet`,
@@ -505,8 +532,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `X-XSRF-TOKEN` header on every POST/PUT/DELETE). `security/SecurityConfig` denies
   every endpoint unless listed there as public; a new public endpoint goes in that list.
   Playing never needs an account.
-- Sessions are in the database (ADR 0033, Spring Session JDBC, `V10`): a login starts a
-  new session and ends the old one (`auth/SessionLogin`), never `changeSessionId`; whatever
+- Sessions are in the database (ADR 0033, Spring Session JDBC, `V10`). A login ends after
+  90 days without a visit; its cookie, sent only when a login starts, lasts 400 days (ADR
+  0045). A login starts a new session and ends the old one (`auth/SessionLogin`), never `changeSessionId`; whatever
   is put in a session must stay serializable; one that can't be read counts as logged out
   (`SessionStoreConfig`); `AccountService.delete` deletes the account's rows too
   (`TokenCleanup` any left over);
@@ -566,15 +594,23 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `countries.json`, which the Maven build copies from `frontend/public/data/`. A new
   game mode must also add its id and methods to `round/GameModes`, or its rounds can't be
   saved. `GET /api/account` adds `createdAt` and `roundsSaved`.
-- Leaderboards (ADRs 0014, 0022): `leaderboard/`,
-  `GET /api/leaderboards/{modeId}?method=&region=&territories=` (public; `method` and
-  `territories` required). A board is a mode, method and territories setting on the
-  whole world or one region; each player's best round
+- Fill the map (ADR 0047): `fill/`, table `fill_results` (V11, the found ids in `found_ids`,
+  cascades with the account). `POST /api/fill-results` (`FillRules` checks ids, region, order and
+  times; savingRounds bucket; the same id again saves nothing new), `GET /api/fill-results/mine`
+  and `/mine/bests`, and one public board, `GET /api/leaderboards/fill-the-map` (whole world,
+  normal mode; most found, then tenths, then first saved; at least `MIN_GAP` per country) with its
+  `/place?found=&durationMs=`.
+- Leaderboards (ADRs 0014, 0022, 0046): `leaderboard/`,
+  `GET /api/leaderboards/{modeId}?method=&region=` (public; `method` required). A board is
+  a mode and method on the whole world or one region, of rounds without territories (54
+  boards); each player's best round
   of `LeaderboardService.QUESTIONS` (10, tested against the frontend's
   `DEFAULT_QUESTION_COUNT`) taking at least 0.5 s per question: score, then time in
   tenths of a second (as shown; ties share a rank), then first saved; top 20 plus the
   logged-in player's own entry (`you`). Only regions with at least 10 places asked
-  (`CountryData.countIn(region, withTerritories)`). Worked out when read,
+  (`CountryData.countIn(region, false)`). `GET /api/leaderboards` (the first page): each
+  world board somebody is on, its `players`, `first` and `yourRank`, in one query. Worked
+  out when read,
   not stored. `GET /api/leaderboards/{modeId}/place?...&score=&durationMs=` (ADR 0040, public,
   same rate limit) gives the `rank` a round would have, null if too fast; it takes the
   browser's word, as nothing is stored. Hide a player by hand:

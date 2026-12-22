@@ -1,6 +1,12 @@
 import type { AccountApi } from '../data/account';
 import { ApiError } from '../data/api';
 import type { AuthApi } from '../data/auth';
+import {
+  isBetterFill,
+  type FillBest,
+  type FillResultsApi,
+  type SavedFill,
+} from '../data/fillResults';
 import type { LeaderboardsApi } from '../data/leaderboards';
 import { createGameData, type DatasetLoaders } from '../data/load';
 import type { BoardPlace, RoundsApi, SavedRound, SettingsBest } from '../data/rounds';
@@ -218,12 +224,60 @@ function isBetter(a: SavedRound, b: SavedRound): boolean {
 
 /**
  * Leaderboard calls for tests, for `renderApp(path, { leaderboards })`: every board is
- * empty. Override `board` to show entries or errors.
+ * empty. Override `boards` or `board` to show entries or errors.
  */
 export function fakeLeaderboardsApi(): LeaderboardsApi {
   return {
-    board: (modeId, method, region, territories) =>
-      Promise.resolve({ modeId, method, region, territories, entries: [], you: null }),
+    boards: () => Promise.resolve([]),
+    board: (modeId, method, region) =>
+      Promise.resolve({ modeId, method, region, entries: [], you: null }),
+    wouldRank: () => Promise.resolve(1),
+  };
+}
+
+/**
+ * Fill the map's calls for tests, for `renderApp(path, { fill })`: saving works and is kept,
+ * bests follow what was saved, the board is empty and every game would be 1st.
+ */
+export function fakeFillResultsApi(): FillResultsApi {
+  const saved: SavedFill[] = [];
+  const bests = (): FillBest[] => {
+    const groups = new Map<string, SavedFill[]>();
+    for (const game of saved) {
+      const key = `${game.region}|${game.hard}`;
+      groups.set(key, [...(groups.get(key) ?? []), game]);
+    }
+    return [...groups.values()].map((games) => ({
+      region: games[0].region,
+      hard: games[0].hard,
+      played: games.length,
+      full: games.filter((game) => game.found === game.total).length,
+      best: games.reduce((a, b) => (isBetterFill(b, a) ? b : a)),
+    }));
+  };
+  return {
+    save: (id, game) => {
+      let result = saved.find((known) => known.id === id);
+      if (!result) {
+        result = {
+          id,
+          region: game.region,
+          hard: game.hard,
+          found: game.found.length,
+          total: game.total,
+          durationMs: game.durationMs,
+          startedAt: game.startedAt,
+          finishedAt: game.finishedAt,
+          savedAt: Date.now(),
+        };
+        saved.unshift(result);
+      }
+      const place = game.region === null && !game.hard ? { rank: 1, players: 1 } : null;
+      return Promise.resolve({ result, place });
+    },
+    listMine: () => Promise.resolve({ results: [...saved], next: null }),
+    bests: () => Promise.resolve(bests()),
+    board: () => Promise.resolve({ entries: [], you: null, players: 0 }),
     wouldRank: () => Promise.resolve(1),
   };
 }

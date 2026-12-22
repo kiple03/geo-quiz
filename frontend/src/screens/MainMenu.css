@@ -99,10 +99,11 @@
   background: var(--color-frame);
 }
 
-/* The groups: the map games beside the rest, each under a heading with a double rule. */
+/* The groups: the map games beside the rest, each under a heading with a double rule. Both
+   are equally wide, two tiles each (ADR 0044). */
 .home-groups {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: clamp(var(--space-6), 3vw, 3rem);
   scroll-margin-top: var(--space-4);
 }
@@ -138,7 +139,7 @@
 
 .home-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
   gap: var(--space-6);
   margin: 0;
   padding: 8px;
@@ -299,6 +300,15 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* Fill the map's many small countries: finer lines. */
+.tile-picture--fill .tile-picture-asked {
+  stroke-width: 0.6;
+}
+
+.tile-picture--fill .tile-picture-border {
+  stroke-width: 0.5;
+}
+
 .tile-hatch-ground {
   fill: color-mix(in srgb, currentcolor 14%, transparent);
 }
@@ -366,7 +376,7 @@
 @keyframes tile-pin-drop {
   from {
     transform: translateY(-26px);
-    opacity: 0;
+    opacity: 0.35;
   }
 }
 
@@ -529,4 +539,9 @@
   .home-tile-wide .tile-picture {
     height: 7rem;
   }
+}
+
+/* Land beyond the region on Fill the map's tile: faint, so the region stands out. */
+.tile-picture--fill .tile-picture-outside {
+  opacity: 0.35;
 }

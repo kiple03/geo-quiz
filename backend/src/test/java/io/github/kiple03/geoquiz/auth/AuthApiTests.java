@@ -6,6 +6,7 @@ import io.github.kiple03.geoquiz.TestcontainersConfiguration;
 import io.github.kiple03.geoquiz.account.UserRepository;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Credentials;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Response;
+import java.time.Duration;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,7 +56,7 @@ class AuthApiTests {
   }
 
   @Test
-  void registeringLogsInWithAnHttpOnlySessionCookie() {
+  void registeringLogsInWithAnHttpOnlySessionCookieThatOutlastsTheBrowser() {
     String name = uniqueName();
     browser.get("/api/session");
 
@@ -63,9 +64,11 @@ class AuthApiTests {
 
     assertThat(response.status()).isEqualTo(201);
     assertThat(response.json().get("username").asString()).isEqualTo(name);
+    // ADR 0045: 400 days, so the server's 90 days without a visit decide when a login ends.
     assertThat(response.setCookie("JSESSIONID").orElseThrow())
         .containsIgnoringCase("HttpOnly")
-        .containsIgnoringCase("SameSite=Lax");
+        .containsIgnoringCase("SameSite=Lax")
+        .containsIgnoringCase("Max-Age=" + Duration.ofDays(400).toSeconds());
     assertThat(browser.get("/api/session").json().at("/user/username").asString()).isEqualTo(name);
   }
 

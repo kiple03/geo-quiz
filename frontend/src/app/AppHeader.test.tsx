@@ -22,7 +22,7 @@ describe('AppHeader', () => {
     renderApp('/leaderboard/capital?region=asia');
     const link = await within(header()).findByRole('link', { name: 'Leaderboard' });
     expect(link).toHaveAttribute('aria-current', 'page');
-    expect(link).toHaveAttribute('href', '/leaderboard/capital?region=asia');
+    expect(link).toHaveAttribute('href', '/leaderboard');
   });
 
   it('does not mark Leaderboard elsewhere', async () => {

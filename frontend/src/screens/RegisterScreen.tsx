@@ -5,6 +5,7 @@ import { CredentialsForm } from '../auth/CredentialsForm';
 import { authLinkState } from '../auth/returnTo';
 import { passwordHint, registerErrors, usernameHint } from '../auth/rules';
 import type { Credentials } from '../data/auth';
+import { dropKeptFillOwnedBy } from '../game/fill/keptGame';
 import { dropPendingRoundOwnedBy } from '../game/pendingRound';
 import { Island } from '../ui/Island';
 import SignedInNote from './SignedInNote';
@@ -31,6 +32,7 @@ function RegisterScreen() {
   const submit = async (credentials: Credentials) => {
     const user = await register(credentials);
     dropPendingRoundOwnedBy(user.username);
+    dropKeptFillOwnedBy(user.username);
   };
   return (
     <section className="auth-screen auth-screen--card">

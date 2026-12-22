@@ -104,6 +104,7 @@ function RoundSaveNote({ roundId, result, onSaved, ready = true }: RoundSaveNote
         <>
           Saved to <Link to="/scores">your scores</Link>.
           {save.place && <> {placeText(save.place)}</>}
+          {result.config.territories && <> With territories, it’s on no leaderboard.</>}
         </>
       )}
       {save.status === 'failed' && (
@@ -157,19 +158,20 @@ const boardName = (region: string | null) =>
 
 /**
  * The rank the round would have if it were saved; null while not asked or not known, and
- * for a round on no board (several regions, another question count, too fast). If the
+ * for a round on no board (several regions, territories, another question count, too fast). If the
  * server can't say, the note just goes without it.
  */
 function useWouldBe(ask: boolean, { config, score, total, durationMs }: RoundResult) {
   const api = useLeaderboardsApi();
   const [rank, setRank] = useState<number | null>(null);
   const { modeId, answerMethod, regions, territories } = config;
-  const onABoard = regions.length <= 1 && total === DEFAULT_QUESTION_COUNT;
+  // Rounds with territories are on no board (ADR 0046).
+  const onABoard = regions.length <= 1 && !territories && total === DEFAULT_QUESTION_COUNT;
   const region = regions[0] ?? null;
   useEffect(() => {
     if (!ask || !onABoard) return;
     let current = true;
-    api.wouldRank(modeId, answerMethod, region, territories, { score, durationMs }).then(
+    api.wouldRank(modeId, answerMethod, region, { score, durationMs }).then(
       (found) => {
         if (current) setRank(found);
       },
@@ -178,7 +180,7 @@ function useWouldBe(ask: boolean, { config, score, total, durationMs }: RoundRes
     return () => {
       current = false;
     };
-  }, [api, ask, onABoard, modeId, answerMethod, region, territories, score, durationMs]);
+  }, [api, ask, onABoard, modeId, answerMethod, region, score, durationMs]);
   return rank;
 }
 

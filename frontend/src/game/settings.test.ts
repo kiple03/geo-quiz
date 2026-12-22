@@ -106,14 +106,11 @@ describe('leaderboardLink', () => {
     });
   });
 
-  it('links to the board with territories when the round had them (ADR 0027)', () => {
-    expect(leaderboardLink('capital', 'pick', ['Europe'], true)).toEqual({
-      pathname: '/leaderboard/capital',
-      search: 'region=europe&territories=on',
-    });
+  it('has no board for rounds with territories (ADR 0046)', () => {
+    expect(leaderboardLink('capital', 'pick', ['Europe'], true)).toBeUndefined();
   });
 
   it('has no board for several regions', () => {
-    expect(leaderboardLink('capital', 'type', ['Africa', 'Europe'], true)).toBeUndefined();
+    expect(leaderboardLink('capital', 'type', ['Africa', 'Europe'], false)).toBeUndefined();
   });
 });

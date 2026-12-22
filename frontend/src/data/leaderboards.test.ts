@@ -36,22 +36,18 @@ describe('leaderboardsApi.board', () => {
         modeId: 'map-click',
         method: 'click',
         region: null,
-        territories: false,
         entries: [entry],
         you: null,
       }),
     );
 
-    const board = await leaderboardsApi.board('map-click', 'click', null, false);
+    const board = await leaderboardsApi.board('map-click', 'click', null);
 
-    expect(fetchMock.mock.calls[0][0]).toBe(
-      '/api/leaderboards/map-click?method=click&territories=false',
-    );
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/leaderboards/map-click?method=click');
     expect(board).toEqual({
       modeId: 'map-click',
       method: 'click',
       region: null,
-      territories: false,
       entries: [parsedEntry],
       you: null,
     });
@@ -64,27 +60,23 @@ describe('leaderboardsApi.board', () => {
         modeId: 'capital',
         method: 'type',
         region: 'Europe',
-        territories: true,
         entries: [entry],
         you,
       }),
     );
 
-    const board = await leaderboardsApi.board('capital', 'type', 'Europe', true);
+    const board = await leaderboardsApi.board('capital', 'type', 'Europe');
 
-    expect(fetchMock.mock.calls[0][0]).toBe(
-      '/api/leaderboards/capital?method=type&territories=true&region=Europe',
-    );
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/leaderboards/capital?method=type&region=Europe');
     expect(board.method).toBe('type');
     expect(board.region).toBe('Europe');
-    expect(board.territories).toBe(true);
     expect(board.you).toEqual({ ...parsedEntry, rank: 21, username: 'Bo' });
   });
 
   it('rejects an answer in another shape as not from the API', async () => {
     fetchMock.mockResolvedValue(json({ modeId: 'map-click', entries: [{ rank: '1' }] }));
 
-    await expect(leaderboardsApi.board('map-click', 'click', null, false)).rejects.toMatchObject({
+    await expect(leaderboardsApi.board('map-click', 'click', null)).rejects.toMatchObject({
       reachedApi: false,
     });
   });
@@ -94,7 +86,7 @@ describe('leaderboardsApi.board', () => {
       json({ modeId: 'map-click', region: null, entries: [], you: null }),
     );
 
-    await expect(leaderboardsApi.board('map-click', 'click', null, false)).rejects.toMatchObject({
+    await expect(leaderboardsApi.board('map-click', 'click', null)).rejects.toMatchObject({
       reachedApi: false,
     });
   });
@@ -105,7 +97,7 @@ describe('leaderboardsApi.board', () => {
     );
 
     const error: unknown = await leaderboardsApi
-      .board('chess', 'pick', null, false)
+      .board('chess', 'pick', null)
       .catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiError);
@@ -118,18 +110,45 @@ describe('leaderboardsApi.wouldRank (ADR 0040)', () => {
 
   it('asks for the rank a round would have on a board', async () => {
     fetchMock.mockResolvedValue(json({ rank: 4 }));
-    expect(await leaderboardsApi.wouldRank('capital', 'type', 'Europe', true, round)).toBe(4);
+    expect(await leaderboardsApi.wouldRank('capital', 'type', 'Europe', round)).toBe(4);
     expect(fetchMock.mock.calls[0][0]).toBe(
-      '/api/leaderboards/capital/place?method=type&territories=true&region=Europe&score=9&durationMs=23416',
+      '/api/leaderboards/capital/place?method=type&region=Europe&score=9&durationMs=23416',
     );
   });
 
   it('passes on that a round has none, and refuses any other answer', async () => {
     fetchMock.mockResolvedValueOnce(json({ rank: null }));
-    expect(await leaderboardsApi.wouldRank('capital', 'type', null, false, round)).toBeNull();
+    expect(await leaderboardsApi.wouldRank('capital', 'type', null, round)).toBeNull();
     fetchMock.mockResolvedValueOnce(json({}));
-    await expect(
-      leaderboardsApi.wouldRank('capital', 'type', null, false, round),
-    ).rejects.toBeInstanceOf(ApiError);
+    await expect(leaderboardsApi.wouldRank('capital', 'type', null, round)).rejects.toBeInstanceOf(
+      ApiError,
+    );
+  });
+});
+
+describe('leaderboardsApi.boards (ADR 0046)', () => {
+  it('asks for the first page, and parses each board', async () => {
+    fetchMock.mockResolvedValue(
+      json({
+        boards: [
+          { modeId: 'map-click', method: 'click', players: 23, first: entry, yourRank: 4 },
+          { modeId: 'capital', method: 'pick', players: 1, first: entry, yourRank: null },
+        ],
+      }),
+    );
+
+    const boards = await leaderboardsApi.boards();
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/leaderboards');
+    expect(boards).toEqual([
+      { modeId: 'map-click', method: 'click', players: 23, first: parsedEntry, yourRank: 4 },
+      { modeId: 'capital', method: 'pick', players: 1, first: parsedEntry, yourRank: null },
+    ]);
+  });
+
+  it('rejects an answer in another shape as not from the API', async () => {
+    fetchMock.mockResolvedValue(json({ boards: [{ modeId: 'map-click', method: 'click' }] }));
+
+    await expect(leaderboardsApi.boards()).rejects.toMatchObject({ reachedApi: false });
   });
 });

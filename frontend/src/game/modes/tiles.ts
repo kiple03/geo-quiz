@@ -2,6 +2,7 @@ import { capitalMode } from './capital/mode';
 import { capitalCountryMode } from './capital-country/mode';
 import { flagNameMode } from './flag-name/mode';
 import { flagPickMode } from './flag-pick/mode';
+import { FILL_ID, FILL_TITLE } from '../fill/fillSettings';
 import { mapClickMode } from './map-click/mode';
 import type { GameMode } from './types';
 
@@ -20,7 +21,12 @@ export type Tint = 'rose' | 'ochre' | 'sage' | 'lilac';
  * countries and flags per region are in `screens/home/tileSamples.ts`): a country among
  * its neighbours, the region's capitals, or three of its flags.
  */
-export type TilePicture = { kind: 'map' } | { kind: 'capital' } | { kind: 'flags' };
+export type TilePicture =
+  | { kind: 'map' }
+  | { kind: 'capital' }
+  | { kind: 'flags' }
+  /** Fill the map: the region's map, some countries hatched (ADR 0044). */
+  | { kind: 'fill' };
 
 /**
  * The start screen's layout (ADR 0018, Screens): "sheet and globe", the corner globe
@@ -35,7 +41,7 @@ export interface TileGroup {
   label: string;
 }
 
-export interface GameTile {
+interface TileBase {
   /** Stable; not in any URL (a start screen is a mode's, `/games/:modeId`). */
   id: string;
   title: string;
@@ -43,25 +49,51 @@ export interface GameTile {
   /** Neighbouring tiles never share one (tested). */
   tint: Tint;
   picture: TilePicture;
+}
+
+/** A tile of game modes, rounds of questions. */
+export interface GameTile extends TileBase {
   start: StartLayout;
   /** The tile's modes, the one a tile opens first. Every mode is on exactly one tile. */
   modes: readonly [GameMode, ...GameMode[]];
 }
 
+/** Fill the map's tile: a game of its own, not a mode (ADR 0047). */
+export interface FillTile extends TileBase {
+  game: typeof FILL_ID;
+}
+
+/** A tile on the home page. */
+export type HomeTile = GameTile | FillTile;
+
+export const isFillTile = (tile: HomeTile): tile is FillTile => 'game' in tile;
+
 const MAP_MODES: TileGroup = { id: 'map', label: 'Map modes' };
 const CAPITALS_AND_FLAGS: TileGroup = { id: 'capitals-flags', label: 'Capitals and flags' };
 
-/** Every tile, in home page order; a group's tiles stay together. New kinds of games get new groups. */
+const countryTile: GameTile = {
+  id: 'country',
+  title: 'Find the country',
+  group: MAP_MODES,
+  tint: 'rose',
+  picture: { kind: 'map' },
+  start: { kind: 'globe', marks: 'countries' },
+  modes: [mapClickMode],
+};
+
+/** Fill the map, second under "Map modes", lilac (ADR 0044). */
+export const fillTile: FillTile = {
+  id: 'fill',
+  title: FILL_TITLE,
+  group: MAP_MODES,
+  tint: 'lilac',
+  picture: { kind: 'fill' },
+  game: FILL_ID,
+};
+
+/** The tiles of game modes, in home page order. */
 export const gameTiles: readonly GameTile[] = [
-  {
-    id: 'country',
-    title: 'Find the country',
-    group: MAP_MODES,
-    tint: 'rose',
-    picture: { kind: 'map' },
-    start: { kind: 'globe', marks: 'countries' },
-    modes: [mapClickMode],
-  },
+  countryTile,
   {
     id: 'capitals',
     title: 'Capitals',
@@ -82,10 +114,16 @@ export const gameTiles: readonly GameTile[] = [
   },
 ];
 
+/**
+ * Every tile, in home page order; a group's tiles stay together. New kinds of games get new
+ * groups.
+ */
+export const homeTiles: readonly HomeTile[] = [countryTile, fillTile, ...gameTiles.slice(1)];
+
 /** The groups, in home page order, each with its tiles. */
-export function tileGroups(): { group: TileGroup; tiles: GameTile[] }[] {
-  const groups: { group: TileGroup; tiles: GameTile[] }[] = [];
-  for (const tile of gameTiles) {
+export function tileGroups(): { group: TileGroup; tiles: HomeTile[] }[] {
+  const groups: { group: TileGroup; tiles: HomeTile[] }[] = [];
+  for (const tile of homeTiles) {
     const last = groups.at(-1);
     if (last?.group.id === tile.group.id) last.tiles.push(tile);
     else groups.push({ group: tile.group, tiles: [tile] });

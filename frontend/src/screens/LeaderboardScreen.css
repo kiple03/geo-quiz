@@ -103,3 +103,9 @@
   line-height: 1;
   text-align: center;
 }
+
+/* "← All leaderboards" (ADR 0046). */
+.leaderboard-back {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}

@@ -78,6 +78,11 @@ export interface MapZoomControls {
    * always closer than now (until the deepest zoom).
    */
   zoomTo(bounds: MapBounds, pxPerUnit: number): void;
+  /**
+   * Moves the map only as far as needed to bring the bounds into view, at the same zoom
+   * (ADR 0044: never zooms by itself). Bounds larger than the view are centred.
+   */
+  nudge(bounds: MapBounds): void;
 }
 
 /** What the map shows right now. */
@@ -159,6 +164,21 @@ function padded([[x0, y0], [x1, y1]]: MapBounds): MapBounds {
   ];
 }
 
+/** Room kept round bounds brought into view by `nudge`, as a share of the view. */
+const NUDGE_MARGIN = 0.08;
+
+/**
+ * How far to move the view (`low` to `high`, one axis) so `from`–`to` is in it with some room:
+ * 0 if it already is, its middle to the view's if it is too large to fit.
+ */
+export function nudgeBy(from: number, to: number, low: number, high: number): number {
+  const margin = (high - low) * NUDGE_MARGIN;
+  if (to - from > high - low - 2 * margin) return (from + to) / 2 - (low + high) / 2;
+  if (from < low) return from - low - margin;
+  if (to > high) return to - high + margin;
+  return 0;
+}
+
 /** The view at zoom `k`, with map point `[x, y]` in the middle of the viewBox. */
 function centeredOn([x, y]: [number, number], k: number, width: number, height: number) {
   return zoomIdentity
@@ -204,6 +224,20 @@ export function acceptsGesture(event: MouseEvent | WheelEvent | TouchEvent): boo
 export function wheelDelta(event: WheelEvent): number {
   const unit = event.deltaMode === 1 ? 0.05 : event.deltaMode ? 1 : 0.002;
   return -event.deltaY * unit * (event.ctrlKey ? 10 : WHEEL_SPEED);
+}
+
+/**
+ * Keeps the browser from zooming the whole page over the map (issue #138). d3-zoom lets go of
+ * a wheel event that changes nothing, as at the deepest zoom: a trackpad's pinch then zoomed
+ * the window, and the wheel scrolled the page. Zooming out with the wheel still scrolls it once
+ * the whole map shows. Returns the clean-up.
+ */
+export function keepWheel(svg: SVGSVGElement, enabled: () => boolean = () => true): () => void {
+  const onWheel = (event: WheelEvent) => {
+    if (enabled() && (event.ctrlKey || event.deltaY < 0)) event.preventDefault();
+  };
+  svg.addEventListener('wheel', onWheel, { passive: false });
+  return () => svg.removeEventListener('wheel', onWheel);
 }
 
 /**
@@ -359,6 +393,7 @@ export function useMapZoom(
     const selection = select(svg);
     // No double-click zoom: its first click would already have answered the question.
     selection.call(behavior).on('dblclick.zoom', null);
+    const letWheelGo = keepWheel(svg);
     if (initialViewRef.current === 'return' && !rememberedHome) {
       returnFromRef.current ??= rememberedView;
     }
@@ -394,6 +429,7 @@ export function useMapZoom(
 
     return () => {
       observer?.disconnect();
+      letWheelGo();
       selection.interrupt().on('.zoom', null);
       behaviorRef.current = null;
     };
@@ -455,6 +491,18 @@ export function useMapZoom(
           // Never zoom in: keep the current zoom if the bounds fit at it.
           if (fitted.k <= t.k) return fitted;
           return centeredOn([(x0 + x1) / 2, (y0 + y1) / 2], t.k, width, height);
+        }),
+      nudge: (bounds) =>
+        moveTo((t) => {
+          const [middleX, middleY] = t.invert([width / 2, height / 2]);
+          const [[x0, y0], [x1, y1]] = nearestBounds(bounds, middleX);
+          const [topLeft, bottomRight] = extentRef.current;
+          const [left, top] = t.invert(topLeft);
+          const [right, bottom] = t.invert(bottomRight);
+          const dx = nudgeBy(x0, x1, left, right);
+          const dy = nudgeBy(y0, y1, top, bottom);
+          if (dx === 0 && dy === 0) return null;
+          return centeredOn([middleX + dx, middleY + dy], t.k, width, height);
         }),
       zoomTo: (bounds, pxPerUnit) =>
         moveTo((t) => {

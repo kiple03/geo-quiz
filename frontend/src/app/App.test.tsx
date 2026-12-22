@@ -77,6 +77,7 @@ describe('App routing', () => {
       .filter((link) => link.getAttribute('href')?.startsWith('/games/'));
     expect(tiles.map((tile) => tile.getAttribute('href'))).toEqual([
       '/games/map-click',
+      '/games/fill-the-map',
       '/games/capital',
       '/games/flag-name',
     ]);

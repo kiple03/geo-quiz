@@ -162,6 +162,12 @@ function StartScreen() {
         </Link>
       )}
       {dropped && <DroppedNote round={dropped.state.config} question={dropped.state.current + 1} />}
+      {/* ADR 0046: only rounds of countries are on the leaderboards. */}
+      {territories && (
+        <p className="start-no-board note">
+          These rounds count for your own bests, but are on no leaderboard.
+        </p>
+      )}
     </div>
   );
 
