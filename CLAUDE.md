@@ -116,7 +116,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   player's place; "← All leaderboards" on a board focuses its line via `boardBackState`),
   `LeaderboardScreen` at `/leaderboard/:modeId` (the top
   three as hills above the table, `leaderboard/BoardPeaks`: podium order, height by
-  place, `aria-hidden`, a new `key` per board so they rise again; on a phone
+  place, `aria-hidden`, each player's island over their name, a new `key` per board so they rise again; on a phone
   (`ui/useNarrow`) the choices fold into `leaderboard/FilterSlip`, which names the board, and
   the rules go below it; while another board loads the last one stays, dimmed and `inert`,
   ADR 0040), `SettingsScreen` at
@@ -169,7 +169,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   coast never touches the field's edge; `Island` draws in on every new name (Register as
   it is typed, lettered with the name and highest point; the account page);
   `IslandMark` is the largest piece of land's coast alone, the player's mark in the
-  header's menu and on their leaderboard row; shapes are cached by name). d3-contour
+  header's menu and every player's on the leaderboards, ADR 0055; shapes are cached by name). d3-contour
   loads through `ui/loadContours.ts` for all of these. `Glide` (ADR 0040: a box that
   glides to its content's new height, `glideHeight.ts`, one observer for all, outer boxes
   follow inner ones; put anything that appears or grows in one, or reserve its height).

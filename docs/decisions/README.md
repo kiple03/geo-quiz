@@ -60,3 +60,4 @@ supersede it with a new one.
 | [0052](0052-ways-back-between-pages.md)               | Ways back between pages: a strip, a back line, kept results   | Accepted                                          |
 | [0053](0053-a-limit-on-every-request.md)              | One roomy rate limit on every API request                     | Accepted                                          |
 | [0054](0054-fill-the-map-boards.md)                   | Fill the map: a board for every region, normal and hard       | Accepted                                          |
+| [0055](0055-islands-on-leaderboards.md)               | Every player's island on the leaderboards                     | Accepted                                          |

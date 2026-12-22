@@ -150,9 +150,9 @@ export function Island({ name, lettered = false, className }: IslandProps) {
 }
 
 /**
- * The player's mark: their island's coast, small, beside their name (the header's menu,
- * their leaderboard row). Keeps its room while the island loads. Hidden from screen
- * readers: the name and "(you)" say it.
+ * A player's mark: their island's coast, small, beside their name (the header's menu,
+ * every player on a leaderboard, ADR 0055). Keeps its room while the island loads. Hidden from screen
+ * readers: the name says it.
  */
 export function IslandMark({ name, className }: { name: string; className?: string }) {
   const shape = useIslandShape(name);

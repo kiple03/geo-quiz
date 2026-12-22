@@ -6,8 +6,8 @@ import { dateFormat, formatBehind, formatClock, isoDuration } from '../format';
 import '../scoresTable.css';
 
 /**
- * A board's table (ADR 0014): rank, player, score, time and date, the player's own row
- * marked, and their place below the top after a gap. Shared by every leaderboard.
+ * A board's table (ADR 0014): rank, player with their island (ADR 0055), score, time and
+ * date, the player's own row marked, and their place below the top after a gap. Shared by every leaderboard.
  */
 export default function BoardTable({
   board,
@@ -97,7 +97,7 @@ function EntryRow({
       </td>
       <td className="scores-lead">
         <span className="scores-lead-line">
-          {you && <IslandMark name={entry.username} className="leaderboard-island" />}
+          <IslandMark name={entry.username} className="leaderboard-island" />
           {you ? (
             // A long name is cut with "…" before "(you)" is.
             <span className="scores-lead-text leaderboard-you-text">

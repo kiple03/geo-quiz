@@ -231,10 +231,6 @@ function fillLine(map: keyof FillBoards, fill: FillBoard | null, username: strin
 function BoardLine({ line, username }: { line: Line; username: string | null }) {
   const { board } = line;
   const first = board?.first;
-  const firstIsYou =
-    first !== undefined &&
-    username !== null &&
-    first.username.toLowerCase() === username.toLowerCase();
   const yourRank = board?.yourRank ?? null;
   const players = board?.players ?? 0;
   return (
@@ -257,7 +253,7 @@ function BoardLine({ line, username }: { line: Line; username: string | null }) 
       {first ? (
         <td className="leaderboards-first">
           <span className="leaderboards-name">
-            {firstIsYou && <IslandMark name={first.username} className="leaderboard-island" />}
+            <IslandMark name={first.username} className="leaderboard-island" />
             <span className="scores-lead-text">{first.username}</span>
           </span>
           <span className="leaderboards-result figure">
