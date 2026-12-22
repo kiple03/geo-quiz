@@ -21,6 +21,8 @@ import {
 } from '../../map/geometry';
 import { useMapDetail } from '../../map/useMapDetail';
 import { playAgain, showSecondCopy } from '../../map/cull';
+import { landOf } from '../../map/paper/land';
+import { usePaper } from '../../map/paper/usePaper';
 import { needsSecondCopy, nearestX } from '../../map/wrap';
 import ZoomButtons from '../../map/ZoomButtons';
 import { useMotion } from '../../settings/motion';
@@ -263,16 +265,26 @@ function InsetMap({
   useEffect(() => {
     countryDetail(targetId).catch(() => {}); // the map's shape will do
   }, [targetId]);
+  // The printed-paper look (ADR 0048), under and over the flat map; the globe has its own.
+  const land = useMemo(() => landOf(geometry.shapes, detail), [geometry, detail]);
+  const { underRef, overRef, paper } = usePaper(land);
   const zoom = useInsetZoom(svgRef, {
     size,
     enabled: answered,
     onView: (view) => {
       place(view);
+      if (size) paper.move(view, size);
       detailEvents.onZoom({ k: view.k, pixelsPerUnit: 1 });
     },
     onGrab: explore,
-    onStart: detailEvents.onZoomStart,
-    onEnd: detailEvents.onZoomEnd,
+    onStart: () => {
+      paper.hold();
+      detailEvents.onZoomStart();
+    },
+    onEnd: () => {
+      paper.settle();
+      detailEvents.onZoomEnd();
+    },
   });
   // Stable, so Land is drawn again only for new detail.
   const clipId = useCallback((id: string) => `${hatchId}-cells-${id}`, [hatchId]);
@@ -396,6 +408,7 @@ function InsetMap({
         <div ref={boxRef} className="inset-map-box">
           {ready && (
             <>
+              <div ref={underRef} className="paper-map" aria-hidden="true" />
               <svg
                 ref={svgRef}
                 className="inset-map-svg"
@@ -464,6 +477,7 @@ function InsetMap({
                   </g>
                 )}
               </svg>
+              <div ref={overRef} className="paper-map" aria-hidden="true" />
               <InsetGlobe
                 world={world}
                 centre={centre}

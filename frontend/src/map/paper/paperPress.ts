@@ -1,0 +1,68 @@
+import { MAP_WIDTH, toMapPoint } from '../geometry';
+import type { PaperColors } from './drawPaper';
+import type { LandPath } from './land';
+import type { PaperDone, PaperJob } from './paperWorker';
+import type { SheetArea } from './sheet';
+
+/** The page's side of `paperWorker`: one worker for all maps, made for the first drawing. */
+
+/** Whether the browser can: not jsdom. Without it a map has just its own shapes. */
+export const canDrawPaper = () =>
+  typeof Worker === 'function' && typeof OffscreenCanvas === 'function';
+
+const GRID_DEGREES = 15;
+const steps = (from: number, to: number) =>
+  Array.from({ length: (to - from) / GRID_DEGREES + 1 }, (_, i) => from + i * GRID_DEGREES);
+const GRID = {
+  x: steps(-180, 165).map((lon) => toMapPoint([lon, 0])[0]),
+  y: steps(-75, 75).map((lat) => toMapPoint([0, lat])[1]),
+};
+
+let worker: Worker | null = null;
+let jobs = 0;
+const waiting = new Map<number, (done: PaperDone | null) => void>();
+
+/** The lands the worker has, the last used last; it keeps only a few. */
+const known: { land: readonly LandPath[]; id: number }[] = [];
+const MOST_LANDS = 3;
+
+function start(): Worker {
+  const started = new Worker(new URL('./paperWorker.ts', import.meta.url), { type: 'module' });
+  started.onmessage = ({ data }: MessageEvent<PaperDone>) => {
+    waiting.get(data.id)?.(data);
+    waiting.delete(data.id);
+  };
+  // A worker that can't be loaded, or a drawing that failed: the map does without.
+  started.onerror = () => {
+    for (const answer of waiting.values()) answer(null);
+    waiting.clear();
+  };
+  return started;
+}
+
+/** Draws a piece of the paper map; null if that failed. */
+export function printPaper(
+  area: SheetArea,
+  land: readonly LandPath[],
+  colors: PaperColors,
+  phone: boolean,
+): Promise<PaperDone | null> {
+  worker ??= start();
+  const id = ++jobs;
+  const at = known.findIndex((one) => one.land === land);
+  const kept = at < 0 ? { land, id } : known.splice(at, 1)[0];
+  known.push(kept);
+  const job: PaperJob = {
+    id,
+    landId: kept.id,
+    land: at < 0 ? land : undefined,
+    forget: known.length > MOST_LANDS ? known.shift()!.id : undefined,
+    area,
+    colors,
+    phone,
+    around: MAP_WIDTH,
+    grid: GRID,
+  };
+  worker.postMessage(job);
+  return new Promise((resolve) => waiting.set(id, resolve));
+}

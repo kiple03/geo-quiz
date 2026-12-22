@@ -1,0 +1,59 @@
+# 0048. The flat maps look printed on old paper
+
+- **Status:** Accepted
+- **Date:** 2026-12-22
+- **Issue:** #125
+
+## Context
+
+The game looks like an atlas page (ADR 0018), but its maps were flat areas of colour. Marius
+chose the look of an old printed map from a preview, and approved a draft of it on the real maps
+([pictures](../previews/paper-map/README.md)). Drawing it takes far longer than a frame, and
+dragging and zooming have to stay smooth on phones.
+
+## Decision
+
+### The look
+
+On every flat map: the map game, Fill the map, the map beside a capital or flag question, and the
+results. Globes stay as they are, and so does the small picture of a country that runs off the
+map.
+
+- From below: the sea, a grid every 15°, a glow along the coast on the sea's side, the sea's
+  names, a dark coast line, the land with its borders and answers, a glow on the land's side, and
+  the paper's stains and grain over all of it. The stains and grain move with the map.
+- At night the grain is light on the dark map, not dark.
+- The names of oceans and seas are placed by hand (`map/paper/seaNames.ts`), the smaller seas only
+  once zoomed in. None contains a country's name. "Indian Ocean" hints at India; that was accepted.
+- The coast follows the shapes on screen, also the finer ones (ADR 0042). In Fill the map's hard
+  mode it is drawn from the one blank land, so no border shows.
+
+### How it is drawn
+
+- **Two layers beside the SVG**, one under it and one over it (`usePaper`). The coast is a line
+  under the land, whose fill covers its inner half: no need to work out which lines are coast.
+- **A worker draws them** (`OffscreenCanvas`) and hands over finished pictures. The page only puts
+  them in place, so a drawing costs no frames. The names are ordinary elements.
+- **The drawing is larger than the view**, by up to half a view on each side, and at most 8
+  million pixels a layer. While the map moves it is moved and scaled along. It is drawn again
+  when the map is still, or sooner if it no longer covers the view or is stretched to twice its
+  size. A whole-world drawing covers the view wherever it is dragged.
+- **The glows** come from a picture of the land at a quarter of the size: a distance for the sea's
+  side, a blur for the land's, both worked out in code, as Safari may lack the canvas `filter`.
+- **No `mix-blend-mode`**: the day's paper is a see-through dark brown, which looks nearly the same
+  and costs phones less.
+- The last drawing is kept for the next question's map.
+
+## Alternatives considered
+
+- **Drawing on the page's own thread:** simpler, but a drawing took over half a second on a
+  simulated slow phone, a visible stop in the middle of a zoom.
+- **SVG filters or a second set of coast paths:** drawn again on every frame of a drag.
+- **Only the paper, without grid lines; dark paper at night:** shown as options, not chosen.
+
+## Consequences
+
+- During a fast zoom the coast is soft, and at the edges missing, for a moment.
+- Without workers or `OffscreenCanvas` the maps look as before. All browsers the site's CSS
+  already needs have both.
+- A new flat map has to add the two layers and call `usePaper`.

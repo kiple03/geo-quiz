@@ -30,6 +30,10 @@
   position: absolute;
   inset: 0;
   display: block;
+}
+
+.inset-map-svg,
+.inset-map .paper-map {
   transition: opacity 0.35s ease-out;
 }
 
@@ -43,7 +47,8 @@
   cursor: grabbing;
 }
 
-.inset-map--globe .inset-map-svg {
+.inset-map--globe .inset-map-svg,
+.inset-map--globe .paper-map {
   opacity: 0;
 }
 

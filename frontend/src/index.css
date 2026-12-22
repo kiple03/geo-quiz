@@ -33,6 +33,14 @@
   /* Land on a map that is never asked about: greyer by day, darker at night. */
   --color-land-quiet: light-dark(#d9ccae, #201d17);
 
+  /* The paper map (ADR 0048), drawn on canvases: coast, its glow on both sides, the sea's
+     names and grid, and the paper's stains (dark by day, light at night). */
+  --map-coast: light-dark(#43382a, #c2b493);
+  --map-sea-glow: light-dark(#6d9594, #4d7a88);
+  --map-land-glow: light-dark(#a97f3f, #8a7345);
+  --map-lettering: light-dark(#4d7073, #7fa3ad);
+  --map-stain: light-dark(#513717, #ecdcbe);
+
   /* Country tints, as neighbours on a political map: never two alike side by side. */
   --tint-rose: light-dark(#e3b9a6, #6f4a3e);
   --tint-ochre: light-dark(#e4cd8c, #6e5f33);

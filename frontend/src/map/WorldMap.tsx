@@ -37,6 +37,9 @@ import { shapeCoasts, shapeFills } from './detail';
 import { useMapDetail } from './useMapDetail';
 import { useMapZoom, type MapView } from './useMapZoom';
 import { needsSecondCopy, nearestX, onFirstCopy, unionBounds } from './wrap';
+import { landOf } from './paper/land';
+import { inPixels } from './paper/sheet';
+import { usePaper } from './paper/usePaper';
 import ZoomButtons from './ZoomButtons';
 import './WorldMap.css';
 
@@ -408,6 +411,9 @@ function WorldMap({
   const home = useMemo(() => (homeArea ? projectBox(homeArea) : WORLD_VIEW), [homeArea]);
   // Finer shapes once zoomed in (ADR 0042).
   const { detail, ...detailEvents } = useMapDetail({ svgRef, layerRef });
+  // The printed-paper look (ADR 0048), under and over the SVG.
+  const land = useMemo(() => landOf(shapes, detail), [shapes, detail]);
+  const { underRef, overRef, paper } = usePaper(land);
   const zoom = useMapZoom(svgRef, layerRef, {
     width,
     height,
@@ -415,11 +421,17 @@ function WorldMap({
     home,
     onZoom: (view) => {
       updateOverlays(view);
+      const { view: inPx, size } = inPixels(view);
+      paper.move(inPx, size);
       detailEvents.onZoom(view);
     },
-    onZoomStart: detailEvents.onZoomStart,
+    onZoomStart: () => {
+      paper.hold();
+      detailEvents.onZoomStart();
+    },
     onZoomEnd: () => {
       pointAgain();
+      paper.settle();
       detailEvents.onZoomEnd();
     },
   });
@@ -811,6 +823,7 @@ function WorldMap({
 
   return (
     <div className="world-map">
+      <div ref={underRef} className="paper-map" aria-hidden="true" />
       <svg
         ref={svgRef}
         className={`world-map__svg${onCountryClick ? ' world-map__svg--answering' : ''}`}
@@ -904,6 +917,7 @@ function WorldMap({
           </g>
         )}
       </svg>
+      <div ref={overRef} className="paper-map" aria-hidden="true" />
       {picture && pictured && (
         <PointedPicture shapes={shapes} shape={pictured} view={picture.view} />
       )}
