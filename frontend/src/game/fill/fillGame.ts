@@ -61,6 +61,13 @@ export function areaCountries(countries: readonly Country[], region: string | nu
   return countries.filter((c) => c.isCountry && (region === null || c.region === region));
 }
 
+/**
+ * Whether a game left earlier can still be finished: not one begun before its region changed
+ * size (ADR 0050).
+ */
+export const canGoOnWithFill = (game: FillGame, countries: readonly Country[]): boolean =>
+  game.total === areaCountries(countries, game.region).length;
+
 export function newFillGame(settings: FillSettings, total: number): FillGame {
   return { ...settings, total, found: [], clock: { kind: 'idle' } };
 }

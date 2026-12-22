@@ -60,6 +60,40 @@ describe('The strip with the waiting round (ADR 0052)', () => {
     expect(strip()).not.toBeInTheDocument();
   });
 
+  it('leaves out a map whose region has changed size since (ADR 0050)', async () => {
+    const left = (total: number) =>
+      keepPlayingFill(
+        pauseClock(addFound(newFillGame({ region: 'Europe', hard: false }, total), 'NOR', 0), 1000),
+      );
+    const size = fixtureCountries.filter((c) => c.isCountry && c.region === 'Europe').length;
+    left(size);
+    open('/settings');
+    expect(await screen.findByText('Go on with the map')).toBeInTheDocument();
+    cleanup();
+
+    left(size + 1);
+    open('/settings');
+    await waitFor(() => expect(strip()).not.toBeInTheDocument());
+    cleanup();
+    open('/games/fill-the-map?region=europe');
+    expect(await screen.findByRole('link', { name: 'Start the map' })).toBeInTheDocument();
+  });
+
+  it('leaves out a round that asks about a country moved out of its region (ADR 0050)', async () => {
+    const user = open('/play/map-click?region=europe');
+    await screen.findByRole('application', { name: 'World map' });
+    await click(user, 'Settings');
+    expect(strip()).toBeInTheDocument();
+    cleanup();
+
+    const moved = fixtureCountries.map((c) => ({
+      ...c,
+      region: c.region === 'Europe' ? 'Asia' : c.region,
+    }));
+    open('/settings', { loaders: { countries: () => Promise.resolve(moved) } });
+    await waitFor(() => expect(strip()).not.toBeInTheDocument());
+  });
+
   it('is left out on the round’s own start page, and on log in', async () => {
     const user = open('/play/map-click?region=europe');
     await screen.findByRole('application', { name: 'World map' });
@@ -83,11 +117,12 @@ describe('The strip with the waiting round (ADR 0052)', () => {
     const later = Date.now() + 60_000;
     now.mockReturnValue(later);
     const settings = { region: null, hard: false };
-    keepPlayingFill(pauseClock(addFound(newFillGame(settings, 4), 'AAA', later), later));
+    const total = fixtureCountries.filter((c) => c.isCountry).length;
+    keepPlayingFill(pauseClock(addFound(newFillGame(settings, total), 'AAA', later), later));
     now.mockRestore();
     open('/privacy');
     expect(await screen.findByRole('region', { name: 'Your waiting map' })).toHaveTextContent(
-      'Fill the map Waiting at 1 of 4',
+      `Fill the map Waiting at 1 of ${total}`,
     );
     expect(screen.getByRole('link', { name: 'Go on with the map' })).toHaveAttribute(
       'href',

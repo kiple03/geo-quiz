@@ -79,9 +79,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   chip the player just picked. It shows `ErrorPage` (ADR 0032): "Run aground" with the
   `Wreck` motif, focus on the heading, the raw message only in closed details, "Try
   again" reloads (`app/reloadPage.ts`, mocked in tests), "Your round is kept" on a play
-  page holding one (`useWaitingRound`, so it needs the `AuthProvider`).
+  page holding one (`useWaitingRound`, so it needs the `AuthProvider` and `GameDataProvider`).
 - Ways back (ADR 0052): `app/WaitingStrip` (in the header: the round or map left unfinished,
-  the one last kept by `keptAt`; it raises `--header-height`); `app/BackLine` above every page's
+  the one last kept by `keptAt`; it raises `--header-height`; read both through `useWaitingRound` and
+  `useWaitingFill`, which leave out one the data no longer fits, e.g. a country moved region); `app/BackLine` above every page's
   heading but log in's and the like (where the player came from, by the browser's Back, else its
   `parent`, the atlas by default; `app/cameFrom.ts` follows it in `AppShell`, so links carry
   nothing; a new page needs a label in its `PAGES`); `app/atlasSearch.ts` `useAtlasSearch` (the

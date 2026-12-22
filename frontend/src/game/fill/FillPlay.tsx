@@ -25,6 +25,7 @@ import {
   addFound,
   durationOf,
   areaCountries,
+  canGoOnWithFill,
   finish,
   HINT_MS,
   nameIndex,
@@ -128,8 +129,7 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   const finished = toSave ?? (shown && { game: shown.game, resultId: shown.id });
   const [kept] = useState(() => {
     const left = finished ? undefined : playingFillFor(settings, player);
-    // One begun before its region changed size can no longer be finished (ADR 0050).
-    return left?.game.total === area.length ? left : undefined;
+    return left && canGoOnWithFill(left.game, data.countries) ? left : undefined;
   });
   const [game, setGameState] = useState<FillGame>(() => {
     if (finished) return finished.game;

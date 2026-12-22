@@ -1,7 +1,6 @@
 import { useEffect, type MouseEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import BackLine from '../../app/BackLine';
-import { useAuth } from '../../auth/authContext';
 import { fillBestFor } from '../../data/fillResults';
 import { useGameData } from '../../data/gameDataContext';
 import { warmPaper } from '../../map/paper/paperPress';
@@ -27,7 +26,8 @@ import {
   formatFillClock,
   sameSettings,
 } from './fillSettings';
-import { dropKeptFill, waitingFill } from './keptGame';
+import { dropKeptFill } from './keptGame';
+import { useWaitingFill } from './useWaitingFill';
 import { useFillBests } from './useFillBests';
 
 type MapChoice = keyof typeof FILL_DESCRIPTIONS;
@@ -41,9 +41,7 @@ function FillStartScreen() {
   useEffect(warmPaper, []);
   const [searchParams, setSearchParams] = useSearchParams();
   const settings = fillSettingsFromSearch(searchParams);
-  const { state: auth } = useAuth();
-  const player = auth.status === 'user' ? auth.user.username : undefined;
-  const waiting = auth.status === 'loading' ? undefined : waitingFill(player);
+  const waiting = useWaitingFill();
   const goOn = waiting && sameSettings(waiting, settings) ? waiting : undefined;
   const dropped = waiting && !goOn ? waiting : undefined;
 
