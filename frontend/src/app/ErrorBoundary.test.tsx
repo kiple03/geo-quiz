@@ -2,10 +2,11 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { AuthProvider } from '../auth/AuthProvider';
+import { GameDataProvider } from '../data/GameDataProvider';
 import { startRound } from '../game/engine/round';
 import type { RoundConfig } from '../game/engine/types';
 import { keepPlayingRound } from '../game/pendingRound';
-import { fakeAuthApi } from '../test/fixtures';
+import { fakeAuthApi, fixtureLoaders } from '../test/fixtures';
 import ErrorBoundary from './ErrorBoundary';
 import { reloadPage } from './reloadPage';
 
@@ -22,13 +23,15 @@ function ThrowsAString(): never {
 
 function renderBroken(path = '/', Crash: () => never = Broken) {
   return render(
-    <AuthProvider api={fakeAuthApi()}>
-      <MemoryRouter initialEntries={[path]}>
-        <ErrorBoundary resetKey="1">
-          <Crash />
-        </ErrorBoundary>
-      </MemoryRouter>
-    </AuthProvider>,
+    <GameDataProvider loaders={fixtureLoaders}>
+      <AuthProvider api={fakeAuthApi()}>
+        <MemoryRouter initialEntries={[path]}>
+          <ErrorBoundary resetKey="1">
+            <Crash />
+          </ErrorBoundary>
+        </MemoryRouter>
+      </AuthProvider>
+    </GameDataProvider>,
   );
 }
 

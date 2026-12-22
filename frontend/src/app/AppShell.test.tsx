@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { AuthProvider } from '../auth/AuthProvider';
-import { fakeAuthApi } from '../test/fixtures';
+import { GameDataProvider } from '../data/GameDataProvider';
+import { fakeAuthApi, fixtureLoaders } from '../test/fixtures';
 import { renderApp } from '../test/renderApp';
 import AppShell from './AppShell';
 
@@ -25,15 +26,17 @@ describe('AppShell error handling', () => {
     const user = userEvent.setup();
     crash = true;
     render(
-      <AuthProvider api={fakeAuthApi()}>
-        <MemoryRouter initialEntries={['/']}>
-          <Routes>
-            <Route element={<AppShell />}>
-              <Route index element={<FlakyHome />} />
-            </Route>
-          </Routes>
-        </MemoryRouter>
-      </AuthProvider>,
+      <GameDataProvider loaders={fixtureLoaders}>
+        <AuthProvider api={fakeAuthApi()}>
+          <MemoryRouter initialEntries={['/']}>
+            <Routes>
+              <Route element={<AppShell />}>
+                <Route index element={<FlakyHome />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </GameDataProvider>,
     );
     expect(screen.getByRole('heading', { name: 'Run aground' })).toBeInTheDocument();
 

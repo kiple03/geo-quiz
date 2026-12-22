@@ -103,19 +103,10 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   ResponseEntity<ProblemDetail> tooManyRequests(TooManyRequestsException e) {
     long seconds = e.retryAfterSeconds();
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.TOO_MANY_REQUESTS,
-            "Too many requests. Wait " + waitInWords(seconds) + ", then try again.");
+        ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.playerMessage());
     return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
         .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
         .body(problem);
-  }
-
-  /** "30 seconds" under a minute, else whole minutes rounded up: "3 minutes". */
-  static String waitInWords(long seconds) {
-    if (seconds < 60) return seconds == 1 ? "1 second" : seconds + " seconds";
-    long minutes = (seconds + 59) / 60;
-    return minutes == 1 ? "1 minute" : minutes + " minutes";
   }
 
   /**

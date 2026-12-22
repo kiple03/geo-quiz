@@ -30,6 +30,7 @@ import ResultsView from './ResultsView';
 import { roundSearchFor } from './settings';
 import { createRoundQuestions } from './setup';
 import { dropShownResults, shownRoundAt } from './shownResults';
+import { canGoOnWith } from './useWaitingRound';
 import { focusInPlace } from '../ui/focusInPlace';
 import ScaleBar, { type ScaleSegment } from '../ui/ScaleBar';
 import type { SettingsBest } from '../data/rounds';
@@ -120,24 +121,14 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
   return <NewRound {...roundProps} />;
 }
 
-/**
- * The round the player left with these settings, if every country it asks about or was
- * answered with is still in the data (a new dataset may have dropped one, and the server
- * would refuse the round).
- */
+/** The round the player left with these settings, if it can still be gone on with. */
 function resumableRound(
   config: RoundConfig,
   username: string | undefined,
   data: GameData,
 ): PlayingRound | undefined {
   const playing = playingRoundFor(config, username);
-  if (!playing) return undefined;
-  const known = (id: string) => data.countriesById.has(id);
-  const { questions, answers } = playing.state;
-  const valid =
-    questions.every((q) => known(q.targetId) && (q.options ?? []).every(known)) &&
-    answers.every(({ answer }) => answer === '' || known(answer));
-  return valid ? playing : undefined;
+  return playing && canGoOnWith(playing, data) ? playing : undefined;
 }
 
 interface NewRoundProps extends Omit<RoundViewProps, 'resumeFor' | 'onPlayAgain'> {

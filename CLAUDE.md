@@ -79,9 +79,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   chip the player just picked. It shows `ErrorPage` (ADR 0032): "Run aground" with the
   `Wreck` motif, focus on the heading, the raw message only in closed details, "Try
   again" reloads (`app/reloadPage.ts`, mocked in tests), "Your round is kept" on a play
-  page holding one (`useWaitingRound`, so it needs the `AuthProvider`).
+  page holding one (`useWaitingRound`, so it needs the `AuthProvider` and `GameDataProvider`).
 - Ways back (ADR 0052): `app/WaitingStrip` (in the header: the round or map left unfinished,
-  the one last kept by `keptAt`; it raises `--header-height`); `app/BackLine` above every page's
+  the one last kept by `keptAt`; it raises `--header-height`; read both through `useWaitingRound` and
+  `useWaitingFill`, which leave out one the data no longer fits, e.g. a country moved region); `app/BackLine` above every page's
   heading but log in's and the like (where the player came from, by the browser's Back, else its
   `parent`, the atlas by default; `app/cameFrom.ts` follows it in `AppShell`, so links carry
   nothing; a new page needs a label in its `PAGES`); `app/atlasSearch.ts` `useAtlasSearch` (the
@@ -645,7 +646,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   browser's word, as nothing is stored. Hide a player by hand:
   `UPDATE users SET hidden_from_leaderboards = true WHERE ...`.
 - Rate limits (ADR 0015): `ratelimit/`, token buckets in memory (Bucket4j in Caffeine).
-  `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,
+  Every API request but the health checks takes from one roomy `AddressLimit`
+  (`security/RequestLimitFilter`, ADR 0053), before any database work; the rest are for single
+  endpoints. `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,
   leaderboards), keyed by `ClientAddress.of(request)`: the connection's address, IPv6 by
   /64 plus a 16× looser bucket per /48; never read `X-Forwarded-For` yourself. And
   `RateLimit`s by lower-cased username (failed logins, saving rounds, reset mail,
@@ -658,7 +661,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   with `Retry-After`. Numbers in `geoquiz.rate-limits.*`;
   `src/test/resources/config/application.properties` raises them for all tests (every
   test request comes from the same address), and `RateLimitApiTests` sets small ones and calls
-  `RateLimits.reset()` before each test. A new public or costly endpoint needs a limit.
+  `RateLimits.reset()` before each test. A new public or costly endpoint needs a limit of its own.
   In dev the real limits apply (everything comes from 127.0.0.1 or ::1 through Vite, e.g.
   5 new accounts an hour); restarting the backend resets them.
 - Invalid fields the server checks itself throw `web/InvalidFieldsException` (400 with

@@ -1,5 +1,4 @@
 import { Link, matchPath, useLocation } from 'react-router';
-import { useAuth } from '../auth/authContext';
 import {
   fillSearchFor,
   fillSettingsFromSearch,
@@ -7,7 +6,8 @@ import {
   FILL_ID,
   sameSettings as sameFillSettings,
 } from '../game/fill/fillSettings';
-import { fillKeptAt, waitingFill } from '../game/fill/keptGame';
+import { fillKeptAt } from '../game/fill/keptGame';
+import { useWaitingFill } from '../game/fill/useWaitingFill';
 import { findGameMode } from '../game/modes/registry';
 import { sameSettings } from '../game/pendingRound';
 import { roundTitleParts } from '../game/roundTitle';
@@ -65,13 +65,8 @@ function WaitingStrip() {
 
 function useWaiting(): Waiting | undefined {
   const { pathname, search } = useLocation();
-  const { state: auth } = useAuth();
   const round = useWaitingRound();
-  // Not before it's known who plays: it may be someone else's.
-  const map =
-    auth.status === 'loading'
-      ? undefined
-      : waitingFill(auth.status === 'user' ? auth.user.username : undefined);
+  const map = useWaitingFill();
   const start = matchPath('/games/:id', pathname)?.params.id;
   const params = new URLSearchParams(search);
 

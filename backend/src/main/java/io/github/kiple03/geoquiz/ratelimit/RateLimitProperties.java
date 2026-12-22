@@ -10,6 +10,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties("geoquiz.rate-limits")
 public record RateLimitProperties(
+    Limit requests,
     Limit authAddress,
     Limit loginAccount,
     Limit registration,
@@ -24,6 +25,7 @@ public record RateLimitProperties(
     Limit passwordChecks) {
 
   public RateLimitProperties {
+    Objects.requireNonNull(requests, "geoquiz.rate-limits.requests is not set");
     Objects.requireNonNull(authAddress, "geoquiz.rate-limits.auth-address is not set");
     Objects.requireNonNull(loginAccount, "geoquiz.rate-limits.login-account is not set");
     Objects.requireNonNull(registration, "geoquiz.rate-limits.registration is not set");
