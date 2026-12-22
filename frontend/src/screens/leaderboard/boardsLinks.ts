@@ -7,14 +7,14 @@ export interface BackFromBoard {
 }
 
 /**
- * A board's key on the first page, as on its line's `data-board`. Fill the map's board has
- * no answer method.
+ * A board's key on the first page, as on its line's `data-board`: by answer method, or for
+ * Fill the map by its map (ADR 0054).
  */
-export const boardKey = (modeId: string, method?: AnswerMethod) =>
-  method ? `${modeId}:${method}` : modeId;
+export const boardKey = (modeId: string, kind: AnswerMethod | 'normal' | 'hard') =>
+  `${modeId}:${kind}`;
 
-export const boardBackState = (modeId: string, method?: AnswerMethod): BackFromBoard => ({
-  board: boardKey(modeId, method),
+export const boardBackState = (...line: Parameters<typeof boardKey>): BackFromBoard => ({
+  board: boardKey(...line),
 });
 
 /**

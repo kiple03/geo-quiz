@@ -55,7 +55,7 @@ final class FillRequests {
       Instant savedAt) {}
 
   /**
-   * A player's place on the board.
+   * A player's place on a board.
    *
    * @param rank shared by players with as many countries and the same time in tenths
    * @param players how many are on the board
@@ -65,7 +65,7 @@ final class FillRequests {
   /**
    * The answer of {@code POST /api/fill-results}.
    *
-   * @param place on the board, for a game of the whole world in normal mode; null otherwise
+   * @param place on the game's board; null for a game that isn't ranked
    */
   record SavedFillResponse(FillSummary result, FillPlace place) {}
 
@@ -83,7 +83,7 @@ final class FillRequests {
   record FillBestsResponse(List<FillBest> bests) {}
 
   /**
-   * One entry on the board.
+   * One entry on a board.
    *
    * @param rank shared by players with as many countries and the same time in tenths (as shown)
    */
@@ -91,7 +91,7 @@ final class FillRequests {
       int rank, String username, int found, int total, long durationMs, Instant savedAt) {}
 
   /**
-   * The board: the whole world, normal mode (ADR 0044).
+   * The board of a region (or the whole world) and hard setting (ADR 0054).
    *
    * @param entries the top {@link FillService#TOP}, best first
    * @param you the logged-in player's entry when on the board but not in {@code entries}

@@ -88,16 +88,17 @@ describe('Saving Fill the map', () => {
 
   it('tells a logged-out player the place it would have, and saves it after logging in', async () => {
     const anonymous: Partial<AuthApi> = { getSession: () => Promise.resolve(null) };
-    const { user, field } = await play(
-      '/play/fill-the-map',
-      { wouldRank: () => Promise.resolve(7) },
-      anonymous,
-    );
+    const wouldRank = vi.fn<FillResultsApi['wouldRank']>(() => Promise.resolve(7));
+    const { user, field } = await play('/play/fill-the-map?map=hard', { wouldRank }, anonymous);
     await user.type(field, 'alphaland');
     await giveUp(user);
     expect(
-      await screen.findByText(/This would be 7th on the world leaderboard\./),
+      await screen.findByText(/This would be 7th on the hard world leaderboard\./),
     ).toHaveTextContent('Log in or register to save this map.');
+    expect(wouldRank).toHaveBeenCalledWith(
+      { region: null, hard: true },
+      { found: 1, durationMs: expect.any(Number) as number },
+    );
   });
 
   it('shows and saves a game kept for saving when back from logging in', async () => {
@@ -106,13 +107,16 @@ describe('Saving Fill the map', () => {
     game = finish(game, 'full', 6000);
     keepFinishedFill(game, 'kept-id');
     const save = vi.fn<FillResultsApi['save']>((id, sent) =>
-      Promise.resolve({ result: { ...best.best, id, found: sent.found.length }, place: null }),
+      Promise.resolve({
+        result: { ...best.best, id, found: sent.found.length },
+        place: { rank: 3, players: 9 },
+      }),
     );
     renderApp(
       { pathname: '/play/fill-the-map', search: '?region=europe&map=hard', state: BACK_FROM_AUTH },
       { fill: { save }, auth: ann },
     );
-    expect(await screen.findByText(/Saved to/)).toBeInTheDocument();
+    expect(await screen.findByText('3rd on the hard Europe leaderboard.')).toBeInTheDocument();
     expect(save.mock.calls[0][0]).toBe('kept-id');
     expect(
       screen.getByRole('heading', { name: /^The whole map: 1 of 1 in 0:05/ }),

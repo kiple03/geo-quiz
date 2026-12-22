@@ -104,6 +104,40 @@
   text-align: center;
 }
 
+/* Fill the map has longer results: "197 / 197" and "1:02:14.3" fit, also in bold. */
+.leaderboard-board--fill .scores-col-score {
+  width: 7rem;
+}
+
+@media (max-width: 37.5em) {
+  .leaderboard-board--fill .scores-col-score {
+    width: 5.5rem;
+  }
+
+  .leaderboard-board--fill .scores-col-time {
+    width: 5.5rem;
+  }
+}
+
+/* The smallest phones: smaller figures and no leader, so there is room for the name. */
+@media (max-width: 22.5em) {
+  .leaderboard-board--fill td.scores-number:not(.scores-rank) {
+    font-size: 0.875rem;
+  }
+
+  .leaderboard-board--fill .scores-col-score {
+    width: 4.875rem;
+  }
+
+  .leaderboard-board--fill .scores-col-time {
+    width: 4.875rem;
+  }
+
+  .leaderboard-board--fill .scores-lead-line::after {
+    display: none;
+  }
+}
+
 /* "← All leaderboards" (ADR 0046). */
 .board-play {
   margin: var(--space-4) 0;

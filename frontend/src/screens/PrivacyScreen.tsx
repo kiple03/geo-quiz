@@ -20,8 +20,9 @@ function PrivacyScreen() {
       <h1>Privacy</h1>
       <p className="note privacy-lede">
         You can play without an account, and then your rounds are not saved on the server. When one
-        could be on a leaderboard, only its game, how you answered, region, score and time are sent,
-        to tell you the place it would get. There are no ads, no trackers and no visitor statistics.
+        could be on a leaderboard, only its game, how you answered, region, map (normal or hard),
+        score and time are sent, to tell you the place it would get. There are no ads, no trackers
+        and no visitor statistics.
       </p>
 
       <h2>Who is responsible</h2>

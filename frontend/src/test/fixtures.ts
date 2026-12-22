@@ -237,7 +237,7 @@ export function fakeLeaderboardsApi(): LeaderboardsApi {
 
 /**
  * Fill the map's calls for tests, for `renderApp(path, { fill })`: saving works and is kept,
- * bests follow what was saved, the board is empty and every game would be 1st.
+ * bests follow what was saved, every board is empty and every game would be 1st.
  */
 export function fakeFillResultsApi(): FillResultsApi {
   const saved: SavedFill[] = [];
@@ -272,8 +272,7 @@ export function fakeFillResultsApi(): FillResultsApi {
         };
         saved.unshift(result);
       }
-      const place = game.region === null && !game.hard ? { rank: 1, players: 1 } : null;
-      return Promise.resolve({ result, place });
+      return Promise.resolve({ result, place: { rank: 1, players: 1 } });
     },
     listMine: () => Promise.resolve({ results: [...saved], next: null }),
     bests: () => Promise.resolve(bests()),

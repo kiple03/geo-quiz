@@ -7,7 +7,7 @@ import type { FillPlace, FillToSave } from '../../data/fillResults';
 import { useFillResultsApi } from '../../data/fillResultsContext';
 import { ordinal } from '../../screens/format';
 import { durationOf, type FillGame } from './fillGame';
-import { onBoard } from './fillSettings';
+import { fillBoardName } from './fillSettings';
 import { markShownSaved } from '../shownResults';
 import { dropKeptFill, keepFinishedFill } from './keptGame';
 
@@ -45,8 +45,8 @@ function toSave(game: FillGame): FillToSave {
 
 /**
  * The end's line about saving (ADR 0047), like the rounds' `RoundSaveNote`: a logged-in
- * player's game is saved once, by itself, with their place on the board ("12th on the world
- * leaderboard."); a logged-out player is told the place it would have and offered to log in,
+ * player's game is saved once, by itself, with their place on its board ("12th on the
+ * hard Europe leaderboard."); a logged-out player is told the place it would have and offered to log in,
  * and the game is kept in the tab to be saved once they're back. A game with no country found
  * isn't saved. Never takes focus.
  */
@@ -95,7 +95,7 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
   useEffect(() => {
     if (offerLogin) keepFinishedFill(game, resultId, owner);
   }, [offerLogin, game, resultId, owner]);
-  const wouldBe = useWouldBe(offerLogin && onBoard(game), game);
+  const wouldBe = useWouldBe(offerLogin, game);
 
   function retry() {
     setSave({ status: 'saving' });
@@ -119,7 +119,9 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
     <p className="fill-save note" aria-live="polite">
       {save.status === 'saved' &&
         (save.place ? (
-          <>{ordinal(save.place.rank)} on the world leaderboard.</>
+          <>
+            {ordinal(save.place.rank)} on {fillBoardName(game)}.
+          </>
         ) : (
           <>
             Saved to <Link to="/scores/fill-the-map">your scores</Link>.
@@ -151,7 +153,11 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
         'Saving…'}
       {offerLogin && (
         <>
-          {wouldBe !== null && <>This would be {ordinal(wouldBe)} on the world leaderboard. </>}
+          {wouldBe !== null && (
+            <>
+              This would be {ordinal(wouldBe)} on {fillBoardName(game)}.{' '}
+            </>
+          )}
           {loginLinks} to save this map.
         </>
       )}
@@ -159,16 +165,17 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
   );
 }
 
-/** The rank the game would have on the board; null while not known. */
+/** The rank the game would have on its board; null while not known. */
 function useWouldBe(ask: boolean, game: FillGame) {
   const api = useFillResultsApi();
   const [rank, setRank] = useState<number | null>(null);
   const found = game.found.length;
   const durationMs = durationOf(game);
+  const { region, hard } = game;
   useEffect(() => {
     if (!ask) return;
     let current = true;
-    api.wouldRank(found, durationMs).then(
+    api.wouldRank({ region, hard }, { found, durationMs }).then(
       (answer) => {
         if (current) setRank(answer);
       },
@@ -177,7 +184,7 @@ function useWouldBe(ask: boolean, game: FillGame) {
     return () => {
       current = false;
     };
-  }, [api, ask, found, durationMs]);
+  }, [api, ask, region, hard, found, durationMs]);
   return rank;
 }
 

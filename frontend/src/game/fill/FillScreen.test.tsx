@@ -297,8 +297,11 @@ describe('Fill the map', () => {
     expect(screen.getByText('Europe · Hard')).toBeInTheDocument();
     await user.type(field, 'alphaland');
     expect(screen.getByRole('heading', { name: /^The whole map: 1 of 1 in / })).toBeInTheDocument();
-    // Regions and hard mode are on no leaderboard.
-    expect(endLinks().queryByRole('link', { name: 'Leaderboard' })).not.toBeInTheDocument();
+    // To the board of the map just played (ADR 0054).
+    expect(endLinks().getByRole('link', { name: 'Leaderboard' })).toHaveAttribute(
+      'href',
+      '/leaderboard/fill-the-map?region=europe&map=hard',
+    );
   });
 
   it('keeps a game left, and goes on with it with the clock running at once', async () => {
