@@ -64,7 +64,9 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
   );
   // Back on finished results (or a reload): they show again (ADR 0052).
   const { key: entry } = useLocation();
-  const [shown] = useState(() => (kept ? undefined : shownRoundAt(entry, props.config, username)));
+  const [shown, setShown] = useState(() =>
+    kept ? undefined : shownRoundAt(entry, props.config, username),
+  );
   const [playing, setPlaying] = useState(() =>
     kept || shown ? undefined : resumableRound(props.config, username, props.data),
   );
@@ -77,6 +79,14 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
     playing.owner.toLowerCase() !== username.toLowerCase()
   ) {
     setPlaying(undefined);
+  }
+  // The same for results shown again: they are never saved for someone else.
+  if (
+    shown?.owner !== undefined &&
+    username !== undefined &&
+    shown.owner.toLowerCase() !== username.toLowerCase()
+  ) {
+    setShown(undefined);
   }
   // The player's bests as the round starts (a new round is a new mount), so the results
   // can say whether it beat them before its own save shows up there.

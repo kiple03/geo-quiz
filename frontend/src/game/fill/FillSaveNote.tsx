@@ -20,6 +20,8 @@ interface FillSaveNoteProps {
   onSaved: () => void;
   /** A map shown again that was saved before (ADR 0052), with its place: not saved twice. */
   saved?: { place: FillPlace | null };
+  /** Whose results shown again are, if known: kept for them only, also for saving later. */
+  owner?: string;
 }
 
 type SaveState =
@@ -48,7 +50,7 @@ function toSave(game: FillGame): FillToSave {
  * and the game is kept in the tab to be saved once they're back. A game with no country found
  * isn't saved. Never takes focus.
  */
-function FillSaveNote({ resultId, game, ready, onSaved, saved }: FillSaveNoteProps) {
+function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSaveNoteProps) {
   const { state: auth, sessionExpired } = useAuth();
   const api = useFillResultsApi();
   const location = useLocation();
@@ -91,8 +93,8 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved }: FillSaveNotePro
 
   const offerLogin = worth && save.status === 'idle' && auth.status === 'anonymous';
   useEffect(() => {
-    if (offerLogin) keepFinishedFill(game, resultId);
-  }, [offerLogin, game, resultId]);
+    if (offerLogin) keepFinishedFill(game, resultId, owner);
+  }, [offerLogin, game, resultId, owner]);
   const wouldBe = useWouldBe(offerLogin && onBoard(game), game);
 
   function retry() {

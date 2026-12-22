@@ -328,11 +328,9 @@
 
   /* The window is in the middle: the space above it, with the heading at its end, and the
      space below it grow alike. */
-  .game-screen:has(.round--inset) h1 {
+  .game-screen:has(.round--inset) .game-title-line {
     flex: 1 0 0;
-    display: flex;
-    align-items: flex-end;
-    white-space: pre-wrap;
+    align-items: last baseline;
   }
 
   .game-screen:has(.round--inset)::after {

@@ -221,6 +221,7 @@ function ResultsView({
             ready={bestsSettled}
             onSaved={onSaved}
             saved={shown?.saved}
+            owner={shown?.owner}
           />
         </Glide>
         <RegionPicker

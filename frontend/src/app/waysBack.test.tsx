@@ -1,6 +1,7 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useNavigate, type InitialEntry } from 'react-router';
+import { ApiError } from '../data/api';
 import { addFound, newFillGame, pauseClock } from '../game/fill/fillGame';
 import { keepPlayingFill } from '../game/fill/keptGame';
 import { fixtureCountries, fakeRoundsApi, fakeFillResultsApi } from '../test/fixtures';
@@ -133,6 +134,42 @@ describe('Finished results (ADR 0052)', () => {
       auth: { getSession: () => Promise.resolve({ username: 'Bo' }) },
     });
     expect(await screen.findByText('Question 1 of 1')).toBeInTheDocument();
+  });
+
+  it('keeps a round whose login ended for its player, also when shown again', async () => {
+    const expired = () =>
+      Promise.reject(new ApiError('Log in first.', { status: 401, reachedApi: true }));
+    const user = open('/play/map-click?region=europe', { auth: asAnn, rounds: { save: expired } });
+    await finish(user);
+    await screen.findByText(/no longer logged in/);
+    await click(user, 'Settings');
+    await click(user, 'Back to your results');
+    await screen.findByText(/to save this round/);
+    const kept = JSON.parse(sessionStorage.getItem('geo-quiz.pendingRound')!) as { owner?: string };
+    expect(kept.owner).toBe('Ann');
+  });
+
+  it('neither shows nor saves them for someone else whose session answers late', async () => {
+    const failing = () => Promise.reject(new ApiError('No.', { status: 500, reachedApi: true }));
+    const user = open('/play/map-click?region=europe', { auth: asAnn, rounds: { save: failing } });
+    await finish(user);
+    await screen.findByRole('button', { name: 'Try again' });
+    cleanup();
+
+    let answer!: (user: { username: string }) => void;
+    const session = new Promise<{ username: string }>((resolve) => (answer = resolve));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const save = vi.fn(fakeRoundsApi().save);
+    open('/play/map-click?region=europe', {
+      auth: { getSession: () => session },
+      rounds: { save },
+    });
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    vi.useRealTimers();
+    expect(await screen.findByRole('heading', { name: /^Round complete/ })).toBeInTheDocument();
+    await act(async () => answer({ username: 'Bo' }));
+    expect(await screen.findByText('Question 1 of 1')).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('forgets them once another round began', async () => {

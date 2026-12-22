@@ -22,6 +22,8 @@ interface RoundSaveNoteProps {
   ready?: boolean;
   /** Results shown again that were saved before (ADR 0052), with their place: not saved twice. */
   saved?: { place: BoardPlace | null };
+  /** Whose results shown again are, if known: kept for them only, also for saving later. */
+  owner?: string;
 }
 
 type SaveState =
@@ -38,7 +40,14 @@ type SaveState =
  * the session loads or when the API can't be reached: the game never needs it. The note
  * never takes focus from "Play again".
  */
-function RoundSaveNote({ roundId, result, onSaved, ready = true, saved }: RoundSaveNoteProps) {
+function RoundSaveNote({
+  roundId,
+  result,
+  onSaved,
+  ready = true,
+  saved,
+  owner,
+}: RoundSaveNoteProps) {
   const { state: auth, sessionExpired } = useAuth();
   const api = useRoundsApi();
   const location = useLocation();
@@ -91,8 +100,8 @@ function RoundSaveNote({ roundId, result, onSaved, ready = true, saved }: RoundS
   // A logged-out player is offered to log in: keep the round until they're back.
   const offerLogin = save.status === 'idle' && auth.status === 'anonymous';
   useEffect(() => {
-    if (offerLogin) keepPendingRound(roundId, result);
-  }, [offerLogin, roundId, result]);
+    if (offerLogin) keepPendingRound(roundId, result, owner);
+  }, [offerLogin, roundId, result, owner]);
   const wouldBe = useWouldBe(offerLogin, result);
 
   function retry() {

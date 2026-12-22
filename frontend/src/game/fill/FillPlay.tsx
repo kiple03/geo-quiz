@@ -136,7 +136,7 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
     return kept ? resumeClock(kept.game, clockNow()) : newFillGame(settings, area.length);
   });
   // Whose game it is, also while the server can't say who plays (ADR 0029).
-  const [owner, setOwner] = useState(kept?.owner ?? player);
+  const [owner, setOwner] = useState(shown?.owner ?? kept?.owner ?? player);
   if (owner === undefined && player !== undefined) setOwner(player);
   // The session may answer late, and name someone else.
   const notTheirs =
@@ -219,12 +219,13 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   // The end is kept for Back; the last results are history once another map has begun.
   const before = bestBefore?.best ?? undefined;
   useEffect(() => {
+    if (notTheirs) return;
     if (game.end) {
       keepShownResults({ kind: 'map', entry, id: resultId, game, owner: player, before });
     } else if (game.clock.kind !== 'idle') {
       dropShownResults();
     }
-  }, [entry, resultId, game, player, before]);
+  }, [entry, resultId, game, player, before, notTheirs]);
 
   // The clock, while it runs.
   const running = game.clock.kind === 'running';
@@ -556,6 +557,7 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
                 ready={bestBefore !== undefined && !notTheirs}
                 onSaved={onSaved}
                 saved={shown?.saved}
+                owner={shown?.owner}
               />
             </>
           }
