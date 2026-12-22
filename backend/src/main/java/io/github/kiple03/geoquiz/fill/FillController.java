@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Fill the map's results (ADR 0047). Saving and the player's own games need a login; the board and
+ * Fill the map's results (ADR 0047). Saving and the player's own games need a login; the boards and
  * the place a game would have are public (SecurityConfig), rate limited by address like the other
  * boards (ADR 0015).
  */
@@ -43,9 +43,9 @@ class FillController {
 
   /**
    * Saves a finished game: 201, or 200 if this id was saved before; with the player's place on the
-   * board for a game of the whole world in normal mode. Shares the rounds' saving limit (by
-   * account): only a newly saved game counts. A repeat's place costs a leaderboard token, like a
-   * board request; without one the repeat comes without its place (as {@code RoundController}).
+   * game's board. Shares the rounds' saving limit (by account): only a newly saved game counts. A
+   * repeat's place costs a leaderboard token, like a board request; without one the repeat comes
+   * without its place (as {@code RoundController}).
    */
   @PostMapping("/fill-results")
   ResponseEntity<SavedFillResponse> save(
@@ -54,7 +54,7 @@ class FillController {
       HttpServletRequest request) {
     Optional<FillSummary> existing = fill.saved(user.id(), body.id());
     if (existing.isPresent()) {
-      if (FillService.isOnABoard(existing.get())) {
+      if (fill.isOnABoard(existing.get())) {
         try {
           limits.leaderboards().take(ClientAddress.of(request));
         } catch (TooManyRequestsException e) {
@@ -96,22 +96,32 @@ class FillController {
   }
 
   /**
-   * The board: the whole world, normal mode (ADR 0044). Its own path, which Spring prefers to the
-   * rounds' {@code /leaderboards/{modeId}}.
+   * The board of a region and hard setting ({@code ?region=Europe&hard=true}, ADR 0054); without
+   * them the whole world in normal mode. Its own path, which Spring prefers to the rounds' {@code
+   * /leaderboards/{modeId}}.
    */
   @GetMapping("/leaderboards/fill-the-map")
-  FillBoard board(@AuthenticationPrincipal AccountUser user, HttpServletRequest request) {
+  FillBoard board(
+      @AuthenticationPrincipal AccountUser user,
+      @RequestParam(required = false) String region,
+      @RequestParam(defaultValue = "false") boolean hard,
+      HttpServletRequest request) {
     limits.leaderboards().take(ClientAddress.of(request));
-    return fill.board(user == null ? null : user.id());
+    return fill.board(region, hard, user == null ? null : user.id());
   }
 
-  /** Where a game nobody saved would rank ({@code ?found=171&durationMs=872000}), ADR 0040. */
+  /**
+   * Where a game nobody saved would rank on the board of its region and hard setting ({@code
+   * ?region=Europe&hard=true&found=41&durationMs=272000}), ADR 0040.
+   */
   @GetMapping("/leaderboards/fill-the-map/place")
   WouldBe place(
+      @RequestParam(required = false) String region,
+      @RequestParam(defaultValue = "false") boolean hard,
       @RequestParam(required = false) Integer found,
       @RequestParam(required = false) Long durationMs,
       HttpServletRequest request) {
     limits.leaderboards().take(ClientAddress.of(request));
-    return new WouldBe(fill.rankFor(found, durationMs));
+    return new WouldBe(fill.rankFor(region, hard, found, durationMs));
   }
 }

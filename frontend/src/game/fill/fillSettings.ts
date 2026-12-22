@@ -56,8 +56,17 @@ export function fillTitleParts({ region, hard }: FillSettings): string[] {
   return [FILL_TITLE, ...(where ? [where] : []), ...(hard ? ['Hard'] : [])];
 }
 
-/** Whether a result is on the leaderboard: the whole world, normal mode (ADR 0044). */
-export const onBoard = ({ region, hard }: FillSettings) => region === null && !hard;
+/** The board of these settings (ADR 0054), for a link. */
+export const fillBoardLink = (settings: FillSettings) => ({
+  pathname: `/leaderboard/${FILL_ID}`,
+  search: fillSearchFor(settings),
+});
+
+/** "the world leaderboard", "the hard Europe leaderboard". */
+export function fillBoardName({ region, hard }: FillSettings): string {
+  const where = region ? (findRegionByName(region)?.label ?? region) : 'world';
+  return `the ${hard ? 'hard ' : ''}${where} leaderboard`;
+}
 
 /** The clock as shown: "6:41", "1:02:14". */
 export function formatFillClock(ms: number): string {

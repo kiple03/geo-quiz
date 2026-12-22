@@ -22,12 +22,13 @@ import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.core.simple.JdbcClient.StatementSpec;
 import org.springframework.stereotype.Service;
 
 /**
- * Fill the map's saved games, bests and board (ADR 0047). The player is the account id from the
- * session (ADR 0016), never a name. Ranked by most countries found, then the time in tenths of a
- * second (as shown), then the first saved.
+ * Fill the map's saved games, bests (ADR 0047) and boards (ADR 0054). The player is the account id
+ * from the session (ADR 0016), never a name. Ranked by most countries found, then the time in
+ * tenths of a second (as shown), then the first saved.
  */
 @Service
 public class FillService {
@@ -35,7 +36,7 @@ public class FillService {
   /** How many games a page of {@link #results} holds. */
   static final int PAGE_SIZE = 20;
 
-  /** How many entries the board shows. */
+  /** How many entries a board shows. */
   static final int TOP = 20;
 
   private final JdbcClient jdbc;
@@ -186,9 +187,11 @@ public class FillService {
   }
 
   /**
-   * Each player's best game on the board (the whole world, normal mode), ranked. A game faster than
-   * the least gap per country found isn't ranked. {@code :shownAnyway} is an account on the board
-   * even if hidden (-1: none), so a hidden player can be told the place they would have.
+   * Each player's best game on one board, ranked. Only games of the region's size today count,
+   * sorted out before each player's best is picked, so an old one never hides a newer one (ADR
+   * 0054). A game faster than the least gap per country found isn't ranked. {@code :shownAnyway} is
+   * an account on the board even if hidden (-1: none), so a hidden player can be told the place
+   * they would have. {@code %s} is the region's condition, see {@link #ranked}.
    */
   private static final String RANKED =
       """
@@ -197,7 +200,7 @@ public class FillService {
                f.user_id, u.username, f.found, f.total, f.duration_ms,
                round(f.duration_ms / 100.0) AS tenths, f.saved_at, f.id
         FROM fill_results f JOIN users u ON u.id = f.user_id
-        WHERE f.region IS NULL AND NOT f.hard AND f.found > 0
+        WHERE %s AND f.hard = :hard AND f.total = :total AND f.found > 0
           AND f.duration_ms >= f.found * :minGap
           AND (NOT u.hidden_from_leaderboards OR u.id = :shownAnyway)
         ORDER BY f.user_id, f.found DESC, tenths, f.saved_at, f.id
@@ -211,18 +214,44 @@ public class FillService {
       )
       """;
 
-  /** The board, with the logged-in player's own entry (null: logged out). */
-  FillBoard board(Long userId) {
+  /**
+   * A query on one board's {@link #RANKED} games, with the parameters every such query has. The
+   * whole world has a condition of its own: {@code IS NOT DISTINCT FROM} can't use the index.
+   *
+   * @param region null for the whole world
+   */
+  private StatementSpec ranked(String region, boolean hard, long shownAnyway, String query) {
+    String where = region == null ? "f.region IS NULL" : "f.region = :region";
+    return jdbc.sql(RANKED.formatted(where) + query)
+        .param("region", region)
+        .param("hard", hard)
+        .param("total", rules.totalIn(region))
+        .param("minGap", FillRules.MIN_GAP.toMillis())
+        .param("shownAnyway", shownAnyway);
+  }
+
+  private void requireRegion(String region) {
+    if (rules.totalIn(region) == 0) {
+      throw new InvalidFieldsException(Map.of("region", "is not a region"));
+    }
+  }
+
+  /**
+   * The board of a region (null: the whole world) and hard setting, with the logged-in player's own
+   * entry.
+   *
+   * @param userId null when logged out
+   */
+  FillBoard board(String region, boolean hard, Long userId) {
+    requireRegion(region);
     long me = userId == null ? -1L : userId;
     record Placed(long place, long userId, int players, FillEntry entry) {}
     List<Placed> placed =
-        jdbc.sql(
-                RANKED
-                    + """
-                    SELECT * FROM ranked WHERE place <= :top OR user_id = :me ORDER BY place
-                    """)
-            .param("minGap", FillRules.MIN_GAP.toMillis())
-            .param("shownAnyway", -1L)
+        ranked(
+                region,
+                hard,
+                -1L,
+                "SELECT * FROM ranked WHERE place <= :top OR user_id = :me ORDER BY place")
             .param("top", TOP)
             .param("me", me)
             .query((rs, row) ->
@@ -250,20 +279,22 @@ public class FillService {
     return new FillBoard(entries, you, players);
   }
 
-  /** Whether the game is of the kind the board ranks: the whole world, normal mode. */
-  static boolean isOnABoard(FillSummary result) {
-    return result.region() == null && !result.hard();
+  /** Whether the boards rank the game: only one of its region's size today (ADR 0054). */
+  boolean isOnABoard(FillSummary result) {
+    return result.total() == rules.totalIn(result.region());
   }
 
   /**
-   * The player's place on the board after saving {@code result}; empty for a game on no board. A
-   * hidden player gets the place they would have.
+   * The player's place on the game's board after saving it; empty for a game on no board. A hidden
+   * player gets the place they would have.
    */
   Optional<FillPlace> placeOf(long userId, FillSummary result) {
     if (!isOnABoard(result)) return Optional.empty();
-    return jdbc.sql(RANKED + "SELECT rank, players FROM ranked WHERE user_id = :me")
-        .param("minGap", FillRules.MIN_GAP.toMillis())
-        .param("shownAnyway", userId)
+    return ranked(
+            result.region(),
+            result.hard(),
+            userId,
+            "SELECT rank, players FROM ranked WHERE user_id = :me")
         .param("me", userId)
         .query((rs, row) -> new FillPlace(rs.getInt("rank"), rs.getInt("players")))
         .optional();
@@ -275,8 +306,9 @@ public class FillService {
    *
    * @return null when the game is too fast to be ranked
    */
-  Integer rankFor(Integer found, Long durationMs) {
-    int total = rules.totalIn(null);
+  Integer rankFor(String region, boolean hard, Integer found, Long durationMs) {
+    requireRegion(region);
+    int total = rules.totalIn(region);
     if (found == null || found < 1 || found > total) {
       throw new InvalidFieldsException(Map.of("found", "must be from 1 to " + total));
     }
@@ -284,14 +316,14 @@ public class FillService {
       throw new InvalidFieldsException(Map.of("durationMs", "must be 0 or more"));
     }
     if (durationMs < found * FillRules.MIN_GAP.toMillis()) return null;
-    return jdbc.sql(
-            RANKED
-                + """
-                SELECT count(*) + 1 FROM ranked
-                WHERE found > :found OR (found = :found AND tenths < round(:durationMs / 100.0))
-                """)
-        .param("minGap", FillRules.MIN_GAP.toMillis())
-        .param("shownAnyway", -1L)
+    return ranked(
+            region,
+            hard,
+            -1L,
+            """
+            SELECT count(*) + 1 FROM ranked
+            WHERE found > :found OR (found = :found AND tenths < round(:durationMs / 100.0))
+            """)
         .param("found", found)
         .param("durationMs", durationMs)
         .query(Integer.class)

@@ -21,7 +21,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
-/** Saving, bests and the board of Fill the map over HTTP (ADR 0047). */
+/** Saving, bests and the boards of Fill the map over HTTP (ADRs 0047, 0054). */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
 class FillApiTests {
@@ -83,15 +83,103 @@ class FillApiTests {
         .containsExactly(List.of("NOR", "FRA", "BRA"));
   }
 
+  private static final String BOARD = "/api/leaderboards/fill-the-map";
+
+  /** Saves a game as a new player, whose name it gives. */
+  private String saveAsAnother(Map<String, Object> game) {
+    BrowserClient other = new BrowserClient(port);
+    String otherName = uniqueName();
+    other.register(otherName, "correct horse");
+    assertThat(other.post("/api/fill-results", game).status()).isEqualTo(201);
+    return otherName;
+  }
+
+  private List<String> namesOn(String query) {
+    JsonNode board = new BrowserClient(port).get(BOARD + query).json();
+    List<String> names = new ArrayList<>();
+    board.get("entries").forEach(entry -> names.add(entry.get("username").asString()));
+    assertThat(board.get("players").asInt()).isEqualTo(names.size());
+    return names;
+  }
+
   @Test
-  void aRegionOrHardModeIsOnNoBoard() {
-    Response region = browser.post("/api/fill-results", game("Europe", false, 30, "NOR"));
-    assertThat(region.json().at("/result/total").asInt()).isEqualTo(46);
-    assertThat(region.json().get("place").isNull()).isTrue();
-    Response hard = browser.post("/api/fill-results", game(null, true, 30, "NOR"));
-    assertThat(hard.json().get("place").isNull()).isTrue();
-    assertThat(browser.get("/api/leaderboards/fill-the-map").json().get("players").asInt())
-        .isZero();
+  void eachRegionAndHardSettingHasItsOwnBoard() {
+    String hardWorld = saveAsAnother(game(null, true, 20, "NOR", "FRA"));
+    String europe = saveAsAnother(game("Europe", false, 20, "NOR", "FRA"));
+    String hardEurope = saveAsAnother(game("Europe", true, 20, "NOR", "FRA"));
+    // Each is 1st on its own board: the others, with more countries, are on other ones.
+    for (String region : new String[] {null, "Asia"}) {
+      String id = region == null ? "NOR" : "JPN";
+      JsonNode saved = browser.post("/api/fill-results", game(region, false, 30, id)).json();
+      assertThat(saved.at("/place/rank").asInt()).isEqualTo(1);
+      assertThat(saved.at("/place/players").asInt()).isEqualTo(1);
+    }
+    JsonNode second = browser.post("/api/fill-results", game("Europe", true, 30, "NOR")).json();
+    assertThat(second.at("/result/total").asInt()).isEqualTo(46);
+    assertThat(second.at("/place/rank").asInt()).isEqualTo(2);
+
+    // Without settings: the whole world in normal mode, as pages opened before ask for it.
+    assertThat(namesOn("")).containsExactly(name);
+    assertThat(namesOn("?hard=true")).containsExactly(hardWorld);
+    assertThat(namesOn("?region=Europe")).containsExactly(europe);
+    assertThat(namesOn("?region=Europe&hard=true")).containsExactly(hardEurope, name);
+    assertThat(namesOn("?region=Asia")).containsExactly(name);
+    assertThat(namesOn("?region=Asia&hard=true")).isEmpty();
+  }
+
+  @Test
+  void ranksOnlyGamesOfTheRegionsSizeToday() {
+    Map<String, Object> old = game("Europe", false, 90, "NOR");
+    browser.post("/api/fill-results", old);
+    // As saved while Turkey counted as Europe (ADR 0050).
+    stretch(46, 47);
+    assertThat(namesOn("?region=Europe")).isEmpty();
+    // Sent again: saved, but with no place.
+    JsonNode again = browser.post("/api/fill-results", old).json();
+    assertThat(again.at("/result/total").asInt()).isEqualTo(47);
+    assertThat(again.get("place").isNull()).isTrue();
+
+    // The old game doesn't hide a newer one, though it found more.
+    JsonNode newer = browser.post("/api/fill-results", game("Europe", false, 90, "NOR")).json();
+    assertThat(newer.at("/place/rank").asInt()).isEqualTo(1);
+    JsonNode board = browser.get(BOARD + "?region=Europe").json();
+    assertThat(board.at("/entries/0/found").asInt()).isEqualTo(1);
+    assertThat(board.at("/entries/0/total").asInt()).isEqualTo(46);
+  }
+
+  @Test
+  void leavesAHiddenPlayerOutButTellsThemTheirPlace() {
+    jdbc.sql("UPDATE users SET hidden_from_leaderboards = true WHERE username = :name")
+        .param("name", name)
+        .update();
+    String shown = saveAsAnother(game("Europe", true, 30, "NOR", "FRA"));
+    JsonNode saved = browser.post("/api/fill-results", game("Europe", true, 30, "NOR")).json();
+    assertThat(saved.at("/place/rank").asInt()).isEqualTo(2);
+    assertThat(namesOn("?region=Europe&hard=true")).containsExactly(shown);
+  }
+
+  @Test
+  void tellsTheRankAGameWouldHaveOnItsBoard() {
+    browser.post("/api/fill-results", game("Europe", true, 30, "NOR", "FRA"));
+    BrowserClient visitor = new BrowserClient(port);
+    String slower = "&found=2&durationMs=40000";
+    assertThat(visitor.get(BOARD + "/place?region=Europe&hard=true" + slower).json().get("rank"))
+        .hasToString("2");
+    assertThat(visitor.get(BOARD + "/place?region=Europe" + slower).json().get("rank"))
+        .hasToString("1");
+    // More than Europe has.
+    Response tooMany = visitor.get(BOARD + "/place?region=Europe&found=47&durationMs=90000");
+    assertThat(tooMany.status()).isEqualTo(400);
+    assertThat(tooMany.json().at("/errors/found").asString()).isEqualTo("must be from 1 to 46");
+  }
+
+  @Test
+  void refusesABoardOfNoRegion() {
+    for (String path : List.of("?region=Atlantis", "/place?region=Atlantis&found=1&durationMs=9")) {
+      Response response = browser.get(BOARD + path);
+      assertThat(response.status()).isEqualTo(400);
+      assertThat(response.json().at("/errors/region").asString()).isEqualTo("is not a region");
+    }
   }
 
   @Test

@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import type { AuthApi } from '../../data/auth';
-import type { FillBoard, SavedFill } from '../../data/fillResults';
+import type { SavedFill } from '../../data/fillResults';
 import { renderApp } from '../../test/renderApp';
 
 const ann: Partial<AuthApi> = { getSession: () => Promise.resolve({ username: 'Ann' }) };
@@ -19,7 +19,7 @@ const game = (overrides: Partial<SavedFill>): SavedFill => ({
   ...overrides,
 });
 
-describe('Fill the map’s scores and board', () => {
+describe('Fill the map’s scores', () => {
   it('shows the best per region, normal and hard, then the maps played', async () => {
     const world = game({});
     const europe = game({ id: 'g2', region: 'Europe', hard: true, found: 40, total: 47 });
@@ -42,29 +42,5 @@ describe('Fill the map’s scores and board', () => {
     expect(screen.getByText(/3 maps played/)).toBeInTheDocument();
     const maps = screen.getByRole('table', { name: 'Maps' });
     expect(within(maps).getAllByRole('row')[1]).toHaveTextContent('Europe · Hard40 / 47');
-  });
-
-  it('shows the board of the whole world, with the player’s own row', async () => {
-    const board: FillBoard = {
-      entries: [
-        { rank: 1, username: 'Bo', found: 197, total: 197, durationMs: 1_200_000, savedAt: T0 },
-        { rank: 2, username: 'Ann', found: 176, total: 197, durationMs: 980_000, savedAt: T0 },
-      ],
-      you: null,
-      players: 2,
-    };
-    renderApp('/leaderboard/fill-the-map', {
-      auth: ann,
-      fill: { board: () => Promise.resolve(board) },
-    });
-    const table = await screen.findByRole('table', { name: 'Fill the map: Whole world' });
-    const rows = within(table).getAllByRole('row');
-    expect(rows[1]).toHaveTextContent('Bo197 / 197');
-    expect(rows[2]).toHaveTextContent('Ann (you)176 / 197');
-    // ADR 0046: no Game chips; the first page is for that.
-    expect(screen.getByRole('link', { name: 'All leaderboards' })).toHaveAttribute(
-      'href',
-      '/leaderboard',
-    );
   });
 });
