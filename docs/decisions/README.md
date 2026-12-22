@@ -21,7 +21,7 @@ supersede it with a new one.
 | [0012](0012-saved-rounds.md)                          | Saved rounds: answers stored, scored by the server            | Partly superseded by 0013, 0022, 0026, 0052       |
 | [0013](0013-paged-rounds-and-bests.md)                | A player's rounds: paged by round, best round per mode        | Partly superseded by 0022                         |
 | [0014](0014-leaderboards.md)                          | Leaderboards: a board per mode and region                     | Partly superseded by 0022, 0026, 0046             |
-| [0015](0015-rate-limiting.md)                         | Rate limiting: token buckets per address and account          | Accepted                                          |
+| [0015](0015-rate-limiting.md)                         | Rate limiting: token buckets per address and account          | Partly superseded by 0053                         |
 | [0016](0016-account-deletion.md)                      | Account deletion: password again, all sessions end            | Accepted                                          |
 | [0017](0017-email-and-password-reset.md)              | Email and password reset: confirmed addresses, one-time links | Accepted                                          |
 | [0018](0018-design-system-atlas-page.md)              | Design system: an atlas page                                  | Partly superseded by 0019, 0020, 0021, 0036, 0038 |
