@@ -54,9 +54,22 @@ public class RoundService {
   /** The saved round, and whether this call saved it (false: it was saved before). */
   record Saved(RoundSummary round, boolean created) {}
 
-  /** The player's round with this id, if they saved it before. */
+  /**
+   * The player's round with this id, if they saved it before. Without its answers, in one query on
+   * one connection.
+   */
   Optional<RoundSummary> saved(long userId, UUID roundId) {
-    return rounds.findByUserIdAndClientRoundId(userId, roundId).map(RoundSummary::of);
+    return jdbc.sql(
+            """
+            SELECT client_round_id, mode_id, answer_method, regions, territories, score, total,
+                   started_at, finished_at, duration_ms, saved_at
+            FROM rounds
+            WHERE user_id = :userId AND client_round_id = :roundId
+            """)
+        .param("userId", userId)
+        .param("roundId", roundId)
+        .query((rs, row) -> summary(rs))
+        .optional();
   }
 
   /**
@@ -67,9 +80,9 @@ public class RoundService {
    * @throws AccountGoneException if the account was deleted meanwhile (ADR 0016)
    */
   Saved save(long userId, SaveRoundRequest request) {
-    Optional<Round> existing = rounds.findByUserIdAndClientRoundId(userId, request.id());
+    Optional<RoundSummary> existing = saved(userId, request.id());
     if (existing.isPresent()) {
-      return new Saved(RoundSummary.of(existing.get()), false);
+      return new Saved(existing.get(), false);
     }
 
     Map<String, String> problems = rules.problems(request);
@@ -81,10 +94,7 @@ public class RoundService {
       return new Saved(RoundSummary.of(rounds.save(toRound(userId, request))), true);
     } catch (DuplicateKeyException e) {
       // The same round sent twice at once: the unique constraint stops the second.
-      return new Saved(
-          RoundSummary.of(
-              rounds.findByUserIdAndClientRoundId(userId, request.id()).orElseThrow(() -> e)),
-          false);
+      return new Saved(saved(userId, request.id()).orElseThrow(() -> e), false);
     } catch (DataIntegrityViolationException e) {
       // The account was deleted since the session was checked: its id is no user's any more.
       if (!users.existsById(userId)) throw new AccountGoneException(userId);

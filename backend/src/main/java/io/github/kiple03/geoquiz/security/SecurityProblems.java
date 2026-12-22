@@ -1,9 +1,11 @@
 package io.github.kiple03.geoquiz.security;
 
+import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URI;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -49,6 +51,14 @@ class SecurityProblems {
         response,
         HttpStatus.SERVICE_UNAVAILABLE,
         "The server is not available right now. Try again later.");
+  }
+
+  /** Like {@code ApiExceptionHandler}'s answer to a request over a rate limit. */
+  void tooManyRequests(
+      HttpServletRequest request, HttpServletResponse response, TooManyRequestsException e)
+      throws IOException {
+    response.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(e.retryAfterSeconds()));
+    write(request, response, HttpStatus.TOO_MANY_REQUESTS, e.playerMessage());
   }
 
   /** Like {@code ApiExceptionHandler}'s answer to any other error: a bug. */

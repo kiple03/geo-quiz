@@ -646,7 +646,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   browser's word, as nothing is stored. Hide a player by hand:
   `UPDATE users SET hidden_from_leaderboards = true WHERE ...`.
 - Rate limits (ADR 0015): `ratelimit/`, token buckets in memory (Bucket4j in Caffeine).
-  `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,
+  Every API request but the health checks takes from one roomy `AddressLimit`
+  (`security/RequestLimitFilter`, ADR 0053), before any database work; the rest are for single
+  endpoints. `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,
   leaderboards), keyed by `ClientAddress.of(request)`: the connection's address, IPv6 by
   /64 plus a 16× looser bucket per /48; never read `X-Forwarded-For` yourself. And
   `RateLimit`s by lower-cased username (failed logins, saving rounds, reset mail,
@@ -659,7 +661,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   with `Retry-After`. Numbers in `geoquiz.rate-limits.*`;
   `src/test/resources/config/application.properties` raises them for all tests (every
   test request comes from the same address), and `RateLimitApiTests` sets small ones and calls
-  `RateLimits.reset()` before each test. A new public or costly endpoint needs a limit.
+  `RateLimits.reset()` before each test. A new public or costly endpoint needs a limit of its own.
   In dev the real limits apply (everything comes from 127.0.0.1 or ::1 through Vite, e.g.
   5 new accounts an hour); restarting the backend resets them.
 - Invalid fields the server checks itself throw `web/InvalidFieldsException` (400 with

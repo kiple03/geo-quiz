@@ -58,3 +58,4 @@ supersede it with a new one.
 | [0050](0050-turkey-in-asia.md)                        | Turkey counts as Asia                                         | Accepted                                          |
 | [0051](0051-region-choice-and-intro.md)               | The region on start screens and results, and an intro         | Accepted                                          |
 | [0052](0052-ways-back-between-pages.md)               | Ways back between pages: a strip, a back line, kept results   | Accepted                                          |
+| [0053](0053-a-limit-on-every-request.md)              | One roomy rate limit on every API request                     | Accepted                                          |

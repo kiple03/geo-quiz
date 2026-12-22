@@ -330,6 +330,39 @@ class RateLimitApiTests {
     assertRefused(player.get("/api/leaderboards/map-click?method=click"));
   }
 
+  /** The same for Fill the map (ADR 0053). */
+  @Test
+  void aRepeatedFillGamesPlaceCostsALeaderboardToken() {
+    BrowserClient player = browser();
+    player.register(uniqueName(), PASSWORD);
+    Map<String, Object> game =
+        Map.of(
+            "id",
+            UUID.randomUUID().toString(),
+            "hard",
+            false,
+            "startedAt",
+            "2026-12-01T10:00:00Z",
+            "finishedAt",
+            "2026-12-01T10:01:00Z",
+            "durationMs",
+            60_000,
+            "found",
+            List.of(Map.of("id", "FRA", "atMs", 0)));
+    assertThat(player.post("/api/fill-results", game).status()).isEqualTo(201);
+
+    for (int i = 0; i < 2; i++) {
+      Response repeat = player.post("/api/fill-results", game);
+      assertThat(repeat.status()).isEqualTo(200);
+      assertThat(repeat.json().get("place").isNull()).isFalse();
+    }
+    Response noToken = player.post("/api/fill-results", game);
+
+    assertThat(noToken.status()).isEqualTo(200);
+    assertThat(noToken.json().get("result").get("id")).isNotNull();
+    assertThat(noToken.json().get("place").isNull()).isTrue();
+  }
+
   @Test
   void roundsTheServerRejectsDoNotCount() {
     BrowserClient player = browser();

@@ -250,12 +250,17 @@ public class FillService {
     return new FillBoard(entries, you, players);
   }
 
+  /** Whether the game is of the kind the board ranks: the whole world, normal mode. */
+  static boolean isOnABoard(FillSummary result) {
+    return result.region() == null && !result.hard();
+  }
+
   /**
    * The player's place on the board after saving {@code result}; empty for a game on no board. A
    * hidden player gets the place they would have.
    */
   Optional<FillPlace> placeOf(long userId, FillSummary result) {
-    if (result.region() != null || result.hard()) return Optional.empty();
+    if (!isOnABoard(result)) return Optional.empty();
     return jdbc.sql(RANKED + "SELECT rank, players FROM ranked WHERE user_id = :me")
         .param("minGap", FillRules.MIN_GAP.toMillis())
         .param("shownAnyway", userId)

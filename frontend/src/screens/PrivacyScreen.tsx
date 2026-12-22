@@ -19,8 +19,9 @@ function PrivacyScreen() {
       <BackLine />
       <h1>Privacy</h1>
       <p className="note privacy-lede">
-        You can play without an account, and then nothing about your rounds leaves your browser.
-        There are no ads, no trackers and no visitor statistics.
+        You can play without an account, and then your rounds are not saved on the server. When one
+        could be on a leaderboard, only its game, region, score and time are sent, to tell you the
+        place it would get. There are no ads, no trackers and no visitor statistics.
       </p>
 
       <h2>Who is responsible</h2>
@@ -66,7 +67,7 @@ function PrivacyScreen() {
         Two cookies, used only to keep you logged in and to protect forms. Your settings, the round
         you are playing or last finished, the region you picked, the way back between pages and
         whether you have seen the intro are kept in the browser’s own storage. None of it is sent
-        anywhere until you save a round.
+        anywhere until you save a round, except what is needed to tell you its place, as above.
       </p>
 
       <h2>Who handles the data</h2>
