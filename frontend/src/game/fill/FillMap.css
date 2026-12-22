@@ -195,17 +195,12 @@
 }
 
 .fill-map__lifted {
-  stroke: var(--color-ink);
-  stroke-width: 2.2;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
   transform: var(--lift);
   animation: fill-map-lift 0.12s ease-out backwards;
 }
 
 .fill-map__lifted-shadow {
   fill: light-dark(rgb(46 34 24 / 0.35), rgb(0 0 0 / 0.55));
-  stroke: none;
 }
 
 @keyframes fill-map-lift {
@@ -224,7 +219,7 @@
   max-width: min(18rem, 60%);
   font-family: var(--font-letter);
   font-style: italic;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.15;
   text-align: center;
@@ -244,6 +239,6 @@
 
 @media (max-width: 760px) {
   .fill-map__pointed {
-    font-size: 15px;
+    font-size: 14px;
   }
 }

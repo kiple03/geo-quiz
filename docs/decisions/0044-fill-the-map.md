@@ -61,7 +61,7 @@ both, so the game can be built from the repository alone.
   Asia amber, Europe lilac, Oceania sky), so the world ends up looking like an atlas. Unfound
   countries are paper-coloured land. Pointing at a found country, or tapping it, letters its
   name on it as in an atlas (beside a small one) and lifts it off
-  the map, a little larger with an ink outline and a shadow, in 0.12 s (#138); near a tiny one is enough. No other names on the map while playing.
+  the map, a little larger with an ink outline and a shadow, in 0.12 s (#138); near a tiny one is enough. Zoomed in, the outline follows the finer borders (ADR 0042). No other names on the map while playing.
 - **No dots for small countries, in normal or hard mode.** They looked wrong here, and there is
   nothing to click. A country that counts shows where it is instead (below).
 - **Normal:** borders are shown. In a region game, land outside the region is greyer.

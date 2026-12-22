@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
+import type { ShapePath } from '../../map/detail';
 import type { MapShape } from '../../map/geometry';
 import type { MapView } from '../../map/useMapZoom';
 import { nearestX } from '../../map/wrap';
@@ -24,10 +25,10 @@ const BESIDE_GAP_PX = 12;
 /** From the pointer to a name it would cover, and from a name to the map's edge, px. */
 const CLEAR_PX = 8;
 /** A lifted country, px: how much larger in all, how far up, and where its shadow falls. */
-const LIFT_GROW_PX = 10;
+const LIFT_GROW_PX = 7;
 const LIFT_MAX_GROWTH = 0.25;
-const LIFT_UP_PX = 3;
-const LIFT_SHADOW_PX = [4, 5] as const;
+const LIFT_UP_PX = 2;
+const LIFT_SHADOW_PX = [3, 4] as const;
 
 interface FillMapPointerProps {
   svgRef: RefObject<SVGSVGElement | null>;
@@ -37,8 +38,9 @@ interface FillMapPointerProps {
   shapeById: ReadonlyMap<string, MapShape>;
   /** The name to show for a country, or undefined while it must stay hidden. */
   named: (id: string) => string | undefined;
-  /** The path of a country's outline. */
-  outlineOf: (shape: MapShape) => string;
+  /** A country's land and its outline, as fine as the map draws them. */
+  fills: (shape: MapShape) => ShapePath[];
+  outline: (shape: MapShape) => ShapePath[];
   /** The class that colours a country that can be lifted; undefined to only outline it. */
   liftedAs: (id: string) => string | undefined;
 }
@@ -79,7 +81,8 @@ function FillMapPointer({
   viewRef,
   shapeById,
   named,
-  outlineOf,
+  fills,
+  outline,
   liftedAs,
 }: FillMapPointerProps) {
   const [pointed, setPointed] = useState<Pointed | undefined>();
@@ -198,14 +201,22 @@ function FillMapPointer({
 
   const lifted = () => {
     if (!pointed || !outlined) return null;
-    const d = outlineOf(outlined);
+    const land = fills(outlined).map(({ d, clip }, i) => <path key={i} d={d} clipPath={clip} />);
+    const lines = outline(outlined).map(({ d, clip }, i) => (
+      <path key={`line-${i}`} className="fill-map__outline" d={d} clipPath={clip} />
+    ));
     const colour = liftedAs(pointed.id);
-    if (!colour) return <path className="fill-map__outline" d={d} />;
+    if (!colour) return lines;
     const { country, shadow } = liftOf(outlined, pointed.scale);
     return (
       <>
-        <path className="fill-map__lifted fill-map__lifted-shadow" style={shadow} d={d} />
-        <path className={`fill-map__lifted ${colour}`} style={country} d={d} />
+        <g className="fill-map__lifted fill-map__lifted-shadow" style={shadow}>
+          {land}
+        </g>
+        <g className={`fill-map__lifted ${colour}`} style={country}>
+          {land}
+          {lines}
+        </g>
       </>
     );
   };

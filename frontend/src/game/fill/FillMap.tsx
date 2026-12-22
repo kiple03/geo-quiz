@@ -12,7 +12,7 @@ import { merge, mesh, neighbors } from 'topojson-client';
 import type { GeometryCollection, MultiPolygon, Polygon, Topology } from 'topojson-specification';
 import type { WorldTopology } from '../../data/types';
 import { cull, culledPaths, showSecondCopy } from '../../map/cull';
-import { shapeCoasts, shapeFills } from '../../map/detail';
+import { shapeCoasts, shapeFills, type ShapePath } from '../../map/detail';
 import {
   getMapGeometry,
   pathFor,
@@ -279,9 +279,15 @@ function FillMap({
   const clipId = (id: string) => `${defsId}-cells-${id}`;
   const fills = (s: MapShape) => shapeFills(s, detail.get(s.id), `url(#${clipId(s.id)})`);
   const coasts = (s: MapShape) => shapeCoasts(s, detail.get(s.id), `url(#${clipId(s.id)})`);
-  const outlineOf = (shape: MapShape) => {
+  /** A country's whole outline, as fine as it is drawn: a cut one's is in two parts. */
+  const outline = (shape: MapShape): ShapePath[] => {
     const finer = detail.get(shape.id);
-    return finer && !finer.clip ? finer.fill : (shape.coast ?? shape.d);
+    if (!finer) return [{ d: shape.coast ?? shape.d }];
+    if (!finer.clip) return [{ d: finer.fill }];
+    return [
+      { d: shape.coast ?? shape.d, clip: `url(#${clipId(shape.id)})` },
+      { d: finer.coast ?? '' },
+    ];
   };
 
   const classFor = (id: string) => {
@@ -379,7 +385,9 @@ function FillMap({
             data-mark-for={id}
             className={`fill-map__mark fill-map__mark--${kind}`}
           >
-            <path className="fill-map__outline" d={outlineOf(shape)} />
+            {outline(shape).map(({ d, clip }, i) => (
+              <path key={i} className="fill-map__outline" d={d} clipPath={clip} />
+            ))}
             <circle className="fill-map__ring" cx={shape.labelPoint[0]} cy={shape.labelPoint[1]} />
           </g>
         );
@@ -445,10 +453,10 @@ function FillMap({
           layerRef={layerRef}
           viewRef={viewRef}
           shapeById={shapeById}
-          outlineOf={outlineOf}
+          fills={fills}
+          outline={outline}
           liftedAs={(id) => {
-            // Not one drawn in pieces, far zoomed in: the whole one is coarser.
-            const tint = foundSet.has(id) && !detail.get(id)?.clip ? tintOf(id) : undefined;
+            const tint = foundSet.has(id) ? tintOf(id) : undefined;
             return tint && `fill-map__shape--${tint}`;
           }}
           named={(id) =>
