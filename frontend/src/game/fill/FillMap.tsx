@@ -7,12 +7,13 @@ import {
   useMemo,
   useRef,
   type MouseEvent,
+  type Ref,
 } from 'react';
-import { merge, mesh } from 'topojson-client';
+import { merge, mesh, neighbors } from 'topojson-client';
 import type { GeometryCollection, MultiPolygon, Polygon, Topology } from 'topojson-specification';
 import type { WorldTopology } from '../../data/types';
 import { cull, culledPaths, showSecondCopy } from '../../map/cull';
-import { shapeCoasts, shapeFills } from '../../map/detail';
+import { shapeCoasts, shapeFills, type ShapePath } from '../../map/detail';
 import {
   getMapGeometry,
   pathFor,
@@ -26,6 +27,7 @@ import { useMapZoom, type MapView } from '../../map/useMapZoom';
 import { needsSecondCopy, nearestX } from '../../map/wrap';
 import ZoomButtons from '../../map/ZoomButtons';
 import type { AtlasTint } from '../regions';
+import FillMapPointer, { type FillMapHandle } from './FillMapPointer';
 import './FillMap.css';
 
 /** A country looks small under this width on screen (px): it gets a ring, not an outline. */
@@ -61,6 +63,20 @@ export interface FillMapProps {
   latest?: MapMark;
   /** A country found already, typed again: its ring or outline pulses once. */
   pulse?: MapMark;
+  /**
+   * The name of a country of the game: shown when the player points at it, once it is found or
+   * the game is over (issue #138).
+   */
+  nameOf?: (id: string) => string | undefined;
+  /** Points at a found country from outside the map (its flag). */
+  handleRef?: Ref<FillMapHandle>;
+  /**
+   * A region game's region: in hard mode the land outside it is greyer. Undefined for the
+   * whole world.
+   */
+  region?: string;
+  /** The region of any place, territories too; undefined for neutral land. */
+  regionOf?: (id: string) => string | undefined;
   /** One blank land with only its coast; found countries on it (ADR 0044, 0047). */
   hard: boolean;
   /** The end: the countries missed, hatched red. */
@@ -96,6 +112,39 @@ function mergedLand(world: WorldTopology, shapes: readonly MapShape[]) {
 }
 
 /**
+ * Hard mode's land of a region game, and its border with the land outside. Territories are part
+ * of it, and so is neutral land beside it (Northern Cyprus, Somaliland), or their borders
+ * would show.
+ */
+function mergedRegion(
+  world: WorldTopology,
+  region: string,
+  regionOf: (id: string) => string | undefined,
+) {
+  const topology = world as unknown as Topology<{ world: GeometryCollection }>;
+  const all = topology.objects.world.geometries;
+  const regions = all.map((g) => regionOf(String(g.id)));
+  const beside = neighbors(all);
+  const inside = new Set<unknown>(
+    all.filter(
+      (_, i) =>
+        regions[i] === region ||
+        (regions[i] === undefined && beside[i].some((n) => regions[n] === region)),
+    ),
+  );
+  const polygons = all.filter(
+    (g): g is Polygon | MultiPolygon =>
+      inside.has(g) && (g.type === 'Polygon' || g.type === 'MultiPolygon'),
+  );
+  return {
+    land: pathFor(merge(topology, polygons)),
+    border: pathFor(
+      mesh(topology, topology.objects.world, (a, b) => inside.has(a) !== inside.has(b)),
+    ),
+  };
+}
+
+/**
  * The map of Fill the map (ADR 0044, 0047): countries take their region's colour as they are
  * found. No dots, nothing to click while playing, no names. Built from the world map's parts
  * (zoom, detail, the two copies round the world) but not `WorldMap`, which is the map game's.
@@ -104,6 +153,10 @@ function FillMap({
   world,
   area,
   tintOf,
+  nameOf,
+  handleRef,
+  region,
+  regionOf,
   found,
   latest,
   pulse,
@@ -230,9 +283,15 @@ function FillMap({
   const clipId = (id: string) => `${defsId}-cells-${id}`;
   const fills = (s: MapShape) => shapeFills(s, detail.get(s.id), `url(#${clipId(s.id)})`);
   const coasts = (s: MapShape) => shapeCoasts(s, detail.get(s.id), `url(#${clipId(s.id)})`);
-  const outlineOf = (shape: MapShape) => {
+  /** A country's whole outline, as fine as it is drawn: a cut one's is in two parts. */
+  const outline = (shape: MapShape): ShapePath[] => {
     const finer = detail.get(shape.id);
-    return finer && !finer.clip ? finer.fill : (shape.coast ?? shape.d);
+    if (!finer) return [{ d: shape.coast ?? shape.d }];
+    if (!finer.clip) return [{ d: finer.fill }];
+    return [
+      { d: shape.coast ?? shape.d, clip: `url(#${clipId(shape.id)})` },
+      { d: finer.coast ?? '' },
+    ];
   };
 
   const classFor = (id: string) => {
@@ -281,6 +340,10 @@ function FillMap({
   // nothing gives the borders away (ADR 0044).
   const drawn = hard ? shapes.filter((s) => foundSet.has(s.id) || missedSet.has(s.id)) : shapes;
   const land = hard ? mergedLand(world, shapes) : null;
+  const regionShape = useMemo(
+    () => (hard && region && regionOf ? mergedRegion(world, region, regionOf) : null),
+    [hard, region, regionOf, world],
+  );
   const missedShapes = shapes.filter((s) => missedSet.has(s.id));
   const marks = [
     ...(latest && shapeById.has(latest.id) ? [{ ...latest, kind: 'new' }] : []),
@@ -292,7 +355,14 @@ function FillMap({
 
   const wholeWorld = (
     <>
-      {land && <path className="fill-map__land" d={land.land} />}
+      {land && (
+        <path
+          className={`fill-map__land${regionShape ? ' fill-map__land--outside' : ''}`}
+          d={land.land}
+        />
+      )}
+      {regionShape && <path className="fill-map__land" d={regionShape.land} />}
+      {regionShape && <path className="fill-map__coast" d={regionShape.border} />}
       {land && <path className="fill-map__coast" d={land.coast} />}
       {drawn.map(renderShape)}
       {missedShapes.flatMap((shape) =>
@@ -308,6 +378,8 @@ function FillMap({
         )),
       )}
       <g data-fade="" aria-hidden="true" />
+      {/* The country pointed at, drawn by FillMapPointer. */}
+      <g className="fill-map__lift" />
       {marks.map(({ id, key, kind }) => {
         const shape = shapeById.get(id)!;
         return (
@@ -317,7 +389,9 @@ function FillMap({
             data-mark-for={id}
             className={`fill-map__mark fill-map__mark--${kind}`}
           >
-            <path className="fill-map__outline" d={outlineOf(shape)} />
+            {outline(shape).map(({ d, clip }, i) => (
+              <path key={i} className="fill-map__outline" d={d} clipPath={clip} />
+            ))}
             <circle className="fill-map__ring" cx={shape.labelPoint[0]} cy={shape.labelPoint[1]} />
           </g>
         );
@@ -377,6 +451,25 @@ function FillMap({
           </text>
         )}
       </svg>
+      {nameOf && (
+        <FillMapPointer
+          handleRef={handleRef}
+          svgRef={svgRef}
+          layerRef={layerRef}
+          viewRef={viewRef}
+          shapeById={shapeById}
+          fills={fills}
+          outline={outline}
+          liftedAs={(id) => {
+            const tint = foundSet.has(id) ? tintOf(id) : undefined;
+            return tint && `fill-map__shape--${tint}`;
+          }}
+          named={(id) =>
+            // A picked one has its name on the map already.
+            id !== pickedId && (foundSet.has(id) || missedSet.has(id)) ? nameOf(id) : undefined
+          }
+        />
+      )}
       <ZoomButtons
         resetLabel={homeArea ? 'Show the whole region' : 'Show the whole map'}
         onZoomIn={zoom.zoomIn}

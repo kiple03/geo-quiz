@@ -1,9 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import worldRaw from '../../../public/data/world.topo.json?raw';
 import { parseWorld } from '../../data/validate';
+import { useMapDetail } from '../../map/useMapDetail';
 import { fixtureWorld } from '../../test/fixtures';
 import type { AtlasTint } from '../regions';
 import FillMap, { type FillMapProps } from './FillMap';
+
+// The real one, unless a test says what detail is shown.
+vi.mock('../../map/useMapDetail', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../map/useMapDetail')>();
+  return { ...real, useMapDetail: vi.fn(real.useMapDetail) };
+});
 
 const world = fixtureWorld;
 const area = new Set(['AAA', 'BBB']);
@@ -59,6 +66,71 @@ describe('FillMap', () => {
     expect([...copy.querySelectorAll('[data-id]')].map((el) => el.getAttribute('data-id'))).toEqual(
       ['AAA'],
     );
+  });
+
+  it('greys the land outside the region in hard mode, not its territories', () => {
+    const regionOf = (id: string) => (id === 'AAA' ? 'Europe' : id === 'BBB' ? 'Asia' : undefined);
+    const { container } = draw({ hard: true, region: 'Europe', regionOf });
+    const lands = firstCopy(container).querySelectorAll('.fill-map__land');
+    expect(lands).toHaveLength(2);
+    expect(lands[0]).toHaveClass('fill-map__land--outside');
+    expect(lands[1]).not.toHaveClass('fill-map__land--outside');
+    expect(firstCopy(container).querySelectorAll('[data-id]')).toHaveLength(0);
+  });
+
+  it('drops the name when the map moves by itself', async () => {
+    const { container } = draw({ found: ['AAA'], nameOf: (id) => `Name of ${id}` });
+    const label = container.querySelector('.fill-map__pointed')!;
+    fireEvent.pointerMove(firstCopy(container).querySelector('[data-id="AAA"]')!);
+    expect(label).toBeVisible();
+    const layer = firstCopy(container).parentElement!;
+    await act(async () => layer.setAttribute('transform', 'translate(5,0) scale(2)'));
+    expect(label).not.toBeVisible();
+  });
+
+  it('names a found country pointed at, never one still to find', () => {
+    const { container } = draw({ found: ['AAA'], nameOf: (id) => `Name of ${id}` });
+    const label = container.querySelector('.fill-map__pointed')!;
+    const copy = firstCopy(container);
+    fireEvent.pointerMove(copy.querySelector('[data-id="BBB"]')!);
+    expect(label).not.toBeVisible();
+    fireEvent.pointerMove(copy.querySelector('[data-id="AAA"]')!);
+    expect(label).toBeVisible();
+    expect(label).toHaveTextContent('Name of AAA');
+    // Lifted, in its region's colour.
+    const lift = copy.querySelector('.fill-map__lift')!;
+    expect(lift.querySelector('.fill-map__lifted.fill-map__shape--rose')).toBeInTheDocument();
+    fireEvent.pointerMove(container.querySelector('svg')!);
+    expect(label).not.toBeVisible();
+    expect(lift).toBeEmptyDOMElement();
+    // A tap.
+    fireEvent.click(copy.querySelector('[data-id="AAA"]')!);
+    expect(label).toBeVisible();
+  });
+
+  it('outlines a country cut into pieces along its finer borders', () => {
+    const finer = { fill: 'M1,1Z', coast: 'M2,2Z', clip: 'M3,3Z' };
+    vi.mocked(useMapDetail).mockReturnValue({
+      detail: new Map([['AAA', finer]]),
+      onZoom: vi.fn(),
+      onZoomStart: vi.fn(),
+      onZoomEnd: vi.fn(),
+    });
+    const { container } = draw({
+      found: ['AAA'],
+      latest: { id: 'AAA', key: 1 },
+      nameOf: (id) => `Name of ${id}`,
+    });
+    const copy = firstCopy(container);
+    fireEvent.pointerMove(copy.querySelector('[data-id="AAA"]')!);
+    for (const part of ['.fill-map__lift', '.fill-map__mark--new']) {
+      const [own, fine, ...more] = copy.querySelectorAll(`${part} .fill-map__outline`);
+      // The map's own outline only where no piece is loaded.
+      expect(own).toHaveAttribute('clip-path');
+      expect(fine).toHaveAttribute('d', finer.coast);
+      expect(more).toHaveLength(0);
+    }
+    vi.mocked(useMapDetail).mockRestore();
   });
 
   it('draws the real world as one land in hard mode', () => {

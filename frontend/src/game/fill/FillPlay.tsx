@@ -8,6 +8,8 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type KeyboardEvent,
+  type MouseEvent,
 } from 'react';
 import { fillBestFor, isBetterFill, type SavedFill } from '../../data/fillResults';
 import { requireDataset, type GameData } from '../../data/load';
@@ -22,10 +24,12 @@ import {
   durationOf,
   areaCountries,
   finish,
+  HINT_MS,
   nameIndex,
   newFillGame,
   pauseClock,
   playingMs,
+  readClose,
   readTyped,
   resumeClock,
   startClock,
@@ -33,10 +37,12 @@ import {
   type FillGame,
   type FillSettings,
 } from './fillGame';
+import type { FillMapHandle } from './FillMapPointer';
 import FillMap, { type MapMark } from './FillMap';
 import { fillAreaLabel, FILL_TITLE, formatFillClock } from './fillSettings';
 import FillSaveNote from './FillSaveNote';
 import { dropKeptFill, finishedFillFor, keepPlayingFill, playingFillFor } from './keptGame';
+import FlagPanel from './FlagPanel';
 import RegionBars from './RegionBars';
 import { useFillBests } from './useFillBests';
 
@@ -53,9 +59,10 @@ interface FillPlayProps {
   onPlayAgain: () => void;
 }
 
-/** What the line under the field says (ADR 0044): never red. */
+/** What the line under the field says (ADR 0044): never red. `close` names
+ * nothing; `spelling` has how the name is spelled. */
 type Message = {
-  kind: 'found' | 'already' | 'territory' | 'elsewhere';
+  kind: 'found' | 'already' | 'territory' | 'elsewhere' | 'close' | 'spelling';
   name: string;
   key: number;
 } | null;
@@ -82,7 +89,7 @@ function keepNow(game: FillGame, player: string | undefined) {
 
 /**
  * One game of Fill the map (ADR 0044): the column (title, count and clock, the field, the
- * message, the region bars, "Give up"), the map beside it; at the end the column gives way
+ * message, the region bars or a region's flags, "Give up"), the map beside it; at the end the column gives way
  * to the result, and the map stays where it is.
  */
 function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayProps) {
@@ -208,12 +215,35 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
 
   const nameOf = (country: Country) => country.name;
 
-  /** Acts on `value` if it names something; true when the field is to be emptied. */
-  const act = (value: string, final: boolean): boolean => {
+  /** Says that `value` is close to a country still to find, but not which. */
+  const hintClose = (value: string) => {
+    if (gameRef.current.end) return;
+    if (readClose(gameRef.current, index, value)?.typed.kind !== 'found') return;
+    setMessage({ kind: 'close', name: '', key: keyRef.current++ });
+  };
+
+  /**
+   * Acts on `value` if it names something; true when the field is to be emptied. `enter`: a
+   * close spelling gets the right one, which the player fills in with Tab or types (issue
+   * #138): it never counts by itself, or they wouldn't see how it is spelled.
+   */
+  const act = (value: string, final: boolean, enter = false): boolean => {
     const current = gameRef.current;
     if (current.end) return false;
-    const typed = readTyped(current, index, value, final);
-    if (typed.kind === 'none') return false;
+    let typed = readTyped(current, index, value, final);
+    if (typed.kind === 'none' && enter) {
+      const close = readClose(current, index, value);
+      if (close?.typed.kind === 'found') {
+        setMessage({ kind: 'spelling', name: close.spelling, key: keyRef.current++ });
+        return false;
+      }
+      if (close) typed = close.typed;
+    }
+    if (typed.kind === 'none') {
+      // After a pause: Enter gives the spelling.
+      if (!final) waitRef.current = setTimeout(() => hintClose(value), HINT_MS);
+      return false;
+    }
     if (typed.kind === 'wait') {
       // Counts after a pause, unless more is typed (ADR 0044).
       waitRef.current = setTimeout(() => {
@@ -236,6 +266,8 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
 
   const handleChange = (value: string) => {
     clearTimeout(waitRef.current);
+    // About the text as it was.
+    if (message?.kind === 'close' || message?.kind === 'spelling') setMessage(null);
     const clipped = clipTyped(value);
     // The clock starts at the first letter of a new game.
     if (clipped.trim() !== '' && gameRef.current.clock.kind === 'idle') {
@@ -248,7 +280,31 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     clearTimeout(waitRef.current);
-    if (act(text, true)) setText('');
+    if (act(text, true, true)) setText('');
+  };
+
+  /** Puts the right spelling in the field; it counts on Enter. */
+  const fillIn = (spelling: string) => {
+    clearTimeout(waitRef.current);
+    setText(spelling);
+    fieldRef.current?.focus({ preventScroll: true });
+  };
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (message?.kind !== 'spelling' || text === message.name) return;
+    if (event.key !== 'Tab' || event.shiftKey) return;
+    event.preventDefault();
+    fillIn(message.name);
+  };
+
+  /**
+   * Dragging or clicking the map, its buttons or the column leaves the focus in the field, so
+   * the player types on (issue #138). A finger too: after a tap the browser sends a mousedown,
+   * which would close the keyboard. Never gives focus, so a keyboard put away stays away.
+   */
+  const keepFocus = (event: MouseEvent) => {
+    if (gameRef.current.end) return;
+    const own = (event.target as Element).closest('.fill-form, .fill-actions');
+    if (!own) event.preventDefault();
   };
 
   const giveUp = () => {
@@ -273,10 +329,21 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
   const foundIn = (region: string) =>
     game.found.filter((f) => data.countriesById.get(f.id)?.region === region).length;
   const regionCounts = REGIONS.map((region) => ({
-    region,
+    ...region,
     found: foundIn(region.name),
     total: area.filter((c) => c.region === region.name).length,
   }));
+
+  const mapRef = useRef<FillMapHandle>(null);
+  const pointOnMap = useCallback((id: string | undefined) => mapRef.current?.point(id), []);
+  const nameToShow = useCallback(
+    (id: string) => (areaIds.has(id) ? data.countriesById.get(id)?.name : undefined),
+    [areaIds, data.countriesById],
+  );
+  const regionOf = useCallback(
+    (id: string) => data.countriesById.get(id)?.region,
+    [data.countriesById],
+  );
 
   const messageText = message && messageFor(message, settings);
   const [picked, setPicked] = useState<(MapMark & { name: string }) | undefined>();
@@ -299,7 +366,8 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
     .join(' ');
 
   return (
-    <div ref={sectionRef} className={classes}>
+    // Capture: d3-zoom stops the event at the map.
+    <div ref={sectionRef} className={classes} onMouseDownCapture={keepFocus}>
       <header className="fill-head">
         <h1 className="fill-title">{FILL_TITLE}</h1>
         <p className="fill-area note">{fillAreaLabel(settings)}</p>
@@ -334,6 +402,7 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
               placeholder="Type a country"
               value={text}
               onChange={(event) => handleChange(event.target.value)}
+              onKeyDown={handleKeyDown}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
               maxLength={TYPED_MAX_LENGTH}
@@ -347,6 +416,22 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
           </form>
           {/* The one live region (ADR 0047): each country found with the count. */}
           <p className="fill-message note" aria-live="polite">
+            {message?.kind === 'spelling' && (
+              <span key={message.key} className="fill-message-text fill-message--spelling">
+                Close! It’s spelled{' '}
+                <button
+                  type="button"
+                  className="fill-spelling"
+                  // Keeps the focus in the field, or a phone's keyboard would close.
+                  onPointerDown={(event) => event.preventDefault()}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => fillIn(message.name)}
+                >
+                  {message.name}
+                </button>
+                <span className="fill-spelling-keys">. Press Tab, then Enter</span>
+              </span>
+            )}
             {messageText && (
               <span key={message.key} className={`fill-message-text fill-message--${message.kind}`}>
                 {messageText}
@@ -358,7 +443,11 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
               </span>
             )}
           </p>
-          {isWorld && <RegionBars counts={regionCounts} />}
+          {isWorld ? (
+            <RegionBars counts={regionCounts} />
+          ) : (
+            <FlagPanel found={found} total={game.total} nameOf={nameToShow} onPoint={pointOnMap} />
+          )}
           <div className="fill-actions">
             {askingGiveUp ? (
               <div className="fill-give-up-ask">
@@ -409,6 +498,10 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
         <FillMap
           world={world}
           area={areaIds}
+          region={settings.region ?? undefined}
+          regionOf={regionOf}
+          nameOf={nameToShow}
+          handleRef={mapRef}
           tintOf={tintOf}
           found={found}
           latest={ended ? undefined : latest}
@@ -485,6 +578,10 @@ function messageFor(message: NonNullable<Message>, settings: FillSettings): stri
       return `You already have ${message.name}`;
     case 'territory':
       return `${message.name} is a territory`;
+    case 'close':
+      return 'Nearly right: press Enter for the spelling';
+    case 'spelling':
+      return ''; // Drawn with its button.
     case 'elsewhere': {
       const region = findRegionByName(settings.region ?? '')?.label ?? settings.region;
       return `${message.name} isn’t in ${region}`;

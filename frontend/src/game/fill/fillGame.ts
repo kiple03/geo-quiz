@@ -5,9 +5,16 @@
 import type { Country } from '../../data/types';
 import { countryNames } from '../typing/names';
 import { typedKey } from '../typing/typedKey';
+import { allowedTypos, soundKey, typosBetween } from './spelling';
 
-/** How long a name that begins another one waits before it counts, ms (ADR 0044). */
-export const WAIT_MS = 800;
+/**
+ * How long a name that begins another one waits before it counts, ms (ADR 0044): long enough
+ * for a slow typist's next letter ("us", "uk" of Ukraine). Enter counts it at once.
+ */
+export const WAIT_MS = 2000;
+
+/** The pause after which a close spelling is hinted at, ms: it counts nothing, so it is short. */
+export const HINT_MS = 800;
 
 /**
  * Countries are never found closer together than this, ms of playing time: no name can be
@@ -88,6 +95,8 @@ export function resumeClock(game: FillGame, now: number): FillGame {
 export interface NameIndex {
   /** Every place's names (territories too, and countries outside the region). */
   byKey: ReadonlyMap<string, Country>;
+  /** The same names, with how they sound (`soundKey`), for a close spelling. */
+  names: readonly { key: string; sound: string; name: string; country: Country }[];
   /** The names of the area's countries, for the waiting rule. */
   areaNames: readonly { key: string; id: string }[];
   /** The area's country ids. */
@@ -96,10 +105,13 @@ export interface NameIndex {
 
 export function nameIndex(countries: readonly Country[], region: string | null): NameIndex {
   const byKey = new Map<string, Country>();
+  const names = new Map<string, NameIndex['names'][number]>();
   for (const country of countries) {
     for (const name of countryNames(country)) {
       const key = typedKey(name);
-      if (key) byKey.set(key, country);
+      if (!key) continue;
+      byKey.set(key, country);
+      names.set(key, { key, sound: soundKey(key), name, country });
     }
   }
   const inArea = areaCountries(countries, region);
@@ -108,7 +120,12 @@ export function nameIndex(countries: readonly Country[], region: string | null):
       .filter(Boolean)
       .map((key) => ({ key, id: country.id })),
   );
-  return { byKey, areaNames, area: new Set(inArea.map((c) => c.id)) };
+  return {
+    byKey,
+    names: [...names.values()],
+    areaNames,
+    area: new Set(inArea.map((c) => c.id)),
+  };
 }
 
 /** What a typed text means. */
@@ -122,6 +139,9 @@ export type Typed =
   | { kind: 'territory'; country: Country }
   /** A country, but not in the game's region. */
   | { kind: 'elsewhere'; country: Country };
+
+/** Names this short (US, UK, UAE) may begin a name in another language or spelling. */
+const SHORT_NAME = 3;
 
 /**
  * What `text` means now. `final` is Enter or the pause after a waiting name: then a name
@@ -139,10 +159,54 @@ export function readTyped(game: FillGame, index: NameIndex, text: string, final:
     (name) => name.key.length > key.length && name.key.startsWith(key) && !found.has(name.id),
   );
   if (longer && !final) return { kind: 'wait' };
+  const typed = meaningOf(country, index, found);
+  // A name that wins nothing never interrupts a longer one, whatever that is: "us" on the
+  // Asia map may go on to "USA", or to "Usbekistan" (issue #138).
+  if (typed.kind !== 'found' && !final) {
+    const begins =
+      key.length <= SHORT_NAME ||
+      index.names.some((name) => name.key.length > key.length && name.key.startsWith(key));
+    if (begins) return { kind: 'wait' };
+  }
+  return typed;
+}
+
+/** What naming `country` means in the game. */
+function meaningOf(country: Country, index: NameIndex, found: ReadonlySet<string>): Typed {
   if (!country.isCountry) return { kind: 'territory', country };
   if (!index.area.has(country.id)) return { kind: 'elsewhere', country };
   if (found.has(country.id)) return { kind: 'already', country };
   return { kind: 'found', country };
+}
+
+/**
+ * What a text that is no name comes close to: "Azherbaijan" (issue #138), and how it is
+ * spelled. Never counts by itself: the player gets the spelling. Nothing when it is as close to two places (Slovania), for short names (Iran, Iraq),
+ * and for a name that only isn't finished ("azerbaij"), or it would be typed for the player.
+ */
+export function readClose(
+  game: FillGame,
+  index: NameIndex,
+  text: string,
+): { typed: Typed; spelling: string } | undefined {
+  const key = typedKey(text);
+  const sound = soundKey(key);
+  const allowed = allowedTypos(sound);
+  if (index.byKey.has(key) || allowed === 0) return undefined;
+  let least = allowed + 1;
+  let closest: NameIndex['names'][number] | undefined;
+  for (const name of index.names) {
+    if (allowedTypos(name.sound) === 0) continue;
+    if (name.key.startsWith(key)) return undefined;
+    const typos = typosBetween(sound, name.sound);
+    if (typos < least) {
+      least = typos;
+      closest = name;
+    } else if (typos === least && closest?.country !== name.country) closest = undefined;
+  }
+  if (!closest) return undefined;
+  const typed = meaningOf(closest.country, index, new Set(game.found.map((f) => f.id)));
+  return { typed, spelling: closest.name };
 }
 
 /**

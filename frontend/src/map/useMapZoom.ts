@@ -227,6 +227,20 @@ export function wheelDelta(event: WheelEvent): number {
 }
 
 /**
+ * Keeps the browser from zooming the whole page over the map (issue #138). d3-zoom lets go of
+ * a wheel event that changes nothing, as at the deepest zoom: a trackpad's pinch then zoomed
+ * the window, and the wheel scrolled the page. Zooming out with the wheel still scrolls it once
+ * the whole map shows. Returns the clean-up.
+ */
+export function keepWheel(svg: SVGSVGElement, enabled: () => boolean = () => true): () => void {
+  const onWheel = (event: WheelEvent) => {
+    if (enabled() && (event.ctrlKey || event.deltaY < 0)) event.preventDefault();
+  };
+  svg.addEventListener('wheel', onWheel, { passive: false });
+  return () => svg.removeEventListener('wheel', onWheel);
+}
+
+/**
  * `view` within the zoom and pan limits. zoom.transform() skips the limits that
  * gestures get, so views set from code go through this.
  */
@@ -379,6 +393,7 @@ export function useMapZoom(
     const selection = select(svg);
     // No double-click zoom: its first click would already have answered the question.
     selection.call(behavior).on('dblclick.zoom', null);
+    const letWheelGo = keepWheel(svg);
     if (initialViewRef.current === 'return' && !rememberedHome) {
       returnFromRef.current ??= rememberedView;
     }
@@ -414,6 +429,7 @@ export function useMapZoom(
 
     return () => {
       observer?.disconnect();
+      letWheelGo();
       selection.interrupt().on('.zoom', null);
       behaviorRef.current = null;
     };
