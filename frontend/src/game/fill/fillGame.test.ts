@@ -206,6 +206,15 @@ describe('the result', () => {
     expect(game.finishedAt).toBeDefined();
   });
 
+  it('never ends sooner after its start than its time, as the server checks', () => {
+    let game = newFillGame({ region: null, hard: false }, 2);
+    game = addFound(game, 'NOR', 1000, 1000);
+    game = addFound(game, 'SWE', 1100, 1100);
+    expect(game.end).toBe('full');
+    expect(durationOf(game)).toBe(MIN_GAP_MS);
+    expect(game.finishedAt! - game.startedAt!).toBeGreaterThanOrEqual(durationOf(game));
+  });
+
   it('ranks most found first, then the time as shown', () => {
     const results = [
       { found: 150, durationMs: 60_000 },

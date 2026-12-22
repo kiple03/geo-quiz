@@ -51,11 +51,21 @@ export function keepFinishedFill(game: FillGame, resultId: string, owner?: strin
   write({ kind: 'finished', game, resultId, owner });
 }
 
-/** The game left with these settings, for this player (undefined: not logged in). */
+/**
+ * Whether `player` may go on with a game: their own, one of nobody known, or any while it isn't
+ * known who plays (the server can't be reached, a login that ended), like a round (ADR 0029).
+ * Usernames match regardless of case, like logging in.
+ */
+const ownedBy = (kept: KeptFill, player: string | undefined) =>
+  kept.owner === undefined ||
+  player === undefined ||
+  kept.owner.toLowerCase() === player.toLowerCase();
+
+/** The game left with these settings, for this player (undefined: not known). */
 export function playingFillFor(settings: FillSettings, player: string | undefined) {
   const kept = read();
   if (kept?.kind !== 'playing' || !sameSettings(kept.game, settings)) return undefined;
-  if (kept.owner !== undefined && kept.owner !== player) return undefined;
+  if (!ownedBy(kept, player)) return undefined;
   return kept;
 }
 
@@ -69,7 +79,7 @@ export function playingFillOwner(settings: FillSettings): string | undefined {
 export function waitingFill(player: string | undefined): FillGame | undefined {
   const kept = read();
   if (kept?.kind !== 'playing') return undefined;
-  if (kept.owner !== undefined && kept.owner !== player) return undefined;
+  if (!ownedBy(kept, player)) return undefined;
   return kept.game;
 }
 
@@ -77,7 +87,7 @@ export function waitingFill(player: string | undefined): FillGame | undefined {
 export function finishedFillFor(settings: FillSettings, player: string) {
   const kept = read();
   if (kept?.kind !== 'finished' || !sameSettings(kept.game, settings)) return undefined;
-  if (kept.owner !== undefined && kept.owner !== player) return undefined;
+  if (!ownedBy(kept, player)) return undefined;
   return kept;
 }
 

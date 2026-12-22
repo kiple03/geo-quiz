@@ -228,7 +228,11 @@ export function addFound(
   return finish(next, 'full', now, wallClock);
 }
 
-/** Ends the game: the clock stops where it is (never before the last country found). */
+/**
+ * Ends the game: the clock stops where it is (never before the last country found). It never
+ * ends sooner after its start than the time on the clock, or the server would refuse it: the
+ * last country may count a little late (`MIN_GAP_MS`), and a computer's clock may be set back.
+ */
 export function finish(
   game: FillGame,
   end: 'full' | 'gave-up',
@@ -238,30 +242,18 @@ export function finish(
   if (game.end) return game;
   const lastAt = game.found.at(-1)?.atMs ?? 0;
   const ms = Math.max(Math.round(playingMs(game, now)), lastAt);
+  const startedAt = game.startedAt ?? wallClock;
   return {
     ...game,
     clock: { kind: 'stopped', ms },
-    startedAt: game.startedAt ?? wallClock,
-    finishedAt: wallClock,
+    startedAt,
+    finishedAt: Math.max(wallClock, startedAt + ms),
     end,
   };
 }
 
 /** The game's time once over, ms. */
 export const durationOf = (game: FillGame): number => playingMs(game, 0);
-
-/** Found per region, for the region bars: region name → found. */
-export function foundByRegion(
-  game: FillGame,
-  countriesById: ReadonlyMap<string, Country>,
-): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const { id } of game.found) {
-    const region = countriesById.get(id)?.region;
-    if (region) counts.set(region, (counts.get(region) ?? 0) + 1);
-  }
-  return counts;
-}
 
 /**
  * Orders results best first (ADR 0047): most found, then the time as shown (tenths of a

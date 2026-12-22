@@ -43,19 +43,21 @@ import { fillAreaLabel, FILL_TITLE, formatFillClock } from './fillSettings';
 import FillSaveNote from './FillSaveNote';
 import { dropKeptFill, finishedFillFor, keepPlayingFill, playingFillFor } from './keptGame';
 import FlagPanel from './FlagPanel';
-import RegionBars from './RegionBars';
 import { useFillBests } from './useFillBests';
+import WorldFlags, { type RegionFound } from './WorldFlags';
 
 interface FillPlayProps {
   data: GameData;
   settings: FillSettings;
-  /** The logged-in player, if any: a game left comes back only for them. */
+  /** The logged-in player, if known: someone else's game never comes back for them. */
   player: string | undefined;
   /**
    * The player who just logged in to save a game kept for these settings: it is shown, and
    * saved, instead of a new game.
    */
   resumeFor?: string;
+  /** The game turned out to be another player's: they need a new one. */
+  onNotTheirs: () => void;
   onPlayAgain: () => void;
 }
 
@@ -73,26 +75,30 @@ const clockNow = () => Date.now();
 /** How often the clock is drawn again, ms. */
 const TICK_MS = 250;
 
-/** The phone layout (FillScreen.css): the field on top, the header hidden while the keyboard is open. */
-const PHONE = '(max-width: 760px)';
+/**
+ * The phone layouts (FillScreen.css), upright and held sideways: the field on top, the header
+ * hidden while the keyboard is open. Sideways only for fingers: a laptop's window may be made
+ * as low, and has no keyboard to make room for.
+ */
+const PHONE = '(max-width: 760px), (max-height: 500px) and (pointer: coarse)';
 
 /** Keeps the game in the tab, its clock stopped where it is now (ADR 0047). */
-function keepNow(game: FillGame, player: string | undefined) {
+function keepNow(game: FillGame, owner: string | undefined) {
   // A game that ended isn't waiting any more; one never started isn't worth going on with.
   if (game.end) {
-    if (playingFillFor(game, player)) dropKeptFill();
+    if (playingFillFor(game, owner)) dropKeptFill();
     return;
   }
   if (game.clock.kind === 'idle') return;
-  keepPlayingFill(pauseClock(game, clockNow()), player);
+  keepPlayingFill(pauseClock(game, clockNow()), owner);
 }
 
 /**
  * One game of Fill the map (ADR 0044): the column (title, count and clock, the field, the
- * message, the region bars or a region's flags, "Give up"), the map beside it; at the end the column gives way
+ * message, the flags, "Give up"), the map beside it; at the end the column gives way
  * to the result, and the map stays where it is.
  */
-function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayProps) {
+function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain }: FillPlayProps) {
   const world = requireDataset(data, 'world');
   const area = useMemo(
     () => areaCountries(data.countries, settings.region),
@@ -113,11 +119,21 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
   const [finished] = useState(() =>
     resumeFor === undefined ? undefined : finishedFillFor(settings, resumeFor),
   );
+  const [kept] = useState(() => (finished ? undefined : playingFillFor(settings, player)));
   const [game, setGameState] = useState<FillGame>(() => {
     if (finished) return finished.game;
-    const kept = playingFillFor(settings, player);
     return kept ? resumeClock(kept.game, clockNow()) : newFillGame(settings, area.length);
   });
+  // Whose game it is, also while the server can't say who plays (ADR 0029).
+  const [owner, setOwner] = useState(kept?.owner ?? player);
+  if (owner === undefined && player !== undefined) setOwner(player);
+  // The session may answer late, and name someone else.
+  const notTheirs =
+    owner !== undefined && player !== undefined && owner.toLowerCase() !== player.toLowerCase();
+  const leaveToOwner = useEffectEvent(onNotTheirs);
+  useEffect(() => {
+    if (notTheirs) leaveToOwner();
+  }, [notTheirs]);
   // The id it is saved under: a new one each time a game is taken up (ADR 0029).
   const [resultId] = useState(() => finished?.resultId ?? randomUuid());
   // The best before this game, read once when it starts: "New best" is measured against it.
@@ -155,15 +171,32 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
 
   // Kept after every change, and when leaving: another page, a reload, the tab hidden
   // (in case it is discarded). Hiding isn't leaving: the clock goes on (ADR 0029).
-  const keep = useEffectEvent(() => keepNow(gameRef.current, player));
+  const keep = useEffectEvent(() => keepNow(gameRef.current, owner));
+  // The page left for another site and shown again as it was (the browser's back/forward
+  // cache): the time away doesn't count.
+  const comeBack = useEffectEvent((leftAt: number) => {
+    const back = clockNow();
+    setGame(resumeClock(pauseClock(gameRef.current, leftAt), back));
+    setNow(back);
+  });
   useEffect(() => keep(), [game]);
   useEffect(() => {
-    const onHide = () => keep();
+    let leftAt: number | undefined;
+    const onHide = () => {
+      leftAt = clockNow();
+      keep();
+    };
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted && leftAt !== undefined) comeBack(leftAt);
+      leftAt = undefined;
+    };
     const onVisibility = () => document.visibilityState === 'hidden' && keep();
     window.addEventListener('pagehide', onHide);
+    window.addEventListener('pageshow', onShow);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener('pagehide', onHide);
+      window.removeEventListener('pageshow', onShow);
       document.removeEventListener('visibilitychange', onVisibility);
       keep();
       clearTimeout(waitRef.current);
@@ -326,13 +359,16 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
   const foundCount = game.found.length;
   const found = useMemo(() => game.found.map((f) => f.id), [game.found]);
   const isWorld = settings.region === null;
-  const foundIn = (region: string) =>
-    game.found.filter((f) => data.countriesById.get(f.id)?.region === region).length;
-  const regionCounts = REGIONS.map((region) => ({
-    ...region,
-    found: foundIn(region.name),
-    total: area.filter((c) => c.region === region.name).length,
-  }));
+  const regions = useMemo<RegionFound[]>(
+    () =>
+      REGIONS.map(({ name, label }) => ({
+        name,
+        label,
+        found: found.filter((id) => data.countriesById.get(id)?.region === name),
+        total: area.filter((c) => c.region === name).length,
+      })),
+    [found, area, data.countriesById],
+  );
 
   const mapRef = useRef<FillMapHandle>(null);
   const pointOnMap = useCallback((id: string | undefined) => mapRef.current?.point(id), []);
@@ -356,11 +392,16 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
     if (country) setPicked({ id, name: country.name, key: keyRef.current++ });
   };
 
+  const typing = focused && keyboard && !ended;
+  const worldFlags = (
+    <WorldFlags regions={regions} slim={typing} nameOf={nameToShow} onPoint={pointOnMap} />
+  );
+
   const classes = [
     'fill-game',
     isWorld ? 'fill-game--world' : 'fill-game--region',
     ended ? 'fill-game--end' : 'fill-game--playing',
-    focused && keyboard && !ended ? 'fill-game--typing' : '',
+    typing ? 'fill-game--typing' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -444,7 +485,7 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
             )}
           </p>
           {isWorld ? (
-            <RegionBars counts={regionCounts} />
+            worldFlags
           ) : (
             <FlagPanel found={found} total={game.total} nameOf={nameToShow} onPoint={pointOnMap} />
           )}
@@ -480,7 +521,7 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
               <FillSaveNote
                 resultId={resultId}
                 game={game}
-                ready={bestBefore !== undefined}
+                ready={bestBefore !== undefined && !notTheirs}
                 onSaved={onSaved}
               />
             </>
@@ -489,7 +530,8 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
           data={data}
           settings={settings}
           missed={missed ?? []}
-          regionCounts={regionCounts}
+          regions={regions}
+          worldFlags={worldFlags}
           onPick={pick}
           onPlayAgain={onPlayAgain}
         />

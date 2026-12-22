@@ -7,14 +7,16 @@ import { REGIONS } from '../regions';
 import { roundSearchFor } from '../settings';
 import { durationOf, type FillGame, type FillSettings } from './fillGame';
 import { FILL_ID, formatFillClock, onBoard } from './fillSettings';
-import RegionBars, { type BarCount } from './RegionBars';
+import type { RegionFound } from './WorldFlags';
 
 interface FillEndProps {
   game: FillGame;
   data: GameData;
   settings: FillSettings;
   missed: readonly string[];
-  regionCounts: BarCount[];
+  regions: readonly RegionFound[];
+  /** The world game's flags, for a full map. */
+  worldFlags: ReactNode;
   /** A missed name picked: shown on the map. */
   onPick: (id: string) => void;
   onPlayAgain: () => void;
@@ -24,14 +26,15 @@ interface FillEndProps {
 
 /**
  * The end of a game (ADR 0044): the count and clock stay where they were; the field, message
- * and bars give way to the result, the list of missed names by region, and "Play again".
+ * and flags give way to the result, the list of missed names by region, and "Play again".
  */
 function FillEnd({
   game,
   data,
   settings,
   missed,
-  regionCounts,
+  regions,
+  worldFlags,
   onPick,
   onPlayAgain,
   note,
@@ -53,7 +56,7 @@ function FillEnd({
       .filter((c) => c !== undefined && c.region === region.name)
       .map((c) => c!)
       .sort((a, b) => a.name.localeCompare(b.name)),
-    count: regionCounts.find((r) => r.name === region.name),
+    count: regions.find((r) => r.name === region.name),
   })).filter((group) => group.names.length > 0);
   const isWorld = settings.region === null;
 
@@ -78,7 +81,7 @@ function FillEnd({
                 <strong>{region.label}</strong>
                 {count && (
                   <span className="fill-missed-count figure">
-                    {count.found} of {count.total}
+                    {count.found.length} of {count.total}
                   </span>
                 )}
               </p>
@@ -99,11 +102,7 @@ function FillEnd({
           ))}
         </section>
       )}
-      {full && isWorld && (
-        <div className="fill-missed">
-          <RegionBars counts={regionCounts} />
-        </div>
-      )}
+      {full && isWorld && <div className="fill-missed">{worldFlags}</div>}
       <div className="fill-end-actions">
         <button type="button" className="button button--map" onClick={onPlayAgain}>
           Play again
