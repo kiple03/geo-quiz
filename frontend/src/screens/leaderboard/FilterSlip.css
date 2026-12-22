@@ -77,7 +77,8 @@
 }
 
 .filter-slip-choices .chip-picker-hint,
-.filter-slip-choices .chip-picker-options {
+.filter-slip-choices .chip-picker-options,
+.filter-slip-choices .answer-only .note {
   clear: both;
 }
 
