@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { countryName, type GameData } from '../data/load';
 import {
@@ -29,6 +29,7 @@ import { centreFor } from './start/globeDrawing';
 import ResultsView from './ResultsView';
 import { roundSearchFor } from './settings';
 import { createRoundQuestions } from './setup';
+import { dropShownResults, shownRoundAt } from './shownResults';
 import { focusInPlace } from '../ui/focusInPlace';
 import ScaleBar, { type ScaleSegment } from '../ui/ScaleBar';
 import type { SettingsBest } from '../data/rounds';
@@ -61,8 +62,13 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
   const [kept] = useState(() =>
     resumeFor === undefined ? undefined : pendingRoundFor(props.config, resumeFor),
   );
+  // Back on finished results (or a reload): they show again (ADR 0052).
+  const { key: entry } = useLocation();
+  const [shown, setShown] = useState(() =>
+    kept ? undefined : shownRoundAt(entry, props.config, username),
+  );
   const [playing, setPlaying] = useState(() =>
-    kept ? undefined : resumableRound(props.config, username, props.data),
+    kept || shown ? undefined : resumableRound(props.config, username, props.data),
   );
   // The round went on before it was known who is logged in (a slow server, see
   // AuthProvider), and it is someone else: they get a new round. Logging in on purpose
@@ -74,25 +80,36 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
   ) {
     setPlaying(undefined);
   }
+  // The same for results shown again: they are never saved for someone else.
+  if (
+    shown?.owner !== undefined &&
+    username !== undefined &&
+    shown.owner.toLowerCase() !== username.toLowerCase()
+  ) {
+    setShown(undefined);
+  }
   // The player's bests as the round starts (a new round is a new mount), so the results
   // can say whether it beat them before its own save shows up there.
   const { bests, settled: bestsSettled } = usePlayerBestsState();
   // "Play again" moves on from this round, so it no longer waits to be saved.
   const playAgain = (roundId: string) => (regions: readonly string[]) => {
     clearPendingRound(roundId);
+    dropShownResults();
     onPlayAgain(regions);
   };
 
-  if (kept) {
+  const finished = kept ?? (shown && { roundId: shown.id, result: shown.result });
+  if (finished) {
     return (
       <ResultsView
-        roundId={kept.roundId}
-        result={kept.result}
+        roundId={finished.roundId}
+        result={finished.result}
+        shown={shown}
         mode={props.mode}
         data={props.data}
         bests={bests}
         bestsSettled={bestsSettled}
-        onPlayAgain={playAgain(kept.roundId)}
+        onPlayAgain={playAgain(finished.roundId)}
       />
     );
   }
@@ -190,6 +207,9 @@ function ActiveRound({
   useEffect(() => {
     mode.preload?.(questions, data);
   }, [mode, questions, data]);
+
+  // The last results are history once another round is on screen (ADR 0052).
+  useEffect(() => dropShownResults(), []);
 
   // The round is kept in this tab after every change (ADR 0029), so a player who leaves
   // comes back to it. Its player is whoever was last logged in while playing it: one who

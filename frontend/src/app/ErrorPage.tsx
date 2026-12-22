@@ -7,6 +7,7 @@ import { Wreck } from '../screens/motifs/Wreck';
 import DegreeFrame from '../ui/DegreeFrame';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
+import { useAtlasSearch } from './atlasSearch';
 import './ErrorPage.css';
 import { reloadPage } from './reloadPage';
 
@@ -31,6 +32,7 @@ function describe(error: unknown): string {
 function ErrorPage({ error }: ErrorPageProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const { pathname, search } = useLocation();
+  const atlasSearch = useAtlasSearch();
   // A round left on a play page goes on after the reload (ADR 0029), but only on the
   // play page for its own game and settings, as GameScreen decides: anywhere else,
   // trying again shows that page or starts another round.
@@ -65,7 +67,7 @@ function ErrorPage({ error }: ErrorPageProps) {
         <button type="button" className="button button--primary" onClick={reloadPage}>
           <span aria-hidden="true">↻&nbsp;</span>Try again
         </button>
-        <Link to="/" className="button">
+        <Link to={{ pathname: '/', search: atlasSearch }} className="button">
           <span aria-hidden="true">←&nbsp;</span>Back to the atlas
         </Link>
       </div>

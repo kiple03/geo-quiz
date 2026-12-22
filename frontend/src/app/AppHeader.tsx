@@ -1,11 +1,12 @@
 import { Link, matchPath, useLocation } from 'react-router';
 import { AccountNav } from '../auth/AccountNav';
-import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import GlobeMark from '../ui/GlobeMark';
 import './AppHeader.css';
+import { useAtlasSearch, useRememberAtlas } from './atlasSearch';
 import IntroLink from './IntroLink';
 import LeaderboardNavLink from './LeaderboardNavLink';
 import SettingsNavLink from './SettingsNavLink';
+import WaitingStrip from './WaitingStrip';
 
 /**
  * The header, an atlas page's running head (ADR 0018, Components): "Paper Globe" with a
@@ -14,14 +15,14 @@ import SettingsNavLink from './SettingsNavLink';
  * The home page's own title carries the name, so there the header has only the links.
  * One line, also on a phone. It stays at the top of the screen on every page but the home
  * page and a round (ADR 0040): a round has the whole screen, and on a phone its results
- * keep their map at the top.
+ * keep their map at the top. Under it, a strip with the round left unfinished (ADR 0052).
  */
 function AppHeader() {
   const location = useLocation();
-  // Back to the menu with the same round settings (e.g. the region) chosen (ADR 0006).
-  const menuSearch = roundSearchFor(
-    roundConfigFromSearch('', new URLSearchParams(location.search)),
-  );
+  // Back to the menu with the same round settings (e.g. the region) chosen (ADR 0006), also
+  // from a page that has none in its URL (ADR 0052).
+  const menuSearch = useAtlasSearch();
+  useRememberAtlas(menuSearch);
   const home = location.pathname === '/';
   const play = matchPath('/play/:modeId', location.pathname) !== null;
   const kind = play ? ' app-header--play' : home ? '' : ' app-header--fixed';
@@ -43,6 +44,7 @@ function AppHeader() {
           <AccountNav />
         </div>
       </div>
+      <WaitingStrip />
     </header>
   );
 }

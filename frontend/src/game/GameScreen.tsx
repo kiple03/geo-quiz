@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { scrollToTop } from '../app/pageScroll';
 import { useAuth } from '../auth/authContext';
 import { isBackFromAuth } from '../auth/returnTo';
@@ -12,6 +12,7 @@ import type { GameMode } from './modes/types';
 import RoundView from './RoundView';
 import { roundTitleParts } from './roundTitle';
 import { roundConfigFromSearch, roundSearchFor } from './settings';
+import { shownRoundAt } from './shownResults';
 import './game.css';
 import CornerGlobe from '../ui/CornerGlobe';
 import { autoAdvanceFor, useSpeedrun } from '../settings/speedrun';
@@ -37,7 +38,7 @@ function GameScreen() {
   const navigate = useNavigate();
   const { state: auth } = useAuth();
   // Back from logging in (or registering) and logged in: a round kept for saving is
-  // shown again (ADR 0012). Anything else, like a reload, starts a new round.
+  // shown again (ADR 0012).
   const resumeFor =
     auth.status === 'user' && isBackFromAuth(location) ? auth.user.username : undefined;
   const search = searchParams.toString();
@@ -57,7 +58,9 @@ function GameScreen() {
   // is still loading (e.g. just after a reload), it isn't known who is playing, so the
   // round waits for it rather than deciding without.
   const waitForPlayer =
-    auth.status === 'loading' && playingRoundFor(config, undefined)?.owner !== undefined;
+    auth.status === 'loading' &&
+    (shownRoundAt(location.key, config, undefined) ?? playingRoundFor(config, undefined))?.owner !==
+      undefined;
   const roundState: GameDataState =
     waitForPlayer && dataState.status === 'ready' ? { status: 'loading' } : dataState;
 
@@ -75,15 +78,25 @@ function GameScreen() {
   return (
     <section className="game-screen">
       <PageTitle title={pageTitle(...titleParts)} />
-      <h1>
-        {title}
-        {settings.map((part) => (
-          <span key={part} className="game-region">
-            {' '}
-            · {part}
-          </span>
-        ))}
-      </h1>
+      <div className="game-title-line">
+        <h1>
+          {title}
+          {settings.map((part) => (
+            <span key={part} className="game-region">
+              {' '}
+              · {part}
+            </span>
+          ))}
+        </h1>
+        {/* The round is kept, and the start page offers to go on with it (ADRs 0029, 0052).
+          Not on the results (game.css). */}
+        <Link
+          to={{ pathname: `/games/${mode.id}`, search: roundSearchFor(config) }}
+          className="leave-round"
+        >
+          Leave round
+        </Link>
+      </div>
       {/* The round card: a calm page, only a faint globe in its corner (ADR 0018). */}
       <div className="round-card">
         <CornerGlobe />

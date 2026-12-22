@@ -1,0 +1,15 @@
+/* The way back above a page's heading (ADR 0052). */
+.back-line {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}
+
+.back-line a {
+  color: var(--color-ink);
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 3px;
+}
+
+.back-line a:hover {
+  text-decoration-color: currentColor;
+}

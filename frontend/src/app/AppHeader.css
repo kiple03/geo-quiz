@@ -246,6 +246,8 @@
  */
 .fold-menu {
   position: absolute;
+  /* Over the waiting round's strip (WaitingStrip.css). */
+  z-index: 1;
   top: calc(100% + 0.125rem);
   right: 0;
   min-width: 12rem;

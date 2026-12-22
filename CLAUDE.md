@@ -71,7 +71,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   home page's intro, hidden by CSS while a round is played) and `auth/AccountNav`; the footer
   is a colophon crediting the data sources; always one line, the brand shrinks to the
   globe below 500px and the player's name is cut with "…"; it stays at the top
-  (`app-header--fixed`, ADR 0040) except on the home page, in a round and on screens under
+  (`app-header--fixed`, ADR 0040), with the waiting round's strip under it, except on the home page, in a round and on screens under
   30rem high, with `scroll-padding-top` keeping focus below it). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error
   boundary clears a shown error on every navigation (`resetKey={location.key}`) but
@@ -80,6 +80,13 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `Wreck` motif, focus on the heading, the raw message only in closed details, "Try
   again" reloads (`app/reloadPage.ts`, mocked in tests), "Your round is kept" on a play
   page holding one (`useWaitingRound`, so it needs the `AuthProvider`).
+- Ways back (ADR 0052): `app/WaitingStrip` (in the header: the round or map left unfinished,
+  the one last kept by `keptAt`; it raises `--header-height`); `app/BackLine` above every page's
+  heading but log in's and the like (where the player came from, by the browser's Back, else its
+  `parent`, the atlas by default; `app/cameFrom.ts` follows it in `AppShell`, so links carry
+  nothing; a new page needs a label in its `PAGES`); `app/atlasSearch.ts` `useAtlasSearch` (the
+  region for every link home, remembered in the tab); `game/shownResults.ts` (finished results
+  show again on Back and reload, by history entry, never saved twice; a new round drops them).
 - `screens/`: non-game screens (`MainMenu`, the home page (ADR 0024): title card with
   a scale bar, `home/RegionBook` (ADR 0028; the region is also chosen on start screens and results: the
   left page is a map key, "Pick a region", whose rows are the region radios, each a Rough.js swatch from
@@ -424,7 +431,7 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   returns with `BACK_FROM_AUTH` router state; then `GameScreen` shows the kept round
   again (same mode, method and regions) instead of a new round, and the note saves it under its
   own id. It is dropped once saved or rejected (400), on "Play again", and whenever a
-  new round starts (so a reload of finished results gives a new round). `setupTests.ts` clears
+  new round starts. `setupTests.ts` clears
   `sessionStorage`.
 - Leaderboards (ADRs 0014, 0022, 0046): `data/leaderboards.ts` has `LeaderboardsApi`
   (`boards()` for the first page, `board(modeId, method, region)`, region null for the

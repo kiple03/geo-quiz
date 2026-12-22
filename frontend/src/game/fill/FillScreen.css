@@ -52,6 +52,38 @@
   grid-area: head;
 }
 
+.fill-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+
+/* "Leave map", beside the title (ADR 0052). */
+.fill-leave {
+  position: relative;
+  grid-area: 1 / 2;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 3px;
+}
+
+.fill-leave:hover {
+  text-decoration-color: currentColor;
+}
+
+/* A finger's room. */
+.fill-leave::after {
+  content: '';
+  position: absolute;
+  inset: -0.75rem -0.5rem;
+}
+
+.fill-area {
+  grid-column: 1 / -1;
+}
+
 .fill-title {
   margin: 0;
   font-size: 1.1rem;

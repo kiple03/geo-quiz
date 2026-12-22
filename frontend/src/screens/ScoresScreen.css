@@ -79,14 +79,13 @@
   font-style: italic;
 }
 
-.scores-all-link,
-.scores-back {
+.scores-all-link {
   margin: var(--space-4) 0 0;
   font-weight: 600;
 }
 
-.scores-back {
-  margin: 0 0 var(--space-2);
+.scores-play {
+  margin: var(--space-6) 0 0;
 }
 
 .scores-lede {

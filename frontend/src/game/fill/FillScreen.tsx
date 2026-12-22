@@ -8,6 +8,7 @@ import { warmPaper } from '../../map/paper/paperPress';
 import PageTitle from '../../ui/PageTitle';
 import { pageTitle } from '../../ui/titles';
 import FillPlay from './FillPlay';
+import { dropShownResults, shownMapAt } from '../shownResults';
 import { fillSearchFor, fillSettingsFromSearch, fillTitleParts } from './fillSettings';
 import { dropFinishedFill, playingFillOwner } from './keptGame';
 import './FillScreen.css';
@@ -27,7 +28,10 @@ function FillScreen() {
   // Back from logging in: a game kept for saving is shown again (ADR 0047).
   const resumeFor = player !== undefined && isBackFromAuth(location) ? player : undefined;
   // A game left by a known player goes on only for them (ADR 0029): wait for the session.
-  const waitForPlayer = auth.status === 'loading' && playingFillOwner(settings) !== undefined;
+  const waitForPlayer =
+    auth.status === 'loading' &&
+    (shownMapAt(location.key, settings, undefined)?.owner ?? playingFillOwner(settings)) !==
+      undefined;
   const loading = dataState.status === 'loading' || waitForPlayer;
 
   return (
@@ -54,6 +58,7 @@ function FillScreen() {
           onNotTheirs={() => setGameNumber((n) => n + 1)}
           onPlayAgain={(region) => {
             dropFinishedFill();
+            dropShownResults();
             scrollToTop();
             // Another region is another key, so a new game by itself (ADR 0051).
             if (region === settings.region) setGameNumber((n) => n + 1);

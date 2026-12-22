@@ -7,6 +7,7 @@ import { passwordHint, registerErrors, usernameHint } from '../auth/rules';
 import type { Credentials } from '../data/auth';
 import { dropKeptFillOwnedBy } from '../game/fill/keptGame';
 import { dropPendingRoundOwnedBy } from '../game/pendingRound';
+import { dropShownResultsOwnedBy } from '../game/shownResults';
 import { Island } from '../ui/Island';
 import SignedInNote from './SignedInNote';
 import PageTitle from '../ui/PageTitle';
@@ -33,6 +34,7 @@ function RegisterScreen() {
     const user = await register(credentials);
     dropPendingRoundOwnedBy(user.username);
     dropKeptFillOwnedBy(user.username);
+    dropShownResultsOwnedBy(user.username);
   };
   return (
     <section className="auth-screen auth-screen--card">

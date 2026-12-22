@@ -185,7 +185,7 @@ describe('AccountScreen', () => {
     await deleteWith('secret12');
 
     await screen.findByText('Your account was deleted.');
-    expect(sessionStorage.length).toBe(0);
+    expect(sessionStorage.getItem('geo-quiz.pendingRound')).toBeNull();
   });
 
   it('shows a wrong password on the field, and keeps the player logged in', async () => {

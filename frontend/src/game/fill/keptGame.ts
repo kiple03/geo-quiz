@@ -9,7 +9,8 @@ import type { FillGame, FillSettings } from './fillGame';
  * or full never breaks the game: it is then simply not kept.
  */
 export type KeptFill =
-  | { kind: 'playing'; game: FillGame; owner?: string }
+  /** `keptAt`: when it was last kept, for the strip (ADR 0052). */
+  | { kind: 'playing'; game: FillGame; owner?: string; keptAt?: number }
   | { kind: 'finished'; game: FillGame; resultId: string; owner?: string };
 
 const KEY = 'geo-quiz.fillGame';
@@ -43,7 +44,7 @@ function write(kept: KeptFill): void {
 
 /** Keeps the game being played; its clock must be stopped (`pauseClock`). */
 export function keepPlayingFill(game: FillGame, owner?: string): void {
-  write({ kind: 'playing', game, owner });
+  write({ kind: 'playing', game, owner, keptAt: Date.now() });
 }
 
 /** Keeps a finished game a logged-out player may save after logging in. */
@@ -81,6 +82,12 @@ export function waitingFill(player: string | undefined): FillGame | undefined {
   if (kept?.kind !== 'playing') return undefined;
   if (!ownedBy(kept, player)) return undefined;
   return kept.game;
+}
+
+/** When the game being played was last kept: 0 if there is none. */
+export function fillKeptAt(): number {
+  const kept = read();
+  return kept?.kind === 'playing' ? (kept.keptAt ?? 0) : 0;
 }
 
 /** A finished game kept for saving after a login, with these settings. */

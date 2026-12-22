@@ -3,6 +3,41 @@
   color: var(--color-muted);
 }
 
+/* The title, and "Leave round" at its end (ADR 0052). */
+.game-title-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.leave-round {
+  position: relative;
+  flex: none;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 3px;
+}
+
+.leave-round:hover {
+  text-decoration-color: currentColor;
+}
+
+/* A finger's room. */
+.leave-round::after {
+  content: '';
+  position: absolute;
+  inset: -0.75rem -0.5rem;
+}
+
+.game-screen:has(.results) .leave-round {
+  display: none;
+}
+
 .game-region {
   color: var(--color-ink);
 }
@@ -48,6 +83,11 @@
 }
 
 .game-screen:has(.round) h1 {
+  /* One line: a long title gives way to "Leave round" (it stays whole for screen readers). */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin: 0 0 var(--space-1);
   font-size: 0.9375rem;
 }
@@ -288,11 +328,9 @@
 
   /* The window is in the middle: the space above it, with the heading at its end, and the
      space below it grow alike. */
-  .game-screen:has(.round--inset) h1 {
+  .game-screen:has(.round--inset) .game-title-line {
     flex: 1 0 0;
-    display: flex;
-    align-items: flex-end;
-    white-space: pre-wrap;
+    align-items: last baseline;
   }
 
   .game-screen:has(.round--inset)::after {
