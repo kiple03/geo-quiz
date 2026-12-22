@@ -77,9 +77,10 @@ const TICK_MS = 250;
 
 /**
  * The phone layouts (FillScreen.css), upright and held sideways: the field on top, the header
- * hidden while the keyboard is open.
+ * hidden while the keyboard is open. Sideways only for fingers: a laptop's window may be made
+ * as low, and has no keyboard to make room for.
  */
-const PHONE = '(max-width: 760px), (max-height: 500px)';
+const PHONE = '(max-width: 760px), (max-height: 500px) and (pointer: coarse)';
 
 /** Keeps the game in the tab, its clock stopped where it is now (ADR 0047). */
 function keepNow(game: FillGame, owner: string | undefined) {

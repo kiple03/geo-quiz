@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import FlagBoard, { FoundFlag, type FlagBoardProps } from './FlagBoard';
 import UnknownLand from './UnknownLand';
 
@@ -28,8 +28,10 @@ const NEWEST = 12;
 function WorldFlags({ regions, slim = false, nameOf, onPoint }: WorldFlagsProps) {
   const id = useId();
   const [opened, setOpened] = useState<string | undefined>();
+  // What was pressed with: not every browser says it on the click (Safari).
+  const pressedWith = useRef('');
   return (
-    <FlagBoard className="fill-flags--world" nameOf={nameOf} onPoint={onPoint}>
+    <FlagBoard className="fill-flags--world" nameOnTop={slim} nameOf={nameOf} onPoint={onPoint}>
       <ul className="fill-parts" aria-label="Found by region">
         {regions.map(({ name, label, found, total }) => {
           const open = !slim && name === opened;
@@ -55,10 +57,11 @@ function WorldFlags({ regions, slim = false, nameOf, onPoint }: WorldFlagsProps)
                     aria-label={`Newest in ${label}`}
                     // A mouse names a flag by pointing at it, so its click opens the region,
                     // like the rest of the row. A tap names it.
-                    onClick={(event) => {
-                      if ((event.nativeEvent as PointerEvent).pointerType === 'mouse') {
-                        setOpened(name);
-                      }
+                    onPointerDown={(event) => {
+                      pressedWith.current = event.pointerType;
+                    }}
+                    onClick={() => {
+                      if (pressedWith.current === 'mouse') setOpened(name);
                     }}
                   >
                     {newest.slice(0, NEWEST).map((country) => (

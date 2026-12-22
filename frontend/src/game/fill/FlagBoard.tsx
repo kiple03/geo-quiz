@@ -21,6 +21,13 @@ const NAME_GAP_PX = 5;
 const flagAt = (event: SyntheticEvent) =>
   (event.target as Element).closest('[data-flag]')?.getAttribute('data-flag') ?? undefined;
 
+/** Whether a flag shows: not left out by CSS, nor wrapped out of its row (`fill-part-newest`). */
+function isShown(flag: Element): boolean {
+  if (flag.getClientRects().length === 0) return false;
+  const row = flag.parentElement;
+  return !row || flag.getBoundingClientRect().top <= row.getBoundingClientRect().bottom;
+}
+
 /**
  * Holds the flags of found countries (`FoundFlag`, each country once): pointing at one, or
  * tapping it, shows the country's name (issue #138).
@@ -29,8 +36,14 @@ function FlagBoard({
   nameOf,
   onPoint,
   className,
+  nameOnTop = false,
   children,
-}: FlagBoardProps & { className: string; children: ReactNode }) {
+}: FlagBoardProps & {
+  className: string;
+  /** Names go over their flag even past the board's top: under it is a phone's keyboard. */
+  nameOnTop?: boolean;
+  children: ReactNode;
+}) {
   const [pointed, setPointed] = useState<string | undefined>();
   const boardRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLSpanElement>(null);
@@ -48,16 +61,16 @@ function FlagBoard({
     const board = boardRef.current;
     if (!name || !board) return;
     const flag = board.querySelector(`[data-flag="${pointed}"]`);
-    // Gone from view (its region was closed).
-    name.hidden = !flag;
-    if (!flag) return;
+    // Gone from view: its region was closed, or newer flags took its place.
+    name.hidden = !flag || !isShown(flag);
+    if (!flag || name.hidden) return;
     flag.setAttribute('data-pointed', '');
     const box = board.getBoundingClientRect();
     const at = flag.getBoundingClientRect();
     const middle = at.left - box.left + (at.width - name.offsetWidth) / 2;
     const room = box.width - name.offsetWidth;
     const above = at.top - box.top - name.offsetHeight - NAME_GAP_PX;
-    const top = above >= 0 ? above : at.bottom - box.top + NAME_GAP_PX;
+    const top = above >= 0 || nameOnTop ? above : at.bottom - box.top + NAME_GAP_PX;
     name.style.left = `${Math.max(0, Math.min(room, middle))}px`;
     name.style.top = `${top + board.scrollTop}px`;
     return () => flag.removeAttribute('data-pointed');

@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Country } from '../../data/types';
 import { fixtureCountries } from '../../test/fixtures';
@@ -102,6 +102,38 @@ describe('Fill the map', () => {
     expect(screen.getByRole('list', { name: 'Found in Europe' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Europe' }));
     expect(newest('Europe')).toEqual(['Alphaland']);
+  });
+
+  it('opens a region by a mouse click on its flags, also when the click doesn’t say what with', async () => {
+    const { user, field } = await startGame();
+    await user.type(field, 'betaland');
+    const flag = screen.getByRole('img', { name: 'Betaland' });
+    const africa = screen.getByRole('button', { name: 'Africa' });
+    // Safari's click is a plain MouseEvent.
+    const press = (pointerType: string) => {
+      fireEvent.pointerDown(flag, { pointerType });
+      act(() => void flag.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    };
+    press('touch');
+    expect(africa).toHaveAttribute('aria-expanded', 'false');
+    press('mouse');
+    expect(africa).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('hides a flag’s name when newer flags take the flag’s place', async () => {
+    const { user, field } = await startGame();
+    const rects = vi.spyOn(Element.prototype, 'getClientRects');
+    onTestFinished(() => rects.mockRestore());
+    rects.mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+    await user.type(field, 'betaland');
+    await user.pointer({ keys: '[TouchA]', target: screen.getByRole('img', { name: 'Betaland' }) });
+    expect(document.querySelector('.fill-flag-name')).toBeVisible();
+    // As if left out by the phone's CSS.
+    rects.mockReturnValue([] as unknown as DOMRectList);
+    // No tap on the field, which would clear the name.
+    await user.keyboard('gammaria');
+    expect(newest('Africa')).toEqual(['Gammaria', 'Betaland']);
+    expect(document.querySelector('.fill-flag-name')).not.toBeVisible();
   });
 
   it('says a country is found already, or a territory, and empties the field', async () => {
