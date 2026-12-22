@@ -17,15 +17,24 @@
   vertical-align: top;
 }
 
-/* The whole line opens its board: the link's box covers the row. */
-.leaderboards-line {
+/*
+ * The whole line opens its board: the link's box covers the row. It starts from the first
+ * cell and is as wide as the table, not placed on the row itself: Safari ignores
+ * `position: relative` on a table row, and every link then covered the whole table.
+ */
+.leaderboards-screen .scores-table-wrap {
+  container-type: inline-size;
+}
+
+.leaderboards-line .scores-lead {
   position: relative;
 }
 
 .leaderboards-link::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 0 auto 0 0;
+  width: 100cqw;
 }
 
 .leaderboards-line:hover .leaderboards-link {
