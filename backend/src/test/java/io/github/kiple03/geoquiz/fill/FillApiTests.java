@@ -86,7 +86,7 @@ class FillApiTests {
   @Test
   void aRegionOrHardModeIsOnNoBoard() {
     Response region = browser.post("/api/fill-results", game("Europe", false, 30, "NOR"));
-    assertThat(region.json().at("/result/total").asInt()).isEqualTo(47);
+    assertThat(region.json().at("/result/total").asInt()).isEqualTo(46);
     assertThat(region.json().get("place").isNull()).isTrue();
     Response hard = browser.post("/api/fill-results", game(null, true, 30, "NOR"));
     assertThat(hard.json().get("place").isNull()).isTrue();
@@ -127,6 +127,30 @@ class FillApiTests {
     JsonNode mine = browser.get("/api/fill-results/mine").json();
     assertThat(mine.get("results")).hasSize(4);
     assertThat(mine.get("next").isNull()).isTrue();
+  }
+
+  @Test
+  void aBestIsTheFewestMissedAlsoAcrossARegionChangingSize() {
+    browser.post("/api/fill-results", game("Europe", false, 90, "NOR"));
+    // As saved while Turkey counted as Europe: more found, but more missed (ADR 0050).
+    stretch(46, 47);
+    browser.post("/api/fill-results", game("Europe", false, 120, "FRA"));
+    jdbc.sql("UPDATE fill_results SET total = 1 WHERE found = 1").update();
+
+    JsonNode best = browser.get("/api/fill-results/mine/bests").json().at("/bests/0/best");
+    assertThat(best.get("total").asInt()).isEqualTo(1);
+  }
+
+  /** Makes the saved game one of {@code found} of {@code total}, without typing them all. */
+  private void stretch(int found, int total) {
+    jdbc.sql(
+            """
+            UPDATE fill_results SET found = :found, total = :total,
+                   found_ids = array_fill('NOR'::text, ARRAY[:found])
+            """)
+        .param("found", found)
+        .param("total", total)
+        .update();
   }
 
   @Test

@@ -1,4 +1,5 @@
 import countriesRaw from '../../../public/data/countries.json?raw';
+import { isBetterFill } from '../../data/fillResults';
 import { parseCountries } from '../../data/validate';
 import {
   addFound,
@@ -42,7 +43,7 @@ describe('the area', () => {
         areaCountries(countries, r).length,
       ]),
     );
-    expect(counts).toEqual({ Africa: 54, Americas: 35, Asia: 47, Europe: 47, Oceania: 14 });
+    expect(counts).toEqual({ Africa: 54, Americas: 35, Asia: 48, Europe: 46, Oceania: 14 });
   });
 });
 
@@ -88,7 +89,7 @@ describe('typed names', () => {
   });
 
   it('knows a country outside the region', () => {
-    const game = newFillGame({ region: 'Europe', hard: false }, 47);
+    const game = newFillGame({ region: 'Europe', hard: false }, 46);
     expect(read(game, 'japan', false, europe)).toBe('elsewhere JPN');
     expect(read(game, 'france', false, europe)).toBe('found FRA');
   });
@@ -96,7 +97,7 @@ describe('typed names', () => {
 
 describe('names that win nothing', () => {
   const asia = nameIndex(countries, 'Asia');
-  const asiaGame = newFillGame({ region: 'Asia', hard: false }, 47);
+  const asiaGame = newFillGame({ region: 'Asia', hard: false }, 48);
 
   it('never interrupt a longer name (issue #138)', () => {
     expect(read(asiaGame, 'us', false, asia)).toBe('wait');
@@ -228,5 +229,13 @@ describe('the result', () => {
       { found: 171, durationMs: 900_000 },
       { found: 150, durationMs: 60_000 },
     ]);
+  });
+});
+
+describe('a better best', () => {
+  it('has fewer countries missed, even with fewer found (ADR 0050)', () => {
+    const before = { found: 46, total: 47, durationMs: 30_000 };
+    expect(isBetterFill({ found: 46, total: 46, durationMs: 90_000 }, before)).toBe(true);
+    expect(isBetterFill({ found: 45, total: 46, durationMs: 90_000 }, before)).toBe(false);
   });
 });

@@ -54,3 +54,4 @@ supersede it with a new one.
 | [0045](0045-logins-that-last.md)                      | Logins last 90 days without a visit, and outlast the browser  | Accepted                                          |
 | [0046](0046-fewer-leaderboards.md)                    | Fewer leaderboards, and a first page with the world's nine    | Accepted                                          |
 | [0047](0047-fill-the-map-build.md)                    | Fill the map: a game of its own, its table and its board      | Accepted                                          |
+| [0050](0050-turkey-in-asia.md)                        | Turkey counts as Asia                                         | Accepted                                          |

@@ -338,13 +338,6 @@ async function download<T>(name: string, url: string): Promise<T> {
 }
 
 /**
- * Regions set by hand where the source differs from what geography quizzes usually do.
- * Each country has one region. Turkey (Asia in the source) is asked with Europe, as in
- * most quizzes; Russia already is.
- */
-const REGION_OVERRIDES: Readonly<Record<string, string>> = { TUR: 'Europe' };
-
-/**
  * Places the source doesn't mark independent that the games count as countries
  * (`Country.isCountry`, ADR 0027): each is recognised as a state by many countries, and
  * players expect it in a countries quiz. Palestine, Taiwan, Kosovo.
@@ -366,7 +359,7 @@ function toCountry(c: MledozeCountry): Country {
     capitalPositions: [], // filled in by placeCapitals
     ...optional('capitalNames', CAPITAL_NAMES[c.cca3]),
     ...optional('otherCities', OTHER_CITIES[c.cca3]),
-    region: REGION_OVERRIDES[c.cca3] ?? c.region,
+    region: c.region,
     subregion: c.subregion ?? '',
     unMember: c.unMember,
     independent: c.independent ?? false,

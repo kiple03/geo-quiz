@@ -573,7 +573,7 @@ function BestLines({
   before: SavedFill | null;
   saved: boolean;
 }) {
-  const result = { found: game.found.length, durationMs: durationOf(game) };
+  const result = { found: game.found.length, total: game.total, durationMs: durationOf(game) };
   const isNew = saved && before !== null && isBetterFill(result, before);
   const full = game.end === 'full';
   const more = before !== null && result.found > before.found ? result.found - before.found : 0;
