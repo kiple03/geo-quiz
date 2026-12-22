@@ -58,7 +58,8 @@ interface FillPlayProps {
   resumeFor?: string;
   /** The game turned out to be another player's: they need a new one. */
   onNotTheirs: () => void;
-  onPlayAgain: () => void;
+  /** A new game in this region (null: the whole world), picked at the end (ADR 0051). */
+  onPlayAgain: (region: string | null) => void;
 }
 
 /** What the line under the field says (ADR 0044): never red. `close` names
@@ -119,7 +120,11 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   const [finished] = useState(() =>
     resumeFor === undefined ? undefined : finishedFillFor(settings, resumeFor),
   );
-  const [kept] = useState(() => (finished ? undefined : playingFillFor(settings, player)));
+  const [kept] = useState(() => {
+    const left = finished ? undefined : playingFillFor(settings, player);
+    // One begun before its region changed size can no longer be finished (ADR 0050).
+    return left?.game.total === area.length ? left : undefined;
+  });
   const [game, setGameState] = useState<FillGame>(() => {
     if (finished) return finished.game;
     return kept ? resumeClock(kept.game, clockNow()) : newFillGame(settings, area.length);
@@ -573,7 +578,7 @@ function BestLines({
   before: SavedFill | null;
   saved: boolean;
 }) {
-  const result = { found: game.found.length, durationMs: durationOf(game) };
+  const result = { found: game.found.length, total: game.total, durationMs: durationOf(game) };
   const isNew = saved && before !== null && isBetterFill(result, before);
   const full = game.end === 'full';
   const more = before !== null && result.found > before.found ? result.found - before.found : 0;

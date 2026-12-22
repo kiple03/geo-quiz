@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { scrollToTop } from '../../app/pageScroll';
 import { useAuth } from '../../auth/authContext';
 import { isBackFromAuth } from '../../auth/returnTo';
@@ -21,6 +21,7 @@ function FillScreen() {
   const [gameNumber, setGameNumber] = useState(0);
   const player = auth.status === 'user' ? auth.user.username : undefined;
   const location = useLocation();
+  const navigate = useNavigate();
   // Back from logging in: a game kept for saving is shown again (ADR 0047).
   const resumeFor = player !== undefined && isBackFromAuth(location) ? player : undefined;
   // A game left by a known player goes on only for them (ADR 0029): wait for the session.
@@ -49,10 +50,12 @@ function FillScreen() {
           player={player}
           resumeFor={gameNumber === 0 ? resumeFor : undefined}
           onNotTheirs={() => setGameNumber((n) => n + 1)}
-          onPlayAgain={() => {
+          onPlayAgain={(region) => {
             dropFinishedFill();
             scrollToTop();
-            setGameNumber((n) => n + 1);
+            // Another region is another key, so a new game by itself (ADR 0051).
+            if (region === settings.region) setGameNumber((n) => n + 1);
+            else navigate({ search: fillSearchFor({ ...settings, region }) }, { replace: true });
           }}
         />
       )}

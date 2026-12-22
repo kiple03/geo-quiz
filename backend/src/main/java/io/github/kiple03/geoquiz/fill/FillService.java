@@ -159,7 +159,10 @@ public class FillService {
     return new Page(page, page.getLast().id());
   }
 
-  /** The player's best game for each region and hard setting they played. */
+  /**
+   * The player's best game for each region and hard setting they played: the fewest countries
+   * missed, then the time. Not the most found: a region can change size (ADR 0050).
+   */
   List<FillBest> bests(long userId) {
     return jdbc.sql(
             "SELECT DISTINCT ON (region, hard) "
@@ -170,7 +173,7 @@ public class FillService {
                 FROM fill_results
                 WHERE user_id = :userId
                 WINDOW settings AS (PARTITION BY region, hard)
-                ORDER BY region NULLS FIRST, hard, found DESC, round(duration_ms / 100.0),
+                ORDER BY region NULLS FIRST, hard, total - found, round(duration_ms / 100.0),
                          saved_at, id
                 """)
         .param("userId", userId)

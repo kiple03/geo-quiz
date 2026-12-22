@@ -28,8 +28,10 @@ swatch from the book. It is
 - on a round's results, above "Play again", as "Region for the next round". "Play again" then starts
   a round there with the same game and settings, and "Back to the atlas" opens at that region.
 
-A round being played has no way to change it: that would end the round. Fill the map's end screen
-is left as it was.
+- at the end of Fill the map, as "Region for the next map", in the same way; it keeps the map
+  setting (Normal or Hard).
+
+A round being played has no way to change it: that would end the round.
 
 ### An intro on the first visit
 
