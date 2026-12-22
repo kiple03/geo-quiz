@@ -181,8 +181,32 @@
   pointer-events: none;
 }
 
-.fill-map__pointed-outline {
+/*
+ * A found country pointed at lifts off the map: a little larger, with a shadow (`--lift`, from
+ * FillMapPointer). Quick, as the mouse crosses many on its way.
+ */
+.fill-map__lift {
   pointer-events: none;
+}
+
+.fill-map__lifted {
+  stroke: var(--color-ink);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transform: var(--lift);
+  animation: fill-map-lift 0.12s ease-out backwards;
+}
+
+.fill-map__lifted-shadow {
+  fill: light-dark(rgb(46 34 24 / 0.35), rgb(0 0 0 / 0.55));
+  stroke: none;
+}
+
+@keyframes fill-map-lift {
+  from {
+    transform: none;
+  }
 }
 
 /* The name of the found country pointed at, lettered on the map (placed by FillMapPointer). */

@@ -4,8 +4,10 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type RefObject,
 } from 'react';
+import { createPortal } from 'react-dom';
 import type { MapShape } from '../../map/geometry';
 import type { MapView } from '../../map/useMapZoom';
 import { nearestX } from '../../map/wrap';
@@ -21,6 +23,11 @@ const BESIDE_PX = 24;
 const BESIDE_GAP_PX = 12;
 /** From the pointer to a name it would cover, and from a name to the map's edge, px. */
 const CLEAR_PX = 8;
+/** A lifted country, px: how much larger in all, how far up, and where its shadow falls. */
+const LIFT_GROW_PX = 10;
+const LIFT_MAX_GROWTH = 0.25;
+const LIFT_UP_PX = 3;
+const LIFT_SHADOW_PX = [4, 5] as const;
 
 interface FillMapPointerProps {
   svgRef: RefObject<SVGSVGElement | null>;
@@ -32,11 +39,37 @@ interface FillMapPointerProps {
   named: (id: string) => string | undefined;
   /** The path of a country's outline. */
   outlineOf: (shape: MapShape) => string;
+  /** The class that colours a country that can be lifted; undefined to only outline it. */
+  liftedAs: (id: string) => string | undefined;
+}
+
+/** What is pointed at, and how the map stood then: any move of the map ends it. */
+interface Pointed {
+  id: string;
+  /** Screen px per map unit. */
+  scale: number;
+  /** Where the lifted country is drawn: `.fill-map__lift` in each copy of the map. */
+  hosts: Element[];
+}
+
+/**
+ * The transforms of a lifted country and its shadow, in map units. It grows from the middle of
+ * all its parts by the same px whatever its size, so far-off parts (Alaska) stay where they are.
+ */
+function liftOf({ bounds: [[x0, y0], [x1, y1]] }: MapShape, scale: number) {
+  const size = Math.max(x1 - x0, y1 - y0, 1e-6) * scale;
+  const k = 1 + Math.min(LIFT_MAX_GROWTH, LIFT_GROW_PX / size);
+  const at = (dx: number, dy: number) => {
+    const x = ((x0 + x1) / 2) * (1 - k) + dx / scale;
+    const y = ((y0 + y1) / 2) * (1 - k) + dy / scale;
+    return { '--lift': `translate(${x}px, ${y}px) scale(${k})` } as CSSProperties;
+  };
+  return { country: at(0, -LIFT_UP_PX), shadow: at(...LIFT_SHADOW_PX) };
 }
 
 /**
  * The found country under the mouse, or tapped (issue #138): its name lettered on it as in an
- * atlas, or beside a small one, and an ink outline (`.fill-map__pointed-outline`, in each copy).
+ * atlas, or beside a small one, and the country lifted off the map with an ink outline.
  * A component of its own, so pointing never draws the map again. Hidden from screen readers:
  * the map is one image for them (ADR 0047).
  */
@@ -47,10 +80,12 @@ function FillMapPointer({
   shapeById,
   named,
   outlineOf,
+  liftedAs,
 }: FillMapPointerProps) {
-  const [pointed, setPointed] = useState<string | undefined>();
+  const [pointed, setPointed] = useState<Pointed | undefined>();
   // Asked again on every draw: a country picked at the end has its name on the map already.
-  const name = pointed && named(pointed);
+  const id = pointed?.id;
+  const name = id && named(id);
   const nameRef = useRef<HTMLSpanElement>(null);
   /** Where the pointer is on the map, px. */
   const pointerRef = useRef<[number, number]>([0, 0]);
@@ -75,14 +110,7 @@ function FillMapPointer({
     return nearest;
   };
 
-  const outlined = name ? shapeById.get(pointed) : undefined;
-  const outline = outlined ? outlineOf(outlined) : '';
-  // Set on the elements, as the map isn't drawn again.
-  useLayoutEffect(() => {
-    svgRef.current
-      ?.querySelectorAll('.fill-map__pointed-outline')
-      .forEach((path) => path.setAttribute('d', outline));
-  }, [svgRef, outline]);
+  const outlined = name ? shapeById.get(id!) : undefined;
 
   // Placed once for each country, so it stays still while the pointer moves over it.
   const place = useEffectEvent(() => {
@@ -115,17 +143,24 @@ function FillMapPointer({
   });
   useLayoutEffect(() => {
     if (name) place();
-  }, [pointed, name]);
+  }, [id, name]);
 
   const point = useEffectEvent((event: PointerEvent | MouseEvent) => {
     const svg = svgRef.current;
     if (!svg) return;
     const box = svg.getBoundingClientRect();
-    const id = (event.target as Element).closest('[data-id]')?.getAttribute('data-id');
-    const under = id && named(id) ? id : undefined;
+    const target = (event.target as Element).closest('[data-id]')?.getAttribute('data-id');
+    const under = target && named(target) ? target : undefined;
     const x = event.clientX;
     const y = event.clientY;
-    setPointed(tinyNear(x, y, box, under ? NEAR_ON_NAMED_PX : NEAR_PX) ?? under);
+    const next = tinyNear(x, y, box, under ? NEAR_ON_NAMED_PX : NEAR_PX) ?? under;
+    const { transform, pixelsPerUnit } = viewRef.current;
+    setPointed((now) => {
+      if (now?.id === next) return now;
+      if (!next) return undefined;
+      const hosts = [...svg.querySelectorAll('.fill-map__lift')];
+      return { id: next, scale: transform.k * (pixelsPerUnit || 1), hosts };
+    });
     pointerRef.current = [x - box.left, y - box.top];
   });
 
@@ -161,10 +196,30 @@ function FillMapPointer({
     };
   }, [svgRef, layerRef]);
 
+  const lifted = () => {
+    if (!pointed || !outlined) return null;
+    const d = outlineOf(outlined);
+    const colour = liftedAs(pointed.id);
+    if (!colour) return <path className="fill-map__outline" d={d} />;
+    const { country, shadow } = liftOf(outlined, pointed.scale);
+    return (
+      <>
+        <path className="fill-map__lifted fill-map__lifted-shadow" style={shadow} d={d} />
+        <path className={`fill-map__lifted ${colour}`} style={country} d={d} />
+      </>
+    );
+  };
+
   return (
-    <span ref={nameRef} className="fill-map__pointed" hidden={!name} aria-hidden="true">
-      {name}
-    </span>
+    <>
+      <span ref={nameRef} className="fill-map__pointed" hidden={!name} aria-hidden="true">
+        {name}
+      </span>
+      {/* Keyed by the country, so each one lifts anew. */}
+      {pointed?.hosts.map((host, copy) =>
+        createPortal(<g key={pointed.id}>{lifted()}</g>, host, String(copy)),
+      )}
+    </>
   );
 }
 

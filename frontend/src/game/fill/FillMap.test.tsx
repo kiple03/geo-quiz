@@ -90,11 +90,12 @@ describe('FillMap', () => {
     fireEvent.pointerMove(copy.querySelector('[data-id="AAA"]')!);
     expect(label).toBeVisible();
     expect(label).toHaveTextContent('Name of AAA');
-    const outline = copy.querySelector('.fill-map__pointed-outline')!;
-    expect(outline.getAttribute('d')).not.toBe('');
+    // Lifted, in its region's colour.
+    const lift = copy.querySelector('.fill-map__lift')!;
+    expect(lift.querySelector('.fill-map__lifted.fill-map__shape--rose')).toBeInTheDocument();
     fireEvent.pointerMove(container.querySelector('svg')!);
     expect(label).not.toBeVisible();
-    expect(outline).toHaveAttribute('d', '');
+    expect(lift).toBeEmptyDOMElement();
     // A tap.
     fireEvent.click(copy.querySelector('[data-id="AAA"]')!);
     expect(label).toBeVisible();

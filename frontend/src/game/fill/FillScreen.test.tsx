@@ -125,6 +125,20 @@ describe('Fill the map', () => {
     expect(field).toHaveFocus();
   });
 
+  it('keeps the focus in the field while the map is dragged or its buttons are used', async () => {
+    const { user, field } = await startGame();
+    await user.click(field);
+    await user.click(screen.getByRole('img', { name: /Your map/ }));
+    expect(field).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(field).toHaveFocus();
+    await user.keyboard('alphaland');
+    expect(count()).toBe('1 of 4');
+    // "Give up" is a button like any other.
+    await user.click(screen.getByRole('button', { name: 'Give up' }));
+    expect(screen.getByRole('button', { name: 'Keep going' })).toHaveFocus();
+  });
+
   it('shows the parts of the region in a region game', async () => {
     const { user, field } = await startGame('/play/fill-the-map?region=africa');
     const parts = screen.getByRole('list', { name: 'Found by part of the region' });

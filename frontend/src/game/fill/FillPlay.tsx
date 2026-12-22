@@ -9,6 +9,7 @@ import {
   useState,
   type FormEvent,
   type KeyboardEvent,
+  type MouseEvent,
 } from 'react';
 import { fillBestFor, isBetterFill, type SavedFill } from '../../data/fillResults';
 import { requireDataset, type GameData } from '../../data/load';
@@ -293,6 +294,17 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
     fillIn(message.name);
   };
 
+  /**
+   * Dragging or clicking the map, its buttons or the column leaves the focus in the field, so
+   * the player types on (issue #138). A finger too: after a tap the browser sends a mousedown,
+   * which would close the keyboard. Never gives focus, so a keyboard put away stays away.
+   */
+  const keepFocus = (event: MouseEvent) => {
+    if (gameRef.current.end) return;
+    const own = (event.target as Element).closest('.fill-form, .fill-actions');
+    if (!own) event.preventDefault();
+  };
+
   const giveUp = () => {
     clearTimeout(waitRef.current);
     setAskingGiveUp(false);
@@ -351,7 +363,8 @@ function FillPlay({ data, settings, player, resumeFor, onPlayAgain }: FillPlayPr
     .join(' ');
 
   return (
-    <div ref={sectionRef} className={classes}>
+    // Capture: d3-zoom stops the event at the map.
+    <div ref={sectionRef} className={classes} onMouseDownCapture={keepFocus}>
       <header className="fill-head">
         <h1 className="fill-title">{FILL_TITLE}</h1>
         <p className="fill-area note">{fillAreaLabel(settings)}</p>

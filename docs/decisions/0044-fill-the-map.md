@@ -60,7 +60,8 @@ both, so the game can be built from the repository alone.
 - **Found countries take their region's colour** (`Region.tint`: Africa rose, Americas sage,
   Asia amber, Europe lilac, Oceania sky), so the world ends up looking like an atlas. Unfound
   countries are paper-coloured land. Pointing at a found country, or tapping it, letters its
-  name on it as in an atlas (beside a small one) and outlines it in ink (#138); near a tiny one is enough. No other names on the map while playing.
+  name on it as in an atlas (beside a small one) and lifts it off
+  the map, a little larger with an ink outline and a shadow, in 0.12 s (#138); near a tiny one is enough. No other names on the map while playing.
 - **No dots for small countries, in normal or hard mode.** They looked wrong here, and there is
   nothing to click. A country that counts shows where it is instead (below).
 - **Normal:** borders are shown. In a region game, land outside the region is greyer.
@@ -69,6 +70,8 @@ both, so the game can be built from the repository alone.
   (#138); the region's territories, and neutral land beside it, stay part of it. A found country gets its colour and its own outline. Borders inside the region
   must not be given away: no seams between countries, and nothing on hover or on a click for a
   country still to find, or in what screen readers are told.
+- **Dragging, clicking or zooming the map keeps the focus in the text field** (#138), so the
+  player types on; on a phone a tap on the map doesn't close the keyboard, nor open it.
 - **When a country counts**, its colour washes in. A country that looks under about 24 px wide
   at the current zoom also gets a ring that fades; a larger one gets a strong ink outline instead.
   "You already have …" pulses that ring or outline once.

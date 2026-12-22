@@ -368,8 +368,8 @@ function FillMap({
         )),
       )}
       <g data-fade="" aria-hidden="true" />
-      {/* The country pointed at: its path is set by FillMapPointer. */}
-      <path className="fill-map__outline fill-map__pointed-outline" />
+      {/* The country pointed at, drawn by FillMapPointer. */}
+      <g className="fill-map__lift" />
       {marks.map(({ id, key, kind }) => {
         const shape = shapeById.get(id)!;
         return (
@@ -446,6 +446,11 @@ function FillMap({
           viewRef={viewRef}
           shapeById={shapeById}
           outlineOf={outlineOf}
+          liftedAs={(id) => {
+            // Not one drawn in pieces, far zoomed in: the whole one is coarser.
+            const tint = foundSet.has(id) && !detail.get(id)?.clip ? tintOf(id) : undefined;
+            return tint && `fill-map__shape--${tint}`;
+          }}
           named={(id) =>
             // A picked one has its name on the map already.
             id !== pickedId && (foundSet.has(id) || missedSet.has(id)) ? nameOf(id) : undefined
