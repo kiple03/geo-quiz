@@ -11,7 +11,7 @@ import {
   tinted,
   type PaperColors,
 } from '../../map/paper/drawPaper';
-import { blurred, distances } from '../../map/paper/soften';
+import { blurred } from '../../map/paper/soften';
 import {
   RADIUS,
   SIZE,
@@ -88,10 +88,17 @@ export interface GlobeBox {
 
 /** The glows are worked out at this share of the screen's size. */
 const SMALL = 1 / 2;
-/** How far the sea's glow reaches at full strength, and how soft the glows are, in radii. */
-const SEA_REACH = 1 / 32;
-const SEA_SOFT = 1 / 85;
+/** How soft the glows are, in radii. */
+const SEA_SOFT = 1 / 40;
 const LAND_SOFT = 1 / 60;
+
+/**
+ * The sea's glow, from how much land there is near a pixel (0 to 1): nearly full along a coast,
+ * and half at 1/32 of a radius from it. It must follow the land smoothly, without a threshold:
+ * a small island covers more or less of a pixel as the globe turns, and its glow would go on
+ * and off. So the smallest islands have a faint one.
+ */
+const seaGlowOf = (near: number) => 1 - Math.exp(-6.6 * near);
 
 /** The globe facing `centre`: sea, grid, glows, land, borders and coast. */
 export function drawGlobePicture(
@@ -120,19 +127,15 @@ export function drawGlobePicture(
   const { data } = s.getImageData(0, 0, small.width, small.height);
   const isLand = new Float32Array(data.length / 4);
   const isSea = new Float32Array(isLand.length);
-  const solid = new Uint8Array(isLand.length);
   for (let i = 0; i < isLand.length; i++) {
     isLand[i] = data[i * 4 + 3] / 255;
     isSea[i] = 1 - isLand[i];
-    solid[i] = isLand[i] > 0.3 ? 1 : 0;
   }
   const radius = RADIUS * px * SMALL;
   const { width, height } = small;
   const inside = (i: number) =>
     Math.hypot((i % width) + 0.5 - width / 2, Math.floor(i / width) + 0.5 - height / 2) < radius;
-  const near = distances(solid, width, height);
-  for (let i = 0; i < near.length; i++) near[i] = near[i] <= radius * SEA_REACH ? 1 : 0;
-  const seaSide = blurred(near, width, height, Math.max(0.5, radius * SEA_SOFT));
+  const seaSide = blurred(isLand, width, height, Math.max(0.5, radius * SEA_SOFT));
   const landSide = blurred(isSea, width, height, Math.max(0.5, radius * LAND_SOFT));
   const glow = (color: string, strength: (i: number) => number, most: number) => {
     c.save();
@@ -155,7 +158,7 @@ export function drawGlobePicture(
   traceGraticule(c, centre);
   c.stroke();
   c.globalAlpha = 1;
-  glow(colors.seaGlow, (i) => (inside(i) ? seaSide[i] : 0), colors.night ? 0.45 : 0.6);
+  glow(colors.seaGlow, (i) => (inside(i) ? seaGlowOf(seaSide[i]) : 0), colors.night ? 0.45 : 0.6);
 
   c.fillStyle = colors.land;
   c.fill(coast);

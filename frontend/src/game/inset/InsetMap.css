@@ -93,6 +93,8 @@
   font-family: var(--font-letter);
   font-style: italic;
   letter-spacing: 0.2em;
+  /* Else the letters snap to whole pixels as the globe turns. */
+  text-rendering: geometricPrecision;
 }
 
 .inset-globe-ticks {

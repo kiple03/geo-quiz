@@ -53,6 +53,9 @@ as they are, and so does the small picture of a country that runs off the map.
   doesn't hold it up. One picture at a time, always the newest asked for: a slow device gets fewer
   pictures, never a slow page. The marks and names in the SVG move when a picture is shown.
 - The paper and the shade don't turn, so they are a second picture, drawn once per size and theme.
+- **The sea's glow has no threshold here**, unlike the flat maps': it follows how much land is
+  near, smoothly. With a distance to the nearest land pixel, small islands' glows went on and off
+  as the globe turned, a pulsing Marius noticed at once. The smallest islands now glow faintly.
 - Nothing is clipped to the land, and each coast and border is drawn once: that and
   plainer loops made a picture more than twice as fast.
 
