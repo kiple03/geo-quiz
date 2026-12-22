@@ -77,7 +77,7 @@ function FillStartScreen() {
           <RegionPicker
             legend="Region"
             regions={regions}
-            counts="countries"
+            counts={{ territories: false }}
             onChoose={([region = null]) =>
               setSearchParams(fillSearchFor({ ...settings, region }), { replace: true })
             }

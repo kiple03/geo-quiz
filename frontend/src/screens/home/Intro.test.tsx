@@ -1,5 +1,6 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useNavigate } from 'react-router';
 import { introSeen } from '../../settings/intro';
 import { renderApp } from '../../test/renderApp';
 
@@ -8,6 +9,11 @@ const noIntro = () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument
 const part = (name: string) => document.querySelector(`[data-intro="${name}"]`)!;
 const isInert = (element: Element) => element.closest('[inert]') !== null;
 const introLink = () => screen.getByRole('link', { name: 'Show the intro' });
+
+function BackButton() {
+  const navigate = useNavigate();
+  return <button onClick={() => void navigate(-1)}>Browser back</button>;
+}
 
 describe('Intro (ADR 0051)', () => {
   it('takes a first visit through the region, the games and the header, then never again', async () => {
@@ -68,6 +74,18 @@ describe('Intro (ADR 0051)', () => {
     await user.click(introLink());
     await intro('Pick a region');
     expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked();
+  });
+
+  it('does not come back with Back, after a game was opened from it', async () => {
+    const user = userEvent.setup();
+    renderApp('/settings', { beside: <BackButton /> });
+    await user.click(introLink());
+    await intro('Pick a region');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('link', { name: /find the country/i }));
+    await user.click(screen.getByRole('button', { name: 'Browser back' }));
+    expect(screen.getByRole('radio', { name: 'Whole world' })).toBeChecked();
+    noIntro();
   });
 
   it('stays away from the note about a deleted account, for the next visit', async () => {

@@ -23,7 +23,7 @@ Its title is "Pick a region", which also names the radio group. Nothing else on 
 swatch from the book. It is
 
 - on every start screen (Fill the map's too), above the sample question and the other choices, with
-  the number of places as in the book. It changes the region in the URL, like the other choices.
+  the number of places a round of that game can ask there (a flag game leaves some out). It changes the region in the URL, like the other choices.
   A link with several regions checks none; their names stand under the legend.
 - on a round's results, above "Play again", as "Region for the next round". "Play again" then starts
   a round there with the same game and settings, and "Back to the atlas" opens at that region.

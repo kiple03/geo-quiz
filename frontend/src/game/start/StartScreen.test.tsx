@@ -134,6 +134,19 @@ describe('StartScreen (ADR 0018, Screens)', () => {
     );
   });
 
+  it('counts only what the game can ask, like the Countries row', async () => {
+    // Never in a flag game: a flag shared with France (data/flags.ts).
+    const shared = { ...fixtureCountries[1], id: 'BLM', name: 'Sameflag' };
+    renderApp('/games/flag-name', {
+      loaders: { countries: () => Promise.resolve([...fixtureCountries, shared]) },
+    });
+    await vi.waitFor(() =>
+      expect(screen.getByRole('radio', { name: 'Africa' })).toHaveAccessibleDescription(
+        '1 country',
+      ),
+    );
+  });
+
   it("switches between a tile's two questions, keeping the answer method where it is offered", async () => {
     const user = userEvent.setup();
     renderApp('/games/capital?region=africa&answer=type');

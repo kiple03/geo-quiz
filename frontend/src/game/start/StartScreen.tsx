@@ -197,7 +197,7 @@ function StartScreen() {
           <RegionPicker
             legend="Region"
             regions={regions}
-            counts={territories ? 'territories' : 'countries'}
+            counts={{ mode, territories }}
             onChoose={chooseRegions}
           />
           {specimen ? (

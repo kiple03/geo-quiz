@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render } from '@testing-library/react';
 import { MemoryRouter, type InitialEntry } from 'react-router';
 import App from '../app/App';
@@ -38,12 +39,23 @@ interface RenderAppOptions {
   fill?: Partial<FillResultsApi>;
   /** A browser that never showed the intro (ADR 0051); by default it has. */
   firstVisit?: boolean;
+  /** Rendered beside the app, in its router (e.g. a Back button). */
+  beside?: ReactNode;
 }
 
 /** Renders the whole app at `path`, with the same providers as main.tsx. */
 export function renderApp(
   path: InitialEntry = '/',
-  { loaders, auth, rounds, leaderboards, account, fill, firstVisit = false }: RenderAppOptions = {},
+  {
+    loaders,
+    auth,
+    rounds,
+    leaderboards,
+    account,
+    fill,
+    firstVisit = false,
+    beside,
+  }: RenderAppOptions = {},
 ) {
   if (!firstVisit && !introSeen()) markIntroSeen();
   return render(
@@ -55,6 +67,7 @@ export function renderApp(
               <FillResultsApiContext value={{ ...fakeFillResultsApi(), ...fill }}>
                 <MemoryRouter initialEntries={[path]}>
                   <App />
+                  {beside}
                 </MemoryRouter>
               </FillResultsApiContext>
             </AccountApiContext>

@@ -9,15 +9,24 @@ import {
   regionTint,
 } from '../screens/regionChoice';
 import '../ui/ChipPicker.css';
+import type { GameMode } from './modes/types';
 import { regionsLabel } from './regions';
 import './RegionPicker.css';
+
+interface Counts {
+  mode?: GameMode;
+  territories: boolean;
+}
 
 interface RegionPickerProps {
   legend: string;
   /** The chosen regions (names; empty for the whole world). Several check none. */
   regions: readonly string[];
-  /** Shows how many places each region has, with or without its territories (ADR 0027). */
-  counts?: 'countries' | 'territories';
+  /**
+   * Shows how many places a round in each region can ask: of the mode's pool (a flag game
+   * leaves some out), or without a mode of all, and with or without territories (ADR 0027).
+   */
+  counts?: Counts;
   onChoose: (regions: string[]) => void;
   className?: string;
 }
@@ -55,7 +64,7 @@ function RegionPicker({ legend, regions, counts, onChoose, className }: RegionPi
             {label}
             {counts && (
               <span id={`${id}-${value}`} className="region-chip-count note">
-                <Count value={value} territories={counts === 'territories'} />
+                <Count value={value} {...counts} />
               </span>
             )}
           </label>
@@ -66,10 +75,11 @@ function RegionPicker({ legend, regions, counts, onChoose, className }: RegionPi
 }
 
 /** "46" to see; "46 countries" or "51 with territories" to hear. */
-function Count({ value, territories }: { value: string; territories: boolean }) {
+function Count({ value, mode, territories }: Counts & { value: string }) {
   const data = useGameData();
   if (data.status !== 'ready') return '\u00a0';
-  const n = placesIn(data.data.countries, value, territories);
+  const pool = mode ? mode.questionPool(data.data) : data.data.countries;
+  const n = placesIn(pool, value, territories);
   const unit = territories ? 'with territories' : n === 1 ? 'country' : 'countries';
   return (
     <>

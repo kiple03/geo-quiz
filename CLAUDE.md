@@ -138,8 +138,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   once per browser (`settings/intro.ts`; `renderApp` marks it seen unless `firstVisit`) and from
   the header's "?" (router state, `introState.ts`). A step lights the element with its
   `data-intro` and makes everything else `inert`; `introLayout.ts` (pure) says where the card
-  goes and how far the page scrolls. Changing the home page's search must keep
-  `location.state`, or the intro ends.
+  goes and how far the page scrolls. `MainMenu` takes the request out of the
+  history entry, so Back or a reload doesn't show it again.
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the

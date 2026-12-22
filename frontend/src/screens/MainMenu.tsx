@@ -71,16 +71,20 @@ function MainMenu() {
   }, []);
   // The intro (ADR 0051): by itself once per browser (not over the note above), and
   // whenever the header's "?" asks for it.
+  // Each click is a new number, so the intro starts again; null while it is closed.
   const asked = introAsked(location.state);
-  const [firstVisit, setFirstVisit] = useState(() => !introSeen() && !accountDeleted);
-  const introOpen = firstVisit || asked !== undefined;
+  const [intro, setIntro] = useState<number | null>(() =>
+    introSeen() || accountDeleted ? null : 0,
+  );
+  if (asked !== undefined && asked !== intro) setIntro(asked);
+  // Out of the history entry, so a reload or the browser's Back doesn't show it again.
+  useEffect(() => {
+    if (asked !== undefined) navigate({ search: location.search }, { replace: true, state: null });
+  }, [asked, navigate, location.search]);
+  const introOpen = intro !== null;
   useEffect(() => {
     if (introOpen) markIntroSeen();
   }, [introOpen]);
-  const closeIntro = () => {
-    setFirstVisit(false);
-    if (asked !== undefined) navigate({ search: location.search }, { replace: true, state: null });
-  };
   // The same parsing as the game screen. The menu offers one region at a time; a link
   // with several (e.g. back from such a round) checks none but keeps them all.
   const { regions, territories } = roundConfigFromSearch('', searchParams);
@@ -102,8 +106,6 @@ function MainMenu() {
   const choose = (value: string) =>
     setSearchParams(roundSearchFor({ regions: regionsForChoice(value), territories }), {
       replace: true,
-      // Picking a region during the intro doesn't end it.
-      state: location.state,
     });
 
   // The games are below the book on most screens: the title card has a way down to them
@@ -208,7 +210,7 @@ function MainMenu() {
           </section>
         ))}
       </div>
-      {introOpen && <Intro key={asked} onClose={closeIntro} />}
+      {introOpen && <Intro key={intro} onClose={() => setIntro(null)} />}
     </section>
   );
 }
