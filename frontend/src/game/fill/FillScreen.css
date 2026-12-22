@@ -520,6 +520,29 @@
   padding-top: var(--space-3, 12px);
 }
 
+/* Two rows of three in the narrow column, as on a phone. */
+.fill-end-regions {
+  margin: 0 0 var(--space-3, 12px);
+}
+
+.fill-end-regions .region-chips {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 0.35rem;
+}
+
+.fill-end-regions .region-chip {
+  gap: 0.3rem;
+  min-height: 2.4rem;
+  padding: 0 0.3rem;
+  font-size: 0.8rem;
+}
+
+.fill-end-regions .region-swatch {
+  width: 1rem;
+  height: 0.75rem;
+}
+
 .fill-end-actions .button--map {
   width: 100%;
 }
@@ -862,7 +885,27 @@
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
-    gap: 12px;
+    gap: 6px 12px;
+  }
+
+  .fill-end-regions {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .fill-end-regions .chip-picker-legend {
+    margin-bottom: 2px;
+    font-size: 0.65rem;
+  }
+
+  .fill-end-regions .region-chips {
+    gap: 4px;
+  }
+
+  .fill-end-regions .region-chip {
+    min-height: 1.8rem;
+    font-size: 0.75rem;
   }
 
   .fill-end-links {

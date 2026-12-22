@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render } from '@testing-library/react';
 import { MemoryRouter, type InitialEntry } from 'react-router';
 import App from '../app/App';
@@ -12,6 +13,7 @@ import type { LeaderboardsApi } from '../data/leaderboards';
 import { LeaderboardsApiContext } from '../data/leaderboardsContext';
 import type { DatasetLoaders } from '../data/load';
 import type { RoundsApi } from '../data/rounds';
+import { introSeen, markIntroSeen } from '../settings/intro';
 import { RoundsApiContext } from '../data/roundsContext';
 import {
   fakeAccountApi,
@@ -35,13 +37,27 @@ interface RenderAppOptions {
   account?: Partial<AccountApi>;
   /** Replaces some Fill the map calls; by default saving works and the board is empty. */
   fill?: Partial<FillResultsApi>;
+  /** A browser that never showed the intro (ADR 0051); by default it has. */
+  firstVisit?: boolean;
+  /** Rendered beside the app, in its router (e.g. a Back button). */
+  beside?: ReactNode;
 }
 
 /** Renders the whole app at `path`, with the same providers as main.tsx. */
 export function renderApp(
   path: InitialEntry = '/',
-  { loaders, auth, rounds, leaderboards, account, fill }: RenderAppOptions = {},
+  {
+    loaders,
+    auth,
+    rounds,
+    leaderboards,
+    account,
+    fill,
+    firstVisit = false,
+    beside,
+  }: RenderAppOptions = {},
 ) {
+  if (!firstVisit && !introSeen()) markIntroSeen();
   return render(
     <GameDataProvider loaders={{ ...fixtureLoaders, ...loaders }}>
       <AuthProvider api={{ ...fakeAuthApi(), ...auth }}>
@@ -51,6 +67,7 @@ export function renderApp(
               <FillResultsApiContext value={{ ...fakeFillResultsApi(), ...fill }}>
                 <MemoryRouter initialEntries={[path]}>
                   <App />
+                  {beside}
                 </MemoryRouter>
               </FillResultsApiContext>
             </AccountApiContext>

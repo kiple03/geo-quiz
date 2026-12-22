@@ -240,6 +240,23 @@ describe('Fill the map', () => {
     expect(document.querySelector('.fill-flag-name')).not.toBeInTheDocument();
   });
 
+  it('plays the next map in the region picked at the end, with the same setting (ADR 0051)', async () => {
+    const { user, field } = await startGame('/play/fill-the-map?map=hard');
+    await user.type(field, 'alphaland');
+    await user.click(screen.getByRole('button', { name: 'Give up' }));
+    await user.click(screen.getByRole('button', { name: 'Yes' }));
+    expect(screen.getByRole('radio', { name: 'Whole world' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Africa' }));
+    expect(endLinks().getByRole('link', { name: 'Back to the atlas' })).toHaveAttribute(
+      'href',
+      '/?region=africa',
+    );
+    await user.click(screen.getByRole('button', { name: 'Play again' }));
+    expect(await screen.findByRole('textbox', { name: 'Type a country' })).toBeInTheDocument();
+    expect(count()).toBe('0 of 3');
+    expect(document.querySelector('.fill-area')).toHaveTextContent('Africa · Hard');
+  });
+
   it('starts the clock at the first letter', async () => {
     const { user, field } = await startGame();
     await act(() => vi.advanceTimersByTime(5000));

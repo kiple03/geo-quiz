@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useLocation, useParams, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { scrollToTop } from '../app/pageScroll';
 import { useAuth } from '../auth/authContext';
 import { isBackFromAuth } from '../auth/returnTo';
@@ -32,6 +32,7 @@ function GameScreen() {
   const [roundNumber, setRoundNumber] = useState(0);
   const [searchParams] = useSearchParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const { state: auth } = useAuth();
   // Back from logging in (or registering) and logged in: a round kept for saving is
   // shown again (ADR 0012). Anything else, like a reload, starts a new round.
@@ -103,10 +104,13 @@ function GameScreen() {
               data={roundState.data}
               config={config}
               resumeFor={resumeFor}
-              onPlayAgain={() => {
+              onPlayAgain={(regions) => {
                 // From the end of the results to the new round's first question.
                 scrollToTop();
-                setRoundNumber((n) => n + 1);
+                const next = roundSearchFor({ ...config, regions });
+                // Another region is another key, so a new round by itself (ADR 0051).
+                if (next === roundSearchFor(config)) setRoundNumber((n) => n + 1);
+                else navigate({ search: next }, { replace: true });
               }}
             />
           )}

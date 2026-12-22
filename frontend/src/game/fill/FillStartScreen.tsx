@@ -7,7 +7,8 @@ import ChipPicker from '../../ui/ChipPicker';
 import Glide from '../../ui/Glide';
 import PageTitle from '../../ui/PageTitle';
 import { pageTitle } from '../../ui/titles';
-import { findRegionByName, REGIONS } from '../regions';
+import { REGIONS } from '../regions';
+import RegionPicker from '../RegionPicker';
 import { roundSearchFor } from '../settings';
 import RegionGlobe from '../start/RegionGlobe';
 import '../start/StartScreen.css';
@@ -32,7 +33,7 @@ type MapChoice = keyof typeof FILL_DESCRIPTIONS;
 
 /**
  * Fill the map's start screen (ADR 0044), `/games/fill-the-map`: the lilac sheet and the
- * globe, one row of chips ("Map": Normal / Hard), the region read-only with "Change", the
+ * globe, the row of regions (ADR 0051), one of chips ("Map": Normal / Hard), the
  * best, and "Start the map". A game left with these settings is offered to go on with.
  */
 function FillStartScreen() {
@@ -73,6 +74,14 @@ function FillStartScreen() {
               ))}
             </div>
           </div>
+          <RegionPicker
+            legend="Region"
+            regions={regions}
+            counts={{ territories: false }}
+            onChoose={([region = null]) =>
+              setSearchParams(fillSearchFor({ ...settings, region }), { replace: true })
+            }
+          />
           <div className="start-choices">
             <ChipPicker
               legend="Map"
@@ -88,18 +97,6 @@ function FillStartScreen() {
                 })
               }
             />
-            <div className="start-only">
-              <p className="chip-picker-legend">Region</p>
-              <p className="note">
-                {settings.region
-                  ? (findRegionByName(settings.region)?.label ?? settings.region)
-                  : 'Whole world'}
-                {' · '}
-                <Link to={atlas}>
-                  Change <span className="visually-hidden">the region</span>
-                </Link>
-              </p>
-            </div>
           </div>
           <Glide>{goOn && <WaitingNote game={goOn} />}</Glide>
           <div className="start-foot fill-start-foot">

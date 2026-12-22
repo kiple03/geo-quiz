@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { scrollToTop } from '../../app/pageScroll';
 import type { GameData } from '../../data/load';
 import { focusInPlace } from '../../ui/focusInPlace';
+import RegionPicker from '../RegionPicker';
 import { REGIONS } from '../regions';
 import { roundSearchFor } from '../settings';
 import { durationOf, type FillGame, type FillSettings } from './fillGame';
@@ -19,7 +20,8 @@ interface FillEndProps {
   worldFlags: ReactNode;
   /** A missed name picked: shown on the map. */
   onPick: (id: string) => void;
-  onPlayAgain: () => void;
+  /** A new game in the region picked for it (null: the whole world). */
+  onPlayAgain: (region: string | null) => void;
   /** The best, "The whole map." and the place (FillSaveNote), under the result. */
   note?: ReactNode;
 }
@@ -46,6 +48,9 @@ function FillEnd({
     scrollToTop();
     focusInPlace(headingRef.current);
   }, []);
+  // Where the next game is (ADR 0051): here again until another region is picked.
+  const [nextRegion, setNextRegion] = useState(settings.region);
+  const nextRegions = nextRegion ? [nextRegion] : [];
   const full = game.end === 'full';
   const time = formatFillClock(durationOf(game));
   const missedSet = new Set(missed);
@@ -104,14 +109,24 @@ function FillEnd({
       )}
       {full && isWorld && <div className="fill-missed">{worldFlags}</div>}
       <div className="fill-end-actions">
-        <button type="button" className="button button--map" onClick={onPlayAgain}>
+        <RegionPicker
+          legend="Region for the next map"
+          regions={nextRegions}
+          onChoose={([region = null]) => setNextRegion(region)}
+          className="fill-end-regions"
+        />
+        <button
+          type="button"
+          className="button button--map"
+          onClick={() => onPlayAgain(nextRegion)}
+        >
           Play again
         </button>
         <div className="fill-end-links">
           <Link
             to={{
               pathname: '/',
-              search: roundSearchFor({ regions: settings.region ? [settings.region] : [] }),
+              search: roundSearchFor({ regions: nextRegions }),
             }}
           >
             Back to the atlas
