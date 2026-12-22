@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router';
 import { scrollToTop } from '../app/pageScroll';
 import { useAuth } from '../auth/authContext';
 import { isBackFromAuth } from '../auth/returnTo';
 import { useGameData, type GameDataState } from '../data/gameDataContext';
 import type { ExtraDatasetId } from '../data/load';
+import { warmPaper } from '../map/paper/paperPress';
 import { findGameMode } from './modes/registry';
 import { playingRoundFor } from './pendingRound';
 import type { GameMode } from './modes/types';
@@ -24,6 +25,7 @@ import { pageTitle } from '../ui/titles';
  */
 function GameScreen() {
   const { modeId } = useParams();
+  useEffect(warmPaper, []);
   const mode = findGameMode(modeId);
   // What this mode needs, plus the world map that every round shows (the inset map,
   // the results map); a dataset loaded once stays cached (ADR 0007). The map is extra

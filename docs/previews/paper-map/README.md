@@ -9,4 +9,5 @@ The draft Marius approved on 2026-12-22 (issue #125,
 - `answers-zoom-results.webp`: answers, zoomed in, and the results.
 - `globe-laptop.webp`, `globe-phone.webp`: the globe in the capital and flag games. **A**, plain
   land, was chosen.
+- `loading-options.webp`: what shows while a map is first drawn. **A**, the sea first, was chosen.
 - `fill-the-map.webp`: Fill the map. Its night picture still has the dark paper; B wins.

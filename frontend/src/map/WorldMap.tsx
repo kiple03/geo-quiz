@@ -112,6 +112,8 @@ let rememberedCursor: string | null = null;
 
 interface WorldMapProps {
   world: WorldTopology;
+  /** The map was still being drawn until now, and only the sea shown, since `from` (a time). */
+  onWaited?: (from: number) => void;
   /** Shapes the player can click. All others are drawn as neutral land. */
   clickableIds: ReadonlySet<string>;
   highlights?: Readonly<Partial<Record<string, MapHighlight>>>;
@@ -274,6 +276,7 @@ function crowdMark({ x, y }: Dot, scale: number): SVGGElement {
  */
 function WorldMap({
   world,
+  onWaited,
   clickableIds,
   highlights = {},
   onCountryClick,
@@ -413,7 +416,7 @@ function WorldMap({
   const { detail, ...detailEvents } = useMapDetail({ svgRef, layerRef });
   // The printed-paper look (ADR 0048), under and over the SVG.
   const land = useMemo(() => landOf(shapes, detail), [shapes, detail]);
-  const { underRef, overRef, paper } = usePaper(land);
+  const { underRef, overRef, paper } = usePaper(land, { onWaited });
   const zoom = useMapZoom(svgRef, layerRef, {
     width,
     height,

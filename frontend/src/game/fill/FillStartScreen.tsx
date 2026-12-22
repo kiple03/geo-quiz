@@ -1,8 +1,9 @@
-import type { MouseEvent } from 'react';
+import { useEffect, type MouseEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAuth } from '../../auth/authContext';
 import { fillBestFor } from '../../data/fillResults';
 import { useGameData } from '../../data/gameDataContext';
+import { warmPaper } from '../../map/paper/paperPress';
 import ChipPicker from '../../ui/ChipPicker';
 import Glide from '../../ui/Glide';
 import PageTitle from '../../ui/PageTitle';
@@ -36,6 +37,7 @@ type MapChoice = keyof typeof FILL_DESCRIPTIONS;
  * best, and "Start the map". A game left with these settings is offered to go on with.
  */
 function FillStartScreen() {
+  useEffect(warmPaper, []);
   const [searchParams, setSearchParams] = useSearchParams();
   const settings = fillSettingsFromSearch(searchParams);
   const { state: auth } = useAuth();

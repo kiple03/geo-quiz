@@ -40,6 +40,11 @@ function start(): Worker {
   return started;
 }
 
+/** Has the worker ready before the first map is, which then shows sooner. */
+export function warmPaper() {
+  if (canDrawPaper()) worker ??= start();
+}
+
 /** Draws a piece of the paper map; null if that failed. */
 export function printPaper(
   area: SheetArea,

@@ -42,7 +42,13 @@ as they are, and so does the small picture of a country that runs off the map.
   side, a blur for the land's, both worked out in code, as Safari may lack the canvas `filter`.
 - **No `mix-blend-mode`**: the day's paper is a see-through dark brown, which looks nearly the same
   and costs phones less.
-- The last drawing is kept for the next question's map.
+- The last drawing is kept for the next question's map, if it covers what that map shows.
+- **Before its first drawing a map isn't shown**, only the sea; then all of it fades in. The plain
+  map was seen for up to half a second and then changed its look, which looked unfinished. Marius
+  chose this over a round that waits as a whole, and over coastlines first
+  ([pictures](../previews/paper-map/loading-options.webp)). The first drawing is only as large as
+  the view, and the start screens have the worker ready. That wait doesn't count in a round's time
+  (`PlayProps.onWaited`). If a drawing fails or takes over 3 seconds, the plain map shows.
 
 ### The globe
 
@@ -68,6 +74,7 @@ as they are, and so does the small picture of a country that runs off the map.
 
 ## Consequences
 
+- A round's map can be answered a moment later than before: about 0.2 to 0.4 s in a test browser.
 - During a fast zoom the coast is soft, and at the edges missing, for a moment.
 - Without workers or `OffscreenCanvas` the maps and the globe look as before. All browsers the site's CSS
   already needs have both.

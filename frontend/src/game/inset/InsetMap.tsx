@@ -267,7 +267,7 @@ function InsetMap({
   }, [targetId]);
   // The printed-paper look (ADR 0048), under and over the flat map; the globe has its own.
   const land = useMemo(() => landOf(geometry.shapes, detail), [geometry, detail]);
-  const { underRef, overRef, paper } = usePaper(land);
+  const { underRef, overRef, paper } = usePaper(land, { unhurried: true });
   const zoom = useInsetZoom(svgRef, {
     size,
     enabled: answered,

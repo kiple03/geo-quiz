@@ -286,6 +286,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   moved along (`sheet.ts`). Never draw on the page's own thread, or a drag loses frames. `land`
   comes from `landOf(shapes, detail)`; in hard Fill the map from the blank land, so no border
   shows. Colours are the `--map-*` tokens, read when drawing. jsdom has no workers: no paper there.
+  Until its first drawing a map is hidden (`data-paper-waits`, only the sea shows), then fades in;
+  `onWaited` takes that time off the question's clock.
   The capital and flag globe (`InsetGlobe`) is printed too, by `game/globe/`: `printGlobe` has
   its own worker draw one whole picture (`drawGlobe`) at a time, the newest asked for; marks and
   ocean names stay in the SVG and move in `shown`, with the picture. The other globes are plain.

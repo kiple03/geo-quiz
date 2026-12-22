@@ -7,6 +7,13 @@
   pointer-events: none;
 }
 
+/* Before the first drawing only the sea shows, never the map without its paper (usePaper). It
+   can't be clicked either. */
+[data-paper-waits] > svg {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
 .paper-map canvas,
 .paper-map__names {
   position: absolute;

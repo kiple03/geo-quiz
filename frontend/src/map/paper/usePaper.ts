@@ -26,6 +26,10 @@ const STILL_MS = 100;
 const STRETCHED = 2;
 /** The new drawing takes over from one of another zoom, and comes in on a bare map. */
 const FADE_MS = 180;
+/** The whole map comes in from the bare sea. */
+const FIRST_FADE_MS = 250;
+/** A map without its paper is better than none: shown if the drawing takes this long. */
+const MOST_WAIT_MS = 3000;
 /** Below this window width the glows are narrower and the names smaller. */
 const PHONE_WIDTH = 640;
 
@@ -62,8 +66,16 @@ const drop = (sheet: Sheet) => {
  * moved along. It is drawn again once the map is still, or when it no longer covers the view.
  * Wire up `move` to every change of the view, and `hold`
  * and `settle` to the start and end of gestures and glides.
+ *
+ * Until its first drawing is there the map (the SVG beside the layers) isn't shown, only the
+ * sea; then all of it fades in. `onWaited` gets the time (`Date.now()`) that wait began. The
+ * first drawing is just the view, to be quick; `unhurried` leaves that out, for a map that
+ * isn't shown at first.
  */
-export function usePaper(land: readonly LandPath[]) {
+export function usePaper(
+  land: readonly LandPath[],
+  { onWaited, unhurried = false }: { onWaited?: (from: number) => void; unhurried?: boolean } = {},
+) {
   const underRef = useRef<HTMLDivElement>(null);
   const overRef = useRef<HTMLDivElement>(null);
   const night = useNight();
@@ -76,6 +88,33 @@ export function usePaper(land: readonly LandPath[]) {
   // One drawing at a time.
   const drawingRef = useRef(false);
   const timerRef = useRef<number | undefined>(undefined);
+  // The map while it isn't shown, and since when.
+  const waitRef = useRef<{ map: HTMLElement; from: number; timer: number } | null>(null);
+  const waitedRef = useRef(onWaited);
+  useLayoutEffect(() => {
+    waitedRef.current = onWaited;
+  });
+
+  /** Ends the wait: the map shows. */
+  const show = useCallback(() => {
+    const waited = waitRef.current;
+    if (!waited) return;
+    window.clearTimeout(waited.timer);
+    waitRef.current = null;
+    delete waited.map.dataset.paperWaits;
+    if (motionEnabled()) {
+      for (const part of waited.map.querySelectorAll(':scope > svg, :scope > .paper-map'))
+        part.animate([{ opacity: 0 }, {}], { duration: FIRST_FADE_MS, easing: 'ease-out' });
+    }
+    waitedRef.current?.(waited.from);
+  }, []);
+
+  const wait = useCallback(() => {
+    const map = underRef.current?.parentElement;
+    if (!map || waitRef.current || sheetRef.current || !canDrawPaper()) return;
+    map.dataset.paperWaits = '';
+    waitRef.current = { map, from: Date.now(), timer: window.setTimeout(show, MOST_WAIT_MS) };
+  }, [show]);
 
   const place = useCallback((sheet: Sheet) => {
     const at = viewRef.current;
@@ -100,6 +139,10 @@ export function usePaper(land: readonly LandPath[]) {
     (sheet: Sheet) => {
       const old = sheetRef.current;
       attach(sheet);
+      if (!old && waitRef.current) {
+        show();
+        return;
+      }
       const zoomed = !old || Math.abs(old.area.k / sheet.area.k - 1) > 0.01;
       const fades = zoomed && motionEnabled();
       if (fades) {
@@ -119,7 +162,7 @@ export function usePaper(land: readonly LandPath[]) {
         drop(old);
       }, FADE_MS);
     },
-    [attach],
+    [attach, show],
   );
 
   /** Draws again if what is there no longer fits the view, the land or the theme. */
@@ -138,15 +181,19 @@ export function usePaper(land: readonly LandPath[]) {
         sheet.land === land &&
         sheet.colors === colorKey &&
         Math.abs(sheet.area.k / at.view.k - 1) < 1e-3 &&
+        !sheet.area.bare &&
         covers(sheet.area, at.view, at.size);
       if (fits) return;
 
       drawingRef.current = true;
-      const area = sheetFor(at.view, at.size, window.devicePixelRatio);
+      const area = sheetFor(at.view, at.size, window.devicePixelRatio, !sheet && !unhurried);
       const phone = window.innerWidth < PHONE_WIDTH;
       const pictures = await printPaper(area, land, colors, phone);
       drawingRef.current = false;
-      if (!pictures) return;
+      if (!pictures) {
+        show();
+        return;
+      }
       if (!mountedRef.current) {
         pictures.under.close();
         pictures.over.close();
@@ -163,7 +210,7 @@ export function usePaper(land: readonly LandPath[]) {
       // The map may have moved on meanwhile.
       if (!heldRef.current) void redraw();
     },
-    [swap],
+    [swap, show, unhurried],
   );
 
   const later = useCallback(() => {
@@ -173,12 +220,11 @@ export function usePaper(land: readonly LandPath[]) {
 
   useLayoutEffect(() => {
     mountedRef.current = true;
-    if (lastSheet && !sheetRef.current) {
-      attach(lastSheet);
-      lastSheet = null;
-    }
+    if (!lastSheet) wait();
     return () => {
       mountedRef.current = false;
+      window.clearTimeout(waitRef.current?.timer);
+      waitRef.current = null;
       window.clearTimeout(timerRef.current);
       fadingRef.current.forEach(drop);
       fadingRef.current = [];
@@ -186,7 +232,7 @@ export function usePaper(land: readonly LandPath[]) {
       lastSheet = sheetRef.current;
       sheetRef.current = null;
     };
-  }, [attach]);
+  }, [wait]);
 
   // New land (detail that came in) or the other theme.
   useLayoutEffect(() => {
@@ -200,8 +246,18 @@ export function usePaper(land: readonly LandPath[]) {
       move(view: PaperView, size: PaperSize) {
         if (!(view.k > 0 && size.width > 0 && size.height > 0)) return;
         viewRef.current = { view, size };
+        if (!sheetRef.current && lastSheet && underRef.current) {
+          // Another map's drawing, if it does for this one.
+          const { area } = lastSheet;
+          const stretch = view.k / area.k;
+          const does = covers(area, view, size) && stretch < STRETCHED && stretch > 1 / STRETCHED;
+          if (does) attach(lastSheet);
+          else drop(lastSheet);
+          lastSheet = null;
+        }
         const sheet = sheetRef.current;
         if (!sheet) {
+          wait();
           void refresh();
           return;
         }
@@ -224,7 +280,7 @@ export function usePaper(land: readonly LandPath[]) {
         later();
       },
     }),
-    [later, place, refresh],
+    [attach, later, place, refresh, wait],
   );
   return { underRef, overRef, paper };
 }

@@ -38,6 +38,8 @@ export interface SheetArea {
   k: number;
   /** Canvas px per screen px. */
   density: number;
+  /** Only as large as the view, to be there sooner. */
+  bare?: boolean;
 }
 
 /** The most canvas px of one layer: 32 MB, which phones can spare too. */
@@ -51,9 +53,14 @@ const MOST_DENSITY = 2;
 /**
  * What to draw for a view: the view with room on each side, as much as `MOST_PIXELS` allows.
  * Zoomed out it is once round the world and the view, so it covers the view wherever the map
- * is dragged to (`placeSheet` moves it on by whole worlds).
+ * is dragged to (`placeSheet` moves it on by whole worlds). `bare` is just the view.
  */
-export function sheetFor(view: PaperView, size: PaperSize, devicePixels: number): SheetArea {
+export function sheetFor(
+  view: PaperView,
+  size: PaperSize,
+  devicePixels: number,
+  bare = false,
+): SheetArea {
   const { x, y, k } = view;
   const around = MAP_WIDTH * k;
   const density = Math.min(MOST_DENSITY, Math.max(1, devicePixels));
@@ -74,7 +81,7 @@ export function sheetFor(view: PaperView, size: PaperSize, devicePixels: number)
     };
   };
   const pixels = (area: SheetArea) => area.width * area.height * area.density ** 2;
-  let area = withMargin(MARGIN);
+  let area: SheetArea = bare ? { ...withMargin(0), bare } : withMargin(MARGIN);
   for (let margin = MARGIN; pixels(area) > MOST_PIXELS && margin > LEAST_MARGIN;) {
     margin -= 0.1;
     area = withMargin(margin);

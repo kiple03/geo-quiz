@@ -354,6 +354,7 @@ function ActiveRound({
         feedback={feedback}
         onAnswer={answer}
         onTypedAnswer={answerTyped}
+        onWaited={(from) => dispatch({ type: 'resume', leftAt: from, now: Date.now() })}
       />
       {/* Under the question, beside the map's feedback (game.css). */}
       <div className="round-next">

@@ -52,6 +52,11 @@ export interface PlayProps {
    * text as typed. The mode's `matchTyped` turns it into the answer.
    */
   onTypedAnswer: (text: string) => void;
+  /**
+   * Call when the question could only be seen from now on, not since `from` (a time in ms),
+   * e.g. a map still being drawn: that time doesn't count.
+   */
+  onWaited?: (from: number) => void;
 }
 
 /**
