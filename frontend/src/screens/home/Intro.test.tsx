@@ -1,0 +1,80 @@
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { introSeen } from '../../settings/intro';
+import { renderApp } from '../../test/renderApp';
+
+const intro = (name: string) => screen.findByRole('dialog', { name });
+const noIntro = () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+const part = (name: string) => document.querySelector(`[data-intro="${name}"]`)!;
+const isInert = (element: Element) => element.closest('[inert]') !== null;
+const introLink = () => screen.getByRole('link', { name: 'Show the intro' });
+
+describe('Intro (ADR 0051)', () => {
+  it('takes a first visit through the region, the games and the header, then never again', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderApp('/', { firstVisit: true });
+    const first = await intro('Pick a region');
+    expect(first).toHaveFocus();
+    expect(first).toHaveAccessibleDescription(/part of it.*Step 1 of 3/);
+    expect(isInert(part('region'))).toBe(false);
+    expect(isInert(part('games'))).toBe(true);
+    expect(isInert(part('header'))).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await intro('Pick a game')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+    expect(isInert(part('games'))).toBe(false);
+    expect(isInert(part('region'))).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await intro('Good to know')).toBeInTheDocument();
+    expect(isInert(part('header'))).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Start exploring' }));
+    noIntro();
+    expect(document.querySelector('.app-shell [inert]:not(.fold-menu)')).toBeNull();
+
+    unmount();
+    renderApp('/', { firstVisit: true });
+    await act(async () => {});
+    noIntro();
+  });
+
+  it('lets the player pick a region during the first step', async () => {
+    const user = userEvent.setup();
+    renderApp('/settings');
+    await user.click(introLink());
+    await intro('Pick a region');
+    await user.click(screen.getByRole('radio', { name: 'Asia' }));
+    expect(screen.getByRole('radio', { name: 'Asia' })).toBeChecked();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('ends with Skip or Escape', async () => {
+    const user = userEvent.setup();
+    renderApp('/', { firstVisit: true });
+    await intro('Pick a region');
+    await user.click(screen.getByRole('button', { name: 'Skip' }));
+    noIntro();
+    await user.click(introLink());
+    await intro('Pick a region');
+    await user.keyboard('{Escape}');
+    noIntro();
+    expect(introLink()).toHaveFocus();
+  });
+
+  it('shows again from the "?" of another page, with the region kept', async () => {
+    const user = userEvent.setup();
+    renderApp('/games/capital?region=europe');
+    await user.click(introLink());
+    await intro('Pick a region');
+    expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked();
+  });
+
+  it('stays away from the note about a deleted account, for the next visit', async () => {
+    renderApp({ pathname: '/', state: { accountDeleted: true } }, { firstVisit: true });
+    await act(async () => {});
+    expect(screen.getByText('Your account was deleted.')).toHaveFocus();
+    noIntro();
+    expect(introSeen()).toBe(false);
+  });
+});

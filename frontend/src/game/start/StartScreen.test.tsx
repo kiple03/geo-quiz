@@ -32,8 +32,7 @@ describe('StartScreen (ADR 0018, Screens)', () => {
     expect(screen.getByText('A country is named. Click it on the map.')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Question' })).not.toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Clicking the map' })).toBeChecked();
-    expect(screen.queryByRole('group', { name: 'Region' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Europe ·/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked();
     expect(startLink()).toHaveAttribute('href', '/play/map-click?region=europe');
     expect(screen.getByRole('link', { name: 'Back to the atlas' })).toHaveAttribute(
       'href',
@@ -107,13 +106,32 @@ describe('StartScreen (ADR 0018, Screens)', () => {
     expect(screen.getByRole('radio', { name: '1 country' })).toBeChecked();
   });
 
-  it('shows the region chosen on the home page, with a link back there to change it', async () => {
+  it('changes the region in place, keeping the other settings (ADR 0051)', async () => {
     const user = userEvent.setup();
     renderApp('/games/capital?region=asia&answer=type');
-    expect(screen.getByText(/Asia ·/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Asia' })).toBeChecked();
     expect(startLink()).toHaveAttribute('href', '/play/capital?region=asia&answer=type');
-    await user.click(screen.getByRole('link', { name: 'Change the region' }));
-    expect(await screen.findByRole('radio', { name: 'Asia' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Europe' }));
+    expect(screen.getByRole('radio', { name: 'Europe' })).toHaveFocus();
+    expect(startLink()).toHaveAttribute('href', '/play/capital?region=europe&answer=type');
+    await user.click(screen.getByRole('radio', { name: 'Whole world' }));
+    expect(startLink()).toHaveAttribute('href', '/play/capital?answer=type');
+  });
+
+  it('counts a region’s countries, and its territories when they are asked', async () => {
+    const { unmount } = renderApp('/games/map-click');
+    await vi.waitFor(() =>
+      expect(screen.getByRole('radio', { name: 'Africa' })).toHaveAccessibleDescription(
+        '1 country',
+      ),
+    );
+    unmount();
+    renderApp('/games/map-click?territories=on');
+    await vi.waitFor(() =>
+      expect(screen.getByRole('radio', { name: 'Africa' })).toHaveAccessibleDescription(
+        '1 with territories',
+      ),
+    );
   });
 
   it("switches between a tile's two questions, keeping the answer method where it is offered", async () => {
@@ -138,7 +156,8 @@ describe('StartScreen (ADR 0018, Screens)', () => {
 
   it('keeps several regions from a link', () => {
     renderApp('/games/map-click?region=africa&region=asia');
-    expect(screen.getByText(/Africa, Asia ·/)).toBeInTheDocument();
+    expect(screen.getByText('Africa, Asia')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Africa' })).not.toBeChecked();
     expect(startLink()).toHaveAttribute('href', '/play/map-click?region=africa&region=asia');
   });
 
@@ -181,7 +200,7 @@ describe('StartScreen (ADR 0018, Screens)', () => {
       auth: loggedIn,
       rounds: { bests: () => Promise.resolve(bests) },
     });
-    expect(screen.getByText(/Whole world ·/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Whole world' })).toBeChecked();
     expect(await screen.findByText('8 of 10 in 0:41.2')).toBeInTheDocument();
   });
 

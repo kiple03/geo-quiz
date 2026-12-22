@@ -1,10 +1,9 @@
-import { useId, useMemo, type CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { useGameData } from '../../data/gameDataContext';
-import { findRegionBySlug, regionsLabel, WORLD_TINT } from '../../game/regions';
-import { useRoughGenerator } from '../../ui/useRoughGenerator';
-import { REGION_OPTIONS, WORLD } from '../regionChoice';
+import { regionsLabel, WORLD_TINT } from '../../game/regions';
+import { placesIn, REGION_OPTIONS, regionTint, WORLD } from '../regionChoice';
 import BookGlobe from './BookGlobe';
-import { drawSwatch, SWATCH_BOX, type SwatchStroke } from './keySwatch';
+import RegionSwatch from './RegionSwatch';
 import './RegionBook.css';
 
 interface RegionBookProps {
@@ -15,24 +14,6 @@ interface RegionBookProps {
   /** Whether territories are asked (ADR 0027): the counts and the globe follow it. */
   territories: boolean;
   onChoose: (value: string) => void;
-}
-
-const tintOf = (value: string) =>
-  value === WORLD ? WORLD_TINT : (findRegionBySlug(value)?.tint ?? WORLD_TINT);
-
-function Swatch({ strokes }: { strokes: readonly SwatchStroke[] | undefined }) {
-  return (
-    <svg
-      className="book-swatch"
-      viewBox={`0 0 ${SWATCH_BOX.width} ${SWATCH_BOX.height}`}
-      aria-hidden="true"
-      focusable="false"
-    >
-      {strokes?.map(({ d, kind }, i) => (
-        <path key={i} className={`book-swatch-${kind}`} d={d} />
-      ))}
-    </svg>
-  );
 }
 
 /**
@@ -47,7 +28,6 @@ function Swatch({ strokes }: { strokes: readonly SwatchStroke[] | undefined }) {
 function RegionBook({ checked, regions, territories, onChoose }: RegionBookProps) {
   const data = useGameData();
   const countries = data.status === 'ready' ? data.data.countries : null;
-  const generator = useRoughGenerator();
   const id = useId();
 
   const value = checked ?? WORLD;
@@ -57,31 +37,20 @@ function RegionBook({ checked, regions, territories, onChoose }: RegionBookProps
     REGION_OPTIONS.find((option) => option.value === value)?.label ??
     'Whole world';
 
-  // Every row's swatch hatched and filled, drawn once: a choice only swaps them.
-  const swatches = useMemo(
-    () =>
-      generator &&
-      REGION_OPTIONS.map((_, i) => ({
-        hatched: drawSwatch(generator, i + 3, false),
-        filled: drawSwatch(generator, i + 3, true),
-      })),
-    [generator],
-  );
-
   const countFor = (optionValue: string) => {
     if (!countries) return ' ';
-    const region = optionValue === WORLD ? null : findRegionBySlug(optionValue);
-    const n = countries.filter(
-      (c) => (!region || c.region === region.name) && (territories || c.isCountry),
-    ).length;
+    const n = placesIn(countries, optionValue, territories);
     return territories ? `${n} with territories` : `${n} ${n === 1 ? 'country' : 'countries'}`;
   };
 
   return (
     <div
       className="region-book"
+      data-intro="region"
       style={
-        { '--book-tint': `var(--tint-${checked ? tintOf(checked) : WORLD_TINT})` } as CSSProperties
+        {
+          '--book-tint': `var(--tint-${checked ? regionTint(checked) : WORLD_TINT})`,
+        } as CSSProperties
       }
     >
       <div className="book-cover">
@@ -92,17 +61,16 @@ function RegionBook({ checked, regions, territories, onChoose }: RegionBookProps
         <div className="book-leaves">
           <div className="book-page book-page--left">
             <fieldset className="book-key">
-              <legend className="book-key-title">
-                <span aria-hidden="true">Key</span>
-                <span className="visually-hidden">Region</span>
-              </legend>
-              {REGION_OPTIONS.map((option, i) => {
+              <legend className="book-key-title">Pick a region</legend>
+              {REGION_OPTIONS.map((option) => {
                 const on = checked === option.value;
                 return (
                   <label
                     key={option.value}
                     className="book-key-row"
-                    style={{ '--row-tint': `var(--tint-${tintOf(option.value)})` } as CSSProperties}
+                    style={
+                      { '--row-tint': `var(--tint-${regionTint(option.value)})` } as CSSProperties
+                    }
                   >
                     <input
                       type="radio"
@@ -114,7 +82,7 @@ function RegionBook({ checked, regions, territories, onChoose }: RegionBookProps
                       aria-label={option.label}
                       aria-describedby={`${id}-${option.value}`}
                     />
-                    <Swatch strokes={on ? swatches?.[i].filled : swatches?.[i].hatched} />
+                    <RegionSwatch value={option.value} on={on} />
                     <span className="book-key-name">{option.label}</span>
                     <span id={`${id}-${option.value}`} className="book-key-count note">
                       {countFor(option.value)}

@@ -61,9 +61,9 @@ function PrivacyScreen() {
 
       <h2>In your browser</h2>
       <p>
-        Two cookies, used only to keep you logged in and to protect forms. Your settings and the
-        round you are playing are kept in the browser’s own storage and are not sent anywhere until
-        you save a round.
+        Two cookies, used only to keep you logged in and to protect forms. Your settings, the round
+        you are playing and whether you have seen the intro are kept in the browser’s own storage
+        and are not sent anywhere until you save a round.
       </p>
 
       <h2>Who handles the data</h2>
@@ -102,7 +102,7 @@ function PrivacyScreen() {
         or limit how it is used. Write to the address above. If you think your data is handled
         wrongly, you can also complain to the data protection authority where you live.
       </p>
-      <p className="note privacy-date">Last changed on 21 December 2026.</p>
+      <p className="note privacy-date">Last changed on 22 December 2026.</p>
     </article>
   );
 }

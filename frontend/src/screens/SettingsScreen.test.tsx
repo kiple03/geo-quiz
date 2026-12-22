@@ -54,11 +54,11 @@ describe('SettingsScreen (ADR 0026)', () => {
     expect(within(group('Speedrun')).getByRole('radio', { name: 'On' })).toBeChecked();
     expect(localStorage.getItem('geoquiz.speedrun')).toBe('on');
 
-    // Back to the defaults: nothing stored.
+    // Back to the defaults: nothing stored (but that the intro was seen, by renderApp).
     await user.click(within(group('Theme')).getByRole('radio', { name: 'Day' }));
     await user.click(within(group('Animations')).getByRole('radio', { name: 'Like my device' }));
     await user.click(within(group('Speedrun')).getByRole('radio', { name: 'Off' }));
-    expect(localStorage.length).toBe(0);
+    expect(Object.keys(localStorage)).toEqual(['geoquiz.intro']);
   });
 
   it('shows a choice kept from an earlier visit', () => {

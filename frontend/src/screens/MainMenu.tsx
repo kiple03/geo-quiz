@@ -5,11 +5,14 @@ import { homeTiles, isFillTile, tileGroups, type GameTile } from '../game/modes/
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import { usePlayerBests } from '../game/usePlayerBests';
 import { roundProgress, useWaitingRound } from '../game/useWaitingRound';
+import { introSeen, markIntroSeen } from '../settings/intro';
 import { motionEnabled } from '../settings/motion';
 import RoughBorder from '../ui/RoughBorder';
 import { isAccountDeleted } from './accountDeleted';
 import { formatScoreAndTime } from './format';
 import FillHomeTile from './home/FillHomeTile';
+import Intro from './home/Intro';
+import { introAsked } from './home/introState';
 import RegionBook from './home/RegionBook';
 import TilePicture from './home/TilePicture';
 import './MainMenu.css';
@@ -47,7 +50,7 @@ function tileBest(
  * The region lives in the URL
  * (`/?region=europe`), like the game's own settings (ADR 0006), so "Back" from a game
  * keeps it. After the player deleted their account, a note says so and takes the focus,
- * so screen readers read it.
+ * so screen readers read it. The first visit starts with a short intro (ADR 0051).
  */
 function MainMenu() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -66,6 +69,18 @@ function MainMenu() {
     // Only once, when the menu opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // The intro (ADR 0051): by itself once per browser (not over the note above), and
+  // whenever the header's "?" asks for it.
+  const asked = introAsked(location.state);
+  const [firstVisit, setFirstVisit] = useState(() => !introSeen() && !accountDeleted);
+  const introOpen = firstVisit || asked !== undefined;
+  useEffect(() => {
+    if (introOpen) markIntroSeen();
+  }, [introOpen]);
+  const closeIntro = () => {
+    setFirstVisit(false);
+    if (asked !== undefined) navigate({ search: location.search }, { replace: true, state: null });
+  };
   // The same parsing as the game screen. The menu offers one region at a time; a link
   // with several (e.g. back from such a round) checks none but keeps them all.
   const { regions, territories } = roundConfigFromSearch('', searchParams);
@@ -87,6 +102,8 @@ function MainMenu() {
   const choose = (value: string) =>
     setSearchParams(roundSearchFor({ regions: regionsForChoice(value), territories }), {
       replace: true,
+      // Picking a region during the intro doesn't end it.
+      state: location.state,
     });
 
   // The games are below the book on most screens: the title card has a way down to them
@@ -142,7 +159,14 @@ function MainMenu() {
           onChoose={choose}
         />
       </div>
-      <div className="home-groups" ref={games} tabIndex={-1} role="group" aria-label="Games">
+      <div
+        className="home-groups"
+        data-intro="games"
+        ref={games}
+        tabIndex={-1}
+        role="group"
+        aria-label="Games"
+      >
         {tileGroups().map(({ group, tiles }) => (
           <section key={group.id} className="home-group" aria-labelledby={`group-${group.id}`}>
             <h2 id={`group-${group.id}`} className="home-group-title">
@@ -184,6 +208,7 @@ function MainMenu() {
           </section>
         ))}
       </div>
+      {introOpen && <Intro key={asked} onClose={closeIntro} />}
     </section>
   );
 }

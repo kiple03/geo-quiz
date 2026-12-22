@@ -17,12 +17,18 @@ describe('Fill the map’s start screen', () => {
     renderApp('/games/fill-the-map?region=europe');
     expect(await screen.findByRole('heading', { name: 'Fill the map' })).toBeInTheDocument();
     expect(screen.getByText(/until the map is full/)).toBeInTheDocument();
-    expect(screen.getByText(/Europe ·/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked();
     await user.click(screen.getByRole('radio', { name: 'Hard' }));
     expect(screen.getByText(/no borders to help you/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Start the map' })).toHaveAttribute(
       'href',
       '/play/fill-the-map?region=europe&map=hard',
+    );
+    // Another region keeps the map (ADR 0051).
+    await user.click(screen.getByRole('radio', { name: 'Asia' }));
+    expect(screen.getByRole('link', { name: 'Start the map' })).toHaveAttribute(
+      'href',
+      '/play/fill-the-map?region=asia&map=hard',
     );
   });
 

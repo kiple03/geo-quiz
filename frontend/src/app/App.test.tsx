@@ -62,7 +62,7 @@ describe('App routing', () => {
 
   it('keeps several regions from a link, with no single one checked', () => {
     renderApp('/?region=africa&region=asia');
-    const regions = screen.getByRole('group', { name: 'Region' });
+    const regions = screen.getByRole('group', { name: 'Pick a region' });
     for (const radio of within(regions).getAllByRole('radio')) expect(radio).not.toBeChecked();
     expect(screen.getByRole('link', { name: /find the country/i })).toHaveAttribute(
       'href',

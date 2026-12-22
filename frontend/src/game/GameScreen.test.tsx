@@ -119,6 +119,21 @@ describe('Map-click game', () => {
     expect(screen.getByText(/^Score:/)).toHaveTextContent('Score: 0');
   });
 
+  it('plays the next round in the region picked on the results (ADR 0051)', async () => {
+    const user = await startGame();
+    for (const next of ['Next question', 'See results']) {
+      await user.click(shape(currentTargets().target));
+      await user.click(screen.getByRole('button', { name: next }));
+    }
+    expect(screen.getByRole('radio', { name: 'Whole world' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Africa' }));
+    await user.click(screen.getByRole('button', { name: 'Play again' }));
+    expect(await screen.findByText('Question 1 of 1')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Find the country · Africa',
+    );
+  });
+
   it('keeps a missed country marked for the rest of the round', async () => {
     const user = await startGame();
 

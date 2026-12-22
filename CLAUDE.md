@@ -67,7 +67,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`, with `AppHeader`:
   "Paper Globe" with `ui/GlobeMark` (left out on `/`, whose title has the name), then
   the "Main" nav (`LeaderboardNavLink`, hidden when the API can't be reached, and
-  `SettingsNavLink`, a compass rose named "Settings") and `auth/AccountNav`; the footer
+  `SettingsNavLink`, a compass rose named "Settings", and `IntroLink`, a "?" that shows the
+  home page's intro, hidden by CSS while a round is played) and `auth/AccountNav`; the footer
   is a colophon crediting the data sources; always one line, the brand shrinks to the
   globe below 500px and the player's name is cut with "…"; it stays at the top
   (`app-header--fixed`, ADR 0040) except on the home page, in a round and on screens under
@@ -80,9 +81,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   again" reloads (`app/reloadPage.ts`, mocked in tests), "Your round is kept" on a play
   page holding one (`useWaitingRound`, so it needs the `AuthProvider`).
 - `screens/`: non-game screens (`MainMenu`, the home page (ADR 0024): title card with
-  a scale bar, `home/RegionBook` (ADR 0028, the only place the region is chosen: the
-  left page is a map key whose rows are the region radios, each a Rough.js swatch from
-  `home/keySwatch.ts` (hatched, filled when chosen; stand-in colours painted by CSS),
+  a scale bar, `home/RegionBook` (ADR 0028; the region is also chosen on start screens and results: the
+  left page is a map key, "Pick a region", whose rows are the region radios, each a Rough.js swatch from
+  `home/RegionSwatch`, drawn by `keySwatch.ts` (hatched, filled when chosen; stand-in colours painted by CSS),
   the name and its count (described by it, following the territories setting); the
   right page is `home/BookGlobe`, turning to the region in `TURN_MS` with the name
   lettered round the rim, the whole world turning once in `WORLD_SPIN_S`; paths set on
@@ -133,6 +134,12 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `DegreeFrame`), `Wreck` (the error page: a sea chart whose dashed course runs into a
   wreck in a dotted danger ring, in a `DegreeFrame`; CSS only). Each animates with CSS or the Web Animations API only when
   `motionEnabled()`, and is `aria-hidden`.
+- The intro (ADR 0051), `screens/home/Intro`: three cards over the shaded home page, by itself
+  once per browser (`settings/intro.ts`; `renderApp` marks it seen unless `firstVisit`) and from
+  the header's "?" (router state, `introState.ts`). A step lights the element with its
+  `data-intro` and makes everything else `inert`; `introLayout.ts` (pure) says where the card
+  goes and how far the page scrolls. Changing the home page's search must keep
+  `location.state`, or the intro ends.
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
@@ -173,12 +180,12 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   its first mode's): rows Question (a tile's modes; keeps the method where offered) and
   Answer by (`AnswerChoice`, shared with the leaderboard: a row also for one method), in the URL, then Countries (`CountriesChoice`, ADR 0027: "47 countries" /
   "All 52, with territories", counted from the mode's pool for the region, the
-  territories named above), then "After a right answer" (the speedrun setting, not in the URL), and the region read-only with "Change" back to the home
-  page; the best for exactly these settings
+  territories named above), then "After a right answer" (the speedrun setting, not in the URL); above them the region, `game/RegionPicker` (ADR 0051: a row of
+  chips with the book's swatches; also on Fill the map's start screen); the best for exactly these settings
   (`usePlayerBests` + `bestFor`, logged in only); "Start the round" links to
   `/play/:modeId` with the same search. A round left unfinished (`useWaitingRound`, ADR 0029) with these settings replaces it with "Go on with the round" and "Start a new
   round" (drops it first), under where it stands; other start screens say starting drops it. `RegionGlobe` faces the region's
-  `Region.centre` (the region can't change there, so it doesn't turn), tinting its countries or marking
+  `Region.centre` (it doesn't turn), tinting its countries or marking
   capitals; shapes thinned to a point per degree in `globeDrawing.ts` (a ring that
   thinning turns round is rewound, else it fills the sphere). `Specimen` (flag games)
   renders the mode's own `Play`, `inert` and `aria-hidden`, with a question built by the
@@ -393,7 +400,8 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   the top while the log scrolls), "New best" (`results/newBest.ts`,
   against the bests `RoundView` reads when the round starts; the save waits for them,
   `RoundSaveNote` `ready`; shown once saved), then
-  "Play again", "Back to the atlas", "Leaderboard".
+  the region for the next round (`RegionPicker`; another one than this round's puts it in the
+  URL, which starts a new round), "Play again", "Back to the atlas", "Leaderboard".
   A logged-out player is told the place the round would have (`LeaderboardsApi.wouldRank`,
   ADR 0040; left out for a round on no board or if it can't be had).
   A logged-out player's round is kept in `sessionStorage` (`game/pendingRound.ts`, one

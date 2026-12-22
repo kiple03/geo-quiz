@@ -1,0 +1,111 @@
+/* The row of regions (RegionPicker.tsx; ADR 0051): chips like ChipPicker's, each with its
+   region's swatch from the book. */
+.region-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.region-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  padding: 0 0.85rem 0 0.6rem;
+  border: 1.5px solid var(--color-frame);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The native radio stays in place (keyboard, screen readers), just invisible. */
+.region-chip input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.region-chip .region-swatch {
+  width: 1.75rem;
+  height: 1.25rem;
+}
+
+.region-chip-count {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.region-chip:hover:not(:has(input:checked)) {
+  background: color-mix(in srgb, var(--row-tint) 45%, var(--color-paper));
+}
+
+.region-chip:has(input:checked) {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.region-chip:has(input:checked) .region-chip-count {
+  color: inherit;
+}
+
+.region-chip:has(input:checked) .region-swatch-line {
+  stroke: var(--color-paper);
+}
+
+.region-chip:has(input:focus-visible) {
+  outline: 2px solid var(--color-red);
+  outline-offset: 2px;
+}
+
+/* A phone: two rows of three, the counts left to screen readers. */
+@media (max-width: 37.5rem) {
+  .region-chips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .region-chip {
+    gap: 0.3rem;
+    min-height: 2.75rem;
+    padding: 0 0.3rem;
+    font-size: 0.82rem;
+  }
+
+  .region-chip .region-swatch {
+    width: 1.15rem;
+    height: 0.85rem;
+  }
+
+  .region-chip-count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The narrowest phones: "Whole world" still fits its chip. */
+@media (max-width: 23.4rem) {
+  .region-chips {
+    grid-template-columns: 1.3fr 1fr 1fr;
+  }
+
+  .region-chip {
+    gap: 0.2rem;
+    padding: 0 0.2rem;
+    font-size: 0.75rem;
+  }
+
+  .region-chip .region-swatch {
+    width: 0.9rem;
+    height: 0.65rem;
+  }
+}
