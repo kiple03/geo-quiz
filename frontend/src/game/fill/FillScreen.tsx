@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { scrollToTop } from '../../app/pageScroll';
 import { useAuth } from '../../auth/authContext';
 import { isBackFromAuth } from '../../auth/returnTo';
 import { useGameData } from '../../data/gameDataContext';
+import { warmPaper } from '../../map/paper/paperPress';
 import PageTitle from '../../ui/PageTitle';
 import { pageTitle } from '../../ui/titles';
 import FillPlay from './FillPlay';
@@ -14,6 +15,7 @@ import './FillScreen.css';
 
 /** Fill the map at `/play/fill-the-map` (ADRs 0044, 0047), with its settings from the URL. */
 function FillScreen() {
+  useEffect(warmPaper, []);
   const [searchParams] = useSearchParams();
   const search = searchParams.toString();
   const settings = useMemo(() => fillSettingsFromSearch(new URLSearchParams(search)), [search]);

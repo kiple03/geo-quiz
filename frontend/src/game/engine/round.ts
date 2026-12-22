@@ -129,7 +129,9 @@ export function resumeRound(state: RoundState, leftAt: number, now: number): Rou
   const away = now - leftAt;
   // A clock that stepped back meanwhile moves nothing earlier.
   if (!(away > 0)) return state;
-  return { ...state, askedAt: state.askedAt + away };
+  // Not later than now: two waits can overlap (a map still being drawn on a page left
+  // meanwhile), and the time in both is left out once.
+  return { ...state, askedAt: Math.max(state.askedAt, Math.min(state.askedAt + away, now)) };
 }
 
 export type RoundAction =

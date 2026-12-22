@@ -1,0 +1,38 @@
+/* The paper map (ADR 0048): two layers drawn on canvases (usePaper), one under a map's SVG and
+   one over it. Under the zoom buttons and names, which come later in the page. */
+.paper-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Before the first drawing only the sea shows, never the map without its paper (usePaper). It
+   can't be clicked either. */
+[data-paper-waits] > svg {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+.paper-map canvas,
+.paper-map__names {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.paper-map__names {
+  color: var(--map-lettering);
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-weight: 400;
+  text-align: center;
+  opacity: 0.9;
+}
+
+.paper-map__names span {
+  position: absolute;
+  white-space: pre;
+}

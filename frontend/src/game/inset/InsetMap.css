@@ -30,6 +30,10 @@
   position: absolute;
   inset: 0;
   display: block;
+}
+
+.inset-map-svg,
+.inset-map .paper-map {
   transition: opacity 0.35s ease-out;
 }
 
@@ -43,7 +47,8 @@
   cursor: grabbing;
 }
 
-.inset-map--globe .inset-map-svg {
+.inset-map--globe .inset-map-svg,
+.inset-map--globe .paper-map {
   opacity: 0;
 }
 
@@ -61,6 +66,42 @@
 .inset-map--flat .inset-globe {
   opacity: 0;
   visibility: hidden;
+}
+
+.inset-globe svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The printed globe's pictures (ADR 0048), a square in the middle like the SVG's drawing. */
+.inset-globe canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+
+.inset-globe[data-drawn] canvas {
+  opacity: 1;
+}
+
+.inset-globe-name {
+  fill: var(--map-lettering);
+  font-family: var(--font-letter);
+  font-style: italic;
+  letter-spacing: 0.2em;
+  /* Else the letters snap to whole pixels as the globe turns. */
+  text-rendering: geometricPrecision;
+}
+
+.inset-globe-ticks {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1;
+  stroke-opacity: 0.65;
 }
 
 .inset-globe path,

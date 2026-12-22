@@ -30,6 +30,7 @@ function MapClickPlay({
   feedback,
   onAnswer,
   onTypedAnswer,
+  onWaited,
 }: PlayProps) {
   const world = requireDataset(data, 'world');
   const typing = config.answerMethod === 'type';
@@ -219,6 +220,7 @@ function MapClickPlay({
       )}
       <DegreeFrame className="map-click-frame">
         <WorldMap
+          onWaited={onWaited}
           world={world}
           clickableIds={clickableIds}
           highlights={highlights}
