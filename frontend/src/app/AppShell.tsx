@@ -25,12 +25,14 @@ function AppShell() {
   const inGame =
     game !== null &&
     (findGameMode(game.params.modeId) !== undefined || game.params.modeId === FILL_ID);
+  // The player's page is one page with two tabs (ADR 0057): the same paper under both.
+  const paper = location.pathname === '/scores' ? '/me' : location.pathname;
   return (
     <div className="app-shell">
       <AppHeader />
       <div className="app-sheet">
         {/* The home page is an atlas sheet, with sea and lakes too. */}
-        {!inGame && <ContourPaper name={location.pathname} water={location.pathname === '/'} />}
+        {!inGame && <ContourPaper name={paper} water={location.pathname === '/'} />}
         <main className="app-main">
           {/* location.key changes on every navigation (also to the same path, e.g. "Back
               to the atlas" from a crashed home page), which clears the error. */}

@@ -32,6 +32,42 @@ describe('RegionBook (ADR 0028)', () => {
     );
   });
 
+  it('counts what the player has discovered in the chosen region (ADR 0057)', async () => {
+    const user = userEvent.setup();
+    renderApp('/?region=europe', {
+      auth: { getSession: () => Promise.resolve({ username: 'Ann' }) },
+      progress: {
+        mine: () =>
+          Promise.resolve({
+            countries: new Map([['AAA', 'discovered']]),
+            capitals: new Map([['AAA', 'spotted']]),
+            flags: new Map(),
+          }),
+      },
+    });
+    const counts = () => document.querySelector('.book-counts');
+    await vi.waitFor(() =>
+      expect(counts()).toHaveTextContent('1 countries 0 capitals 0 flags discovered of 1'),
+    );
+    await user.click(screen.getByRole('radio', { name: 'Whole world' }));
+    expect(counts()).toHaveTextContent('1 countries 0 capitals 0 flags discovered of 2');
+  });
+
+  it('leaves the counts out for a logged-out player, or if they can’t be had', async () => {
+    const mine = vi.fn(() => Promise.reject(new Error('boom')));
+    const { unmount } = renderApp('/', { progress: { mine } });
+    await screen.findByRole('link', { name: 'Log in' });
+    expect(document.querySelector('.book-counts')).toBeNull();
+    expect(mine).not.toHaveBeenCalled();
+    unmount();
+    renderApp('/', {
+      auth: { getSession: () => Promise.resolve({ username: 'Ann' }) },
+      progress: { mine },
+    });
+    await vi.waitFor(() => expect(mine).toHaveBeenCalled());
+    await vi.waitFor(() => expect(document.querySelector('.book-counts')).toBeNull());
+  });
+
   it('counts territories only when they are asked (ADR 0027)', async () => {
     const gammaland = { ...fixtureCountries[0], id: 'GGG', name: 'Gammaland', isCountry: false };
     renderApp('/?region=europe&territories=on', {

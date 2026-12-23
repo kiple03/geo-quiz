@@ -12,6 +12,8 @@ import { GameDataProvider } from '../data/GameDataProvider';
 import type { LeaderboardsApi } from '../data/leaderboards';
 import { LeaderboardsApiContext } from '../data/leaderboardsContext';
 import type { DatasetLoaders } from '../data/load';
+import type { ProgressApi } from '../data/progress';
+import { ProgressApiContext } from '../data/progressContext';
 import type { RoundsApi } from '../data/rounds';
 import { introSeen, markIntroSeen } from '../settings/intro';
 import { RoundsApiContext } from '../data/roundsContext';
@@ -20,6 +22,7 @@ import {
   fakeAuthApi,
   fakeFillResultsApi,
   fakeLeaderboardsApi,
+  fakeProgressApi,
   fakeRoundsApi,
   fixtureLoaders,
 } from './fixtures';
@@ -37,6 +40,8 @@ interface RenderAppOptions {
   account?: Partial<AccountApi>;
   /** Replaces some Fill the map calls; by default saving works and the board is empty. */
   fill?: Partial<FillResultsApi>;
+  /** Replaces the player's globe; by default nothing is found yet. */
+  progress?: Partial<ProgressApi>;
   /** A browser that never showed the intro (ADR 0051); by default it has. */
   firstVisit?: boolean;
   /** Rendered beside the app, in its router (e.g. a Back button). */
@@ -53,6 +58,7 @@ export function renderApp(
     leaderboards,
     account,
     fill,
+    progress,
     firstVisit = false,
     beside,
   }: RenderAppOptions = {},
@@ -65,10 +71,12 @@ export function renderApp(
           <LeaderboardsApiContext value={{ ...fakeLeaderboardsApi(), ...leaderboards }}>
             <AccountApiContext value={{ ...fakeAccountApi(), ...account }}>
               <FillResultsApiContext value={{ ...fakeFillResultsApi(), ...fill }}>
-                <MemoryRouter initialEntries={[path]}>
-                  <App />
-                  {beside}
-                </MemoryRouter>
+                <ProgressApiContext value={{ ...fakeProgressApi(), ...progress }}>
+                  <MemoryRouter initialEntries={[path]}>
+                    <App />
+                    {beside}
+                  </MemoryRouter>
+                </ProgressApiContext>
               </FillResultsApiContext>
             </AccountApiContext>
           </LeaderboardsApiContext>

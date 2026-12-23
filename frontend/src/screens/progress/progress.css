@@ -1,0 +1,77 @@
+/*
+ * The player's globe (ADR 0057): the states' colours, shared by the printed globe (which reads
+ * them, globePaint.ts), the small maps, the key and the results.
+ */
+.found-ground,
+.found-tint,
+.found-swatch,
+.region-map {
+  --found-ground: light-dark(#efe6ce, #3a3428);
+  --found-pencil: light-dark(#6a6860, #aaa79c);
+  --found-line: light-dark(#5a4630, #d8ccb0);
+  --found-fill: var(--found-ground);
+}
+
+/* Shades of a region's colour, so neighbours differ, as on a printed atlas. */
+.found-tint {
+  --found-fill: var(--found-region);
+}
+
+.found-tint--1 {
+  --found-fill: color-mix(in srgb, var(--found-region) 78%, light-dark(#fff3d6, #a89878));
+}
+
+.found-tint--2 {
+  --found-fill: color-mix(in srgb, var(--found-region) 84%, light-dark(#8a5a35, #15110c));
+}
+
+.found-tint--3 {
+  --found-fill: color-mix(in srgb, var(--found-region) 72%, light-dark(#e3a9a0, #5d3f58));
+}
+
+.found-shape {
+  fill: var(--found-fill);
+  stroke: var(--found-line);
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.found-ground .found-shape {
+  stroke: var(--found-pencil);
+}
+
+.found-ground--notYet .found-shape {
+  stroke: var(--color-line);
+  stroke-width: 0.6;
+}
+
+.found-pencil {
+  fill: none;
+  stroke: light-dark(#6a6860, #aaa79c);
+  stroke-width: 0.95;
+  stroke-opacity: 0.8;
+}
+
+/* A sample of a state: the key, the lists, the results. */
+.found-swatch {
+  flex: none;
+  box-sizing: border-box;
+  display: inline-block;
+  width: 1.8rem;
+  height: 1.2rem;
+  border: 1.2px solid var(--color-line);
+  background: var(--found-ground);
+}
+
+.found-swatch--discovered {
+  border-color: var(--color-ink);
+  background: var(--found-region);
+}
+
+.found-swatch--spotted {
+  border-color: var(--found-pencil);
+  background:
+    repeating-linear-gradient(-38deg, var(--found-pencil) 0 1px, transparent 1px 3.5px),
+    var(--found-ground);
+}

@@ -835,7 +835,9 @@ describe('Saving rounds (ADR 0012)', () => {
       const results = screen.getByRole('region', { name: /^Round complete/ });
       const answers = within(results).getByRole('list').textContent;
 
-      expect(results).toHaveTextContent('Log in or register to save this round.');
+      expect(results).toHaveTextContent(
+        'Log in or register to save this round and put the countries you got right on your globe.',
+      );
       await user.click(within(results).getByRole('link', { name: link }));
       await submitCredentials(user, button);
 

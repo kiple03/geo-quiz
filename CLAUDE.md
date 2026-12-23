@@ -105,7 +105,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   start screen, ADR 0029); the home page keeps
   `territories` in its URL and links, so the setting carries to the next game; `NotFound` (off the map; also an unknown
   game, with its own sentence), `LoginScreen`, `RegisterScreen`,
-  My scores (issue #53: `ScoresScreen` at `/scores`, a contents page: totals, a line per
+  My scores (issue #53: `ScoresScreen` at `/scores`, the second tab of My page, a contents page: a line per
   game in the home page's groups with its best, the 3 latest rounds;
   `scores/ScoresGameScreen` at `/scores/:modeId`, a record sheet of regions by methods
   (a "Several regions" row once played) then the game's rounds; `scores/ScoresRoundsScreen`
@@ -148,6 +148,15 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `data-intro` and makes everything else `inert`; `introLayout.ts` (pure) says where the card
   goes and how far the page scrolls. `MainMenu` takes the request out of the
   history entry, so Back or a reload doesn't show it again.
+- My page (ADR 0057): `MyPageScreen` at `/me` (`?map=capitals|flags`), its head and tabs
+  (`progress/MyPageHead`) shared with `/scores`. A country is `discovered`, `spotted` or `notYet`
+  (words in `progress/states.ts`; never "ink"), per map: countries, capitals, flags. `ProgressGlobe`
+  prints with `game/globe/useGlobePrint` (shared with `InsetGlobe`: one picture at a time, the
+  newest asked for; `quick` while it moves) and `paintGlobe.ts` (the colours, in the worker);
+  `globe/dots.ts` has the small countries; sizes and fading change smoothly, never by a threshold.
+  The globe is `aria-hidden`: `RegionList` says all it shows. `data/progress.ts` has `ProgressApi`
+  (`useProgressApi()`, `useMyProgress`; tests `renderApp(path, { progress })`, default nothing
+  found). Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts`.
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
@@ -365,7 +374,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   account links (`AccountNav` in the header);
   the game never needs the API. `AccountNav` (ADR 0018): logged out, "Log in" and an
   outlined "Register"; logged in, the name (with their `IslandMark`) is a disclosure
-  button, not an ARIA menu, opening My scores, Account, Log out. Escape (listened for on
+  button, not an ARIA menu, opening My page, Account, Log out. Escape (listened for on
   `document`: Safari doesn't focus a clicked button) and picking a page from it (a plain
   click, not one that opens a new tab) close it and put focus on the name; a click outside
   it, Tab out or any navigation close it and leave focus alone (it is open for one
@@ -405,7 +414,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   country (`WorldMap` highlight `asked`; `revealIds` brings a main part into view) and
   the player names it.
 - Saved rounds (ADRs 0012, 0022): `data/rounds.ts` has `RoundsApi` (`save(roundId,
-result)` → `{ round, place }`, the player's `BoardPlace` on the round's board or null;
+result)` → `{ round, place, globe }`, the player's `BoardPlace` on the round's board or null;
   `listMine({ before, modeId })` for a page of rounds plus `next`; `bests()`, one
   `SettingsBest` per mode, method and regions, which `bestsPerMode`, `roundTotals` and
   `bestFor` sum up); it converts a `RoundResult` to the API body (ISO times, no score) and back. Screens get it with
@@ -633,6 +642,10 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `GET /api/leaderboards/fill-the-map?region=&hard=` (neither: whole world, normal; most found,
   then tenths, then first saved; at least `MIN_GAP` per country; only games whose `total` is the
   region's size today) with `/place?region=&hard=&found=&durationMs=`.
+- Progress (ADR 0057): `progress/`, `GET /api/progress/mine`: worked out from the saved rounds
+  when read, nothing stored. `Steps` is the rule (right: a step on, miss: a step back, in the order
+  saved), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
+  the save's `globe` (what the round changed). `ProgressService` takes an account id.
 - Leaderboards (ADRs 0014, 0022, 0046): `leaderboard/`,
   `GET /api/leaderboards/{modeId}?method=&region=` (public; `method` required). A board is
   a mode and method on the whole world or one region, of rounds without territories (54

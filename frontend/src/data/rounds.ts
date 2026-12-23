@@ -1,5 +1,6 @@
 import { isAnswerMethod, type AnswerMethod, type RoundResult } from '../game/engine/types';
 import { apiFetch, unreachable } from './api';
+import { parseGlobeChanges, type GlobeChanges } from './progress';
 
 /**
  * A saved round as the API summarizes it (ADR 0012, 0022), with times as epoch
@@ -50,10 +51,14 @@ export interface BoardPlace {
   thisRound: boolean;
 }
 
-/** A saved round, and its player's place on its board (null: the round is on none). */
+/**
+ * A saved round, its player's place on its board (null: the round is on none), and what it
+ * changed on their globe (ADR 0057; null if the server didn't say).
+ */
 export interface SaveResult {
   round: SavedRound;
   place: BoardPlace | null;
+  globe: GlobeChanges | null;
 }
 
 /**
@@ -85,8 +90,6 @@ export interface ModeBest {
 /** A player's totals over all their saved rounds. */
 export interface RoundTotals {
   rounds: number;
-  /** How many games (modes) they saved a round in. */
-  games: number;
   /** Rounds with every answer right. */
   perfect: number;
 }
@@ -126,6 +129,7 @@ export const roundsApi: RoundsApi = {
     return {
       round: parseSavedRound(body),
       place: body.place === null ? null : parsePlace(body.place),
+      globe: 'globe' in body ? parseGlobeChanges(body.globe) : null,
     };
   },
   async listMine({ before, modeId } = {}) {
@@ -193,11 +197,10 @@ export function bestAmong(
   return found;
 }
 
-/** Rounds played, games tried and perfect rounds, from a player's bests. */
+/** Rounds played and perfect rounds, from a player's bests. */
 export function roundTotals(bests: readonly SettingsBest[]): RoundTotals {
   return {
     rounds: bests.reduce((sum, best) => sum + best.played, 0),
-    games: new Set(bests.map((best) => best.modeId)).size,
     perfect: bests.reduce((sum, best) => sum + best.perfect, 0),
   };
 }

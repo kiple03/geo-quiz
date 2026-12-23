@@ -291,6 +291,38 @@
   }
 }
 
+/* The player's counts under the globe (ADR 0057), in the page's lower margin. */
+.book-counts {
+  position: absolute;
+  right: 0;
+  bottom: 0.9rem;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.9rem;
+  align-items: baseline;
+  min-height: 2.8em;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.book-counts .figure {
+  font-size: 1rem;
+}
+
+.book-counts-of {
+  flex-basis: 100%;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.book-page--right:has(.book-counts) .book-globe {
+  width: min(92%, 26rem);
+  margin-bottom: 2rem;
+}
+
 /*
  * Phone: the same open book, smaller (ADR 0040): a region a line, its count left to
  * screen readers, beside the globe.
@@ -355,6 +387,27 @@
   .book-globe {
     width: 100%;
     padding: 0;
+  }
+
+  .book-page--right:has(.book-counts) {
+    align-content: center;
+  }
+
+  .book-page--right:has(.book-counts) .book-globe {
+    width: 100%;
+    margin: 0;
+  }
+
+  .book-counts {
+    position: static;
+    gap: 0 0.5rem;
+    min-height: 4.2em;
+    padding: 0 0.3rem;
+    font-size: 0.72rem;
+  }
+
+  .book-counts .figure {
+    font-size: 0.8rem;
   }
 }
 

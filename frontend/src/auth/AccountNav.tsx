@@ -7,13 +7,14 @@ import {
   type FocusEvent,
   type MouseEvent,
 } from 'react';
-import { NavLink, matchPath, useLocation } from 'react-router';
+import { Link, NavLink, matchPath, useLocation } from 'react-router';
 import { IslandMark } from '../ui/Island';
 import { useAuth } from './authContext';
 import { authLinkState } from './returnTo';
 
 /** The pages in the menu under the player's name: its name is underlined on them. */
-const MENU_PAGES = ['/scores', '/scores/*', '/account'];
+const MY_PAGES = ['/me', '/scores/*'];
+const MENU_PAGES = [...MY_PAGES, '/account'];
 
 /**
  * Swallows the click that ends this pointer gesture on the page, so the click that closes
@@ -51,7 +52,7 @@ function isPlainClick(event: MouseEvent) {
 /**
  * The header's account links (ADR 0011, ADR 0018 Components). Logged out: "Log in" and
  * an outlined "Register". Logged in: the player's name, with their island as its mark, opens
- * a menu (My scores, Account, Log out) that unfolds like a folded map. It is a
+ * a menu (My page, Account, Log out) that unfolds like a folded map. It is a
  * disclosure (a button and a list of links), not an ARIA menu: Tab moves through it.
  * Escape closes it and puts focus back on the name; so does picking a page. A click
  * outside (which does nothing else on the page), focus leaving it, or any navigation
@@ -172,7 +173,7 @@ export function AccountNav() {
   }
 
   const linkState = authLinkState(location);
-  const onMenuPage = MENU_PAGES.some((page) => matchPath(page, location.pathname));
+  const isOn = (pages: string[]) => pages.some((page) => matchPath(page, location.pathname));
   return (
     <nav className="account-nav" aria-label="Account" onFocus={trackFocus} onBlur={trackFocus}>
       {/* A live region, always rendered so screen readers pick up the change. Not
@@ -188,7 +189,7 @@ export function AccountNav() {
           <button
             ref={nameButton}
             type="button"
-            className={`header-link account-menu-button${onMenuPage ? ' is-current' : ''}`}
+            className={`header-link account-menu-button${isOn(MENU_PAGES) ? ' is-current' : ''}`}
             aria-expanded={open}
             aria-controls={listId}
             aria-label={`${state.user.username}, account menu`}
@@ -205,9 +206,15 @@ export function AccountNav() {
           <div id={listId} className="fold-menu" hidden={!open} inert={!open}>
             <ul className="fold-menu-list">
               <li style={{ '--fold': 0 } as CSSProperties}>
-                <NavLink to="/scores" className="fold-menu-item" onClick={pickPage}>
-                  My scores
-                </NavLink>
+                <Link
+                  to="/me"
+                  className="fold-menu-item"
+                  // My scores is a tab of it (ADR 0057).
+                  aria-current={isOn(MY_PAGES) ? 'page' : undefined}
+                  onClick={pickPage}
+                >
+                  My page
+                </Link>
               </li>
               <li style={{ '--fold': 1 } as CSSProperties}>
                 <NavLink to="/account" className="fold-menu-item" onClick={pickPage}>

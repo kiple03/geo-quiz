@@ -30,18 +30,22 @@ class RoundController {
 
   private final RoundService rounds;
   private final BoardPlaces places;
+  private final RoundProgress progress;
   private final RateLimits limits;
 
-  RoundController(RoundService rounds, BoardPlaces places, RateLimits limits) {
+  RoundController(
+      RoundService rounds, BoardPlaces places, RoundProgress progress, RateLimits limits) {
     this.rounds = rounds;
     this.places = places;
+    this.progress = progress;
     this.limits = limits;
   }
 
   /**
    * Saves a finished round: 201, or 200 if this round id was saved before; either way with the
-   * player's place on the round's board (ADR 0022). Rate limited per account (ADR 0015): only a
-   * newly saved round counts, not a repeat or a rejected one.
+   * player's place on the round's board (ADR 0022) and what it changed on their globe (ADR 0057).
+   * Rate limited per account (ADR 0015): only a newly saved round counts, not a repeat or a
+   * rejected one.
    */
   @PostMapping("/rounds")
   ResponseEntity<SavedRoundResponse> save(
@@ -59,7 +63,7 @@ class RoundController {
         try {
           limits.leaderboards().take(ClientAddress.of(request));
         } catch (TooManyRequestsException e) {
-          return ResponseEntity.ok(new SavedRoundResponse(round, null));
+          return ResponseEntity.ok(response(user, round, null));
         }
       }
       return ResponseEntity.ok(withPlace(user, round));
@@ -80,7 +84,11 @@ class RoundController {
   }
 
   private SavedRoundResponse withPlace(AccountUser user, RoundSummary round) {
-    return new SavedRoundResponse(round, places.placeOf(boardRound(user, round)).orElse(null));
+    return response(user, round, places.placeOf(boardRound(user, round)).orElse(null));
+  }
+
+  private SavedRoundResponse response(AccountUser user, RoundSummary round, BoardPlace place) {
+    return new SavedRoundResponse(round, place, progress.changesBy(user.id(), round.id()));
   }
 
   private static BoardPlaces.SavedRound boardRound(AccountUser user, RoundSummary round) {

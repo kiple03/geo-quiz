@@ -50,6 +50,7 @@ describe('AppShell contour paper', () => {
   it.each([
     '/',
     '/scores',
+    '/me',
     '/leaderboard/map-click',
     '/account',
     '/login',

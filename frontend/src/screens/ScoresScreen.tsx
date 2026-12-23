@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router';
 import BackLine from '../app/BackLine';
 import { useAtlasSearch } from '../app/atlasSearch';
+import { useAuth } from '../auth/authContext';
 import type { FillBest } from '../data/fillResults';
-import { bestAmong, roundTotals, type SavedRound, type SettingsBest } from '../data/rounds';
+import { bestAmong, type SavedRound, type SettingsBest } from '../data/rounds';
 import { FILL_ID, FILL_TITLE, formatFillClock } from '../game/fill/fillSettings';
 import { useFillBests } from '../game/fill/useFillBests';
 import { gameModes } from '../game/modes/registry';
@@ -11,6 +12,7 @@ import { isFillTile, tileGroups } from '../game/modes/tiles';
 import { findRegionByName } from '../game/regions';
 import './ScoresScreen.css';
 import './scoresTable.css';
+import MyPageHead from './progress/MyPageHead';
 import { Duration, RoundsTable, Score, ScoresNotReady } from './scores/ScoresParts';
 import { BY_METHOD, regionsText, type BackFromGame } from './scores/scoresLinks';
 import { useMyScores } from './scores/useMyScores';
@@ -22,12 +24,15 @@ import { pageTitle } from '../ui/titles';
 const LATEST = 3;
 
 /**
- * "My scores" (issue #53): a contents page, as an atlas's. Totals, then one line per
+ * "My scores" (issue #53): a contents page, as an atlas's, and the second tab of the player's
+ * page (ADR 0057), whose head has the totals. One line per
  * game in the home page's groups with its best round and how many rounds were played,
  * each opening the game's own page (`/scores/:modeId`), then the latest rounds and a
  * link to all of them. Logged out, it offers to log in and comes back here afterwards.
  */
 function ScoresScreen() {
+  const { state } = useAuth();
+  const user = state.status === 'user' ? state.user : null;
   const scores = useMyScores();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { result } = scores;
@@ -35,9 +40,17 @@ function ScoresScreen() {
     <section className="scores-screen">
       <PageTitle title={pageTitle('My scores')} />
       <BackLine />
-      <h1 ref={headingRef} tabIndex={-1}>
-        My scores
-      </h1>
+      {user ? (
+        <MyPageHead
+          username={user.username}
+          bests={result?.status === 'ready' ? result.bests : null}
+          headingRef={headingRef}
+        />
+      ) : (
+        <h1 ref={headingRef} tabIndex={-1}>
+          My scores
+        </h1>
+      )}
       {result?.status === 'ready' && scores.authStatus === 'user' ? (
         <Contents bests={result.bests} latest={result.rounds.slice(0, LATEST)} />
       ) : (
@@ -72,29 +85,8 @@ function Contents({
   }, [backFrom, navigationType]);
 
   const fillBests = useFillBests().bests;
-  const totals = bests && roundTotals(bests);
-  // Of today's games: one this version no longer has counts in the rounds, not here.
-  const gamesTried = bests && new Set(bests.map((b) => b.modeId).filter(isKnownGame)).size;
   return (
     <>
-      {totals && totals.rounds > 0 && (
-        <dl className="scores-totals">
-          <div>
-            <dt>rounds played</dt>
-            <dd className="figure">{totals.rounds}</dd>
-          </div>
-          <div>
-            <dt>games tried</dt>
-            <dd className="figure">
-              {gamesTried} of {gameModes.length}
-            </dd>
-          </div>
-          <div>
-            <dt>perfect rounds</dt>
-            <dd className="figure">{totals.perfect}</dd>
-          </div>
-        </dl>
-      )}
       <section className="scores-section" aria-labelledby="scores-games-heading">
         <h2 id="scores-games-heading">Games</h2>
         {bests === null ? (
@@ -285,7 +277,5 @@ function FillLine({ bests }: { bests: readonly FillBest[] | null }) {
     </tr>
   );
 }
-
-const isKnownGame = (modeId: string) => gameModes.some((mode) => mode.id === modeId);
 
 export default ScoresScreen;

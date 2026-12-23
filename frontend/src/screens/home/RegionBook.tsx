@@ -2,6 +2,7 @@ import { useId, type CSSProperties } from 'react';
 import { useGameData } from '../../data/gameDataContext';
 import { regionsLabel, WORLD_TINT } from '../../game/regions';
 import { placesIn, REGION_OPTIONS, regionTint, WORLD } from '../regionChoice';
+import BookCounts from './BookCounts';
 import BookGlobe from './BookGlobe';
 import RegionSwatch from './RegionSwatch';
 import './RegionBook.css';
@@ -21,7 +22,8 @@ interface RegionBookProps {
  * atlas open at two pages. The left page is a map key, a hand-drawn swatch per region
  * (hatched, filled when chosen) with its name and how many countries a round there can
  * ask; its rows are the radios. The right page is a globe that turns to the chosen
- * region, its name lettered round the rim; the whole world keeps turning slowly. On a
+ * region, its name lettered round the rim; the whole world keeps turning slowly. Under it are
+ * a logged-in player's counts (ADR 0057). On a
  * phone it is one page, the key above the globe. A link with several regions checks no
  * row, and the globe faces their middle with their names on the rim.
  */
@@ -94,6 +96,7 @@ function RegionBook({ checked, regions, territories, onChoose }: RegionBookProps
           </div>
           <div className="book-page book-page--right">
             <BookGlobe regions={regions} territories={territories} name={name} />
+            <BookCounts countries={countries} regions={regions} />
           </div>
         </div>
       </div>

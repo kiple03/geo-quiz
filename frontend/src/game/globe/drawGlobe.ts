@@ -61,7 +61,7 @@ export function withoutCut(ring: Position[]): Position[] {
 }
 
 /** A line with only points at least `step` degrees apart, and its ends. */
-function thinLine(line: Position[], step: number): Position[] {
+export function thinLine(line: Position[], step: number): Position[] {
   let last = line[0];
   return line.filter((point, i) => {
     const across = (point[0] - last[0]) * Math.cos((point[1] * Math.PI) / 180);
@@ -71,7 +71,7 @@ function thinLine(line: Position[], step: number): Position[] {
   });
 }
 
-function onSphere([lon, lat]: Position): [number, number, number] {
+export function onSphere([lon, lat]: Position): [number, number, number] {
   const [l, p] = [(lon * Math.PI) / 180, (lat * Math.PI) / 180];
   return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)];
 }
@@ -84,10 +84,30 @@ export interface GlobeBox {
   pad: number;
   /** Canvas px per screen px. */
   density: number;
+  /** How much larger than the whole globe, round its middle; 1 if left out. */
+  zoom?: number;
+  /** For a globe that moves: glows from a smaller picture, in half the time. */
+  quick?: boolean;
+}
+
+/** What `drawGlobePicture` works with in a box: the globes' units on the picture. */
+function placeOf({ side, pad, zoom = 1 }: GlobeBox) {
+  /** Screen px per unit of the globes. */
+  const px = (side / (SIZE + 2 * pad)) * zoom;
+  return { px, corner: side / 2 - (SIZE / 2) * px };
+}
+
+/** Draws on the globe's picture, in the globes' units at `px` screen px each. */
+export interface PaintOn {
+  /** Over the plain land, under the borders and the coast. */
+  land(c: OffscreenCanvasRenderingContext2D, px: number): void;
+  /** Over everything but the paper. */
+  marks(c: OffscreenCanvasRenderingContext2D, px: number): void;
 }
 
 /** The glows are worked out at this share of the screen's size. */
 const SMALL = 1 / 2;
+const SMALL_QUICK = 1 / 4;
 /** How soft the glows are, in radii. */
 const SEA_SOFT = 1 / 40;
 const LAND_SOFT = 1 / 60;
@@ -104,15 +124,17 @@ const seaGlowOf = (near: number) => 1 - Math.exp(-6.6 * near);
 export function drawGlobePicture(
   { land, borders }: GlobeLand,
   centre: Centre,
-  { side, pad, density }: GlobeBox,
+  box: GlobeBox,
   colors: PaperColors,
+  paint?: PaintOn,
 ): OffscreenCanvas {
-  /** Screen px per unit of the globes. */
-  const px = side / (SIZE + 2 * pad);
+  const { side, density, zoom = 1, quick = false } = box;
+  const shrunk = quick ? SMALL_QUICK : SMALL;
+  const { px, corner } = placeOf(box);
   const canvas = canvasOf(side * density, side * density);
   const c = canvas.getContext('2d')!;
   const inUnits = (on: OffscreenCanvasRenderingContext2D, scale: number) =>
-    on.setTransform(px * scale, 0, 0, px * scale, pad * px * scale, pad * px * scale);
+    on.setTransform(px * scale, 0, 0, px * scale, corner * scale, corner * scale);
 
   // Traced once, drawn three times. Nothing is clipped to it, which is slow: what runs over
   // the coast or the globe's edge is under their lines.
@@ -120,9 +142,9 @@ export function drawGlobePicture(
   traceLand(coast, land, centre);
 
   // A small picture of the land, for both glows.
-  const small = canvasOf(side * SMALL, side * SMALL);
+  const small = canvasOf(side * shrunk, side * shrunk);
   const s = small.getContext('2d', { willReadFrequently: true })!;
-  inUnits(s, SMALL);
+  inUnits(s, shrunk);
   s.fill(coast);
   const { data } = s.getImageData(0, 0, small.width, small.height);
   const isLand = new Float32Array(data.length / 4);
@@ -131,12 +153,14 @@ export function drawGlobePicture(
     isLand[i] = data[i * 4 + 3] / 255;
     isSea[i] = 1 - isLand[i];
   }
-  const radius = RADIUS * px * SMALL;
+  const radius = RADIUS * px * shrunk;
+  // Closer up the glows hardly grow: wider ones would dull the colours of all the land.
+  const soft = radius / zoom ** 0.85;
   const { width, height } = small;
   const inside = (i: number) =>
     Math.hypot((i % width) + 0.5 - width / 2, Math.floor(i / width) + 0.5 - height / 2) < radius;
-  const seaSide = blurred(isLand, width, height, Math.max(0.5, radius * SEA_SOFT));
-  const landSide = blurred(isSea, width, height, Math.max(0.5, radius * LAND_SOFT));
+  const seaSide = blurred(isLand, width, height, Math.max(0.5, soft * SEA_SOFT));
+  const landSide = blurred(isSea, width, height, Math.max(0.5, soft * LAND_SOFT));
   const glow = (color: string, strength: (i: number) => number, most: number) => {
     c.save();
     c.resetTransform();
@@ -162,6 +186,7 @@ export function drawGlobePicture(
 
   c.fillStyle = colors.land;
   c.fill(coast);
+  paint?.land(c, px);
   c.lineJoin = 'round';
   c.strokeStyle = colors.border;
   c.lineWidth = 0.5 / px;
@@ -172,15 +197,14 @@ export function drawGlobePicture(
   c.strokeStyle = colors.coast;
   c.lineWidth = 1.1 / px;
   c.stroke(coast);
+  paint?.marks(c, px);
   return canvas;
 }
 
 /** Over the globe and its marks, the same however it is turned: the paper, and shade at the edge. */
-export function drawGlobeCover(
-  { side, pad, density }: GlobeBox,
-  colors: PaperColors,
-): OffscreenCanvas {
-  const px = side / (SIZE + 2 * pad);
+export function drawGlobeCover(box: GlobeBox, colors: PaperColors): OffscreenCanvas {
+  const { side, density } = box;
+  const { px } = placeOf(box);
   const canvas = canvasOf(side * density, side * density);
   const c = canvas.getContext('2d')!;
   c.scale(density, density);

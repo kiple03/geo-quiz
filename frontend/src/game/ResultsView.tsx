@@ -12,6 +12,7 @@ import { Link, useLocation } from 'react-router';
 import { scrollToTop } from '../app/pageScroll';
 import { useAuth } from '../auth/authContext';
 import type { GameData } from '../data/load';
+import type { GlobeChanges } from '../data/progress';
 import { bestFor, type SettingsBest } from '../data/rounds';
 import CountryFlag from '../flags/CountryFlag';
 import { formatClock } from '../screens/format';
@@ -23,6 +24,7 @@ import ScaleBar from '../ui/ScaleBar';
 import type { AnswerMethod, AnswerRecord, RoundResult } from './engine/types';
 import type { GameMode } from './modes/types';
 import { regionsFrame, regionsLabel } from './regions';
+import GlobeChangesNote from './results/GlobeChangesNote';
 import { newBest, type NewBest } from './results/newBest';
 import { pointsAt } from './results/pointsAt';
 import RoundMap from './results/RoundMap';
@@ -97,7 +99,15 @@ function ResultsView({
   // cartouche presses in at the end of the replay, not a replay's length after a slow save.
   const [shownAt] = useState(() => performance.now());
   const [savedAfter, setSavedAfter] = useState<number | null>(shown?.saved ? 0 : null);
-  const onSaved = useCallback(() => setSavedAfter((performance.now() - shownAt) / 1000), [shownAt]);
+  // What the round changed on the player's globe (ADR 0057), known once it is saved.
+  const [globe, setGlobe] = useState<GlobeChanges | null>(shown?.saved?.globe ?? null);
+  const onSaved = useCallback(
+    (changes: GlobeChanges | null) => {
+      setSavedAfter((performance.now() - shownAt) / 1000);
+      setGlobe(changes);
+    },
+    [shownAt],
+  );
   const saved = savedAfter !== null;
   const { config } = result;
   // Where the next round is (ADR 0051): this one's regions until another is picked.
@@ -176,6 +186,9 @@ function ResultsView({
         className="results-scale"
         segments={result.answers.map((record) => (record.correct ? 'right' : 'wrong'))}
       />
+      <Glide className="results-globe-slot">
+        {globe && <GlobeChangesNote changes={globe} regions={config.regions} data={data} />}
+      </Glide>
       <div className="results-body">
         {world && (
           <RoundMap

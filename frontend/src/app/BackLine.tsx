@@ -80,6 +80,7 @@ const PAGES: readonly [path: string, label: string][] = [
   ['/', 'Back to the atlas'],
   ['/leaderboard', 'Back to the leaderboards'],
   ['/leaderboard/:id', 'Back to the leaderboard'],
+  ['/me', 'Back to your page'],
   ['/scores/*', 'Back to your scores'],
   ['/settings', 'Back to settings'],
   ['/account', 'Back to your account'],

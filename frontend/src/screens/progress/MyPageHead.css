@@ -1,0 +1,106 @@
+/* The top of the player's page, on both of its tabs (ADR 0057). */
+.my-page-head {
+  display: flex;
+  gap: var(--space-4) var(--space-6);
+  align-items: center;
+}
+
+.my-page-island {
+  flex: none;
+  width: 8.5rem;
+}
+
+.my-page-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.my-page-who h1 {
+  margin: 0 0 var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+/* Focused by "Try again" only, to keep the player's place. */
+.my-page-who h1:focus {
+  outline: none;
+}
+
+.my-page-who p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.my-page-head .scores-totals {
+  flex-wrap: nowrap;
+  margin: 0;
+}
+
+/* Tabs as on a card index: the one that is open is part of the page below. */
+.my-page-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 var(--space-6);
+  border-bottom: 1.5px solid var(--color-frame);
+}
+
+.my-page-tabs a {
+  margin-bottom: -1.5px;
+  padding: 0.6rem 1.4rem;
+  border: 1.5px solid transparent;
+  border-bottom: 0;
+  color: var(--color-muted);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.my-page-tabs a:hover {
+  color: var(--color-ink);
+}
+
+.my-page-tabs a[aria-current] {
+  border-color: var(--color-frame);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+@media (max-width: 37.5rem) {
+  .my-page-head {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .my-page-island {
+    width: 4.75rem;
+  }
+
+  .my-page-who p {
+    font-size: 0.85rem;
+  }
+
+  .my-page-head .scores-totals {
+    flex-basis: 100%;
+    gap: var(--space-4);
+  }
+
+  .my-page-head .scores-totals > div {
+    flex: 1;
+    flex-direction: row-reverse;
+    gap: 0.4rem;
+    align-items: baseline;
+    justify-content: flex-end;
+  }
+
+  .my-page-head .scores-totals dd {
+    font-size: 1.15rem;
+  }
+
+  .my-page-tabs {
+    margin-bottom: var(--space-4);
+  }
+
+  .my-page-tabs a {
+    flex: 1;
+    padding-inline: 0;
+    text-align: center;
+  }
+}

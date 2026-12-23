@@ -4,6 +4,7 @@ import { useAuth } from '../auth/authContext';
 import { authLinkState } from '../auth/returnTo';
 import { ApiError } from '../data/api';
 import { useLeaderboardsApi } from '../data/leaderboardsContext';
+import type { GlobeChanges } from '../data/progress';
 import type { BoardPlace } from '../data/rounds';
 import { useRoundsApi } from '../data/roundsContext';
 import { ordinal } from '../screens/format';
@@ -16,8 +17,11 @@ interface RoundSaveNoteProps {
   /** The id the round is saved under, made once per round (RoundView). */
   roundId: string;
   result: RoundResult;
-  /** Called once the round is saved, e.g. to say whether it is a new best. */
-  onSaved?: () => void;
+  /**
+   * Called once the round is saved, e.g. to say whether it is a new best, with what it changed
+   * on the player's globe (ADR 0057).
+   */
+  onSaved?: (globe: GlobeChanges | null) => void;
   /** False to hold the save back for now, e.g. until the player's bests are read. */
   ready?: boolean;
   /** Results shown again that were saved before (ADR 0052), with their place: not saved twice. */
@@ -62,11 +66,11 @@ function RoundSaveNote({
 
   const send = useCallback(() => {
     api.save(roundId, result).then(
-      ({ place }) => {
+      ({ place, globe }) => {
         clearPendingRound(roundId);
-        markShownSaved(roundId, place);
+        markShownSaved(roundId, { place, globe });
         setSave({ status: 'saved', place });
-        onSaved?.();
+        onSaved?.(globe);
       },
       (error: unknown) => {
         const failed = failure(error);
@@ -160,7 +164,8 @@ function RoundSaveNote({
           <Link to="/register" state={authLinkState(location)}>
             register
           </Link>{' '}
-          to save this round.
+          to save this round
+          {result.score > 0 && <> and put the countries you got right on your globe</>}.
         </>
       )}
     </p>
