@@ -1,21 +1,20 @@
-import { useId, useMemo } from 'react';
+import { useId } from 'react';
 import type { FoundState, GlobeMap } from '../../data/progress';
-import type { Country, WorldTopology } from '../../data/types';
+import type { Country } from '../../data/types';
 import { REGIONS, type Region } from '../../game/regions';
 import Glide from '../../ui/Glide';
-import type { GlobePlaces } from './globePlaces';
 import RegionMap from './RegionMap';
 import StateSwatch from './StateSwatch';
-import { countStates, globeCountries, shadesFor, STATE_TITLES, stateOf } from './states';
+import { countStates, globeCountries, STATE_TITLES, stateOf } from './states';
 
 /** What is left to find comes first. */
-const STATES: readonly FoundState[] = ['notYet', 'spotted', 'discovered'];
+const STATES: readonly FoundState[] = ['undiscovered', 'spotted', 'discovered'];
 
 interface RegionListProps {
-  world: WorldTopology;
   countries: readonly Country[];
   map: GlobeMap;
-  places: GlobePlaces;
+  /** The regions' small maps, by name; those not there yet are left empty. */
+  pictures: Readonly<Record<string, CanvasImageSource>>;
   /** The region opened (`Region.name`); one at a time. */
   open: string | null;
   onOpen: (region: string | null) => void;
@@ -28,12 +27,10 @@ interface RegionListProps {
  * by state. It says all the globe shows, for keyboard and screen reader players too.
  */
 function RegionList(props: RegionListProps) {
-  const { countries } = props;
-  const shades = useMemo(() => shadesFor(globeCountries(countries)), [countries]);
   return (
     <ol className="region-list" aria-label="Regions">
       {REGIONS.map((region) => (
-        <RegionEntry key={region.name} {...props} region={region} shades={shades} />
+        <RegionEntry key={region.name} {...props} region={region} />
       ))}
     </ol>
   );
@@ -41,16 +38,14 @@ function RegionList(props: RegionListProps) {
 
 function RegionEntry({
   region,
-  shades,
-  world,
   countries,
   map,
-  places,
+  pictures,
   open,
   onOpen,
   picked,
   onPick,
-}: RegionListProps & { region: Region; shades: ReadonlyMap<string, number> }) {
+}: RegionListProps & { region: Region }) {
   const id = useId();
   const own = globeCountries(countries, [region.name]);
   const counts = countStates(map, own);
@@ -66,7 +61,7 @@ function RegionEntry({
           aria-controls={id}
           onClick={() => onOpen(isOpen ? null : region.name)}
         >
-          <RegionMap {...{ world, countries, region, map, places, shades }} />
+          <RegionMap picture={pictures[region.name]} />
           <span className="region-entry-name lettering">
             {region.label}
             {finished && <FinishedStar tint={region.tint} />}
@@ -77,7 +72,9 @@ function RegionEntry({
             <span className="visually-hidden"> discovered, </span>
           </span>
           <span className="region-entry-words note">
-            {finished ? 'finished' : `${counts.spotted} spotted, ${counts.notYet} not yet`}
+            {finished
+              ? 'finished'
+              : `${counts.spotted} spotted, ${counts.undiscovered} undiscovered`}
           </span>
           <svg className="region-entry-chevron" viewBox="0 0 12 12" aria-hidden="true">
             <path d="M2 4l4 4 4-4" />
@@ -130,7 +127,7 @@ function FinishedStar({ tint }: { tint: Region['tint'] }) {
       className="finished-star"
       viewBox="-12 -12 24 24"
       aria-hidden="true"
-      style={{ fill: `var(--tint-${tint})` }}
+      style={{ fill: `var(--globe-${tint})` }}
     >
       <path d="M0-11 2.6-2.6 11 0 2.6 2.6 0 11-2.6 2.6-11 0-2.6-2.6Z" />
       <path d="M-6-6 6 6M-6 6 6-6" />

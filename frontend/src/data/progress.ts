@@ -6,7 +6,7 @@ export type GlobeGame = (typeof GLOBE_GAMES)[number];
 
 /** How far a player is with a country in one of them: right in two rounds, or right once. */
 export type Found = 'discovered' | 'spotted';
-export type FoundState = Found | 'notYet';
+export type FoundState = Found | 'undiscovered';
 
 /** The countries of one map that are discovered or spotted, by id; the rest are not yet. */
 export type GlobeMap = ReadonlyMap<string, Found>;

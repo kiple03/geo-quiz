@@ -8,7 +8,7 @@ function StateSwatch({ state, tint = 'sage' }: { state: FoundState; tint?: Atlas
   return (
     <span
       className={`found-swatch found-swatch--${state}`}
-      style={{ '--found-region': `var(--tint-${tint})` } as CSSProperties}
+      style={{ '--found-region': `var(--globe-${tint})` } as CSSProperties}
       aria-hidden="true"
     />
   );

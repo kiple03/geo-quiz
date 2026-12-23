@@ -5,19 +5,19 @@ import type { Country } from '../../data/types';
 export const STATE_WORDS: Readonly<Record<FoundState, string>> = {
   discovered: 'discovered',
   spotted: 'spotted',
-  notYet: 'not yet',
+  undiscovered: 'undiscovered',
 };
 
 export const STATE_TITLES: Readonly<Record<FoundState, string>> = {
   discovered: 'Discovered',
   spotted: 'Spotted',
-  notYet: 'Not yet',
+  undiscovered: 'Undiscovered',
 };
 
 export const STATE_MEANINGS: Readonly<Record<FoundState, string>> = {
   discovered: 'right in two rounds',
   spotted: 'right once',
-  notYet: 'no right answer',
+  undiscovered: 'not found yet',
 };
 
 export const GAME_LABELS: Readonly<Record<GlobeGame, string>> = {
@@ -26,7 +26,7 @@ export const GAME_LABELS: Readonly<Record<GlobeGame, string>> = {
   flags: 'Flags',
 };
 
-export const stateOf = (map: GlobeMap, id: string): FoundState => map.get(id) ?? 'notYet';
+export const stateOf = (map: GlobeMap, id: string): FoundState => map.get(id) ?? 'undiscovered';
 
 /** The countries on the globe: no territories (ADR 0027); of these regions, or of all. */
 export const globeCountries = (countries: readonly Country[], regions: readonly string[] = []) =>
@@ -37,7 +37,7 @@ export function countStates(
   map: GlobeMap,
   countries: readonly Country[],
 ): Record<FoundState, number> {
-  const counts = { discovered: 0, spotted: 0, notYet: 0 };
+  const counts = { discovered: 0, spotted: 0, undiscovered: 0 };
   for (const country of countries) counts[stateOf(map, country.id)] += 1;
   return counts;
 }

@@ -341,7 +341,7 @@ describe('A header button pressed again (ADR 0058)', () => {
     const user = open('/settings', { auth: asAnn });
     await screen.findByRole('link', { name: 'Discoveries' });
     await click(user, 'Discoveries');
-    await heading('Ann');
+    await heading('Discoveries');
     await click(user, 'Scores');
     expect(screen.getByRole('link', { name: 'Discoveries' })).toHaveAttribute(
       'aria-current',

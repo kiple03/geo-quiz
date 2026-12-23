@@ -129,7 +129,7 @@ describe('My scores contents (/scores)', () => {
 
     await screen.findByRole('table', { name: 'Map modes' });
     // The second tab of the player's page (ADR 0057).
-    expect(screen.getByRole('heading', { level: 1, name: 'Ann' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Ann' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Scores' })).toHaveAttribute('aria-current', 'page');
     await screen.findByText('best: Europe, hard');
     const totals = document.querySelector('.scores-totals')!;

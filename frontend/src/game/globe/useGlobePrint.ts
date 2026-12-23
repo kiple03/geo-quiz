@@ -4,7 +4,6 @@ import type { PaperColors } from '../../map/paper/drawPaper';
 import { readColors } from '../../map/paper/paperColors';
 import { RADIUS, SIZE, type Centre } from '../start/globeDrawing';
 import { canPrintGlobe, printGlobe } from './globePress';
-import type { GlobePaint } from './paintGlobe';
 
 /** Room round the globe in its picture, in the globes' units. */
 export const PAD = 24;
@@ -17,10 +16,6 @@ export interface Print {
   /** The picture's side, px; nothing is drawn at 0. */
   side: number;
   night: boolean;
-  zoom?: number;
-  paint?: GlobePaint;
-  /** Drawn less finely, for a globe that is moving. */
-  quick?: boolean;
 }
 
 interface GlobeLayers {
@@ -59,11 +54,10 @@ export function useGlobePrint(
         const job: Print = wanted.current;
         wanted.current = null;
         if (!layer.current || job.side <= 0) return;
-        const { world, centre, side, night, zoom, paint } = job;
+        const { world, centre, side, night } = job;
         const finest = Math.min(2, Math.max(1, window.devicePixelRatio));
-        const quick = job.quick ?? false;
-        const box = { side, pad: PAD, zoom, quick, density: quick ? 1 : finest };
-        const key = `${side} ${zoom} ${night}`;
+        const box = { side, pad: PAD, density: finest };
+        const key = `${side} ${night}`;
         // A finer cover than asked for will do, a coarser one won't.
         const withCover = covered.current.key !== key || covered.current.density < box.density;
         if (colors.current?.night !== night) {
@@ -75,7 +69,6 @@ export function useGlobePrint(
           box,
           colors: colors.current.read,
           cover: withCover,
-          paint,
         });
         printing.current = false;
         if (!done) setPrinted(false);

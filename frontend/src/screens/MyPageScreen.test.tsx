@@ -19,18 +19,19 @@ const progress = { mine: () => Promise.resolve(mine) };
 
 const slot = () => document.querySelector('.globe-slot');
 
-describe('Discoveries (/me, ADR 0057)', () => {
-  it('has the player, two tabs, and how many countries are discovered on each map', async () => {
+describe('Discoveries (/me, ADRs 0057 and 0059)', () => {
+  it('has two tabs, and how many countries are discovered on each globe', async () => {
     renderApp('/me', { auth, progress });
     expect(
       await screen.findByRole('radio', { name: /^Countries\s*1\s*of 2\s*discovered$/ }),
     ).toBeChecked();
     expect(screen.getByRole('radio', { name: /^Capitals\s*0\s*of 2/ })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: /^Flags\s*0\s*of 2/ })).not.toBeChecked();
-    expect(screen.getByRole('heading', { level: 1, name: 'Ann' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Discoveries' })).toBeInTheDocument();
     const tabs = within(screen.getByRole('navigation', { name: 'Your discoveries' }));
     expect(tabs.getByRole('link', { name: 'Globe' })).toHaveAttribute('aria-current', 'page');
     expect(tabs.getByRole('link', { name: 'Scores' })).toHaveAttribute('href', '/scores');
+    expect(screen.getByText('1 discovered, 0 undiscovered')).toBeInTheDocument();
     expect(slot()).toHaveTextContent('Discovered right in two rounds');
   });
 
@@ -40,11 +41,11 @@ describe('Discoveries (/me, ADR 0057)', () => {
     const europe = await screen.findByRole('button', { name: /^Europe/ });
     expect(europe).toHaveAccessibleName(/1 of 1\s*discovered,\s*finished/);
     expect(screen.getByRole('button', { name: /^Africa/ })).toHaveAccessibleName(
-      /0 of 1\s*discovered,\s*1 spotted, 0 not yet/,
+      /0 of 1\s*discovered,\s*1 spotted, 0 undiscovered/,
     );
     await user.click(screen.getByRole('radio', { name: /^Capitals/ }));
     expect(screen.getByRole('button', { name: /^Europe/ })).toHaveAccessibleName(
-      /0 of 1\s*discovered,\s*1 spotted, 0 not yet/,
+      /0 of 1\s*discovered,\s*1 spotted, 0 undiscovered/,
     );
   });
 
@@ -62,7 +63,9 @@ describe('Discoveries (/me, ADR 0057)', () => {
     const country = screen.getByRole('button', { name: 'Alphaland' });
     await user.click(country);
     expect(country).toHaveAttribute('aria-pressed', 'true');
-    expect(slot()).toHaveTextContent('AlphalandCountries discoveredCapitals spottedFlags not yet');
+    expect(slot()).toHaveTextContent(
+      'AlphalandCountries discoveredCapitals spottedFlags undiscovered',
+    );
     await user.click(screen.getByRole('button', { name: /^Africa/ }));
     expect(europe).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('button', { name: 'Alphaland' })).not.toBeInTheDocument();

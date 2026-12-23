@@ -60,5 +60,6 @@ supersede it with a new one.
 | [0052](0052-ways-back-between-pages.md)               | Ways back between pages: a strip, a back line, kept results   | Partly superseded by 0058                         |
 | [0053](0053-a-limit-on-every-request.md)              | One roomy rate limit on every API request                     | Accepted                                          |
 | [0054](0054-fill-the-map-boards.md)                   | Fill the map: a board for every region, normal and hard       | Accepted                                          |
-| [0057](0057-my-page-and-the-progress-globe.md)        | My page: a globe of the countries a player has discovered     | Partly superseded by 0058                         |
+| [0057](0057-my-page-and-the-progress-globe.md)        | My page: a globe of the countries a player has discovered     | Partly superseded by 0058 and 0059                |
 | [0058](0058-discoveries-and-header-buttons.md)        | Discoveries in the header, and buttons that lead back         | Accepted                                          |
+| [0059](0059-the-progress-globe-in-webgl.md)           | A progress globe with flags, drawn with WebGL                 | Accepted                                          |

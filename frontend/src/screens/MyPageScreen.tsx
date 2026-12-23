@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import BackLine from '../app/BackLine';
 import { useAuth } from '../auth/authContext';
@@ -7,14 +7,12 @@ import { useGameData } from '../data/gameDataContext';
 import { requireDataset, type GameData } from '../data/load';
 import { GLOBE_GAMES, type GlobeGame, type Progress } from '../data/progress';
 import CountryFlag from '../flags/CountryFlag';
-import { usePlayerBests } from '../game/usePlayerBests';
 import { findRegionByName } from '../game/regions';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
 import './MyPageScreen.css';
-import './ScoresScreen.css';
 import MyPageHead from './progress/MyPageHead';
-import { globePlaces } from './progress/globePlaces';
+import { useGlobePaint } from './progress/globe/useGlobePaint';
 import { regionView } from './progress/globeView';
 import ProgressGlobe, { type ProgressGlobeHandle } from './progress/ProgressGlobe';
 import RegionList from './progress/RegionList';
@@ -31,23 +29,22 @@ import StateSwatch from './progress/StateSwatch';
 import { useMyProgress } from './progress/useMyProgress';
 
 /**
- * The player's own page (ADR 0057), `/me`, named "Discoveries" (ADR 0058): who they are, and a globe of the countries they have
- * discovered, with a map each for the country, capital and flag games (`?map=capitals`). Its
- * other tab is My scores. Logged out it says what an account gives.
+ * The player's own page (ADR 0057), `/me`, named "Discoveries" (ADR 0058): a globe of the
+ * countries they have discovered, one each for the country, capital and flag games
+ * (`?map=capitals`), and the regions beside it (ADR 0059). Its other tab is My scores. Logged
+ * out it says what an account gives.
  */
 function MyPageScreen() {
   const { state } = useAuth();
   const location = useLocation();
-  const bests = usePlayerBests();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const username = state.status === 'user' ? state.user.username : null;
   return (
     <section className="my-page">
       <PageTitle title={pageTitle('Discoveries')} />
       <BackLine />
-      {username !== null ? (
+      {state.status === 'user' ? (
         <>
-          <MyPageHead username={username} bests={bests} headingRef={headingRef} />
+          <MyPageHead headingRef={headingRef} />
           <GlobeTab focusHeading={() => headingRef.current?.focus()} />
         </>
       ) : (
@@ -119,8 +116,15 @@ function Globe({ data, progress }: { data: GameData; progress: Progress }) {
   const globe = useRef<ProgressGlobeHandle>(null);
   const world = requireDataset(data, 'world');
   const { countries } = data;
-  const places = useMemo(() => globePlaces(world, countries), [world, countries]);
   const map = progress[game];
+  const own = globeCountries(countries);
+  const { discovered, undiscovered } = countStates(map, own);
+  const { paint, regions, plain, usePlain, repaint, attempt } = useGlobePaint({
+    world,
+    countries,
+    map,
+    game,
+  });
 
   const choose = (next: GlobeGame) =>
     setSearchParams(next === GLOBE_GAMES[0] ? {} : { [MAP_PARAM]: next }, { replace: true });
@@ -128,10 +132,12 @@ function Globe({ data, progress }: { data: GameData; progress: Progress }) {
   return (
     <div className="my-page-body">
       <div className="my-page-globe">
+        <p className="my-page-sum note">
+          {discovered} discovered, {undiscovered} undiscovered
+        </p>
         <fieldset className="map-switch">
-          <legend className="visually-hidden">Map</legend>
+          <legend className="visually-hidden">Globe</legend>
           {GLOBE_GAMES.map((option) => {
-            const own = globeCountries(countries);
             return (
               <label key={option}>
                 <input
@@ -157,17 +163,21 @@ function Globe({ data, progress }: { data: GameData; progress: Progress }) {
           ref={globe}
           world={world}
           countries={countries}
-          map={map}
+          paint={paint}
+          plain={plain}
+          onFailed={usePlain}
+          onLost={repaint}
+          attempt={attempt}
+          capitals={game === 'capitals'}
           picked={picked}
           onPick={setPicked}
         />
         <GlobeSlot data={data} progress={progress} picked={picked} />
       </div>
       <RegionList
-        world={world}
         countries={countries}
         map={map}
-        places={places}
+        pictures={regions}
         open={open}
         onOpen={(region) => {
           setOpen(region);
@@ -218,7 +228,7 @@ function GlobeSlot({
         </>
       ) : (
         <ul className="globe-key" aria-label="Key">
-          {(['discovered', 'spotted', 'notYet'] as const).map((state) => (
+          {(['discovered', 'spotted', 'undiscovered'] as const).map((state) => (
             <li key={state}>
               <StateSwatch state={state} />
               <span>

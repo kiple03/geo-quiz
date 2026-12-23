@@ -19,7 +19,7 @@ function GlobeChangesNote({ changes, regions, data }: GlobeChangesNoteProps) {
   const groups = [
     { state: 'discovered', words: 'newly discovered', ids: changes.discovered },
     { state: 'spotted', words: 'spotted', ids: changes.spotted },
-    { state: 'notYet', words: 'faded back', ids: changes.faded },
+    { state: 'undiscovered', words: 'faded back', ids: changes.faded },
   ] as const;
   if (groups.every(({ ids }) => ids.length === 0)) return null;
   const region = regions.length === 1 ? findRegionByName(regions[0]) : undefined;

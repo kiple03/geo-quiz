@@ -10,6 +10,9 @@ afterEach(() => {
   delete document.documentElement.dataset.theme;
 });
 
+// jsdom has no canvas, and complains when asked for one: say it can't be had.
+HTMLCanvasElement.prototype.getContext = () => null;
+
 // No map detail in tests (ADR 0042): the map keeps its own shapes. A test that wants
 // detail spies on these loaders itself.
 beforeEach(() => {

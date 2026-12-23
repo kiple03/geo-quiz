@@ -1,28 +1,40 @@
-/* The player's page: the globe and, beside it or below it, the regions (ADR 0057). */
+/* The player's globe and, beside it or below it, the regions (ADRs 0057, 0059). */
+
+.my-page {
+  /* What is above and below the globe: header, way back, head, switch, key, padding. */
+  --globe-rest: calc(var(--header-height) + 14.5rem);
+}
+
 .my-page-body {
   display: grid;
-  grid-template-columns: minmax(0, 40rem) minmax(20rem, 1fr);
-  gap: var(--space-8);
+  grid-template-columns: minmax(0, 1.75fr) minmax(19rem, 1fr);
+  gap: var(--space-8) 2.5rem;
   align-items: start;
 }
 
 /* About the globe's own height, so the footer doesn't jump as it loads. */
 .my-page-loading {
-  min-height: 36rem;
+  min-height: max(32rem, calc(100svh - var(--header-height) - 8rem));
   color: var(--color-muted);
 }
 
 .my-page-globe {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2) var(--space-4);
   align-items: center;
+}
+
+.my-page-sum {
+  margin: 0;
+  color: var(--color-muted);
 }
 
 /* Which map: three radios as one bar. */
 .map-switch {
   display: flex;
   min-width: 0;
-  margin: 0 0 var(--space-3);
+  margin: 0;
   padding: 0;
   border: 1.5px solid var(--color-frame);
   border-radius: var(--radius);
@@ -48,17 +60,23 @@
 
 .map-switch label > span {
   display: block;
-  padding: 0.55rem 1.1rem;
+  padding: 0.4rem 0.85rem;
+  line-height: 1.2;
+  text-align: center;
   white-space: nowrap;
 }
 
+.map-switch b,
 .map-switch-count {
-  margin-left: 0.35rem;
-  font-size: var(--text-sm);
+  display: block;
+}
+
+.map-switch-count {
+  font-size: 0.8rem;
 }
 
 .map-switch-count .figure {
-  font-size: 1rem;
+  font: inherit;
 }
 
 .map-switch label:hover b {
@@ -77,118 +95,91 @@
   outline-offset: 2px;
 }
 
-/* The globe: canvases and SVG in a square, cut off at its sides when it is close. */
+/* The globe: canvases over each other, the whole of it always in view. */
 .progress-globe {
   position: relative;
+  grid-column: 1 / -1;
+  container-type: size;
   width: 100%;
-  max-width: calc(100svh - var(--header-height) - 2rem);
-  min-width: min(100%, 20rem);
-  aspect-ratio: 1;
+  height: min(100vw, max(25rem, calc(100svh - var(--globe-rest))));
 }
 
-.progress-globe-layers,
-.progress-globe-hold {
+.progress-globe-layer {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease-out;
 }
 
-.progress-globe-layers > * {
+[data-drawn] > .progress-globe-layer {
+  opacity: 1;
+}
+
+.progress-globe-layer canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.progress-globe-layers canvas {
-  opacity: 0;
-  transition: opacity 0.3s ease-out;
-}
-
-.progress-globe-layers[data-drawn] canvas {
-  opacity: 1;
-}
-
 /* Only the globe takes drags: a phone scrolls past at its sides. */
-.progress-globe-hold {
-  pointer-events: none;
-}
-
 .progress-globe-disc {
   position: absolute;
   top: 50%;
   left: 50%;
+  aspect-ratio: 1;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  pointer-events: auto;
   touch-action: none;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .progress-globe-disc:active {
   cursor: grabbing;
 }
 
-.progress-globe-name {
-  fill: var(--map-lettering);
-  font-family: var(--font-letter);
-  font-style: italic;
-  letter-spacing: 0.2em;
-  /* Else the letters snap to whole pixels as the globe turns. */
-  text-rendering: geometricPrecision;
+.progress-globe-hint {
+  position: absolute;
+  bottom: 9%;
+  left: 50%;
+  margin: 0;
+  padding: 0.4rem 0.9rem;
+  border-radius: 99px;
+  background: light-dark(var(--color-ink), var(--color-sheet));
+  color: light-dark(var(--color-paper), var(--color-ink));
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: opacity 0.4s;
 }
 
-.progress-globe-layers path,
-.progress-globe-layers circle {
-  vector-effect: non-scaling-stroke;
+.progress-globe-hint[data-gone],
+.progress-globe:not([data-drawn]) > .progress-globe-hint {
+  opacity: 0;
 }
 
-.progress-globe-rim {
-  fill: none;
-  stroke: var(--color-frame);
-  stroke-width: 1.5;
-}
-
-.progress-globe-ticks {
-  fill: none;
-  stroke: var(--color-ink);
-  stroke-opacity: 0.65;
-}
-
-/* Drawn plainly, where there are no workers. */
-.progress-globe-sea {
-  fill: var(--map-globe);
-}
-
-.progress-globe-graticule {
-  fill: none;
-  stroke: var(--map-lettering);
-  stroke-opacity: 0.28;
-  stroke-width: 0.6;
-}
-
-.progress-globe-land {
-  fill: var(--color-paper);
-  stroke: var(--map-coast);
-}
-
-.progress-globe-picked {
-  fill: none;
-  stroke: var(--map-coast);
-  stroke-width: 2.6;
+/* In the box's corner, beside the globe. */
+.progress-globe .zoom-buttons {
+  bottom: 0;
+  left: 0;
 }
 
 /* Under the globe: the key or the picked country, in the same room. */
 .globe-slot {
   display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0.4rem var(--space-8);
   align-items: center;
-  width: 100%;
-  min-height: 5.6rem;
-  margin-top: var(--space-2);
+  align-content: center;
+  justify-content: center;
+  min-height: 3.6rem;
 }
 
 .globe-slot-country {
@@ -197,7 +188,6 @@
   align-items: center;
   margin: 0;
   line-height: 1.2;
-  text-align: center;
 }
 
 .globe-key {
@@ -265,13 +255,11 @@
 
 .region-map {
   grid-area: map;
+  box-sizing: border-box;
   width: 6.5rem;
-  height: 5.25rem;
-}
-
-/* Russia goes on to the Pacific: it fades out at the edge. */
-.region-map--europe {
-  mask-image: linear-gradient(90deg, #000 72%, transparent 97%);
+  height: 4.5rem;
+  border: 1.2px solid var(--color-frame);
+  background: var(--globe-sea);
 }
 
 .region-entry-name {
@@ -368,6 +356,13 @@
   text-underline-offset: 3px;
 }
 
+/* Beside the globe the list begins under the head's rule. */
+@media (min-width: 62.01rem) {
+  .region-list {
+    border-top: 0;
+  }
+}
+
 @media (max-width: 62rem) {
   .my-page-body {
     grid-template-columns: minmax(0, 1fr);
@@ -375,8 +370,16 @@
 }
 
 @media (max-width: 37.5rem) {
-  .map-switch {
-    width: 100%;
+  .my-page-body {
+    gap: var(--space-4);
+  }
+
+  .my-page-globe {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .region-entry-words {
+    font-size: 0.875rem;
   }
 
   .map-switch label {
@@ -384,45 +387,43 @@
   }
 
   .map-switch label > span {
-    padding: 0.35rem 0;
-    line-height: 1.2;
-    text-align: center;
+    padding-inline: 0.2rem;
   }
 
-  .map-switch b,
-  .map-switch-count {
-    display: block;
-    margin: 0;
-  }
-
-  .globe-slot {
-    margin-top: 1.9rem;
-  }
-
-  .globe-key .found-swatch {
-    width: 1.2rem;
-    height: 1rem;
-  }
-
-  .globe-key li {
-    gap: 0.4rem;
-  }
-
-  .globe-key {
-    justify-content: space-between;
-    gap: 0.4rem;
-    width: 100%;
-    font-size: 0.875rem;
-  }
-
-  .globe-key .note {
-    font-size: 0.71rem;
-    white-space: nowrap;
+  .progress-globe {
+    height: min(96vw, 60svh);
   }
 
   /* Below the globe's edge, off its land. */
   .progress-globe .zoom-buttons {
-    bottom: -1.4rem;
-    left: 0;
+    bottom: -1.6rem;
+  }
+
+  .globe-slot {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    min-height: 5.4rem;
+    padding-top: 1.9rem;
+  }
+
+  .globe-key {
+    justify-content: space-between;
+    gap: 0.3rem;
+    width: 100%;
+    font-size: 0.82rem;
+  }
+
+  .globe-key li {
+    gap: 0.35rem;
+  }
+
+  .globe-key .note {
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  .globe-key .found-swatch {
+    width: 1.35rem;
+    height: 1.1rem;
   }
 }

@@ -1,56 +1,32 @@
 /*
- * The player's globe (ADR 0057): the states' colours, shared by the printed globe (which reads
- * them, globePaint.ts), the small maps, the key and the results.
+ * The player's globe (ADR 0059): its colours, for the globe and its small maps (which read them,
+ * landLook.ts), the key and the results. Stronger than the atlas's own tints, as they stand
+ * beside bare paper.
  */
-.found-ground,
-.found-tint,
-.found-swatch,
-.region-map {
-  --found-ground: light-dark(#efe6ce, #3a3428);
-  --found-pencil: light-dark(#6a6860, #aaa79c);
-  --found-line: light-dark(#5a4630, #d8ccb0);
-  --found-fill: var(--found-ground);
-}
+:root {
+  --globe-rose: light-dark(#e09f87, #905745);
+  --globe-sage: light-dark(#aac375, #61763b);
+  --globe-amber: light-dark(#eba45f, #9c6632);
+  --globe-lilac: light-dark(#b8a0cf, #6e5984);
+  --globe-sky: light-dark(#8ab6d8, #446c86);
+  /* The whole world's, in the results. */
+  --globe-ochre: var(--tint-ochre);
+  /* Mixed into a region's colour for its other shades, so neighbours differ. */
+  --globe-shade-1: light-dark(#fff3d6, #e8d6b0);
+  --globe-shade-2: light-dark(#6d3f22, #15110c);
+  --globe-shade-3: light-dark(#e0908a, #8a5f80);
 
-/* Shades of a region's colour, so neighbours differ, as on a printed atlas. */
-.found-tint {
-  --found-fill: var(--found-region);
-}
-
-.found-tint--1 {
-  --found-fill: color-mix(in srgb, var(--found-region) 78%, light-dark(#fff3d6, #a89878));
-}
-
-.found-tint--2 {
-  --found-fill: color-mix(in srgb, var(--found-region) 84%, light-dark(#8a5a35, #15110c));
-}
-
-.found-tint--3 {
-  --found-fill: color-mix(in srgb, var(--found-region) 72%, light-dark(#e3a9a0, #5d3f58));
-}
-
-.found-shape {
-  fill: var(--found-fill);
-  stroke: var(--found-line);
-  stroke-width: 0.7;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.found-ground .found-shape {
-  stroke: var(--found-pencil);
-}
-
-.found-ground--notYet .found-shape {
-  stroke: var(--color-line);
-  stroke-width: 0.6;
-}
-
-.found-pencil {
-  fill: none;
-  stroke: light-dark(#6a6860, #aaa79c);
-  stroke-width: 0.95;
-  stroke-opacity: 0.8;
+  --globe-ground: light-dark(#efe6ce, #3a3428);
+  --globe-pencil: light-dark(#6a6860, #aaa79c);
+  /* Territories, Antarctica and the like. */
+  --globe-quiet: light-dark(#ddd0b0, #4a4334);
+  --globe-ink: light-dark(#43382a, #d8c9a6);
+  --globe-halo: light-dark(#f7f0de, #1b1812);
+  --globe-sea: light-dark(#bcd2ce, #20343f);
+  --globe-sea-glow: light-dark(#5f9294, #4d8496);
+  --globe-land-glow: light-dark(#a97f3f, #8a7345);
+  --globe-grid: light-dark(#4d7073, #7fa3ad);
+  --globe-letter: light-dark(#3f686c, #8fb2bc);
 }
 
 /* A sample of a state: the key, the lists, the results. */
@@ -58,20 +34,18 @@
   flex: none;
   box-sizing: border-box;
   display: inline-block;
-  width: 1.8rem;
-  height: 1.2rem;
-  border: 1.2px solid var(--color-line);
-  background: var(--found-ground);
+  width: 2.1rem;
+  height: 1.5rem;
+  border: 1.2px solid var(--color-frame);
+  background: var(--globe-ground);
 }
 
 .found-swatch--discovered {
-  border-color: var(--color-ink);
   background: var(--found-region);
 }
 
 .found-swatch--spotted {
-  border-color: var(--found-pencil);
   background:
-    repeating-linear-gradient(-38deg, var(--found-pencil) 0 1px, transparent 1px 3.5px),
-    var(--found-ground);
+    repeating-linear-gradient(-38deg, var(--globe-pencil) 0 1px, transparent 1px 3.5px),
+    var(--globe-ground);
 }

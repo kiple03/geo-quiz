@@ -151,12 +151,15 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `data-intro` and makes everything else `inert` but that button; `introLayout.ts` (pure) says where the card
   goes and how far the page scrolls. `MainMenu` takes the request out of the
   history entry, so Back or a reload doesn't show it again.
-- Discoveries (ADRs 0057, 0058; "My page" in the code): `MyPageScreen` at `/me` (`?map=capitals|flags`), its head and tabs
-  (`progress/MyPageHead`) shared with `/scores`. A country is `discovered`, `spotted` or `notYet`
-  (words in `progress/states.ts`; never "ink"), per map: countries, capitals, flags. `ProgressGlobe`
-  prints with `game/globe/useGlobePrint` (shared with `InsetGlobe`: one picture at a time, the
-  newest asked for; `quick` while it moves) and `paintGlobe.ts` (the colours, in the worker);
-  `globe/dots.ts` has the small countries; sizes and fading change smoothly, never by a threshold.
+- Discoveries (ADRs 0057, 0058, 0059; "My page" in the code): `MyPageScreen` at `/me` (`?map=capitals|flags`), its head and tabs
+  (`progress/MyPageHead`) shared with `/scores`, which also has the player (`progress/PlayerLine`). A country is
+  `discovered`, `spotted` or `undiscovered` (words in `progress/states.ts`; never "ink"), per globe: countries, capitals, flags.
+  `ProgressGlobe` is WebGL 2, in `progress/globe/`: `globePaintWorker` paints the land flat (`paintLand`, in 512-row strips;
+  flags placed by `flagPlaces`), `renderer` uploads a strip a frame, shows the globe once all are there and draws only when
+  something changed (keep it at 0 frames while still); `marks` (dots, names, sea names, rim) is a 2D canvas over it;
+  `drawPlain` is the globe without WebGL 2. `progress/globeView.ts` has the view: zooming stretches the angles from the middle,
+  so it stays a globe. Colours are the `--globe-*` tokens; sizes and fading change smoothly, never by a threshold. jsdom
+  sees none of it: check a change in a browser, and in the built site (CSP).
   The globe is `aria-hidden`: `RegionList` says all it shows. `data/progress.ts` has `ProgressApi`
   (`useProgressApi()`, `useMyProgress`; tests `renderApp(path, { progress })`, default nothing
   found). Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts`; `home/GlobeRibbon` leads there from the book.
@@ -471,7 +474,8 @@ result)` → `{ round, place, globe }`, the player's `BoardPlace` on the round's
   Roboto Serif is loaded without its optical-size axis (ADR 0019). Paper
   grain is `body::before`, under the content. `AppShell` lays contour paper on the
   full-width `.app-sheet` (between header and footer) on every page but a game's
-  (`/play/<mode>` or `/games/<mode>` of a mode that exists): game pages stay calm. SVG hatch patterns:
+  (`/play/<mode>` or `/games/<mode>` of a mode that exists): game pages stay calm; `/me` and `/scores`
+  have old paper instead (`app/OldPaper.css`, ADR 0059). SVG hatch patterns:
   `app/HatchPatterns.tsx` (`url(#hatch-ok)`), drawn in user units, so they would thicken
   on a zoomed map; `WorldMap` has its own, scaled with the zoom. The CSS
   hatch tokens are declared on every element, so they take locally set colours.

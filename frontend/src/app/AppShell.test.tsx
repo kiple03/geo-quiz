@@ -49,8 +49,6 @@ describe('AppShell error handling', () => {
 describe('AppShell contour paper', () => {
   it.each([
     '/',
-    '/scores',
-    '/me',
     '/leaderboard/map-click',
     '/account',
     '/login',
@@ -66,6 +64,15 @@ describe('AppShell contour paper', () => {
       'aria-hidden',
       'true',
     );
+  });
+
+  it.each(['/me', '/scores'])('makes way for old paper on Discoveries: %s', (path) => {
+    const { container } = renderApp(path);
+    expect(container.querySelector('.app-sheet > .old-paper')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    expect(container.querySelector('.contour-paper')).toBeNull();
   });
 
   it.each(['/play/map-click', '/games/map-click', '/games/flag-pick'])(

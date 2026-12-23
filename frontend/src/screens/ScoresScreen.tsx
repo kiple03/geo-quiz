@@ -13,6 +13,7 @@ import { findRegionByName } from '../game/regions';
 import './ScoresScreen.css';
 import './scoresTable.css';
 import MyPageHead from './progress/MyPageHead';
+import PlayerLine from './progress/PlayerLine';
 import { Duration, RoundsTable, Score, ScoresNotReady } from './scores/ScoresParts';
 import { BY_METHOD, regionsText, type BackFromGame } from './scores/scoresLinks';
 import { useMyScores } from './scores/useMyScores';
@@ -25,7 +26,7 @@ const LATEST = 3;
 
 /**
  * "My scores" (issue #53): a contents page, as an atlas's, and the second tab of the player's
- * page (ADR 0057), whose head has the totals. One line per
+ * pages (ADR 0057), under the player's name and totals. One line per
  * game in the home page's groups with its best round and how many rounds were played,
  * each opening the game's own page (`/scores/:modeId`), then the latest rounds and a
  * link to all of them. Logged out, it offers to log in and comes back here afterwards.
@@ -41,11 +42,13 @@ function ScoresScreen() {
       <PageTitle title={pageTitle('My scores')} />
       <BackLine />
       {user ? (
-        <MyPageHead
-          username={user.username}
-          bests={result?.status === 'ready' ? result.bests : null}
-          headingRef={headingRef}
-        />
+        <>
+          <MyPageHead headingRef={headingRef} />
+          <PlayerLine
+            username={user.username}
+            bests={result?.status === 'ready' ? result.bests : null}
+          />
+        </>
       ) : (
         <h1 ref={headingRef} tabIndex={-1}>
           My scores

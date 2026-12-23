@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Link, Outlet, matchPath, useLocation } from 'react-router';
 import AppHeader from './AppHeader';
 import './AppShell.css';
+import './OldPaper.css';
 import { CameFromContext, useTrackCameFrom } from './cameFrom';
 import ErrorBoundary from './ErrorBoundary';
 import HatchPatterns from './HatchPatterns';
@@ -14,7 +15,8 @@ import { IntroContext } from '../screens/home/introState';
 /**
  * Layout shared by every screen: header (`AppHeader`), the page, and a footer with the
  * colophon, which credits the map, data and flag sources (ADR 0026). Every page but a game's (its start
- * screen and its round) has contour paper behind it, with terrain of its own (ADR 0018: game pages stay calm).
+ * screen and its round) has paper behind it (ADR 0018: game pages stay calm): contour lines with
+ * terrain of its own, or old paper without lines on the player's globe and scores (ADR 0059).
  */
 function AppShell() {
   const location = useLocation();
@@ -33,7 +35,7 @@ function AppShell() {
     game !== null &&
     (findGameMode(game.params.modeId) !== undefined || game.params.modeId === FILL_ID);
   // The player's page is one page with two tabs (ADR 0057): the same paper under both.
-  const paper = location.pathname === '/scores' ? '/me' : location.pathname;
+  const oldPaper = location.pathname === '/me' || location.pathname === '/scores';
   return (
     <CameFromContext value={cameFrom}>
       <IntroContext value={intro}>
@@ -41,7 +43,10 @@ function AppShell() {
           <AppHeader />
           <div className="app-sheet">
             {/* The home page is an atlas sheet, with sea and lakes too. */}
-            {!inGame && <ContourPaper name={paper} water={location.pathname === '/'} />}
+            {!inGame && !oldPaper && (
+              <ContourPaper name={location.pathname} water={location.pathname === '/'} />
+            )}
+            {oldPaper && <div className="old-paper" aria-hidden="true" />}
             <main className="app-main">
               {/* location.key changes on every navigation (also to the same path, e.g. "Back
               to the atlas" from a crashed home page), which clears the error. */}

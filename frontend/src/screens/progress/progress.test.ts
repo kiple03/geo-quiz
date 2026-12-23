@@ -5,6 +5,11 @@ import type { GlobeMap } from '../../data/progress';
 import { fixtureCountries } from '../../test/fixtures';
 import {
   dragged,
+  globeSize,
+  onSphere,
+  placeAt,
+  project,
+  projectionOf,
   MAX_ZOOM,
   regionView,
   clampZoom,
@@ -24,7 +29,7 @@ describe('states', () => {
     ]);
     const territory = { ...fixtureCountries[0], id: 'GGG', isCountry: false };
     const all = globeCountries([...fixtureCountries, territory]);
-    expect(countStates(map, all)).toEqual({ discovered: 1, spotted: 0, notYet: 1 });
+    expect(countStates(map, all)).toEqual({ discovered: 1, spotted: 0, undiscovered: 1 });
     expect(globeCountries(fixtureCountries, ['Africa']).map((c) => c.id)).toEqual(['BBB']);
   });
 
@@ -61,6 +66,29 @@ describe('globeView', () => {
     expect(at(1)).toEqual(to);
     expect(clampZoom(99)).toBe(MAX_ZOOM);
     expect(regionView('Nowhere')).toEqual(WHOLE_GLOBE);
+  });
+
+  it('keeps the whole globe at every zoom, and stretches what is in its middle', () => {
+    const size = globeSize(500, 400);
+    const at = [20, 47] as [number, number];
+    for (const zoom of [1, 3, MAX_ZOOM]) {
+      const projection = projectionOf({ centre: [14, 45], zoom }, size);
+      const { x, y } = project(onSphere(at), projection);
+      if (zoom === 3) {
+        // Back to the same place, and always on the globe.
+        const back = placeAt([x, y], projection)!;
+        expect(back[0]).toBeCloseTo(at[0]);
+        expect(back[1]).toBeCloseTo(at[1]);
+      }
+      expect(Math.hypot(x - 250, y - 200)).toBeLessThanOrEqual(size.radius);
+      expect(placeAt([250 + size.radius + 1, 200], projection)).toBeNull();
+    }
+    const near = (zoom: number) =>
+      project(onSphere(at), projectionOf({ centre: [14, 45], zoom }, size)).x - 250;
+    expect(near(3)).toBeGreaterThan(2.5 * near(1));
+    // What is further off than the horizon is out of sight.
+    const far = projectionOf({ centre: [14, 45], zoom: MAX_ZOOM }, size);
+    expect(project(onSphere([40, 45]), far).depth).toBeLessThan(0);
   });
 
   it('moves the hatching the short way round', () => {
