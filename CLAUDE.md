@@ -67,8 +67,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`, with `AppHeader`:
   "Paper Globe" with `ui/GlobeMark` (left out on `/`, whose title has the name), then
   the "Main" nav (`DiscoveriesNavLink`, a globe on its stand, and `LeaderboardNavLink`, both
-  hidden when the API can't be reached, `SettingsNavLink`, a compass rose named "Settings", and
-  `IntroLink`, a folded map that shows the intro, on the home page only) and `auth/AccountNav`. Pressed again on its page a button leads back to where the player
+  hidden when the API can't be reached, and `SettingsNavLink`, a compass rose named "Settings"),
+  `auth/AccountNav` and, on the home page only, `IntroLink`, a folded map in the corner that shows the
+  intro (`--intro-slot` keeps its place free elsewhere, so no link moves between pages). Pressed again on its page a button leads back to where the player
   was (ADR 0058, `HeaderPageLink`; the rules are in `app/wayBack.ts`, shared with `BackLine`); the footer
   is a colophon crediting the data sources; always one line, the brand shrinks to the
   globe up to 720px and the player's name is cut with "…"; it stays at the top

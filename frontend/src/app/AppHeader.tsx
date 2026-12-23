@@ -13,8 +13,8 @@ import { useHeaderWayBack } from './wayBack';
 /**
  * The header, an atlas page's running head (ADR 0018, Components): "Paper Globe" with a
  * small globe, then Discoveries (the player's globe), Leaderboard, Settings (a compass rose,
- * ADR 0026), a folded map (the home page's intro, ADR 0051; on that page only) and the
- * account links (the player's name opens a menu). Pressed again on its page, each of the first
+ * ADR 0026) and the account links (the player's name opens a menu). On the home page alone a
+ * folded map (its intro, ADR 0051) is in the corner, where it moves none of them. Pressed again on its page, each of the first
  * three leads back to where the player was (ADR 0058).
  * The home page's own title carries the name, so there the header has only the links.
  * One line, also on a phone. It stays at the top of the screen on every page but the home
@@ -40,14 +40,14 @@ function AppHeader() {
             <span className="app-brand-name">Paper Globe</span>
           </Link>
         )}
-        <div className="app-header-links" data-intro="header-row">
-          <nav className="app-main-nav" aria-label="Main" data-intro="header">
+        <div className="app-header-links" data-intro="header">
+          <nav className="app-main-nav" aria-label="Main">
             <DiscoveriesNavLink back={back} />
             <LeaderboardNavLink back={back} />
             <SettingsNavLink back={back} />
-            {home && <IntroLink search={menuSearch} />}
           </nav>
           <AccountNav />
+          {home && <IntroLink search={menuSearch} />}
         </div>
       </div>
       <WaitingStrip />

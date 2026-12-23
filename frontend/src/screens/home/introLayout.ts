@@ -1,5 +1,5 @@
 /** What a step of the intro lights up; the element carries it as `data-intro`. */
-export type IntroPart = 'region' | 'games' | 'header' | 'header-row';
+export type IntroPart = 'region' | 'games' | 'header';
 
 export interface Box {
   left: number;
@@ -41,8 +41,7 @@ export function introLayout(
   view: { width: number; height: number },
   show?: Box,
 ): IntroLayout {
-  const inHeader = part === 'header' || part === 'header-row';
-  const margin = inHeader ? 2 : 8;
+  const margin = part === 'header' ? 2 : 8;
   const left = Math.max(4, element.left - margin);
   const top = Math.max(4, element.top - margin);
   const lit = {
@@ -71,7 +70,7 @@ export function introLayout(
     return { lit, card: { left: centred, top: Math.max(GAP, cardTop) }, scrollTop };
   }
 
-  if (inHeader) {
+  if (part === 'header') {
     return { lit, card: { left: across(right - card.width), top: below }, scrollTop: 0 };
   }
 

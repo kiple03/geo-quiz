@@ -42,7 +42,7 @@ const STEPS: readonly Step[] = [
 
 /** The last card for a player who isn't logged in (ADR 0058). */
 const KEEP_SCORES: Step = {
-  part: 'header-row',
+  part: 'header',
   title: 'Keep your scores',
   text: 'Log in to save your rounds, get on the leaderboards and fill a globe of your own. You can also play without.',
 };
@@ -83,7 +83,7 @@ function Intro({ onClose }: IntroProps) {
     if (!lit || !root.current) return;
     const button = document.querySelector('.header-intro');
     release.current = leaveOnly([lit, root.current, ...(button ? [button] : [])]);
-    // What hangs out of it (the book's ribbon) is lit too, and may come later than the book.
+    // What hangs out of it (the book's ribbon, the folded map in the corner) is lit too, and may come later than the book.
     const measure = () => {
       const box = boxAround([lit, ...lit.querySelectorAll('[data-intro-with]')]);
       // Closer round what hangs out: the next heading is just below it.
@@ -113,7 +113,7 @@ function Intro({ onClose }: IntroProps) {
       window.removeEventListener('resize', measure);
       release.current?.();
     };
-    // The session brings the book's ribbon.
+    // The session brings the book's ribbon and the account links.
   }, [part, auth.status]);
 
   // After the page's own scrolling to the top (pageScroll).

@@ -19,6 +19,7 @@ function IntroLink({ search }: IntroLinkProps) {
       to={{ pathname: '/', search }}
       state={askForIntro()}
       replace
+      data-intro-with="header"
       className={`header-link header-link--icon header-intro${close ? ' is-current' : ''}`}
       aria-label={close ? 'Close the intro' : 'Show the intro'}
       onClick={(event) => {
