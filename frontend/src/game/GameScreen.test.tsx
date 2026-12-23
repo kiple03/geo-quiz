@@ -222,7 +222,7 @@ describe('Map-click game', () => {
     expect(screen.getByRole('button', { name: 'See results' })).toBeInTheDocument();
   });
 
-  it('keeps the zoom while the answer shows, and goes back to the whole map for the next question', async () => {
+  it('keeps the zoom while the answer shows, and zooms part of the way out for the next question', async () => {
     const user = await startGame();
     const zoomLevel = () =>
       document.querySelector('.world-map__svg > g')?.getAttribute('transform') ?? '';
@@ -235,7 +235,7 @@ describe('Map-click game', () => {
     await user.click(shape(currentTargets().other));
     expect(zoomLevel()).toMatch(/scale\(2\)$/);
     await user.click(screen.getByRole('button', { name: 'Next question' }));
-    expect(zoomLevel()).toMatch(/scale\(1\)$/);
+    expect(zoomLevel()).toMatch(/scale\(1\.5\)$/);
   });
 
   it('can be played with the keyboard only, with focus back on the map each question', async () => {

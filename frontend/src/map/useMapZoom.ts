@@ -3,7 +3,7 @@ import 'd3-transition'; // adds selection.transition(), used for animated zooms
 import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { MAP_WIDTH, type MapBounds } from './geometry';
-import { nearestBounds, shiftToFirstCopy, shiftTowards } from './wrap';
+import { nearestBounds, nearestX, shiftToFirstCopy, shiftTowards } from './wrap';
 import { motionEnabled } from '../settings/motion';
 
 /**
@@ -47,6 +47,12 @@ const REVEAL_PADDING = 0.25;
 
 const ANIMATION_MS = 300;
 
+/** The closest the map stays for the next question, as a multiple of the home view (ADR 0062). */
+export const NEXT_QUESTION_ZOOM = 1.5;
+
+/** The move to the next question's view: a little slower than the player's own, so it is calmer. */
+const NEXT_QUESTION_MS = 400;
+
 /**
  * Set on the SVG while the player drags the map (the grabbing cursor). An attribute, not a
  * class: React owns the SVG's class.
@@ -56,7 +62,7 @@ const PAN_EVENTS = new Set(['mousemove', 'touchmove']);
 
 /**
  * Where the map was last looking. Modes remount their map for every question, so the
- * view is kept here, for the next map to glide home from (`initialView: 'return'`). Only one map is shown
+ * view is kept here, for the next map to zoom out from (`initialView: 'return'`). Only one map is shown
  * at a time, so one remembered view is enough.
  */
 let rememberedView: ZoomTransform = zoomIdentity;
@@ -109,8 +115,8 @@ export interface MapZoomOptions {
   width: number;
   height: number;
   /**
-   * `'home'` starts on the home view (`home`, or the whole map); `'return'` glides there
-   * from the last view of any map (a jump with animations off).
+   * `'home'` starts on the home view (`home`, or the whole map); `'return'` starts on the
+   * last view of any map and glides out from it (`nextQuestionView`; a jump with animations off).
    */
   initialView: 'home' | 'return';
   /**
@@ -259,6 +265,41 @@ function clampView(
     centeredOn(middle, k, width, height),
     extent,
     behavior.translateExtent(),
+  );
+}
+
+/**
+ * The view for the next question, from the one the last question ended on (ADR 0062): zoomed
+ * out to at most `NEXT_QUESTION_ZOOM` times the home view, round the same place. It depends
+ * only on where the player was looking, so it never tells where the next country is.
+ */
+export function nextQuestionView(
+  last: ZoomTransform,
+  home: ZoomTransform,
+  extent: MapBounds,
+  width: number,
+  height: number,
+): ZoomTransform {
+  if (last.k <= home.k) return home;
+  const k = Math.min(last.k, home.k * NEXT_QUESTION_ZOOM);
+  const [topLeft, bottomRight] = extent;
+  const [left, top] = home.invert(topLeft);
+  const [right, bottom] = home.invert(bottomRight);
+  const [lastX, lastY] = last.invert([width / 2, height / 2]);
+  const x = nearestX(lastX, (left + right) / 2);
+  // Within what the home view shows, so a region stays in view. The whole world has no sides.
+  const halfWidth = (right - left) * (home.k / k) * 0.5;
+  const halfHeight = (bottom - top) * (home.k / k) * 0.5;
+  const within = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
+  const goesRound = right - left >= width - 1;
+  return centeredOn(
+    [
+      goesRound ? x : within(x, left + halfWidth, right - halfWidth),
+      within(lastY, top + halfHeight, bottom - halfHeight),
+    ],
+    k,
+    width,
+    height,
   );
 }
 
@@ -435,9 +476,12 @@ export function useMapZoom(
     };
   }, [svgRef, layerRef, width, height]);
 
-  const controls = useMemo((): MapZoomControls => {
+  const controls = useMemo((): MapZoomControls & { nextQuestion(): void } => {
     /** Moves to the view `next` computes from the current one, animated if allowed. */
-    const moveTo = (next: (current: ZoomTransform) => ZoomTransform | null) => {
+    const moveTo = (
+      next: (current: ZoomTransform) => ZoomTransform | null,
+      durationMs = ANIMATION_MS,
+    ) => {
       const svg = svgRef.current;
       const behavior = behaviorRef.current;
       if (!svg || !behavior) return;
@@ -464,7 +508,7 @@ export function useMapZoom(
       };
       const transition = selection
         .transition()
-        .duration(ANIMATION_MS)
+        .duration(durationMs)
         .on('end.pending', settle)
         .on('interrupt.pending', settle);
       behavior.transform(transition, constrained);
@@ -478,6 +522,11 @@ export function useMapZoom(
       zoomIn: () => zoomBy(BUTTON_ZOOM_STEP),
       zoomOut: () => zoomBy(1 / BUTTON_ZOOM_STEP),
       reset: () => moveTo(() => homeViewRef.current),
+      nextQuestion: () =>
+        moveTo(
+          (t) => nextQuestionView(t, homeViewRef.current, extentRef.current, width, height),
+          NEXT_QUESTION_MS,
+        ),
       reveal: (bounds) =>
         moveTo((t) => {
           const [middle] = t.invert([width / 2, height / 2]);
@@ -515,9 +564,9 @@ export function useMapZoom(
     };
   }, [svgRef, width, height]);
 
-  // After the map has been drawn where the last question left it: glide home (ADR 0037).
+  // After the map has been drawn where the last question left it: zoom out (ADR 0062).
   useEffect(() => {
-    if (returnFromRef.current) controls.reset();
+    if (returnFromRef.current) controls.nextQuestion();
   }, [controls]);
 
   return controls;
