@@ -54,7 +54,9 @@ class RoundController {
       HttpServletRequest request) {
     // A repeat (e.g. a retry after a lost answer) is answered before the saving limit, so it gets
     // its 200 even when the player has no tokens left. Its place is a board query, so it costs a
-    // leaderboard token, like a board request; without one the repeat comes without its place.
+    // leaderboard token, like a board request; without one the repeat comes without its place. What
+    // it changed on the globe costs a token of that in the same way.
+    String account = user.getUsername().toLowerCase(Locale.ROOT);
     Optional<RoundSummary> existing = rounds.saved(user.id(), body.id());
     if (existing.isPresent()) {
       RoundSummary round = existing.get();
@@ -63,12 +65,14 @@ class RoundController {
         try {
           limits.leaderboards().take(ClientAddress.of(request));
         } catch (TooManyRequestsException e) {
-          return ResponseEntity.ok(response(user, round, null));
+          return ResponseEntity.ok(
+              new SavedRoundResponse(round, null, repeatedChanges(user, account, round)));
         }
       }
-      return ResponseEntity.ok(withPlace(user, round));
+      return ResponseEntity.ok(
+          new SavedRoundResponse(
+              round, placeOf(user, round), repeatedChanges(user, account, round)));
     }
-    String account = user.getUsername().toLowerCase(Locale.ROOT);
     limits.savingRounds().take(account);
     RoundService.Saved saved;
     try {
@@ -80,15 +84,26 @@ class RoundController {
     // Saved meanwhile by the same round sent twice at once.
     if (!saved.created()) limits.savingRounds().giveBack(account);
     return ResponseEntity.status(saved.created() ? HttpStatus.CREATED : HttpStatus.OK)
-        .body(withPlace(user, saved.round()));
+        .body(
+            new SavedRoundResponse(
+                saved.round(),
+                placeOf(user, saved.round()),
+                progress.changesBy(user.id(), saved.round().id())));
   }
 
-  private SavedRoundResponse withPlace(AccountUser user, RoundSummary round) {
-    return response(user, round, places.placeOf(boardRound(user, round)).orElse(null));
+  private BoardPlace placeOf(AccountUser user, RoundSummary round) {
+    return places.placeOf(boardRound(user, round)).orElse(null);
   }
 
-  private SavedRoundResponse response(AccountUser user, RoundSummary round, BoardPlace place) {
-    return new SavedRoundResponse(round, place, progress.changesBy(user.id(), round.id()));
+  /** What a round saved before changed on the globe; null without a token left for it. */
+  private RoundProgress.Changes repeatedChanges(
+      AccountUser user, String account, RoundSummary round) {
+    try {
+      limits.progress().take(account);
+    } catch (TooManyRequestsException e) {
+      return null;
+    }
+    return progress.changesBy(user.id(), round.id());
   }
 
   private static BoardPlaces.SavedRound boardRound(AccountUser user, RoundSummary round) {

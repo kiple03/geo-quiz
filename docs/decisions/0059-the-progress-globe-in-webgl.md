@@ -34,7 +34,8 @@ mist over the undiscovered countries was drafted, approved and then dropped agai
   the graphics card a strip a frame, and shows the globe once all are there. Dots, names and
   outlines are a 2D canvas over it. No library.
 - **Without WebGL 2** or canvases in workers, a plain globe is drawn, with region colours in place
-  of the flags. If the graphics card drops the globe, it is made again.
+  of the flags. If the graphics card drops the globe, it is made again; if that
+  goes on while the page is in sight, the plain one takes over.
 
 ADR 0048 still holds for the flat maps and the globe beside capital and flag questions.
 

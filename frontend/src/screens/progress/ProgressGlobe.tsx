@@ -43,6 +43,8 @@ const IDLE_SPEED = 4;
 const FLICK_KEPT = 0.95;
 /** A finger that has rested this long before it lets go doesn't flick, ms. */
 const FLICK_REST_MS = 60;
+/** The globe is started again this often after the browser took it away in sight, then drawn plainly. */
+const RESTARTS = 2;
 /** A country turned to is this wide, in radians on screen, but never closer than this zoom. */
 const COUNTRY_WIDTH = 0.2;
 const COUNTRY_ZOOM = 6;
@@ -242,6 +244,8 @@ function ProgressGlobe(props: ProgressGlobeProps) {
     [],
   );
 
+  /** How often it was lost while the page was in sight: too large for this device, maybe. */
+  const losses = useRef(0);
   useEffect(() => {
     if (plain || !holderRef.current) return;
     let made: GlobeRenderer;
@@ -260,6 +264,10 @@ function ProgressGlobe(props: ProgressGlobeProps) {
       onLost();
     };
     const lost = () => {
+      if (!document.hidden && ++losses.current > RESTARTS) {
+        onFailed();
+        return;
+      }
       document.addEventListener('visibilitychange', again);
       again();
     };

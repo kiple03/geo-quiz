@@ -43,5 +43,6 @@ countries are left, and nothing grew from one round to the next.
 - **Positive:** No migration, and nothing to keep in step. The service takes an account id, so player
   pages (#113) can use it.
 - **Negative:** Reading a globe costs more the more a player has played: all their answers each time.
-  If that gets slow, the states can be stored then.
+  If that gets slow, the states can be stored then. It has a limit per account (ADR 0015), 60 a
+  minute.
 - A country that moves region or stops counting changes the numbers at once, without a trace.
