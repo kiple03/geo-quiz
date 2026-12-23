@@ -135,8 +135,8 @@ export const fillResultsApi: FillResultsApi = {
     const { entries, you, players } = record(await apiFetch(`/leaderboards/fill-the-map${query}`));
     if (!Array.isArray(entries) || typeof players !== 'number') throw unreachable(200);
     return {
-      entries: entries.map(parseEntry),
-      you: you === null || you === undefined ? null : parseEntry(you),
+      entries: entries.map(parseFillEntry),
+      you: you === null || you === undefined ? null : parseFillEntry(you),
       players,
     };
   },
@@ -233,7 +233,7 @@ function parseBest(value: unknown): FillBest {
   return { region, hard, played, full, best: parseSaved(best) };
 }
 
-function parseEntry(value: unknown): FillEntry {
+export function parseFillEntry(value: unknown): FillEntry {
   const { rank, username, found, total, durationMs, savedAt } = record(value);
   const saved = time(savedAt);
   if (

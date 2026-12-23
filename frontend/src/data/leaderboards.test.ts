@@ -126,28 +126,37 @@ describe('leaderboardsApi.wouldRank (ADR 0040)', () => {
   });
 });
 
-describe('leaderboardsApi.boards (ADR 0046)', () => {
+describe('leaderboardsApi.boards (ADR 0056)', () => {
+  const { score, ...rest } = entry;
+  const { score: parsedScore, ...parsedRest } = parsedEntry;
+
   it('asks for the first page, and parses each board', async () => {
+    const board = { modeId: 'map-click', method: 'click', region: 'Europe', players: 23 };
+    const fillBoard = { region: null, hard: true, players: 1 };
     fetchMock.mockResolvedValue(
       json({
-        boards: [
-          { modeId: 'map-click', method: 'click', players: 23, first: entry, yourRank: 4 },
-          { modeId: 'capital', method: 'pick', players: 1, first: entry, yourRank: null },
-        ],
+        boards: [{ ...board, top: [entry], yourRank: 4 }],
+        fillBoards: [{ ...fillBoard, top: [{ ...rest, found: score }], yourRank: null }],
+        lastRegion: 'Europe',
       }),
     );
 
-    const boards = await leaderboardsApi.boards();
+    const page = await leaderboardsApi.boards();
 
     expect(fetchMock.mock.calls[0][0]).toBe('/api/leaderboards');
-    expect(boards).toEqual([
-      { modeId: 'map-click', method: 'click', players: 23, first: parsedEntry, yourRank: 4 },
-      { modeId: 'capital', method: 'pick', players: 1, first: parsedEntry, yourRank: null },
-    ]);
+    expect(page).toEqual({
+      boards: [{ ...board, top: [parsedEntry], yourRank: 4 }],
+      fillBoards: [{ ...fillBoard, top: [{ ...parsedRest, found: parsedScore }], yourRank: null }],
+      lastRegion: 'Europe',
+    });
   });
 
-  it('rejects an answer in another shape as not from the API', async () => {
-    fetchMock.mockResolvedValue(json({ boards: [{ modeId: 'map-click', method: 'click' }] }));
+  it.each([
+    { boards: [{ modeId: 'map-click', method: 'click' }], fillBoards: [], lastRegion: null },
+    { boards: [], fillBoards: [{ region: null, players: 1, top: [] }], lastRegion: null },
+    { boards: [] },
+  ])('rejects an answer in another shape as not from the API', async (body) => {
+    fetchMock.mockResolvedValue(json(body));
 
     await expect(leaderboardsApi.boards()).rejects.toMatchObject({ reachedApi: false });
   });
