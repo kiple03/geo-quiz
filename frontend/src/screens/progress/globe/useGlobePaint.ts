@@ -118,7 +118,12 @@ export function useGlobePaint({ world, countries, map, game }: PaintOptions) {
       });
       for (const [id, flag] of Object.entries(pictures.dotFlags)) dotFlags.current.set(id, flag);
       if (pictures.lines) firstParts.current = { lines: pictures.lines, soft: pictures.soft };
-      if (!wanted) return;
+      if (!wanted) {
+        // They are large: a few of them left behind can cost a phone its tab.
+        const unused = [pictures.colors ?? [], pictures.states, Object.values(pictures.regions)];
+        for (const picture of unused.flat()) picture.close();
+        return;
+      }
       sent.current.colors = key;
       // From the first pictures, even if those came too late to be shown.
       setPaint({

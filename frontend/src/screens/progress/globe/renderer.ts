@@ -8,6 +8,8 @@ import { clamp, type GlobeProjection } from '../globeView';
 
 const SETTINGS: WebGLContextAttributes = { alpha: true, antialias: true, depth: false };
 let able: boolean | null = null;
+/** The widest picture the graphics card takes, px. */
+let widest = STATES_WIDTH;
 
 /** Whether the browser can: asked once, on a canvas of its own. */
 export function canDrawGlobe(): boolean {
@@ -15,7 +17,8 @@ export function canDrawGlobe(): boolean {
     able = typeof Worker === 'function' && typeof OffscreenCanvas === 'function';
     if (able) {
       const gl = document.createElement('canvas').getContext('webgl2', SETTINGS);
-      able = gl !== null && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= STATES_WIDTH;
+      widest = Number(gl?.getParameter(gl.MAX_TEXTURE_SIZE) ?? 0);
+      able = widest >= STATES_WIDTH;
       gl?.getExtension('WEBGL_lose_context')?.loseContext();
     }
   }
@@ -28,7 +31,8 @@ export function giveUpDrawing() {
 }
 
 /** How wide the colours' picture is: a phone's screen shows no more, and has less memory. */
-export const colorsWidth = () => (Math.min(screen.width, screen.height) < 700 ? 4096 : 8192);
+export const colorsWidth = () =>
+  Math.min(screen.width, screen.height) < 700 || widest < 8192 ? 4096 : 8192;
 
 interface Program {
   program: WebGLProgram;
@@ -56,7 +60,7 @@ export class GlobeRenderer {
   private pieceCount = 0;
   private wrapping: { colors?: Wrapping; states?: Wrapping; soft?: Wrapping } = {};
   /** What is left to load, a picture a frame. */
-  private waiting: (() => void)[] = [];
+  private waiting: { load: () => void; image?: ImageBitmap }[] = [];
 
   /** Throws if the browser can't after all. */
   constructor() {
@@ -167,24 +171,27 @@ export class GlobeRenderer {
     const wrap = (name: 'colors' | 'states', images: ImageBitmap[]) => {
       const { width } = images[0];
       images.forEach((image, i) =>
-        this.waiting.push(() => {
-          next[name] ??= {
-            texture: this.texture(width, width / 2, gl.RGBA8, gl.LINEAR_MIPMAP_LINEAR),
-            width,
-          };
-          gl.bindTexture(gl.TEXTURE_2D, next[name].texture);
-          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, i * PIECE_ROWS, gl.RGBA, gl.UNSIGNED_BYTE, image);
-          image.close();
+        this.waiting.push({
+          image,
+          load: () => {
+            next[name] ??= {
+              texture: this.texture(width, width / 2, gl.RGBA8, gl.LINEAR_MIPMAP_LINEAR),
+              width,
+            };
+            gl.bindTexture(gl.TEXTURE_2D, next[name].texture);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, i * PIECE_ROWS, gl.RGBA, gl.UNSIGNED_BYTE, image);
+          },
         }),
       );
-      this.waiting.push(() => {
+      const shrink = () => {
         gl.bindTexture(gl.TEXTURE_2D, next[name]!.texture);
         gl.generateMipmap(gl.TEXTURE_2D);
-      });
+      };
+      this.waiting.push({ load: shrink });
     };
     if (colors) wrap('colors', colors);
     wrap('states', states);
-    this.waiting.push(() => {
+    const show = () => {
       for (const name of ['colors', 'states'] as const) {
         if (!next[name]) continue;
         gl.deleteTexture(this.wrapping[name]?.texture ?? null);
@@ -198,7 +205,8 @@ export class GlobeRenderer {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.kinds);
       gl.bufferData(gl.ARRAY_BUFFER, kinds, gl.DYNAMIC_DRAW);
       this.pieceCount = kinds.length;
-    });
+    };
+    this.waiting.push({ load: show });
   }
 
   private loadSoft(soft: Uint8Array) {
@@ -214,7 +222,9 @@ export class GlobeRenderer {
   }
 
   loadNext() {
-    this.waiting.shift()?.();
+    const next = this.waiting.shift();
+    next?.load();
+    next?.image?.close();
   }
 
   get isReady() {
@@ -300,6 +310,7 @@ export class GlobeRenderer {
 
   /** Gives its memory back: browsers keep only a few of these. */
   remove() {
+    for (const { image } of this.waiting) image?.close();
     this.waiting = [];
     this.canvas.remove();
     this.gl.getExtension('WEBGL_lose_context')?.loseContext();

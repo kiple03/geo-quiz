@@ -14,8 +14,8 @@ import ZoomButtons from '../../map/ZoomButtons';
 import { motionEnabled, useMotion } from '../../settings/motion';
 import { useBoxSize } from '../../ui/useBoxSize';
 import { drawPlain } from './globe/drawPlain';
-import { globeLand, shapeAt } from './globe/globeLand';
-import { DOT_REACH, dotAt, drawMarks, globePlaces } from './globe/marks';
+import { globeLand } from './globe/globeLand';
+import { drawMarks, globePlaces, pickPlace } from './globe/marks';
 import { GlobeRenderer } from './globe/renderer';
 import type { GlobePaint } from './globe/useGlobePaint';
 import {
@@ -24,7 +24,6 @@ import {
   dragged,
   GLOBE_SHARE,
   globeSize,
-  placeAt,
   projectionOf,
   shift,
   viewsBetween,
@@ -85,7 +84,8 @@ interface Motion {
   /** Px a ms; `held` until the finger lets go. */
   flick: { x: number; y: number; held: boolean; at: number } | null;
   hovered: string | null;
-  pointer: [number, number];
+  /** Where the mouse is, while it is over the globe and nothing is pressed. */
+  mouse: [number, number] | null;
   /** Something changed: it has to be drawn. */
   stale: boolean;
 }
@@ -118,7 +118,7 @@ function ProgressGlobe(props: ProgressGlobeProps) {
     glide: null,
     flick: null,
     hovered: null,
-    pointer: [0, 0],
+    mouse: null,
     stale: true,
   });
 
@@ -126,9 +126,9 @@ function ProgressGlobe(props: ProgressGlobeProps) {
   const pxPerRadian = (zoom: number) => Math.max(1, box.radius * zoom);
 
   /** Everything the frames need, as of the last render. */
-  const latest = useRef({ props, box, places, touched });
+  const latest = useRef({ props, box, land, places, touched });
   useLayoutEffect(() => {
-    latest.current = { props, box, places, touched };
+    latest.current = { props, box, land, places, touched };
   });
 
   const setView = useCallback((view: GlobeView) => {
@@ -141,10 +141,10 @@ function ProgressGlobe(props: ProgressGlobeProps) {
   }, []);
 
   const draw = useCallback(() => {
-    const { props: p, box: at, places: all } = latest.current;
+    const { props: p, box: at, land: shapes, places: all } = latest.current;
     const marks = marksRef.current?.getContext('2d');
     if (!marks || !p.paint || at.radius <= 0) return;
-    const { view, hatchAt, hovered, pointer } = now.current;
+    const { view, hatchAt, mouse } = now.current;
     const { colors, look, dotFlags } = p.paint;
     const projection = projectionOf(view, at);
     const density = Math.min(2, window.devicePixelRatio || 1);
@@ -164,6 +164,9 @@ function ProgressGlobe(props: ProgressGlobeProps) {
       fit(renderer.current.canvas);
       renderer.current.draw(projection, colors, { density, hatchAt });
     }
+    // Also when the globe turns under a mouse that is still.
+    const hovered = mouse && pickPlace(all, shapes, mouse, projection, false);
+    now.current.hovered = hovered?.id ?? null;
     fit(marks.canvas);
     marks.setTransform(density, 0, 0, density, 0, 0);
     const style = getComputedStyle(marks.canvas);
@@ -175,8 +178,8 @@ function ProgressGlobe(props: ProgressGlobeProps) {
       dotFlags,
       capitals: p.capitals,
       picked: p.picked,
-      hovered,
-      pointer,
+      hovered: hovered?.id ?? null,
+      pointer: mouse ?? [0, 0],
       fonts: {
         text: style.getPropertyValue('--font-text'),
         letter: style.getPropertyValue('--font-letter'),
@@ -383,12 +386,7 @@ function ProgressGlobe(props: ProgressGlobeProps) {
   /** The country meant at `[x, y]` px, if any. */
   function countryAt(at: [number, number], pointerType: string): string | null {
     const projection = projectionOf(now.current.view, box);
-    const reach = pointerType === 'mouse' ? DOT_REACH.mouse : DOT_REACH.touch;
-    const dot = dotAt(places, at, projection, reach);
-    if (dot) return dot.id;
-    const place = placeAt(at, projection);
-    const id = place && shapeAt(land, place);
-    return id && places.some((one) => one.id === id) ? id : null;
+    return pickPlace(places, land, at, projection, pointerType !== 'mouse')?.id ?? null;
   }
 
   function handleDown(event: PointerEvent) {
@@ -398,14 +396,14 @@ function ProgressGlobe(props: ProgressGlobeProps) {
     const at = placeOf(event);
     pointers.current.set(event.pointerId, at);
     tap.current = pointers.current.size === 1 ? at : null;
-    hover(null, at);
+    hover(null);
   }
 
-  function hover(id: string | null, at: [number, number]) {
+  function hover(mouse: [number, number] | null) {
     const m = now.current;
-    if (id === null && m.hovered === null) return;
-    m.hovered = id;
-    m.pointer = at;
+    m.mouse = mouse;
+    // Over the sea there is nothing to draw.
+    if (m.hovered === null && !(mouse && countryAt(mouse, 'mouse'))) return;
     m.stale = true;
     wake();
   }
@@ -414,7 +412,7 @@ function ProgressGlobe(props: ProgressGlobeProps) {
     const at = placeOf(event);
     const before = pointers.current.get(event.pointerId);
     if (!before) {
-      if (event.pointerType === 'mouse') hover(countryAt(at, 'mouse'), at);
+      if (event.pointerType === 'mouse') hover(at);
       return;
     }
     if (tap.current) {
@@ -476,7 +474,7 @@ function ProgressGlobe(props: ProgressGlobeProps) {
         onPointerMove={handleMove}
         onPointerUp={handleUp}
         onPointerCancel={handleUp}
-        onPointerLeave={(event) => hover(null, placeOf(event))}
+        onPointerLeave={() => hover(null)}
       />
       <p className="progress-globe-hint" data-gone={touched || undefined} aria-hidden="true">
         Drag to turn, tap a country

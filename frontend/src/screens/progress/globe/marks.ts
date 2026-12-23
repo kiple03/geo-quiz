@@ -1,9 +1,17 @@
 import type { Country } from '../../../data/types';
 import type { FoundState } from '../../../data/progress';
 import { OCEAN_NAMES } from '../../../game/globe/oceanNames';
-import { clamp, onSphere, project, smooth, type GlobeProjection, type Vector } from '../globeView';
+import {
+  clamp,
+  onSphere,
+  placeAt,
+  project,
+  smooth,
+  type GlobeProjection,
+  type Vector,
+} from '../globeView';
 import { globeCountries } from '../states';
-import type { GlobeLand, LandPart, LandShape } from './globeLand';
+import { shapeAt, type GlobeLand, type LandPart, type LandShape } from './globeLand';
 import { cssOf, type GlobeColors } from './landLook';
 import { stateIn, type LandLook } from './paintLand';
 
@@ -36,8 +44,11 @@ export function globePlaces({ shapes }: GlobeLand, countries: readonly Country[]
 
 /** A dot goes as its country gets this wide, px: then it can be seen and tapped by itself. */
 const DOT_GOES = [10, 18] as const;
-/** How far from a dot a tap or click still means it, px. */
-export const DOT_REACH = { touch: 20, mouse: 9 } as const;
+/** How far from a dot a tap or click at sea still means it, px. */
+const DOT_REACH = { touch: 20, mouse: 9 } as const;
+/** On a larger country's land only the dot itself, and for a finger a part of that country. */
+const DOT_ITSELF = 6;
+const SHARED_LAND = 1 / 5;
 
 /** How clearly a small country's dot shows. Smoothly: on a globe that turns, a dot that pops up is what the eye goes to. */
 export const dotOpacity = (breadth: number, depth: number, pxPerRadian: number) =>
@@ -60,6 +71,25 @@ export function dotAt(
     if (away <= least) [nearest, least] = [place, away];
   }
   return nearest;
+}
+
+/** The country meant at `[x, y]` px. A larger one keeps its own land, but for the dots on it. */
+export function pickPlace(
+  places: readonly GlobePlace[],
+  land: GlobeLand,
+  at: readonly [number, number],
+  projection: GlobeProjection,
+  touch: boolean,
+): GlobePlace | undefined {
+  const on = placeAt(at, projection);
+  const id = on && shapeAt(land, on);
+  const under = id ? places.find((place) => place.id === id) : undefined;
+  let reach: number = touch ? DOT_REACH.touch : DOT_REACH.mouse;
+  if (under && !under.shape.small) {
+    const room = touch ? under.shape.breadth * projection.pxPerRadian * SHARED_LAND : 0;
+    reach = clamp(room, DOT_ITSELF, reach);
+  }
+  return dotAt(places, at, projection, reach) ?? under;
 }
 
 export interface Marks {

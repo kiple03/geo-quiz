@@ -1,12 +1,12 @@
 import countriesRaw from '../../../../public/data/countries.json?raw';
 import worldRaw from '../../../../public/data/world.topo.json?raw';
 import { parseCountries, parseWorld } from '../../../data/validate';
-import { projectionOf, globeSize } from '../globeView';
+import { globeSize, onSphere, project, projectionOf } from '../globeView';
 import { globeCountries } from '../states';
 import { LINE, lineKinds, segmentsOf } from './arcs';
 import { flagBox, flagPlaces, toneFlag } from './flagPlaces';
 import { globeLand, shapeAt } from './globeLand';
-import { dotAt, dotOpacity, globePlaces } from './marks';
+import { dotAt, dotOpacity, globePlaces, pickPlace } from './marks';
 
 const countries = parseCountries(JSON.parse(countriesRaw) as unknown);
 const land = globeLand(parseWorld(JSON.parse(worldRaw) as unknown));
@@ -60,6 +60,21 @@ describe('dots', () => {
     const places = globePlaces(land, countries);
     expect(dotAt(places, [205, 203], projection, 20)?.id).toBe('MLT');
     expect(dotAt(places, [205, 260], projection, 20)).toBeUndefined();
+  });
+
+  it('leave a larger country its own land, but for the dots themselves', () => {
+    const places = globePlaces(land, countries);
+    const italy = projectionOf({ centre: [12.5, 42.5], zoom: 1 }, globeSize(375, 375));
+    const pick = (at: [number, number], touch: boolean) => {
+      const { x, y } = project(onSphere(at), italy);
+      return pickPlace(places, land, [x, y], italy, touch)?.id;
+    };
+    for (const touch of [true, false]) {
+      expect(pick([15.5, 41], touch)).toBe('ITA');
+      expect(pick([12.46, 43.94], touch)).toBe('SMR');
+    }
+    // At sea a finger needn't be exact.
+    expect(pick([14.4, 34.5], true)).toBe('MLT');
   });
 
   it('fade towards the edge and as the country grows', () => {
