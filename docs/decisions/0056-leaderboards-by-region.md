@@ -18,8 +18,8 @@ easy to miss.
   maps included.
 - **Each line has the top three**, with their island, time, and score when it isn't full, and the
   player's own place. The player's name is on ochre, and so is their place when it is 1st. On a
-  phone only the 1st and the player's own place are shown.
-- **A flag on a region counts the boards the player is 1st on there.**
+  phone or an upright tablet only the 1st and the player's own place are shown.
+- **A flag on a region counts the boards the player is 1st on there**, in the chip's corner on a phone.
 - **The whole line opens the board**, which stays as it was. Its way back is "← Europe: all games":
   the same region, with the focus on the line of that board.
 - **It opens on the region the player last played**, else the whole world. The server tells it for
