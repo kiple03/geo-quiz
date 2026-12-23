@@ -54,6 +54,9 @@ public class SecurityConfig {
                     "/api/leaderboards/*",
                     "/api/leaderboards/*/place")
                 .permitAll()
+                // Players' pages (ADR 0060): only what PlayerService.PlayerPage lists.
+                .requestMatchers(HttpMethod.GET, "/api/players/*")
+                .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login")
                 .permitAll()
                 // Password reset and email confirmation by mail link (ADR 0017): the player may

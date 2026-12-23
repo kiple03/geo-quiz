@@ -1,0 +1,22 @@
+/* Old paper behind the player's pages (ADR 0059): a tile of soft stains, grain and fibres, darker
+   towards the edges. Drawn once, on `--color-paper`, and committed; it meets itself on all sides. */
+.old-paper {
+  --old-paper: url('./paper/old-paper-day.webp');
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(120% 100% at 50% 45%, transparent 60%, light-dark(#5137171a, #00000047)),
+    var(--old-paper) 0 0 / 576px;
+  pointer-events: none;
+}
+
+[data-theme='night'] .old-paper {
+  --old-paper: url('./paper/old-paper-night.webp');
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='device'] .old-paper {
+    --old-paper: url('./paper/old-paper-night.webp');
+  }
+}

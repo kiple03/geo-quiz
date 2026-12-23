@@ -1,0 +1,64 @@
+/*
+ * The player's globe (ADR 0059): its colours, for the globe and its small maps (which read them,
+ * landLook.ts), the key and the results. Stronger than the atlas's own tints, as they stand
+ * beside bare paper.
+ */
+:root {
+  --globe-rose: light-dark(#e09f87, #905745);
+  --globe-sage: light-dark(#aac375, #61763b);
+  --globe-amber: light-dark(#eba45f, #9c6632);
+  --globe-lilac: light-dark(#b8a0cf, #6e5984);
+  --globe-sky: light-dark(#8ab6d8, #446c86);
+  /* The whole world's, in the results. */
+  --globe-ochre: var(--tint-ochre);
+  /* Mixed into a region's colour for its other shades, so neighbours differ. */
+  --globe-shade-1: light-dark(#fff3d6, #e8d6b0);
+  --globe-shade-2: light-dark(#6d3f22, #15110c);
+  --globe-shade-3: light-dark(#e0908a, #8a5f80);
+
+  --globe-ground: light-dark(#efe6ce, #3a3428);
+  --globe-pencil: light-dark(#6a6860, #aaa79c);
+  /* Territories, Antarctica and the like. */
+  --globe-quiet: light-dark(#ddd0b0, #4a4334);
+  --globe-ink: light-dark(#43382a, #d8c9a6);
+  --globe-halo: light-dark(#f7f0de, #1b1812);
+  --globe-sea: light-dark(#bcd2ce, #20343f);
+  --globe-sea-glow: light-dark(#5f9294, #4d8496);
+  --globe-land-glow: light-dark(#a97f3f, #8a7345);
+  --globe-grid: light-dark(#4d7073, #7fa3ad);
+  --globe-letter: light-dark(#3f686c, #8fb2bc);
+}
+
+/* A sample of a state: the key, the lists, the results. */
+.found-swatch {
+  flex: none;
+  box-sizing: border-box;
+  display: inline-block;
+  width: 2.1rem;
+  height: 1.5rem;
+  border: 1.2px solid var(--color-frame);
+  background: var(--globe-ground);
+}
+
+.found-swatch--discovered {
+  background: var(--found-region);
+}
+
+.found-swatch--spotted {
+  background:
+    repeating-linear-gradient(-38deg, var(--globe-pencil) 0 1px, transparent 1px 3.5px),
+    var(--globe-ground);
+}
+
+/* The key's own sample of a discovered country: a piece of map. */
+.found-swatch--key svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.found-swatch--key polygon {
+  stroke: var(--globe-ink);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}

@@ -66,11 +66,13 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`, with `AppHeader`:
   "Paper Globe" with `ui/GlobeMark` (left out on `/`, whose title has the name), then
-  the "Main" nav (`LeaderboardNavLink`, hidden when the API can't be reached, and
-  `SettingsNavLink`, a compass rose named "Settings", and `IntroLink`, a "?" that shows the
-  home page's intro, hidden by CSS while a round is played) and `auth/AccountNav`; the footer
+  the "Main" nav (`DiscoveriesNavLink`, a globe on its stand, and `LeaderboardNavLink`, both
+  hidden when the API can't be reached, and `SettingsNavLink`, a compass rose named "Settings"),
+  `auth/AccountNav` and, on the home page only, `IntroLink`, a folded map in the corner that shows the
+  intro (`--intro-slot` keeps its place free elsewhere, so no link moves between pages). Pressed again on its page a button leads back to where the player
+  was (ADR 0058, `HeaderPageLink`; the rules are in `app/wayBack.ts`, shared with `BackLine`); the footer
   is a colophon crediting the data sources; always one line, the brand shrinks to the
-  globe below 500px and the player's name is cut with "…"; it stays at the top
+  globe up to 720px and the player's name is cut with "…"; it stays at the top
   (`app-header--fixed`, ADR 0040), with the waiting round's strip under it, except on the home page, in a round and on screens under
   30rem high, with `scroll-padding-top` keeping focus below it). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error
@@ -85,7 +87,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `useWaitingFill`, which leave out one the data no longer fits, e.g. a country moved region); `app/BackLine` above every page's
   heading but log in's and the like (where the player came from, by the browser's Back, else its
   `parent`, the atlas by default; `app/cameFrom.ts` follows it in `AppShell`, so links carry
-  nothing; a new page needs a label in its `PAGES`); `app/atlasSearch.ts` `useAtlasSearch` (the
+  nothing; a new page needs a label in `PAGES`, `app/wayBack.ts`); `app/atlasSearch.ts` `useAtlasSearch` (the
   region for every link home, remembered in the tab); `game/shownResults.ts` (finished results
   show again on Back and reload, by history entry, never saved twice; a new round drops them).
 - `screens/`: non-game screens (`MainMenu`, the home page (ADR 0024): title card with
@@ -105,7 +107,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   start screen, ADR 0029); the home page keeps
   `territories` in its URL and links, so the setting carries to the next game; `NotFound` (off the map; also an unknown
   game, with its own sentence), `LoginScreen`, `RegisterScreen`,
-  My scores (issue #53: `ScoresScreen` at `/scores`, a contents page: totals, a line per
+  My scores (issue #53: `ScoresScreen` at `/scores`, the second tab of Discoveries, a contents page: a line per
   game in the home page's groups with its best, the 3 latest rounds;
   `scores/ScoresGameScreen` at `/scores/:modeId`, a record sheet of regions by methods
   (a "Several regions" row once played) then the game's rounds; `scores/ScoresRoundsScreen`
@@ -116,7 +118,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   player's place; "← All leaderboards" on a board focuses its line via `boardBackState`),
   `LeaderboardScreen` at `/leaderboard/:modeId` (the top
   three as hills above the table, `leaderboard/BoardPeaks`: podium order, height by
-  place, `aria-hidden`, a new `key` per board so they rise again; on a phone
+  place, `aria-hidden`, each player's island over their name, a new `key` per board so they rise again; on a phone
   (`ui/useNarrow`) the choices fold into `leaderboard/FilterSlip`, which names the board, and
   the rules go below it; while another board loads the last one stays, dimmed and `inert`,
   ADR 0040), `SettingsScreen` at
@@ -144,10 +146,28 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `motionEnabled()`, and is `aria-hidden`.
 - The intro (ADR 0051), `screens/home/Intro`: three cards over the shaded home page, by itself
   once per browser (`settings/intro.ts`; `renderApp` marks it seen unless `firstVisit`) and from
-  the header's "?" (router state, `introState.ts`). A step lights the element with its
-  `data-intro` and makes everything else `inert`; `introLayout.ts` (pure) says where the card
+  the header's folded map (router state, `introState.ts`), which also closes it (`IntroContext`). Logged out the last card offers to log in
+  (ADR 0058). A step lights the element with its
+  `data-intro` and makes everything else `inert` but that button; `introLayout.ts` (pure) says where the card
   goes and how far the page scrolls. `MainMenu` takes the request out of the
   history entry, so Back or a reload doesn't show it again.
+- Discoveries (ADRs 0057, 0058, 0059; "My page" in the code): `MyPageScreen` at `/me` (`?map=capitals|flags`), its head and tabs
+  (`progress/MyPageHead`) shared with `/scores`, which also has the player (`progress/PlayerLine`). A country is
+  `discovered`, `spotted` or `undiscovered` (words in `progress/states.ts`; never "ink"), per globe: countries, capitals, flags.
+  `ProgressGlobe` is WebGL 2, in `progress/globe/`: `globePaintWorker` paints the land flat (`paintLand`, in 512-row strips;
+  flags placed by `flagPlaces`), `renderer` uploads a strip a frame, shows the globe once all are there and draws only when
+  something changed (keep it at 0 frames while still); `marks` (dots, names, sea names, rim) is a 2D canvas over it;
+  `drawPlain` is the globe without WebGL 2, or once it was lost in sight more than `RESTARTS` times. `progress/globeView.ts` has the view: zooming stretches the angles from the middle,
+  so it stays a globe. Colours are the `--globe-*` tokens; sizes and fading change smoothly, never by a threshold. jsdom
+  sees none of it: check a change in a browser, and in the built site (CSP).
+  The globe is `aria-hidden`: `RegionList` says all it shows. `data/progress.ts` has `ProgressApi`
+  (`useProgressApi()`, `useMyProgress`; tests `renderApp(path, { progress })`, default nothing
+  found). `progress/PlayerGlobe` (globe, switch, key and regions) is shared with players' pages, so its words never
+  say whose it is. Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts`; `home/GlobeRibbon` leads there from the book.
+- Players' pages (ADR 0060): `PlayerScreen` at `/players/:username`, linked from the islands and names in `BoardTable`
+  (`players/playerLink.ts`; not from the hills, which are `aria-hidden`): `progress/PlayerHead` (shared with
+  `/scores`), `players/BestPlaces`, `PlayerGlobe` with "Ida has discovered 27 countries you haven't." The player's own name goes to
+  `/me`. `data/players.ts` has `PlayersApi` (`usePlayersApi()`; tests `renderApp(path, { players })`, default no player).
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
@@ -169,7 +189,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   coast never touches the field's edge; `Island` draws in on every new name (Register as
   it is typed, lettered with the name and highest point; the account page);
   `IslandMark` is the largest piece of land's coast alone, the player's mark in the
-  header's menu and on their leaderboard row; shapes are cached by name). d3-contour
+  header's menu and every player's on the leaderboards, ADR 0055; shapes are cached by name). d3-contour
   loads through `ui/loadContours.ts` for all of these. `Glide` (ADR 0040: a box that
   glides to its content's new height, `glideHeight.ts`, one observer for all, outer boxes
   follow inner ones; put anything that appears or grows in one, or reserve its height).
@@ -365,7 +385,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   account links (`AccountNav` in the header);
   the game never needs the API. `AccountNav` (ADR 0018): logged out, "Log in" and an
   outlined "Register"; logged in, the name (with their `IslandMark`) is a disclosure
-  button, not an ARIA menu, opening My scores, Account, Log out. Escape (listened for on
+  button, not an ARIA menu, opening Account, Log out. Escape (listened for on
   `document`: Safari doesn't focus a clicked button) and picking a page from it (a plain
   click, not one that opens a new tab) close it and put focus on the name; a click outside
   it, Tab out or any navigation close it and leave focus alone (it is open for one
@@ -405,7 +425,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   country (`WorldMap` highlight `asked`; `revealIds` brings a main part into view) and
   the player names it.
 - Saved rounds (ADRs 0012, 0022): `data/rounds.ts` has `RoundsApi` (`save(roundId,
-result)` → `{ round, place }`, the player's `BoardPlace` on the round's board or null;
+result)` → `{ round, place, globe }`, the player's `BoardPlace` on the round's board or null;
   `listMine({ before, modeId })` for a page of rounds plus `next`; `bests()`, one
   `SettingsBest` per mode, method and regions, which `bestsPerMode`, `roundTotals` and
   `bestFor` sum up); it converts a `RoundResult` to the API body (ISO times, no score) and back. Screens get it with
@@ -459,7 +479,8 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   Roboto Serif is loaded without its optical-size axis (ADR 0019). Paper
   grain is `body::before`, under the content. `AppShell` lays contour paper on the
   full-width `.app-sheet` (between header and footer) on every page but a game's
-  (`/play/<mode>` or `/games/<mode>` of a mode that exists): game pages stay calm. SVG hatch patterns:
+  (`/play/<mode>` or `/games/<mode>` of a mode that exists): game pages stay calm; `/me` and `/scores`
+  and players' pages have old paper instead (`app/OldPaper.css`, ADR 0059). SVG hatch patterns:
   `app/HatchPatterns.tsx` (`url(#hatch-ok)`), drawn in user units, so they would thicken
   on a zoomed map; `WorldMap` has its own, scaled with the zoom. The CSS
   hatch tokens are declared on every element, so they take locally set colours.
@@ -633,6 +654,14 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `GET /api/leaderboards/fill-the-map?region=&hard=` (neither: whole world, normal; most found,
   then tenths, then first saved; at least `MIN_GAP` per country; only games whose `total` is the
   region's size today) with `/place?region=&hard=&found=&durationMs=`.
+- Progress (ADR 0057): `progress/`, `GET /api/progress/mine`: worked out from the saved rounds
+  when read, nothing stored. `Steps` is the rule (right: a step on, miss: a step back, in the order
+  saved), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
+  the save's `globe` (what the round changed; null for a repeat over the limit). Both take from
+  `RateLimits.progress()`, by account. `ProgressService` takes an account id.
+- Players' pages (ADR 0060): `player/`, `GET /api/players/{username}` (public, its own address limit). `PlayerService.PlayerPage`
+  is all that anyone may know of a player; `PlayerApiTests` lists its fields, and the privacy page says them.
+  A hidden player gets the same 404 as an unknown one. Places come from `LeaderboardService.placesOf` and `FillService.placesOf`.
 - Leaderboards (ADRs 0014, 0022, 0046): `leaderboard/`,
   `GET /api/leaderboards/{modeId}?method=&region=` (public; `method` required). A board is
   a mode and method on the whole world or one region, of rounds without territories (54
@@ -652,9 +681,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   Every API request but the health checks takes from one roomy `AddressLimit`
   (`security/RequestLimitFilter`, ADR 0053), before any database work; the rest are for single
   endpoints. `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,
-  leaderboards), keyed by `ClientAddress.of(request)`: the connection's address, IPv6 by
+  leaderboards, players' pages), keyed by `ClientAddress.of(request)`: the connection's address, IPv6 by
   /64 plus a 16× looser bucket per /48; never read `X-Forwarded-For` yourself. And
-  `RateLimit`s by lower-cased username (failed logins, saving rounds, reset mail,
+  `RateLimit`s by lower-cased username (failed logins, saving rounds, reading one's globe, reset mail,
   confirmation mail, password changes and checks), by client host plus username (reset
   mail per requester) or by address (confirmation mail per recipient); reset requests
   have their own `AddressLimit`. Reset and confirmation mail never share a bucket; the

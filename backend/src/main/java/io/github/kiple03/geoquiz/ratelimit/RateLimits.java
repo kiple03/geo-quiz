@@ -13,6 +13,8 @@ public class RateLimits {
   private final RateLimit loginAccount;
   private final AddressLimit registration;
   private final AddressLimit leaderboards;
+  private final AddressLimit players;
+  private final RateLimit progress;
   private final RateLimit savingRounds;
   private final AddressLimit resetAddress;
   private final RateLimit resetMail;
@@ -33,6 +35,8 @@ public class RateLimits {
     loginAccount = new RateLimit(properties.loginAccount(), nanoTime);
     registration = new AddressLimit(properties.registration(), nanoTime);
     leaderboards = new AddressLimit(properties.leaderboards(), nanoTime);
+    players = new AddressLimit(properties.players(), nanoTime);
+    progress = new RateLimit(properties.progress(), nanoTime);
     savingRounds = new RateLimit(properties.savingRounds(), nanoTime);
     resetAddress = new AddressLimit(properties.resetAddress(), nanoTime);
     resetMail = new RateLimit(properties.resetMail(), nanoTime);
@@ -66,6 +70,16 @@ public class RateLimits {
   /** Leaderboard requests, by client address. */
   public AddressLimit leaderboards() {
     return leaderboards;
+  }
+
+  /** Players' pages (ADR 0060), by client address. */
+  public AddressLimit players() {
+    return players;
+  }
+
+  /** Reading one's own globe (ADR 0057), by lower-cased username. */
+  public RateLimit progress() {
+    return progress;
   }
 
   /** Rounds saved, by lower-cased username. */
@@ -124,6 +138,8 @@ public class RateLimits {
     loginAccount.clear();
     registration.clear();
     leaderboards.clear();
+    players.clear();
+    progress.clear();
     savingRounds.clear();
     resetAddress.clear();
     resetMail.clear();

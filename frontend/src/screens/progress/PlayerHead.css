@@ -1,0 +1,69 @@
+/* Who the scores (ADR 0057) or the page (ADR 0060) are about. */
+.player-head {
+  display: flex;
+  gap: var(--space-4) var(--space-6);
+  align-items: center;
+  margin-bottom: var(--space-6);
+}
+
+.player-head-island {
+  flex: none;
+  width: 8.5rem;
+}
+
+.player-head-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.player-head-who :is(h1, h2) {
+  margin: 0 0 var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+/* Focused by "Try again" only, to keep the player's place. */
+.player-head-who h1:focus {
+  outline: none;
+}
+
+.player-head-who p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.player-head .scores-totals {
+  flex-wrap: nowrap;
+  margin: 0;
+}
+
+@media (max-width: 37.5rem) {
+  .player-head {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .player-head-island {
+    width: 4.75rem;
+  }
+
+  .player-head-who p {
+    font-size: 0.85rem;
+  }
+
+  .player-head .scores-totals {
+    flex-basis: 100%;
+    gap: var(--space-4);
+  }
+
+  .player-head .scores-totals > div {
+    flex: 1;
+    flex-direction: row-reverse;
+    gap: 0.4rem;
+    align-items: baseline;
+    justify-content: flex-end;
+  }
+
+  .player-head .scores-totals dd {
+    font-size: 1.15rem;
+  }
+}

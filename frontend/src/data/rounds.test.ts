@@ -143,6 +143,7 @@ describe('roundsApi', () => {
     await expect(roundsApi.save('round-1', result)).resolves.toEqual({
       round: parsedSummary,
       place: null,
+      globe: null,
     });
     const [url, init] = call();
     expect(url).toBe('/api/rounds');
@@ -157,7 +158,17 @@ describe('roundsApi', () => {
     await expect(roundsApi.save('round-1', result)).resolves.toEqual({
       round: parsedSummary,
       place,
+      globe: null,
     });
+  });
+
+  it('gives what the round changed on the player’s globe (ADR 0057), if it is there and right', async () => {
+    const globe = { discovered: ['ALP'], spotted: [], faded: ['BET'] };
+    fetchMock.mockResolvedValueOnce(json({ ...summary, place: null, globe }, 201));
+    expect((await roundsApi.save('round-1', result)).globe).toEqual(globe);
+    // The round is saved all the same.
+    fetchMock.mockResolvedValueOnce(json({ ...summary, place: null, globe: { faded: 3 } }, 201));
+    expect((await roundsApi.save('round-1', result)).globe).toBeNull();
   });
 
   it.each([
@@ -316,15 +327,15 @@ describe('bestsPerMode', () => {
 });
 
 describe('roundTotals', () => {
-  it('counts rounds, games and perfect rounds', () => {
+  it('counts rounds and perfect rounds', () => {
     expect(
       roundTotals([
         settingsBest(saved('map-click', 10, 10, 30), 3, 2),
         settingsBest(saved('map-click', 4, 10, 30), 2, 0, 'type'),
         settingsBest(saved('capital', 10, 10, 30), 1, 1, 'pick'),
       ]),
-    ).toEqual({ rounds: 6, games: 2, perfect: 3 });
-    expect(roundTotals([])).toEqual({ rounds: 0, games: 0, perfect: 0 });
+    ).toEqual({ rounds: 6, perfect: 3 });
+    expect(roundTotals([])).toEqual({ rounds: 0, perfect: 0 });
   });
 });
 

@@ -1,13 +1,14 @@
-import { NavLink } from 'react-router';
+import HeaderPageLink from './HeaderPageLink';
+import type { WayBack } from './wayBack';
 
 /**
  * The header's link to the settings page (ADR 0026): a small compass rose, named
  * "Settings" for screen readers. Shown to everyone, also when the API can't be reached:
  * the settings are kept in this browser.
  */
-function SettingsNavLink() {
+function SettingsNavLink({ back }: { back: WayBack | undefined }) {
   return (
-    <NavLink to="/settings" className="header-link header-link--icon" aria-label="Settings">
+    <HeaderPageLink to="/settings" back={back} className="header-link--icon" label="Settings">
       <svg className="header-rose" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
         <circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" strokeWidth="1" />
         <path
@@ -29,7 +30,7 @@ function SettingsNavLink() {
           fill="currentColor"
         />
       </svg>
-    </NavLink>
+    </HeaderPageLink>
   );
 }
 

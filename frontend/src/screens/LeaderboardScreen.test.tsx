@@ -275,9 +275,22 @@ describe('LeaderboardScreen', () => {
     const rows = within(table).getAllByRole('row');
     expect(rows[2]).toHaveTextContent('ann (you)');
     expect(rows[1]).not.toHaveTextContent('(you)');
-    // Their island marks them, hidden from screen readers ("(you)" says it).
-    expect(rows[2].querySelector('.island-mark')).toHaveAttribute('aria-hidden', 'true');
-    expect(rows[1].querySelector('.island-mark')).toBeNull();
+  });
+
+  it("shows every player's island, in the table and on the hills", async () => {
+    renderApp('/leaderboard/map-click', { leaderboards: { board: boardWith(entries) } });
+
+    const table = await screen.findByRole('table');
+    const marks = [...table.querySelectorAll('tbody .island-mark')];
+    expect(marks).toHaveLength(entries.length);
+    // Hidden from screen readers: the name beside it says who it is.
+    for (const mark of marks) expect(mark).toHaveAttribute('aria-hidden', 'true');
+    await vi.waitFor(() =>
+      expect(table.querySelectorAll('tbody .island-mark path')).toHaveLength(entries.length),
+    );
+    for (const peak of document.querySelectorAll('.board-peak')) {
+      expect(peak.querySelector('.island-mark path')).not.toBeNull();
+    }
   });
 
   it('shows under each perfect round but the first how far behind the best it is', async () => {

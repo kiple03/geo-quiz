@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { LeaderboardEntry } from '../../data/leaderboards';
+import { IslandMark } from '../../ui/Island';
 import { formatClock } from '../format';
 import './BoardPeaks.css';
 
@@ -21,7 +22,8 @@ const RISE_ORDER = [0, 1, 2];
 
 /**
  * A board's top three as three hills above its table (issue #53): the highest for first
- * place, each with its spot height (the player and the time) and the rank at its foot.
+ * place, each with the player's island (ADR 0055), its spot height (the player and the
+ * time) and the rank at its foot.
  * They rise when the board opens or changes (the screen gives each board its own key),
  * only with animations on. A picture of the table's first rows, so it is hidden from
  * screen readers.
@@ -55,6 +57,7 @@ function BoardPeaks({
             className={`board-peak${place === 0 ? ' board-peak--first' : ''}`}
             style={style}
           >
+            <IslandMark name={entry.username} className="board-peak-island" />
             <p className="board-peak-label">
               <span className="board-peak-name">
                 <span className="board-peak-username">{entry.username}</span>

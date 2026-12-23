@@ -65,7 +65,7 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
     api.save(resultId, toSave(game)).then(
       ({ place }) => {
         dropKeptFill();
-        markShownSaved(resultId, place);
+        markShownSaved(resultId, { place });
         setSave({ status: 'saved', place });
         onSaved();
       },

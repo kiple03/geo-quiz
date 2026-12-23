@@ -29,6 +29,14 @@
   z-index: 1;
 }
 
+/* The player's island over their name, larger than in the table (ADR 0055). */
+.board-peak-island {
+  --island-mark-width: 2.75rem;
+  --island-mark-height: 1.75rem;
+
+  margin-bottom: var(--space-1);
+}
+
 .board-peak-label {
   display: grid;
   max-width: 100%;
@@ -100,6 +108,11 @@
 }
 
 @media (max-width: 600px) {
+  .board-peak-island {
+    --island-mark-width: 2.25rem;
+    --island-mark-height: 1.5rem;
+  }
+
   .board-peak-label {
     font-size: 0.8125rem;
   }
@@ -113,12 +126,14 @@
   }
 }
 
-/* They rise one after the other, the winner first; then the labels and contours show. */
+/* They rise one after the other, the winner first; then the islands, labels and
+   contours show. */
 :root[data-motion='on'] .board-peak-hill {
   transform-origin: 50% 100%;
   animation: board-peak-rise 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.08) var(--delay) backwards;
 }
 
+:root[data-motion='on'] .board-peak-island,
 :root[data-motion='on'] .board-peak-label,
 :root[data-motion='on'] .board-peak-mark,
 :root[data-motion='on'] .board-peak-rank,

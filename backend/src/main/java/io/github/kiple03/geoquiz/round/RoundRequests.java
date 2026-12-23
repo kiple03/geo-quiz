@@ -94,8 +94,11 @@ final class RoundRequests {
    * the board it could be on (ADR 0022).
    *
    * @param place null when the round is on no board
+   * @param globe what the round changed on the player's globe (ADR 0057); null for a repeat over
+   *     the limit
    */
-  record SavedRoundResponse(@JsonUnwrapped RoundSummary round, BoardPlace place) {}
+  record SavedRoundResponse(
+      @JsonUnwrapped RoundSummary round, BoardPlace place, RoundProgress.Changes globe) {}
 
   /**
    * A page of rounds.

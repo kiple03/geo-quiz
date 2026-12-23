@@ -25,6 +25,14 @@ describe('AppHeader', () => {
     expect(link).toHaveAttribute('href', '/leaderboard');
   });
 
+  it.each(['/me', '/scores', '/scores/capital'])('marks Discoveries on %s', async (path) => {
+    renderApp(path);
+    expect(await within(header()).findByRole('link', { name: 'Discoveries' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
   it('does not mark Leaderboard elsewhere', async () => {
     renderApp('/scores');
     expect(await within(header()).findByRole('link', { name: 'Leaderboard' })).not.toHaveAttribute(

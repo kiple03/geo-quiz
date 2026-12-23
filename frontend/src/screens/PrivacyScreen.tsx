@@ -41,9 +41,17 @@ function PrivacyScreen() {
         <dt>Your rounds</dt>
         <dd>
           The rounds you play while logged in: the questions, your answers and the times. For Fill
-          the map, the countries you found and your time. They make your scores and the
+          the map, the countries you found and your time. They make your scores, your globe and the
           leaderboards. <strong>Leaderboards are public</strong> and show your username, so don’t
           pick a name you want to keep private.
+        </dd>
+        <dt>Your player page</dt>
+        <dd>
+          Every player has a <strong>public page</strong>, which the leaderboards link to and anyone
+          can open. It shows your username, the day you registered, how many rounds you have played
+          and how many were perfect, your globe with the countries you have discovered and spotted,
+          and your places on the leaderboards. It never shows your single rounds or answers, when
+          you last played or your email address.
         </dd>
         <dt>Your email address, if you add one</dt>
         <dd>
@@ -107,7 +115,7 @@ function PrivacyScreen() {
         or limit how it is used. Write to the address above. If you think your data is handled
         wrongly, you can also complain to the data protection authority where you live.
       </p>
-      <p className="note privacy-date">Last changed on 22 December 2026.</p>
+      <p className="note privacy-date">Last changed on 23 December 2026.</p>
     </article>
   );
 }

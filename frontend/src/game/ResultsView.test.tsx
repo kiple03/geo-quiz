@@ -146,6 +146,29 @@ describe('ResultsView', () => {
     expect(screen.getByText(/You typed/)).toHaveTextContent('You typed “Atlantis”');
   });
 
+  it('says what the round changed on the player’s globe (ADR 0057)', async () => {
+    const save: RoundsApi['save'] = async (id, round) => ({
+      ...(await fakeRoundsApi().save(id, round)),
+      globe: { discovered: ['AAA'], spotted: [], faded: ['BBB'] },
+    });
+    renderResults({ loggedIn: true, rounds: { save } });
+    const note = await screen.findByRole('region', { name: 'On your globe' });
+    expect(within(note).getAllByRole('listitem')).toHaveLength(2);
+    expect(note).toHaveTextContent('1 newly discovered Alphaland');
+    expect(note).toHaveTextContent('1 faded back Betaland');
+    expect(screen.getByRole('button', { name: 'Play again' })).toHaveFocus();
+  });
+
+  it('says nothing about the globe when the round changed nothing', async () => {
+    const save: RoundsApi['save'] = async (id, round) => ({
+      ...(await fakeRoundsApi().save(id, round)),
+      globe: { discovered: [], spotted: [], faded: [] },
+    });
+    renderResults({ loggedIn: true, rounds: { save } });
+    await screen.findByText(/Saved to/);
+    expect(screen.queryByText('On your globe')).not.toBeInTheDocument();
+  });
+
   describe('with a map drawn', () => {
     // jsdom lays nothing out: give every element a size, so the map is drawn.
     beforeEach(() => {
@@ -265,6 +288,7 @@ describe('ResultsView', () => {
             .then(({ round }) => ({
               round,
               place: { region: 'Europe', rank: 4, players: 12, thisRound: true },
+              globe: null,
             })),
       },
     });
