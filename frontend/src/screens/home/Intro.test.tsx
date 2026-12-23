@@ -26,7 +26,7 @@ describe('Intro (ADR 0051)', () => {
     expect(first).toHaveAccessibleDescription(/part of it.*Step 1 of 3/);
     expect(isInert(part('region'))).toBe(false);
     expect(isInert(part('games'))).toBe(true);
-    expect(isInert(screen.getByLabelText('Settings'))).toBe(true);
+    expect(isInert(screen.getByText('Settings'))).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(await intro('Pick a game')).toBeInTheDocument();
@@ -36,7 +36,7 @@ describe('Intro (ADR 0051)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(await intro('Good to know')).toBeInTheDocument();
-    expect(isInert(screen.getByLabelText('Settings'))).toBe(false);
+    expect(isInert(screen.getByText('Settings'))).toBe(false);
     await user.click(screen.getByRole('button', { name: 'Start exploring' }));
     noIntro();
     expect(document.querySelector('.app-shell [inert]:not(.fold-menu)')).toBeNull();

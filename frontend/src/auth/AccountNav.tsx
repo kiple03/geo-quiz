@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { NavLink, matchPath, useLocation } from 'react-router';
 import { IslandMark } from '../ui/Island';
+import { AccountIcon, LogOutIcon, UnknownIslandIcon } from '../ui/headerIcons';
 import { isPlainClick } from '../ui/isPlainClick';
 import { useAuth } from './authContext';
 import { authLinkState } from './returnTo';
@@ -43,7 +44,8 @@ function swallowNextClick() {
 
 /**
  * The header's account links (ADR 0011, ADR 0018 Components). Logged out: "Log in" and
- * an outlined "Register". Logged in: the player's name, with their island as its mark, opens
+ * an outlined "Register"; up to 900px wide "Log in" alone, with an unknown island as its
+ * icon (ADR 0061; its page leads to Register). Logged in: the player's name, with their island as its mark, opens
  * a menu (Account, Log out) that unfolds like a folded map. It is a
  * disclosure (a button and a list of links), not an ARIA menu: Tab moves through it.
  * Escape closes it and puts focus back on the name; so does picking a page. A click
@@ -188,10 +190,12 @@ export function AccountNav() {
             onClick={toggle}
           >
             <IslandMark name={state.user.username} />
-            <span className="account-menu-name" title={state.user.username}>
-              {state.user.username}
+            <span className="account-menu-label">
+              <span className="account-menu-name" title={state.user.username}>
+                {state.user.username}
+              </span>
+              <span className="account-menu-caret" aria-hidden="true" />
             </span>
-            <span className="account-menu-caret" aria-hidden="true" />
           </button>
           {/* Hidden when closed. The fold back still shows it for a moment
               (AppHeader.css): inert, so nothing in it takes focus or clicks then. */}
@@ -199,6 +203,7 @@ export function AccountNav() {
             <ul className="fold-menu-list">
               <li style={{ '--fold': 0 } as CSSProperties}>
                 <NavLink to="/account" className="fold-menu-item" onClick={pickPage}>
+                  <AccountIcon className="fold-menu-icon" />
                   Account
                 </NavLink>
               </li>
@@ -209,6 +214,7 @@ export function AccountNav() {
                   onClick={handleLogout}
                   aria-disabled={loggingOut ? true : undefined}
                 >
+                  <LogOutIcon className="fold-menu-icon" />
                   {loggingOut ? 'Logging out…' : 'Log out'}
                 </button>
               </li>
@@ -223,6 +229,7 @@ export function AccountNav() {
       ) : (
         <>
           <NavLink ref={loginLink} to="/login" state={linkState} className="header-link">
+            <UnknownIslandIcon className="header-icon header-login-icon" />
             Log in
           </NavLink>
           <NavLink to="/register" state={linkState} className="header-link header-register">

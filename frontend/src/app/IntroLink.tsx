@@ -20,7 +20,7 @@ function IntroLink({ search }: IntroLinkProps) {
       state={askForIntro()}
       replace
       data-intro-with="header"
-      className={`header-link header-link--icon header-intro${close ? ' is-current' : ''}`}
+      className={`header-link header-intro${close ? ' is-current' : ''}`}
       aria-label={close ? 'Close the intro' : 'Show the intro'}
       onClick={(event) => {
         if (!close || !isPlainClick(event)) return;
@@ -46,6 +46,7 @@ function IntroLink({ search }: IntroLinkProps) {
           ?
         </text>
       </svg>
+      <span className="header-intro-word">Intro</span>
     </Link>
   );
 }
