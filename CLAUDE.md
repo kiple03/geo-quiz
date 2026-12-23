@@ -157,7 +157,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `ProgressGlobe` is WebGL 2, in `progress/globe/`: `globePaintWorker` paints the land flat (`paintLand`, in 512-row strips;
   flags placed by `flagPlaces`), `renderer` uploads a strip a frame, shows the globe once all are there and draws only when
   something changed (keep it at 0 frames while still); `marks` (dots, names, sea names, rim) is a 2D canvas over it;
-  `drawPlain` is the globe without WebGL 2. `progress/globeView.ts` has the view: zooming stretches the angles from the middle,
+  `drawPlain` is the globe without WebGL 2, or once it was lost in sight more than `RESTARTS` times. `progress/globeView.ts` has the view: zooming stretches the angles from the middle,
   so it stays a globe. Colours are the `--globe-*` tokens; sizes and fading change smoothly, never by a threshold. jsdom
   sees none of it: check a change in a browser, and in the built site (CSP).
   The globe is `aria-hidden`: `RegionList` says all it shows. `data/progress.ts` has `ProgressApi`
@@ -657,7 +657,8 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 - Progress (ADR 0057): `progress/`, `GET /api/progress/mine`: worked out from the saved rounds
   when read, nothing stored. `Steps` is the rule (right: a step on, miss: a step back, in the order
   saved), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
-  the save's `globe` (what the round changed). `ProgressService` takes an account id.
+  the save's `globe` (what the round changed; null for a repeat over the limit). Both take from
+  `RateLimits.progress()`, by account. `ProgressService` takes an account id.
 - Players' pages (ADR 0060): `player/`, `GET /api/players/{username}` (public, its own address limit). `PlayerService.PlayerPage`
   is all that anyone may know of a player; `PlayerApiTests` lists its fields, and the privacy page says them.
   A hidden player gets the same 404 as an unknown one. Places come from `LeaderboardService.placesOf` and `FillService.placesOf`.
@@ -682,7 +683,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   endpoints. `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,
   leaderboards, players' pages), keyed by `ClientAddress.of(request)`: the connection's address, IPv6 by
   /64 plus a 16× looser bucket per /48; never read `X-Forwarded-For` yourself. And
-  `RateLimit`s by lower-cased username (failed logins, saving rounds, reset mail,
+  `RateLimit`s by lower-cased username (failed logins, saving rounds, reading one's globe, reset mail,
   confirmation mail, password changes and checks), by client host plus username (reset
   mail per requester) or by address (confirmation mail per recipient); reset requests
   have their own `AddressLimit`. Reset and confirmation mail never share a bucket; the

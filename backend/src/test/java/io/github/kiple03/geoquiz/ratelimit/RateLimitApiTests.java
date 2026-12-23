@@ -34,6 +34,7 @@ import org.springframework.context.annotation.Import;
       "geoquiz.rate-limits.registration.capacity=2",
       "geoquiz.rate-limits.leaderboards.capacity=2",
       "geoquiz.rate-limits.players.capacity=2",
+      "geoquiz.rate-limits.progress.capacity=2",
       "geoquiz.rate-limits.saving-rounds.capacity=2",
       "geoquiz.rate-limits.reset-address.capacity=4",
       "geoquiz.rate-limits.reset-mail.capacity=2",
@@ -217,6 +218,41 @@ class RateLimitApiTests {
     assertThat(new BrowserClient(port).get("/api/players/nobody").status()).isEqualTo(404);
 
     assertRefused(new BrowserClient(port).get("/api/players/" + name));
+  }
+
+  @Test
+  void readingOnesOwnGlobeIsPerAccount() {
+    BrowserClient player = browser();
+    player.register(uniqueName(), PASSWORD);
+    assertThat(player.get("/api/progress/mine").status()).isEqualTo(200);
+    assertThat(player.get("/api/progress/mine").status()).isEqualTo(200);
+
+    assertRefused(player.get("/api/progress/mine"));
+    BrowserClient other = browser();
+    other.register(uniqueName(), PASSWORD);
+    assertThat(other.get("/api/progress/mine").status()).isEqualTo(200);
+  }
+
+  /** Nor can repeats of a round read it without end; a new round always tells its changes. */
+  @Test
+  void aRepeatsGlobeChangesCostATokenOfTheGlobe() {
+    BrowserClient player = browser();
+    player.register(uniqueName(), PASSWORD);
+    String id = UUID.randomUUID().toString();
+    assertThat(player.post("/api/rounds", boardRound(id)).json().get("globe").isNull()).isFalse();
+    for (int i = 0; i < 2; i++) {
+      Response repeat = player.post("/api/rounds", boardRound(id));
+      assertThat(repeat.json().get("globe").get("spotted").isEmpty()).isFalse();
+    }
+
+    Response noToken = player.post("/api/rounds", boardRound(id));
+
+    assertThat(noToken.status()).isEqualTo(200);
+    assertThat(noToken.json().get("globe").isNull()).isTrue();
+    String next = UUID.randomUUID().toString();
+    Response saved = player.post("/api/rounds", boardRound(next));
+    assertThat(saved.status()).isEqualTo(201);
+    assertThat(saved.json().get("globe").isNull()).isFalse();
   }
 
   private static Map<String, Object> round(String id) {
