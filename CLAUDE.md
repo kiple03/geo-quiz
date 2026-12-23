@@ -164,7 +164,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   (`useProgressApi()`, `useMyProgress`; tests `renderApp(path, { progress })`, default nothing
   found). `progress/PlayerGlobe` (globe, switch, key and regions) is shared with players' pages, so its words never
   say whose it is. Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts`; `home/GlobeRibbon` leads there from the book.
-- Players' pages (ADR 0060): `PlayerScreen` at `/players/:username`, linked from the names in `BoardTable`
+- Players' pages (ADR 0060): `PlayerScreen` at `/players/:username`, linked from the islands and names in `BoardTable`
   (`players/playerLink.ts`; not from the hills, which are `aria-hidden`): `progress/PlayerHead` (shared with
   `/scores`), `players/BestPlaces`, `PlayerGlobe` with "Ida has discovered 27 countries you haven't." The player's own name goes to
   `/me`. `data/players.ts` has `PlayersApi` (`usePlayersApi()`; tests `renderApp(path, { players })`, default no player).

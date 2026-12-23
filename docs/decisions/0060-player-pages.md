@@ -12,8 +12,8 @@ a globe worth looking at, which nobody else could see.
 
 ## Decision
 
-- **Every player has a page,** `/players/Ida`, open to anyone, logged in or not. The names in the
-  leaderboards' tables lead there. There is no list of players and no search. The player's own name
+- **Every player has a page,** `/players/Ida`, open to anyone, logged in or not. The islands and names
+  in the leaderboards' tables lead there. There is no list of players and no search. The player's own name
   leads to Discoveries.
 - **What it shows:** island, name, the day they registered, rounds and perfect rounds, their best
   places on the leaderboards, and their globe with the regions, as on Discoveries.
@@ -25,6 +25,8 @@ a globe worth looking at, which nobody else could see.
   doesn't tell that a hidden player exists.
 - **Best places** are those the boards show (the top 20), Fill the map's too: the best rank first,
   then the board with the most players. Five, and a button that unfolds the rest.
+- **The key's "Discovered"** is a small piece of map in all five region colours, on every globe
+  here and on Discoveries: one colour made the other regions look undiscovered.
 - **How far ahead they are:** a logged-in player reads "Ida has discovered 27 countries you
   haven't.", for the chosen globe. Counted on the server. No list of them, no marks on the globe and
   no page comparing two players. It is left out when there is nothing to say.

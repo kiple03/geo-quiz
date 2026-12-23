@@ -9,7 +9,8 @@ import '../scoresTable.css';
 
 /**
  * A board's table (ADR 0014): rank, player with their island (ADR 0055), score, time and
- * date, each name leading to the player's page (ADR 0060), the player's own row marked, and their place below the top after a gap. Shared by every leaderboard.
+ * date, each island and name leading to the player's page (ADR 0060), the player's own row
+ * marked, and their place below the top after a gap. Shared by every leaderboard.
  */
 export default function BoardTable({
   board,
@@ -99,20 +100,12 @@ function EntryRow({
       </td>
       <td className="scores-lead">
         <span className="scores-lead-line">
-          <IslandMark name={entry.username} className="leaderboard-island" />
-          {you ? (
-            // A long name is cut with "…" before "(you)" is.
-            <span className="scores-lead-text leaderboard-you-text">
-              <Link to="/me" className="leaderboard-you-name">
-                {entry.username}
-              </Link>
-              <span className="leaderboard-you-label"> (you)</span>
-            </span>
-          ) : (
-            <Link to={playerLink(entry.username)} className="scores-lead-text">
-              {entry.username}
-            </Link>
-          )}
+          {/* A long name is cut with "…" before "(you)" is. */}
+          <Link to={you ? '/me' : playerLink(entry.username)} className="leaderboard-player">
+            <IslandMark name={entry.username} className="leaderboard-island" />
+            <span className="scores-lead-text">{entry.username}</span>
+          </Link>
+          {you && <span className="leaderboard-you-label"> (you)</span>}
         </span>
       </td>
       <td className="scores-number">

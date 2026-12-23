@@ -6,6 +6,7 @@ import CountryFlag from '../../flags/CountryFlag';
 import { findRegionByName } from '../../game/regions';
 import { useGlobePaint } from './globe/useGlobePaint';
 import { regionView } from './globeView';
+import DiscoveredSwatch from './DiscoveredSwatch';
 import './PlayerGlobe.css';
 import ProgressGlobe, { type ProgressGlobeHandle } from './ProgressGlobe';
 import RegionList from './RegionList';
@@ -157,7 +158,7 @@ function GlobeSlot({
         <ul className="globe-key" aria-label="Key">
           {(['discovered', 'spotted', 'undiscovered'] as const).map((state) => (
             <li key={state}>
-              <StateSwatch state={state} />
+              {state === 'discovered' ? <DiscoveredSwatch /> : <StateSwatch state={state} />}
               <span>
                 {STATE_TITLES[state]} <span className="note">{STATE_MEANINGS[state]}</span>
               </span>

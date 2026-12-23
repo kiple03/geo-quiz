@@ -151,6 +151,14 @@ describe('A player’s page (/players/:username, ADR 0060)', () => {
     expect(await screen.findByRole('radio', { name: /^Countries/ })).toBeInTheDocument();
   });
 
+  it('shows discovered countries in the key in every region’s colour', async () => {
+    renderApp('/players/Ida', { players: playersWith() });
+    const key = await screen.findByRole('list', { name: 'Key' });
+    const discovered = within(key).getAllByRole('listitem')[0];
+    expect(discovered).toHaveTextContent('Discovered');
+    expect(discovered.querySelectorAll('polygon')).toHaveLength(5);
+  });
+
   it('is opened from a leaderboard, and leads back to that board', async () => {
     const user = userEvent.setup();
     const entry = (rank: number, username: string): LeaderboardEntry => ({
@@ -175,7 +183,9 @@ describe('A player’s page (/players/:username, ADR 0060)', () => {
       players: playersWith(),
     });
     expect(await screen.findByRole('link', { name: 'Ann' })).toHaveAttribute('href', '/me');
-    await user.click(screen.getByRole('link', { name: 'Ida' }));
+    // The island is part of the link.
+    const link = screen.getByRole('link', { name: 'Ida' });
+    await user.click(link.querySelector('.island-mark')!);
     expect(await screen.findByRole('heading', { level: 1, name: 'Ida' })).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: /Back to the leaderboard$/ }));
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked());

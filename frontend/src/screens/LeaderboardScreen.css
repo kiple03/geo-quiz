@@ -70,29 +70,26 @@
   font-weight: 800;
 }
 
+/* The island and the name, one link to the player's page. */
+.leaderboard-player {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  min-width: 0;
+}
+
 .leaderboard-island {
   align-self: center;
 }
 
 .leaderboard-you-label {
   flex: none;
+  margin-left: -0.5rem;
   white-space: pre;
   color: var(--color-muted);
   font-family: var(--font-letter);
   font-style: italic;
   font-weight: 400;
-}
-
-/* The player's own name: cut with "…" before "(you)" is. */
-.leaderboard-you-text {
-  display: flex;
-  min-width: 0;
-}
-
-.leaderboard-you-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* The player's place below the top: after a "⋯" gap. */
