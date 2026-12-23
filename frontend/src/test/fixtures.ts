@@ -9,6 +9,7 @@ import {
 } from '../data/fillResults';
 import type { LeaderboardsApi } from '../data/leaderboards';
 import { createGameData, type DatasetLoaders } from '../data/load';
+import type { ProgressApi } from '../data/progress';
 import type { BoardPlace, RoundsApi, SavedRound, SettingsBest } from '../data/rounds';
 import type { Country } from '../data/types';
 import { parseWorld } from '../data/validate';
@@ -164,7 +165,7 @@ export function fakeRoundsApi(): RoundsApi {
         };
         saved.unshift(round);
       }
-      return Promise.resolve({ round, place: placeOf(round) });
+      return Promise.resolve({ round, place: placeOf(round), globe: null });
     },
     listMine: ({ before, modeId } = {}) => {
       const list = saved.filter((round) => modeId === undefined || round.modeId === modeId);
@@ -205,6 +206,16 @@ export function fakeRoundsApi(): RoundsApi {
   };
 }
 
+/**
+ * The player's globe for tests (ADR 0057), for `renderApp(path, { progress })`: nothing found
+ * yet.
+ */
+export function fakeProgressApi(): ProgressApi {
+  return {
+    mine: () => Promise.resolve({ countries: new Map(), capitals: new Map(), flags: new Map() }),
+  };
+}
+
 /** The server's page size. */
 const FAKE_PAGE_SIZE = 20;
 
@@ -228,7 +239,7 @@ function isBetter(a: SavedRound, b: SavedRound): boolean {
  */
 export function fakeLeaderboardsApi(): LeaderboardsApi {
   return {
-    boards: () => Promise.resolve({ boards: [], fillBoards: [], lastRegion: null }),
+    boards: () => Promise.resolve([]),
     board: (modeId, method, region) =>
       Promise.resolve({ modeId, method, region, entries: [], you: null }),
     wouldRank: () => Promise.resolve(1),

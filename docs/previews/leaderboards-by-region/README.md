@@ -1,4 +1,6 @@
-# Leaderboards by region: the agreed look
+# Leaderboards by region: the agreed look (withdrawn)
+
+Never released, see the ADR.
 
 The draft Marius approved on 2026-12-23
 ([ADR 0056](../../decisions/0056-leaderboards-by-region.md)), drawn over the running game with

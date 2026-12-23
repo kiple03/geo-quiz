@@ -258,15 +258,15 @@ describe('The line above a heading (ADR 0052)', () => {
     );
     cleanup();
     open({ pathname: '/leaderboard/capital', key: 'direct' });
-    expect(screen.getByRole('link', { name: 'Whole world: all games' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'All leaderboards' })).toHaveAttribute(
       'href',
-      '/leaderboard?region=world',
+      '/leaderboard',
     );
   });
 
   it('goes up from a board to the first page, and from there to the atlas', async () => {
     const user = open('/leaderboard/capital');
-    await click(user, 'Whole world: all games');
+    await click(user, 'All leaderboards');
     expect(await screen.findByRole('heading', { name: 'Leaderboards' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to the atlas' })).toBeInTheDocument();
   });
@@ -288,6 +288,85 @@ describe('The line above a heading (ADR 0052)', () => {
     await again.click(await screen.findByRole('radio', { name: 'Asia' }));
     await click(again, 'Back to your results');
     expect(screen.getByRole('heading', { name: /^Round complete/ })).toBeInTheDocument();
+  });
+});
+
+describe('A header button pressed again (ADR 0058)', () => {
+  const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
+  const settings = () => screen.getByRole('link', { name: 'Settings' });
+
+  it('goes back to where the player was, page by page', async () => {
+    const user = open('/privacy');
+    await click(user, 'Settings');
+    await click(user, 'Leaderboard');
+    await heading('Leaderboards');
+    const leaderboard = screen.getByRole('link', { name: 'Leaderboard' });
+    expect(leaderboard).toHaveAccessibleDescription('Back to settings');
+    await user.click(leaderboard);
+    await heading('Settings');
+    expect(settings()).toHaveAttribute('aria-current', 'page');
+    expect(settings()).toHaveAccessibleDescription('Back to the privacy page');
+    await user.click(settings());
+    await heading('Privacy');
+  });
+
+  it('goes to the atlas, at its region, from a page opened directly', async () => {
+    const user = open('/?region=europe');
+    await click(user, 'Settings');
+    cleanup();
+    open({ pathname: '/settings', key: 'direct' });
+    await user.click(settings());
+    await heading('Paper Globe');
+    expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked();
+  });
+
+  it('goes from a board to all of them first, then back out', async () => {
+    const user = open('/settings');
+    await screen.findByRole('link', { name: 'Leaderboard' });
+    await click(user, 'Leaderboard');
+    await heading('Leaderboards');
+    // To a board, as from its line on the first page.
+    await user.click(
+      (await screen.findAllByRole('link')).find((link) =>
+        link.getAttribute('href')?.startsWith('/leaderboard/'),
+      )!,
+    );
+    await click(user, 'Leaderboard');
+    await heading('Leaderboards');
+    await click(user, 'Leaderboard');
+    await heading('Settings');
+  });
+
+  it('takes the globe and the scores as one page', async () => {
+    const user = open('/settings', { auth: asAnn });
+    await screen.findByRole('link', { name: 'Discoveries' });
+    await click(user, 'Discoveries');
+    await heading('Discoveries');
+    await click(user, 'Scores');
+    expect(screen.getByRole('link', { name: 'Discoveries' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await click(user, 'Discoveries');
+    await heading('Settings');
+  });
+
+  it('goes back to the round left for it, at the same question', async () => {
+    const user = open('/play/map-click');
+    await answer(user);
+    await clickNext();
+    await click(user, 'Settings');
+    expect(settings()).toHaveAccessibleDescription('Back to your round');
+    await user.click(settings());
+    expect(await screen.findByText('Question 2 of 2')).toBeInTheDocument();
+  });
+
+  it('goes back to finished results', async () => {
+    const user = open('/play/map-click?region=europe');
+    await finish(user);
+    await click(user, 'Settings');
+    await user.click(settings());
+    expect(await screen.findByRole('heading', { name: /^Round complete/ })).toBeInTheDocument();
   });
 });
 

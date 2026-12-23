@@ -127,13 +127,14 @@ describe('My scores contents (/scores)', () => {
       fill: { bests: () => Promise.resolve([fillBest]) },
     });
 
-    expect(screen.getByRole('heading', { level: 1, name: 'My scores' })).toBeInTheDocument();
     await screen.findByRole('table', { name: 'Map modes' });
+    // The second tab of the player's page (ADR 0057).
+    expect(screen.getByRole('heading', { level: 2, name: 'Ann' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Scores' })).toHaveAttribute('aria-current', 'page');
     await screen.findByText('best: Europe, hard');
     const totals = document.querySelector('.scores-totals')!;
-    // An old mode's rounds count, though it has no line of its own; it isn't one of the 5.
+    // An old mode's rounds count, though it has no line of its own.
     expect(totals).toHaveTextContent('rounds played16');
-    expect(totals).toHaveTextContent('games tried2 of 5');
     expect(totals).toHaveTextContent('perfect rounds2');
 
     expect(rowTexts('Map modes')).toEqual([
@@ -198,7 +199,7 @@ describe('My scores contents (/scores)', () => {
       ['Find the country', 'not played yet', ''],
       ['Fill the map', 'not played yet', ''],
     ]);
-    expect(document.querySelector('.scores-totals')).toBeNull();
+    expect(document.querySelector('.scores-totals')).toHaveTextContent('rounds played0');
   });
 
   it('still shows the latest rounds when the bests cannot be loaded', async () => {

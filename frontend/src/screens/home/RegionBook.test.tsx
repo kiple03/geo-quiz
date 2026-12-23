@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ApiError } from '../../data/api';
 import { saveMotionChoice } from '../../settings/motion';
 import { GameDataProvider } from '../../data/GameDataProvider';
 import { fixtureCountries, fixtureLoaders } from '../../test/fixtures';
@@ -30,6 +31,42 @@ describe('RegionBook (ADR 0028)', () => {
     await vi.waitFor(() =>
       expect(world).toHaveAccessibleDescription(`${fixtureCountries.length} countries`),
     );
+  });
+
+  it('counts what the player has discovered in the chosen region (ADR 0057)', async () => {
+    const user = userEvent.setup();
+    renderApp('/?region=europe', {
+      auth: { getSession: () => Promise.resolve({ username: 'Ann' }) },
+      progress: {
+        mine: () =>
+          Promise.resolve({
+            countries: new Map([['AAA', 'discovered']]),
+            capitals: new Map([['AAA', 'spotted']]),
+            flags: new Map(),
+          }),
+      },
+    });
+    const counts = () => document.querySelector('.book-counts');
+    await vi.waitFor(() =>
+      expect(counts()).toHaveTextContent('1 countries 0 capitals 0 flags discovered of 1'),
+    );
+    await user.click(screen.getByRole('radio', { name: 'Whole world' }));
+    expect(counts()).toHaveTextContent('1 countries 0 capitals 0 flags discovered of 2');
+  });
+
+  it('leaves the counts out for a logged-out player, or if they can’t be had', async () => {
+    const mine = vi.fn(() => Promise.reject(new Error('boom')));
+    const { unmount } = renderApp('/', { progress: { mine } });
+    await screen.findByRole('link', { name: 'Log in' });
+    expect(document.querySelector('.book-counts')).toBeNull();
+    expect(mine).not.toHaveBeenCalled();
+    unmount();
+    renderApp('/', {
+      auth: { getSession: () => Promise.resolve({ username: 'Ann' }) },
+      progress: { mine },
+    });
+    await vi.waitFor(() => expect(mine).toHaveBeenCalled());
+    await vi.waitFor(() => expect(document.querySelector('.book-counts')).toBeNull());
   });
 
   it('counts territories only when they are asked (ADR 0027)', async () => {
@@ -113,5 +150,28 @@ describe('RegionBook (ADR 0028)', () => {
     expect(screen.getByRole('group', { name: 'Games' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('link', { name: /Find the country/ })).toHaveFocus();
+  });
+
+  it('has a ribbon to the player’s globe, or to log in for one (ADR 0058)', async () => {
+    const { unmount } = renderApp('/', {
+      auth: { getSession: () => Promise.resolve({ username: 'Ann' }) },
+    });
+    expect(await screen.findByRole('link', { name: 'Your discoveries' })).toHaveAttribute(
+      'href',
+      '/me',
+    );
+    unmount();
+    renderApp('/');
+    expect(await screen.findByRole('link', { name: 'Start your globe' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
+  });
+
+  it('has no ribbon when the API can’t be reached', async () => {
+    const down = new ApiError('Down', { status: 0, reachedApi: false });
+    renderApp('/', { auth: { getSession: () => Promise.reject(down) } });
+    await act(async () => {});
+    expect(document.querySelector('.book-ribbon')).toBeNull();
   });
 });

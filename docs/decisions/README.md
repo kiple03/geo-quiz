@@ -52,13 +52,16 @@ supersede it with a new one.
 | [0043](0043-round-the-world-map.md)                   | The map goes all the way round, on the Miller projection      | Accepted                                          |
 | [0044](0044-fill-the-map.md)                          | Fill the map: type every country until the map is full        | Partly superseded by 0054                         |
 | [0045](0045-logins-that-last.md)                      | Logins last 90 days without a visit, and outlast the browser  | Accepted                                          |
-| [0046](0046-fewer-leaderboards.md)                    | Fewer leaderboards, and a first page with the world's nine    | Partly superseded by 0055, 0056                   |
+| [0046](0046-fewer-leaderboards.md)                    | Fewer leaderboards, and a first page with the world's nine    | Accepted                                          |
 | [0047](0047-fill-the-map-build.md)                    | Fill the map: a game of its own, its table and its board      | Partly superseded by 0050, 0054                   |
 | [0048](0048-paper-map.md)                             | The flat maps look printed on old paper, drawn by a worker    | Accepted                                          |
 | [0050](0050-turkey-in-asia.md)                        | Turkey counts as Asia                                         | Accepted                                          |
-| [0051](0051-region-choice-and-intro.md)               | The region on start screens and results, and an intro         | Accepted                                          |
-| [0052](0052-ways-back-between-pages.md)               | Ways back between pages: a strip, a back line, kept results   | Accepted                                          |
+| [0051](0051-region-choice-and-intro.md)               | The region on start screens and results, and an intro         | Partly superseded by 0058                         |
+| [0052](0052-ways-back-between-pages.md)               | Ways back between pages: a strip, a back line, kept results   | Partly superseded by 0058                         |
 | [0053](0053-a-limit-on-every-request.md)              | One roomy rate limit on every API request                     | Accepted                                          |
 | [0054](0054-fill-the-map-boards.md)                   | Fill the map: a board for every region, normal and hard       | Accepted                                          |
 | [0055](0055-islands-on-leaderboards.md)               | Every player's island on the leaderboards                     | Accepted                                          |
-| [0056](0056-leaderboards-by-region.md)                | The leaderboards' first page shows one region at a time       | Accepted                                          |
+| [0056](0056-leaderboards-by-region.md)                | The leaderboards' first page shows one region at a time       | Withdrawn                                         |
+| [0057](0057-my-page-and-the-progress-globe.md)        | My page: a globe of the countries a player has discovered     | Partly superseded by 0058 and 0059                |
+| [0058](0058-discoveries-and-header-buttons.md)        | Discoveries in the header, and buttons that lead back         | Accepted                                          |
+| [0059](0059-the-progress-globe-in-webgl.md)           | A progress globe with flags, drawn with WebGL                 | Accepted                                          |

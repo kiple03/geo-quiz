@@ -1,11 +1,10 @@
 import { geoDistance, geoInterpolate } from 'd3-geo';
-import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import type { WorldTopology } from '../../data/types';
-import type { PaperColors } from '../../map/paper/drawPaper';
-import { readColors, useNight } from '../../map/paper/paperColors';
+import { useNight } from '../../map/paper/paperColors';
 import { motionEnabled, useMotion } from '../../settings/motion';
-import { canPrintGlobe, printGlobe } from '../globe/globePress';
 import { letterSize, NAMES_FROM, namePlace, OCEAN_NAMES } from '../globe/oceanNames';
+import { PAD, ticks, useGlobePrint, VIEW } from '../globe/useGlobePrint';
 import {
   globePoint,
   globeShapes,
@@ -28,8 +27,6 @@ const IDLE_TURN = 40;
 /** The slow turn is drawn this often at most: nobody sees the difference, a phone does. */
 const IDLE_FRAME_MS = 1000 / 30;
 
-const PAD = 24;
-const VIEW = SIZE + 2 * PAD;
 /** The globe's radius as a share of the smaller side of its box. */
 export const GLOBE_SHARE = RADIUS / VIEW;
 const RING = 12;
@@ -72,14 +69,15 @@ function InsetGlobe(props: InsetGlobeProps) {
   const globeRef = useRef<HTMLCanvasElement>(null);
   const coverRef = useRef<HTMLCanvasElement>(null);
   const night = useNight();
-  const [printed, setPrinted] = useState(canPrintGlobe);
-  // The size and theme to draw in, and those of the cover on screen.
-  const look = useRef({ side, night });
-  const covered = useRef<{ key: string; colors: PaperColors } | null>(null);
-  // The picture to draw next, while one is being drawn; and what to do with each one shown.
-  const wanted = useRef<Print | null>(null);
-  const printing = useRef(false);
+  const layerRef = useRef<HTMLDivElement>(null);
+  // What to do with each picture shown.
   const shown = useRef<(centre: Centre) => void>(() => {});
+  const { printed, print } = useGlobePrint(
+    { layer: layerRef, globe: globeRef, cover: coverRef },
+    ({ centre: at }) => shown.current(at),
+  );
+  // The size and theme to draw in.
+  const look = useRef({ side, night });
   const facing = useRef<Centre>([centre[0] - IDLE_TURN, centre[1]]);
   const { enabled } = useMotion();
   const hatchId = useId();
@@ -88,44 +86,10 @@ function InsetGlobe(props: InsetGlobeProps) {
     faced.current = onFaced;
   });
 
-  /** Has the globe drawn, or the last one asked for once there is time. */
-  const print = useCallback(async (next: Print) => {
-    wanted.current = next;
-    if (printing.current) return;
-    while (wanted.current) {
-      const { world, centre } = wanted.current;
-      const { side, night } = look.current;
-      wanted.current = null;
-      const layer = svgRef.current?.parentElement;
-      if (!layer || side <= 0) return;
-      const box = { side, pad: PAD, density: Math.min(2, Math.max(1, window.devicePixelRatio)) };
-      const key = `${side} ${box.density} ${night}`;
-      const cover = covered.current?.key !== key;
-      const colors = cover ? readColors(layer, night) : covered.current!.colors;
-      printing.current = true;
-      const done = await printGlobe(world, {
-        centre,
-        box,
-        colors,
-        cover,
-      });
-      printing.current = false;
-      if (!done) setPrinted(false);
-      if (!done || !globeRef.current || !coverRef.current) return;
-      put(globeRef.current, done.globe);
-      if (done.cover) {
-        put(coverRef.current, done.cover);
-        covered.current = { key, colors };
-      }
-      layer.dataset.drawn = '';
-      shown.current(centre);
-    }
-  }, []);
-
   // A new size or theme: the same globe again.
   useLayoutEffect(() => {
     look.current = { side, night };
-    if (printed && !hidden) void print({ world, centre: facing.current });
+    if (printed && !hidden) print({ world, centre: facing.current, side, night });
   }, [world, side, night, printed, hidden, print]);
 
   useLayoutEffect(() => {
@@ -159,7 +123,7 @@ function InsetGlobe(props: InsetGlobeProps) {
     const draw = (to: Centre) => {
       facing.current = to;
       if (printed) {
-        void print({ world, centre: to });
+        print({ world, centre: to, ...look.current });
         return;
       }
       svg.querySelector('[data-part="graticule"]')?.setAttribute('d', graticulePath(to));
@@ -200,7 +164,7 @@ function InsetGlobe(props: InsetGlobeProps) {
 
   const unit = VIEW / Math.max(1, side);
   return (
-    <div className="inset-globe">
+    <div ref={layerRef} className="inset-globe">
       {printed && <canvas ref={globeRef} style={{ width: side, height: side }} />}
       <svg
         ref={svgRef}
@@ -269,28 +233,6 @@ function InsetGlobe(props: InsetGlobeProps) {
       {printed && <canvas ref={coverRef} style={{ width: side, height: side }} />}
     </div>
   );
-}
-
-/** A picture of the globe to have drawn. */
-interface Print {
-  world: WorldTopology;
-  centre: Centre;
-}
-
-/** Shows a picture from the worker, without a copy. */
-function put(canvas: HTMLCanvasElement, picture: ImageBitmap) {
-  canvas.width = picture.width;
-  canvas.height = picture.height;
-  canvas.getContext('bitmaprenderer')?.transferFromImageBitmap(picture);
-}
-
-/** Degree marks round the globe, every 5°, longer every 30°; px at `unit` units a px. */
-function ticks(unit: number): string {
-  return Array.from({ length: 72 }, (_, i) => {
-    const [x, y] = [Math.cos((i * Math.PI) / 36), Math.sin((i * Math.PI) / 36)];
-    const at = (r: number) => `${(SIZE / 2 + r * x).toFixed(1)},${(SIZE / 2 + r * y).toFixed(1)}`;
-    return `M${at(RADIUS + 3 * unit)}L${at(RADIUS + (i % 6 ? 6 : 9) * unit)}`;
-  }).join('');
 }
 
 /**

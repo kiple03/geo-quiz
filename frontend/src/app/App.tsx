@@ -10,6 +10,7 @@ import LeaderboardScreen from '../screens/LeaderboardScreen';
 import LeaderboardsScreen from '../screens/LeaderboardsScreen';
 import LoginScreen from '../screens/LoginScreen';
 import MainMenu from '../screens/MainMenu';
+import MyPageScreen from '../screens/MyPageScreen';
 import NotFound from '../screens/NotFound';
 import PrivacyScreen from '../screens/PrivacyScreen';
 import RegisterScreen from '../screens/RegisterScreen';
@@ -37,6 +38,7 @@ function App() {
         <Route path="play/:modeId" element={<GameScreen />} />
         <Route path="login" element={<LoginScreen />} />
         <Route path="register" element={<RegisterScreen />} />
+        <Route path="me" element={<MyPageScreen />} />
         <Route path="scores" element={<ScoresScreen />} />
         <Route path="scores/rounds" element={<ScoresRoundsScreen />} />
         <Route path="scores/fill-the-map" element={<FillScoresScreen />} />

@@ -168,7 +168,9 @@ describe('RoundSaveNote', () => {
     const { save, note } = renderNote();
     expect(await screen.findByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
     expect(screen.getByRole('link', { name: 'register' })).toHaveAttribute('href', '/register');
-    expect(note()).toHaveTextContent('Log in or register to save this round.');
+    expect(note()).toHaveTextContent(
+      'Log in or register to save this round and put the countries you got right on your globe.',
+    );
     expect(save).not.toHaveBeenCalled();
     // Kept, so it can be saved once they're back. An effect keeps it after the link
     // renders, and findBy can resolve before effects run: flush them first.
@@ -333,7 +335,7 @@ describe('RoundSaveNote', () => {
     it('says it before the offer to log in, for the round’s own board', async () => {
       const { asked, note } = await offer(() => Promise.resolve(4), { regions: ['Europe'] });
       expect(note).toHaveTextContent(
-        'That would put you 4th on the Europe leaderboard. Log in or register to save this round.',
+        'That would put you 4th on the Europe leaderboard. Log in or register to save this round and put the countries you got right on your globe.',
       );
       expect(asked).toHaveBeenCalledExactlyOnceWith('map-click', 'click', 'Europe', {
         score: 9,
@@ -342,7 +344,7 @@ describe('RoundSaveNote', () => {
     });
 
     it('is left out for a round too fast to rank, or if the server can’t say', async () => {
-      const plain = /^Log in or register to save this round\.$/;
+      const plain = /^Log in or register to save this round/;
       expect((await offer(() => Promise.resolve(null))).note).toHaveTextContent(plain);
       document.body.innerHTML = '';
       const failed = await offer(() => Promise.reject(apiError(429)));

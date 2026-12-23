@@ -291,6 +291,81 @@
   }
 }
 
+/* The player's counts under the globe (ADR 0057), in the page's lower margin. */
+.book-counts {
+  position: absolute;
+  right: 0;
+  bottom: 0.9rem;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.9rem;
+  align-items: baseline;
+  min-height: 2.8em;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.book-counts .figure {
+  font-size: 1rem;
+}
+
+.book-counts-of {
+  flex-basis: 100%;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.book-page--right:has(.book-counts) .book-globe {
+  width: min(92%, 26rem);
+  margin-bottom: 2rem;
+}
+
+/* The ribbon to the player's globe (ADR 0058): hangs from the foot of the globe's page, in line
+   with the globe, over the cover's edge. Its cloth is a layer of its own: clipped on the link, it would cut off the focus ring. */
+.book-ribbon {
+  --stand-land: var(--color-red);
+
+  position: absolute;
+  z-index: 3;
+  top: calc(100% - 0.4rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem 1.15rem;
+  color: var(--color-sheet);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.book-ribbon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-red);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.6rem), 0 100%);
+}
+
+.book-ribbon:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.25em;
+}
+
+.book-ribbon-globe {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 /*
  * Phone: the same open book, smaller (ADR 0040): a region a line, its count left to
  * screen readers, beside the globe.
@@ -355,6 +430,38 @@
   .book-globe {
     width: 100%;
     padding: 0;
+  }
+
+  .book-page--right:has(.book-counts) {
+    align-content: center;
+  }
+
+  .book-page--right:has(.book-counts) .book-globe {
+    width: 100%;
+    margin: 0;
+  }
+
+  .book-counts {
+    position: static;
+    gap: 0 0.5rem;
+    min-height: 4.2em;
+    padding: 0 0.3rem;
+    font-size: 0.72rem;
+  }
+
+  .book-counts .figure {
+    font-size: 0.8rem;
+  }
+
+  .book-ribbon {
+    gap: 0.35rem;
+    padding: 0.3rem 0.55rem 0.8rem;
+    font-size: 0.72rem;
+  }
+
+  .book-ribbon-globe {
+    width: 1rem;
+    height: 1rem;
   }
 }
 

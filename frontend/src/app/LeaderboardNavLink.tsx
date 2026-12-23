@@ -1,18 +1,19 @@
-import { NavLink } from 'react-router';
 import { useAuth } from '../auth/authContext';
+import HeaderPageLink from './HeaderPageLink';
+import type { WayBack } from './wayBack';
 
 /**
  * The header's link to the leaderboards: always their first page (ADR 0046), underlined on
  * it and on every board. Hidden while the session loads and when the API can't be reached,
  * like the account links.
  */
-function LeaderboardNavLink() {
+function LeaderboardNavLink({ back }: { back: WayBack | undefined }) {
   const { state } = useAuth();
   if (state.status === 'loading' || state.status === 'unavailable') return null;
   return (
-    <NavLink to="/leaderboard" className="header-link">
+    <HeaderPageLink to="/leaderboard" below="/leaderboard/*" back={back}>
       Leaderboard
-    </NavLink>
+    </HeaderPageLink>
   );
 }
 

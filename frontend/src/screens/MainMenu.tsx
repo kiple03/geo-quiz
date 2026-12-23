@@ -70,8 +70,7 @@ function MainMenu() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // The intro (ADR 0051): by itself once per browser (not over the note above), and
-  // whenever the header's "?" asks for it.
-  // Each click is a new number, so the intro starts again; null while it is closed.
+  // whenever the header's folded map asks for it. Null while it is closed.
   const asked = introAsked(location.state);
   const [intro, setIntro] = useState<number | null>(() =>
     introSeen() || accountDeleted ? null : 0,

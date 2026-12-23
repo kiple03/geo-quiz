@@ -23,7 +23,7 @@ import './LeaderboardScreen.css';
 import './scoresTable.css';
 import { REGION_OPTIONS, regionChoice, regionsForChoice } from './regionChoice';
 import { regionsText } from './scores/scoresLinks';
-import { boardsParent, errorMessage } from './leaderboard/boardsLinks';
+import { boardBackState, errorMessage } from './leaderboard/boardsLinks';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
 
@@ -226,8 +226,14 @@ function RoundsLeaderboard({ modeId }: { modeId: string }) {
   return (
     <section className="leaderboard-screen">
       <PageTitle title={leaderboardTitle} />
-      {/* Back to this region's games, with the focus on this board's line (ADR 0056). */}
-      <BackLine parent={boardsParent(regions, mode.id, answerMethod)} />
+      {/* Back to the first page, with the focus on this board's line (ADR 0046). */}
+      <BackLine
+        parent={{
+          pathname: '/leaderboard',
+          label: 'All leaderboards',
+          state: boardBackState(mode.id, answerMethod),
+        }}
+      />
       <h1 ref={headingRef} tabIndex={-1}>
         Leaderboard
       </h1>

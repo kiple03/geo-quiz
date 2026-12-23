@@ -1,5 +1,6 @@
 import { freshVisit } from '../app/pageScroll';
 import type { FillPlace, SavedFill } from '../data/fillResults';
+import type { GlobeChanges } from '../data/progress';
 import type { BoardPlace, SettingsBest } from '../data/rounds';
 import type { RoundConfig, RoundResult } from './engine/types';
 import type { FillGame, FillSettings } from './fill/fillGame';
@@ -27,8 +28,8 @@ export interface ShownRound extends Shown {
   result: RoundResult;
   /** The player's best before this round, for "New best". */
   before?: SettingsBest;
-  /** Set once saved, so it isn't saved again. */
-  saved?: { place: BoardPlace | null };
+  /** Set once saved, so it isn't saved again; with what it changed on the globe (ADR 0057). */
+  saved?: { place: BoardPlace | null; globe?: GlobeChanges | null };
 }
 
 export interface ShownMap extends Shown {
@@ -86,10 +87,13 @@ export function keepShownResults({ entry, ...results }: ToKeep<ShownRound> | ToK
   } as ShownRound | ShownMap);
 }
 
-/** Notes that the results with this id are saved, and their place on a board. */
-export function markShownSaved(id: string, place: BoardPlace | FillPlace | null) {
+/** Notes that the results with this id are saved, and what the server said of them. */
+export function markShownSaved(
+  id: string,
+  saved: NonNullable<ShownRound['saved']> | NonNullable<ShownMap['saved']>,
+) {
   const shown = read();
-  if (shown?.id === id) write({ ...shown, saved: { place } } as ShownRound | ShownMap);
+  if (shown?.id === id) write({ ...shown, saved } as ShownRound | ShownMap);
 }
 
 /**

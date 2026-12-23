@@ -21,7 +21,7 @@ describe('AccountNav', () => {
       'href',
       '/register',
     );
-    expect(within(nav).queryByRole('link', { name: 'My scores' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
   });
 
   it('marks "Log in" or "Register" as the current page', async () => {
@@ -43,7 +43,7 @@ describe('AccountNav', () => {
     // Their island marks the name, hidden from screen readers.
     expect(name.querySelector('.island-mark')).toHaveAttribute('aria-hidden', 'true');
     await vi.waitFor(() => expect(name.querySelector('.island-mark path')).not.toBeNull());
-    expect(within(nav).queryByRole('link', { name: 'My scores' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
 
     await user.click(name);
@@ -51,10 +51,6 @@ describe('AccountNav', () => {
     expect(name).toHaveFocus();
     const list = document.getElementById(name.getAttribute('aria-controls')!)!;
     expect(list).toBeVisible();
-    expect(within(list).getByRole('link', { name: 'My scores' })).toHaveAttribute(
-      'href',
-      '/scores',
-    );
     expect(within(list).getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
     expect(within(list).getByRole('button', { name: 'Log out' })).toBeInTheDocument();
 
@@ -68,21 +64,21 @@ describe('AccountNav', () => {
     renderApp('/', { auth: { getSession: loggedIn } });
     const name = await openAccountMenu(user);
     await user.tab();
-    expect(screen.getByRole('link', { name: 'My scores' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Account' })).toHaveFocus();
 
     await user.keyboard('{Escape}');
     expect(name).toHaveAttribute('aria-expanded', 'false');
     expect(name).toHaveFocus();
-    expect(screen.queryByRole('link', { name: 'My scores' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
   });
 
   it('goes to a page picked in the menu, closes it and keeps focus on the name', async () => {
     const user = userEvent.setup();
     renderApp('/', { auth: { getSession: loggedIn } });
     const name = await openAccountMenu(user);
-    await user.click(screen.getByRole('link', { name: 'My scores' }));
+    await user.click(screen.getByRole('link', { name: 'Account' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'My scores' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
     expect(name).toHaveAttribute('aria-expanded', 'false');
     expect(name).toHaveFocus();
   });
@@ -99,7 +95,6 @@ describe('AccountNav', () => {
     const user = userEvent.setup();
     renderApp('/', { auth: { getSession: loggedIn } });
     const name = await openAccountMenu(user);
-    await user.tab(); // My scores
     await user.tab(); // Account
     await user.tab(); // Log out
     expect(name).toHaveAttribute('aria-expanded', 'true');
@@ -107,17 +102,16 @@ describe('AccountNav', () => {
     expect(name).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it.each(['/scores', '/account'])('marks the name and the menu item on %s', async (path) => {
+  it('marks the name and the menu item on the account page', async () => {
     const user = userEvent.setup();
-    renderApp(path, { auth: { getSession: loggedIn } });
+    renderApp('/account', { auth: { getSession: loggedIn } });
     const name = await openAccountMenu(user);
     expect(name).toHaveClass('is-current');
-    const item = screen.getByRole('link', { name: path === '/scores' ? 'My scores' : 'Account' });
-    expect(item).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('does not mark the name on other pages', async () => {
-    renderApp('/', { auth: { getSession: loggedIn } });
+  it.each(['/', '/me', '/scores/capital'])('does not mark the name on %s', async (path) => {
+    renderApp(path, { auth: { getSession: loggedIn } });
     expect(await findAccountMenuButton()).not.toHaveClass('is-current');
   });
 
@@ -239,7 +233,7 @@ describe('AccountNav', () => {
     renderApp('/', { auth: { getSession: loggedIn } });
     const name = await openAccountMenu(user);
     await user.keyboard('[ControlLeft>]');
-    await user.click(screen.getByRole('link', { name: 'My scores' }));
+    await user.click(screen.getByRole('link', { name: 'Account' }));
     await user.keyboard('[/ControlLeft]');
     expect(name).toHaveAttribute('aria-expanded', 'true');
   });
@@ -287,7 +281,7 @@ describe('AccountNav', () => {
     renderApp('/scores', { auth: { getSession: loggedIn }, rounds: { listMine } });
     await openAccountMenu(user);
     await user.tab();
-    expect(screen.getByRole('link', { name: 'My scores' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Account' })).toHaveFocus();
 
     await act(async () => expire(new ApiError('Log in first.', { status: 401, reachedApi: true })));
     expect(within(await account()).getByRole('link', { name: 'Log in' })).toHaveFocus();

@@ -31,9 +31,9 @@ describe('FillLeaderboard (ADR 0054)', () => {
     const rows = within(table).getAllByRole('row');
     expect(rows[1]).toHaveTextContent('Bo197 / 197');
     expect(rows[2]).toHaveTextContent('Ann (you)176 / 197');
-    expect(screen.getByRole('link', { name: 'Whole world: all games' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'All leaderboards' })).toHaveAttribute(
       'href',
-      '/leaderboard?region=world',
+      '/leaderboard',
     );
   });
 
@@ -84,8 +84,7 @@ describe('FillLeaderboard (ADR 0054)', () => {
   it('goes back to the line of its map', async () => {
     const user = userEvent.setup();
     renderApp('/leaderboard/fill-the-map?region=asia&map=hard');
-    await user.click(screen.getByRole('link', { name: 'Asia: all games' }));
+    await user.click(screen.getByRole('link', { name: 'All leaderboards' }));
     expect(await screen.findByRole('link', { name: 'Fill the map, hard map' })).toHaveFocus();
-    expect(screen.getByRole('radio', { name: 'Asia' })).toBeChecked();
   });
 });

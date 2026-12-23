@@ -66,11 +66,13 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`, with `AppHeader`:
   "Paper Globe" with `ui/GlobeMark` (left out on `/`, whose title has the name), then
-  the "Main" nav (`LeaderboardNavLink`, hidden when the API can't be reached, and
-  `SettingsNavLink`, a compass rose named "Settings", and `IntroLink`, a "?" that shows the
-  home page's intro, hidden by CSS while a round is played) and `auth/AccountNav`; the footer
+  the "Main" nav (`DiscoveriesNavLink`, a globe on its stand, and `LeaderboardNavLink`, both
+  hidden when the API can't be reached, and `SettingsNavLink`, a compass rose named "Settings"),
+  `auth/AccountNav` and, on the home page only, `IntroLink`, a folded map in the corner that shows the
+  intro (`--intro-slot` keeps its place free elsewhere, so no link moves between pages). Pressed again on its page a button leads back to where the player
+  was (ADR 0058, `HeaderPageLink`; the rules are in `app/wayBack.ts`, shared with `BackLine`); the footer
   is a colophon crediting the data sources; always one line, the brand shrinks to the
-  globe below 500px and the player's name is cut with "…"; it stays at the top
+  globe up to 720px and the player's name is cut with "…"; it stays at the top
   (`app-header--fixed`, ADR 0040), with the waiting round's strip under it, except on the home page, in a round and on screens under
   30rem high, with `scroll-padding-top` keeping focus below it). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error
@@ -85,7 +87,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `useWaitingFill`, which leave out one the data no longer fits, e.g. a country moved region); `app/BackLine` above every page's
   heading but log in's and the like (where the player came from, by the browser's Back, else its
   `parent`, the atlas by default; `app/cameFrom.ts` follows it in `AppShell`, so links carry
-  nothing; a new page needs a label in its `PAGES`); `app/atlasSearch.ts` `useAtlasSearch` (the
+  nothing; a new page needs a label in `PAGES`, `app/wayBack.ts`); `app/atlasSearch.ts` `useAtlasSearch` (the
   region for every link home, remembered in the tab); `game/shownResults.ts` (finished results
   show again on Back and reload, by history entry, never saved twice; a new round drops them).
 - `screens/`: non-game screens (`MainMenu`, the home page (ADR 0024): title card with
@@ -105,17 +107,15 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   start screen, ADR 0029); the home page keeps
   `territories` in its URL and links, so the setting carries to the next game; `NotFound` (off the map; also an unknown
   game, with its own sentence), `LoginScreen`, `RegisterScreen`,
-  My scores (issue #53: `ScoresScreen` at `/scores`, a contents page: totals, a line per
+  My scores (issue #53: `ScoresScreen` at `/scores`, the second tab of Discoveries, a contents page: a line per
   game in the home page's groups with its best, the 3 latest rounds;
   `scores/ScoresGameScreen` at `/scores/:modeId`, a record sheet of regions by methods
   (a "Several regions" row once played) then the game's rounds; `scores/ScoresRoundsScreen`
   at `/scores/rounds?mode=`; all share `scores/useMyScores` (rounds 5 more at a time,
   focus to the first new row) and `scores/ScoresParts`; "← My scores" from a game focuses
-  its line via `scoresBackState`), `LeaderboardsScreen` at `/leaderboard` (ADR 0056: the
-  first page, one region at a time, picked with `RegionPicker` (a flag counts the player's 1st places there, its `badge`):
-  a line per board (two for Fill the map: normal, hard) in the home page's order with its top three and the
-  player's place; `?region=world` for the whole world, none opens the region last played;
-  "← Europe: all games" on a board focuses its line via `boardsParent`),
+  its line via `scoresBackState`), `LeaderboardsScreen` at `/leaderboard` (ADR 0046: the
+  first page, a line per world board (two for Fill the map: normal, hard) in the home page's order with who is 1st and the
+  player's place; "← All leaderboards" on a board focuses its line via `boardBackState`),
   `LeaderboardScreen` at `/leaderboard/:modeId` (the top
   three as hills above the table, `leaderboard/BoardPeaks`: podium order, height by
   place, `aria-hidden`, each player's island over their name, a new `key` per board so they rise again; on a phone
@@ -146,10 +146,23 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `motionEnabled()`, and is `aria-hidden`.
 - The intro (ADR 0051), `screens/home/Intro`: three cards over the shaded home page, by itself
   once per browser (`settings/intro.ts`; `renderApp` marks it seen unless `firstVisit`) and from
-  the header's "?" (router state, `introState.ts`). A step lights the element with its
-  `data-intro` and makes everything else `inert`; `introLayout.ts` (pure) says where the card
+  the header's folded map (router state, `introState.ts`), which also closes it (`IntroContext`). Logged out the last card offers to log in
+  (ADR 0058). A step lights the element with its
+  `data-intro` and makes everything else `inert` but that button; `introLayout.ts` (pure) says where the card
   goes and how far the page scrolls. `MainMenu` takes the request out of the
   history entry, so Back or a reload doesn't show it again.
+- Discoveries (ADRs 0057, 0058, 0059; "My page" in the code): `MyPageScreen` at `/me` (`?map=capitals|flags`), its head and tabs
+  (`progress/MyPageHead`) shared with `/scores`, which also has the player (`progress/PlayerLine`). A country is
+  `discovered`, `spotted` or `undiscovered` (words in `progress/states.ts`; never "ink"), per globe: countries, capitals, flags.
+  `ProgressGlobe` is WebGL 2, in `progress/globe/`: `globePaintWorker` paints the land flat (`paintLand`, in 512-row strips;
+  flags placed by `flagPlaces`), `renderer` uploads a strip a frame, shows the globe once all are there and draws only when
+  something changed (keep it at 0 frames while still); `marks` (dots, names, sea names, rim) is a 2D canvas over it;
+  `drawPlain` is the globe without WebGL 2. `progress/globeView.ts` has the view: zooming stretches the angles from the middle,
+  so it stays a globe. Colours are the `--globe-*` tokens; sizes and fading change smoothly, never by a threshold. jsdom
+  sees none of it: check a change in a browser, and in the built site (CSP).
+  The globe is `aria-hidden`: `RegionList` says all it shows. `data/progress.ts` has `ProgressApi`
+  (`useProgressApi()`, `useMyProgress`; tests `renderApp(path, { progress })`, default nothing
+  found). Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts`; `home/GlobeRibbon` leads there from the book.
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
@@ -367,7 +380,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   account links (`AccountNav` in the header);
   the game never needs the API. `AccountNav` (ADR 0018): logged out, "Log in" and an
   outlined "Register"; logged in, the name (with their `IslandMark`) is a disclosure
-  button, not an ARIA menu, opening My scores, Account, Log out. Escape (listened for on
+  button, not an ARIA menu, opening Account, Log out. Escape (listened for on
   `document`: Safari doesn't focus a clicked button) and picking a page from it (a plain
   click, not one that opens a new tab) close it and put focus on the name; a click outside
   it, Tab out or any navigation close it and leave focus alone (it is open for one
@@ -407,7 +420,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   country (`WorldMap` highlight `asked`; `revealIds` brings a main part into view) and
   the player names it.
 - Saved rounds (ADRs 0012, 0022): `data/rounds.ts` has `RoundsApi` (`save(roundId,
-result)` → `{ round, place }`, the player's `BoardPlace` on the round's board or null;
+result)` → `{ round, place, globe }`, the player's `BoardPlace` on the round's board or null;
   `listMine({ before, modeId })` for a page of rounds plus `next`; `bests()`, one
   `SettingsBest` per mode, method and regions, which `bestsPerMode`, `roundTotals` and
   `bestFor` sum up); it converts a `RoundResult` to the API body (ISO times, no score) and back. Screens get it with
@@ -438,8 +451,8 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   own id. It is dropped once saved or rejected (400), on "Play again", and whenever a
   new round starts. `setupTests.ts` clears
   `sessionStorage`.
-- Leaderboards (ADRs 0014, 0022, 0046, 0056): `data/leaderboards.ts` has `LeaderboardsApi`
-  (`boards()` for the first page, Fill the map's included, `board(modeId, method, region)`, region null for the
+- Leaderboards (ADRs 0014, 0022, 0046): `data/leaderboards.ts` has `LeaderboardsApi`
+  (`boards()` for the first page, `board(modeId, method, region)`, region null for the
   world), got with `useLeaderboardsApi()`;
   tests pass `renderApp(path, { leaderboards })` (default `fakeLeaderboardsApi()`: every
   board empty). `LeaderboardScreen` takes the region and answer method from the URL like
@@ -461,7 +474,8 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   Roboto Serif is loaded without its optical-size axis (ADR 0019). Paper
   grain is `body::before`, under the content. `AppShell` lays contour paper on the
   full-width `.app-sheet` (between header and footer) on every page but a game's
-  (`/play/<mode>` or `/games/<mode>` of a mode that exists): game pages stay calm. SVG hatch patterns:
+  (`/play/<mode>` or `/games/<mode>` of a mode that exists): game pages stay calm; `/me` and `/scores`
+  have old paper instead (`app/OldPaper.css`, ADR 0059). SVG hatch patterns:
   `app/HatchPatterns.tsx` (`url(#hatch-ok)`), drawn in user units, so they would thicken
   on a zoomed map; `WorldMap` has its own, scaled with the zoom. The CSS
   hatch tokens are declared on every element, so they take locally set colours.
@@ -635,7 +649,11 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `GET /api/leaderboards/fill-the-map?region=&hard=` (neither: whole world, normal; most found,
   then tenths, then first saved; at least `MIN_GAP` per country; only games whose `total` is the
   region's size today) with `/place?region=&hard=&found=&durationMs=`.
-- Leaderboards (ADRs 0014, 0022, 0046, 0056): `leaderboard/`,
+- Progress (ADR 0057): `progress/`, `GET /api/progress/mine`: worked out from the saved rounds
+  when read, nothing stored. `Steps` is the rule (right: a step on, miss: a step back, in the order
+  saved), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
+  the save's `globe` (what the round changed). `ProgressService` takes an account id.
+- Leaderboards (ADRs 0014, 0022, 0046): `leaderboard/`,
   `GET /api/leaderboards/{modeId}?method=&region=` (public; `method` required). A board is
   a mode and method on the whole world or one region, of rounds without territories (54
   boards); each player's best round
@@ -643,9 +661,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `DEFAULT_QUESTION_COUNT`) taking at least 0.5 s per question: score, then time in
   tenths of a second (as shown; ties share a rank), then first saved; top 20 plus the
   logged-in player's own entry (`you`). Only regions with at least 10 places asked
-  (`CountryData.countIn(region, false)`). `GET /api/leaderboards` (the first page): every
-  board somebody is on, of the world and each region: its `players`, `top` three and `yourRank`, Fill the
-  map's under `fillBoards` (`FillService.summaries`), and the player's `lastRegion`. Worked out when read,
+  (`CountryData.countIn(region, false)`). `GET /api/leaderboards` (the first page): each
+  world board somebody is on, its `players`, `first` and `yourRank`, in one query. Worked
+  out when read,
   not stored. `GET /api/leaderboards/{modeId}/place?...&score=&durationMs=` (ADR 0040, public,
   same rate limit) gives the `rank` a round would have, null if too fast; it takes the
   browser's word, as nothing is stored. Hide a player by hand:

@@ -15,12 +15,10 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -40,9 +38,6 @@ public class FillService {
 
   /** How many entries a board shows. */
   static final int TOP = 20;
-
-  /** How many entries a board has on the leaderboards' first page (ADR 0056). */
-  static final int SUMMARY_TOP = 3;
 
   private final JdbcClient jdbc;
   private final FillRules rules;
@@ -192,32 +187,30 @@ public class FillService {
   }
 
   /**
-   * Each player's best game on the boards that {@code %s} picks (a condition on the games {@code
-   * f}, which also compares their size), ranked on each board. Only games of the region's size
-   * today count, sorted out before each player's best is picked, so an old one never hides a newer
-   * one (ADR 0054). A game faster than the least gap per country found isn't ranked. {@code
-   * :shownAnyway} is an account on the board even if hidden (-1: none), so a hidden player can be
-   * told the place they would have.
+   * Each player's best game on one board, ranked. Only games of the region's size today count,
+   * sorted out before each player's best is picked, so an old one never hides a newer one (ADR
+   * 0054). A game faster than the least gap per country found isn't ranked. {@code :shownAnyway} is
+   * an account on the board even if hidden (-1: none), so a hidden player can be told the place
+   * they would have. {@code %s} is the region's condition, see {@link #ranked}.
    */
   private static final String RANKED =
       """
       WITH best AS (
-        SELECT DISTINCT ON (f.region, f.hard, f.user_id)
-               f.region, f.hard, f.user_id, u.username, f.found, f.total, f.duration_ms,
+        SELECT DISTINCT ON (f.user_id)
+               f.user_id, u.username, f.found, f.total, f.duration_ms,
                round(f.duration_ms / 100.0) AS tenths, f.saved_at, f.id
         FROM fill_results f JOIN users u ON u.id = f.user_id
-        WHERE %s AND f.found > 0
+        WHERE %s AND f.hard = :hard AND f.total = :total AND f.found > 0
           AND f.duration_ms >= f.found * :minGap
           AND (NOT u.hidden_from_leaderboards OR u.id = :shownAnyway)
-        ORDER BY f.region, f.hard, f.user_id, f.found DESC, tenths, f.saved_at, f.id
+        ORDER BY f.user_id, f.found DESC, tenths, f.saved_at, f.id
       ),
       ranked AS (
         SELECT best.*,
-               rank() OVER (board ORDER BY found DESC, tenths) AS rank,
-               row_number() OVER (board ORDER BY found DESC, tenths, saved_at, id) AS place,
-               count(*) OVER (board) AS players
+               rank() OVER (ORDER BY found DESC, tenths) AS rank,
+               row_number() OVER (ORDER BY found DESC, tenths, saved_at, id) AS place,
+               count(*) OVER () AS players
         FROM best
-        WINDOW board AS (PARTITION BY region, hard)
       )
       """;
 
@@ -228,93 +221,13 @@ public class FillService {
    * @param region null for the whole world
    */
   private StatementSpec ranked(String region, boolean hard, long shownAnyway, String query) {
-    String where =
-        (region == null ? "f.region IS NULL" : "f.region = :region")
-            + " AND f.hard = :hard AND f.total = :total";
-    return counted(where, shownAnyway, query)
+    String where = region == null ? "f.region IS NULL" : "f.region = :region";
+    return jdbc.sql(RANKED.formatted(where) + query)
         .param("region", region)
         .param("hard", hard)
-        .param("total", rules.totalIn(region));
-  }
-
-  /** A query on the {@link #RANKED} games of the boards {@code where} picks. */
-  private StatementSpec counted(String where, long shownAnyway, String query) {
-    return jdbc.sql(RANKED.formatted(where) + query)
+        .param("total", rules.totalIn(region))
         .param("minGap", FillRules.MIN_GAP.toMillis())
         .param("shownAnyway", shownAnyway);
-  }
-
-  /**
-   * Every board somebody is on, for the leaderboards' first page (ADR 0056), in one query.
-   *
-   * @param userId the logged-in player's account id, or null
-   */
-  public List<FillBoardSummary> summaries(Long userId) {
-    long me = userId == null ? -1L : userId;
-    List<String> regions = List.copyOf(rules.regions());
-    record Row(
-        String region,
-        boolean hard,
-        long place,
-        long userId,
-        int players,
-        FillBoardSummary.Entry entry) {}
-    record Key(String region, boolean hard) {}
-    Map<Key, List<Row>> boards =
-        counted(
-                """
-                (f.region IS NULL AND f.total = :worldTotal
-                  OR (f.region, f.total) IN (
-                    SELECT * FROM unnest(CAST(:regions AS text[]), CAST(:totals AS int[]))))
-                """,
-                -1L,
-                """
-                SELECT * FROM ranked
-                WHERE place <= :top OR user_id = :me
-                ORDER BY region NULLS FIRST, hard, place
-                """)
-            .param("worldTotal", rules.totalIn(null))
-            .param("regions", regions.toArray(String[]::new))
-            .param("totals", regions.stream().map(rules::totalIn).toArray(Integer[]::new))
-            .param("top", SUMMARY_TOP)
-            .param("me", me)
-            .query((rs, row) ->
-                new Row(
-                    rs.getString("region"),
-                    rs.getBoolean("hard"),
-                    rs.getLong("place"),
-                    rs.getLong("user_id"),
-                    rs.getInt("players"),
-                    new FillBoardSummary.Entry(
-                        rs.getInt("rank"),
-                        rs.getString("username"),
-                        rs.getInt("found"),
-                        rs.getInt("total"),
-                        rs.getLong("duration_ms"),
-                        instant(rs, "saved_at"))))
-            .list()
-            .stream()
-            .collect(
-                Collectors.groupingBy(
-                    row -> new Key(row.region(), row.hard()),
-                    LinkedHashMap::new,
-                    Collectors.toList()));
-    return boards.entrySet().stream()
-        .map(board ->
-            new FillBoardSummary(
-                board.getKey().region(),
-                board.getKey().hard(),
-                board.getValue().getFirst().players(),
-                board.getValue().stream()
-                    .filter(row -> row.place() <= SUMMARY_TOP)
-                    .map(Row::entry)
-                    .toList(),
-                board.getValue().stream()
-                    .filter(row -> row.userId() == me)
-                    .map(row -> row.entry().rank())
-                    .findFirst()
-                    .orElse(null)))
-        .toList();
   }
 
   private void requireRegion(String region) {

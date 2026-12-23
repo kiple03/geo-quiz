@@ -128,37 +128,6 @@ class FillApiTests {
   }
 
   @Test
-  void theFirstPageHasEveryBoardAndTheRegionLastPlayed() {
-    String hardEurope = saveAsAnother(game("Europe", true, 20, "NOR", "FRA"));
-    browser.post("/api/fill-results", game(null, false, 30, "NOR"));
-    browser.post("/api/fill-results", game("Europe", true, 30, "NOR"));
-    // Saved when Asia had another size: on no board, but still the region last played.
-    browser.post("/api/fill-results", game("Asia", false, 30, "JPN"));
-    jdbc.sql("UPDATE fill_results SET total = total + 1 WHERE region = 'Asia'").update();
-
-    JsonNode page = browser.get("/api/leaderboards").json();
-    JsonNode boards = page.get("fillBoards");
-
-    assertThat(boards.size()).isEqualTo(2);
-    assertThat(boards.get(0).get("region").isNull()).isTrue();
-    assertThat(boards.get(0).get("hard").asBoolean()).isFalse();
-    assertThat(boards.get(0).get("yourRank").asInt()).isEqualTo(1);
-    JsonNode europe = boards.get(1);
-    assertThat(europe.get("region").asString()).isEqualTo("Europe");
-    assertThat(europe.get("hard").asBoolean()).isTrue();
-    assertThat(europe.get("players").asInt()).isEqualTo(2);
-    assertThat(europe.at("/top/0/username").asString()).isEqualTo(hardEurope);
-    assertThat(europe.at("/top/0/found").asInt()).isEqualTo(2);
-    assertThat(europe.at("/top/1/username").asString()).isEqualTo(name);
-    assertThat(europe.get("yourRank").asInt()).isEqualTo(2);
-    assertThat(page.get("lastRegion").asString()).isEqualTo("Asia");
-
-    JsonNode anyone = new BrowserClient(port).get("/api/leaderboards").json();
-    assertThat(anyone.at("/fillBoards/1/yourRank").isNull()).isTrue();
-    assertThat(anyone.get("lastRegion").isNull()).isTrue();
-  }
-
-  @Test
   void ranksOnlyGamesOfTheRegionsSizeToday() {
     Map<String, Object> old = game("Europe", false, 90, "NOR");
     browser.post("/api/fill-results", old);

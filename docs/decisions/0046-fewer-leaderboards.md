@@ -3,7 +3,6 @@
 - **Status:** Accepted. Supersedes the boards with territories of
   [ADR 0027](0027-countries-and-territories.md), and the choice of game on a board and the
   header link to one of [ADR 0014](0014-leaderboards.md).
-  Its first page is superseded by [ADR 0056](0056-leaderboards-by-region.md): one region at a time.
 - **Date:** 2026-12-20
 
 ## Context

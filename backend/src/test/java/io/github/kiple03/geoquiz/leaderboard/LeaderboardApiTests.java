@@ -378,34 +378,21 @@ class LeaderboardApiTests {
     assertThat(usernames(oldLink)).containsExactly(countriesOnly);
     assertThat(oceania.has("territories")).isFalse();
     assertThat(usernames(board(browser, "/api/leaderboards/map-click?method=click"))).isEmpty();
-    JsonNode firstPage = board(browser, "/api/leaderboards").get("boards");
-    assertThat(firstPage.size()).isEqualTo(1);
-    assertThat(firstPage.get(0).get("region").asString()).isEqualTo("Oceania");
-    assertThat(firstPage.get(0).get("players").asInt()).isEqualTo(1);
+    assertThat(board(browser, "/api/leaderboards").get("boards").values()).isEmpty();
   }
 
   @Test
-  void theFirstPageHasEveryBoardsTopThreeAndThePlayersRank() {
+  void theFirstPageHasEachWorldBoardsLeaderAndThePlayersRank() {
     String ann = uniqueName();
     perfectRound(player(ann), Duration.ofSeconds(10));
-    for (int seconds : List.of(12, 14, 16)) {
-      perfectRound(player(uniqueName()), Duration.ofSeconds(seconds));
-    }
-    round(player(uniqueName()), "map-click", List.of("Europe"), 9, 10, Duration.ofSeconds(30));
+    perfectRound(player(uniqueName()), Duration.ofSeconds(12));
     round(player(uniqueName()), "capital", List.of(), 9, 10, Duration.ofSeconds(30));
-    // On no board: several regions, too few questions.
-    round(
-        player(uniqueName()),
-        "flag-pick",
-        List.of("Asia", "Europe"),
-        10,
-        10,
-        Duration.ofSeconds(9));
+    // Not on a world board: a region, too few questions.
+    round(player(uniqueName()), "flag-pick", List.of("Europe"), 10, 10, Duration.ofSeconds(9));
     round(player(uniqueName()), "flag-name", List.of(), 9, 9, Duration.ofSeconds(9));
     String me = uniqueName();
     BrowserClient browser = registered(me);
     play(browser, "map-click", List.of(), 10, 8, 20);
-    play(browser, "map-click", List.of("Europe"), 10, 10, 20);
 
     JsonNode mine = board(browser, "/api/leaderboards").get("boards");
     JsonNode anyone = board(new BrowserClient(port), "/api/leaderboards").get("boards");
@@ -414,38 +401,15 @@ class LeaderboardApiTests {
         .extracting(
             b -> b.get("modeId").asString(),
             b -> b.get("method").asString(),
-            b -> b.get("region").isNull() ? null : b.get("region").asString(),
             b -> b.get("players").asInt(),
-            b -> b.get("top").size(),
-            b -> b.get("yourRank").isNull() ? null : b.get("yourRank").asInt())
-        .containsExactly(
-            tuple("capital", "pick", null, 1, 1, null),
-            tuple("map-click", "click", null, 5, 3, 5),
-            tuple("map-click", "click", "Europe", 2, 2, 1));
-    JsonNode first = mine.get(1).get("top").get(0);
-    assertThat(first.get("username").asString()).isEqualTo(ann);
-    assertThat(first.get("durationMs").asLong()).isEqualTo(10_000);
-    assertThat(mine.get(2).get("top").get(0).get("username").asString()).isEqualTo(me);
-    assertThat(anyone.values()).allMatch(b -> b.get("yourRank").isNull());
-  }
-
-  @Test
-  void theFirstPageKnowsTheRegionThePlayerLastPlayed() {
-    BrowserClient browser = registered(uniqueName());
-    assertThat(lastRegion(browser).isNull()).isTrue();
-
-    play(browser, "map-click", List.of("Europe"), 10, 9, 20);
-    assertThat(lastRegion(browser).asString()).isEqualTo("Europe");
-    // Several regions: no choice on the page stands for them.
-    play(browser, "map-click", List.of("Asia", "Europe"), 10, 9, 20);
-    assertThat(lastRegion(browser).asString()).isEqualTo("Europe");
-    play(browser, "map-click", List.of(), 10, 9, 20);
-    assertThat(lastRegion(browser).isNull()).isTrue();
-    assertThat(lastRegion(new BrowserClient(port)).isNull()).isTrue();
-  }
-
-  private JsonNode lastRegion(BrowserClient browser) {
-    return board(browser, "/api/leaderboards").get("lastRegion");
+            b -> b.get("first").get("score").asInt())
+        .containsExactly(tuple("capital", "pick", 1, 9), tuple("map-click", "click", 3, 10));
+    JsonNode map = mine.get(1);
+    assertThat(map.get("first").get("username").asString()).isEqualTo(ann);
+    assertThat(map.get("first").get("durationMs").asLong()).isEqualTo(10_000);
+    assertThat(map.get("yourRank").asInt()).isEqualTo(3);
+    assertThat(mine.get(0).get("yourRank").isNull()).isTrue();
+    assertThat(anyone.get(1).get("yourRank").isNull()).isTrue();
   }
 
   @Test
@@ -461,7 +425,7 @@ class LeaderboardApiTests {
     JsonNode map = board(browser, "/api/leaderboards").get("boards").get(0);
 
     assertThat(map.get("players").asInt()).isEqualTo(1);
-    assertThat(map.get("top").get(0).get("username").asString()).isNotEqualTo(hidden);
+    assertThat(map.get("first").get("username").asString()).isNotEqualTo(hidden);
     assertThat(map.get("yourRank").isNull()).isTrue();
   }
 

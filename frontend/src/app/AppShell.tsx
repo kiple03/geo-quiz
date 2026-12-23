@@ -1,6 +1,8 @@
+import { useCallback, useMemo, useState } from 'react';
 import { Link, Outlet, matchPath, useLocation } from 'react-router';
 import AppHeader from './AppHeader';
 import './AppShell.css';
+import './OldPaper.css';
 import { CameFromContext, useTrackCameFrom } from './cameFrom';
 import ErrorBoundary from './ErrorBoundary';
 import HatchPatterns from './HatchPatterns';
@@ -8,16 +10,23 @@ import { usePageScroll } from './pageScroll';
 import ContourPaper from '../ui/ContourPaper';
 import { FILL_ID } from '../game/fill/fillSettings';
 import { findGameMode } from '../game/modes/registry';
+import { IntroContext } from '../screens/home/introState';
 
 /**
  * Layout shared by every screen: header (`AppHeader`), the page, and a footer with the
  * colophon, which credits the map, data and flag sources (ADR 0026). Every page but a game's (its start
- * screen and its round) has contour paper behind it, with terrain of its own (ADR 0018: game pages stay calm).
+ * screen and its round) has paper behind it (ADR 0018: game pages stay calm): contour lines with
+ * terrain of its own, or old paper without lines on the player's globe and scores (ADR 0059).
  */
 function AppShell() {
   const location = useLocation();
   usePageScroll();
   const cameFrom = useTrackCameFrom();
+  const [closeIntro, setCloseIntro] = useState<(() => void) | null>(null);
+  // Always the same function, as the intro's effect depends on it. A function is its own
+  // updater to React: wrapped, it is kept.
+  const setClose = useCallback((close: typeof closeIntro) => setCloseIntro(() => close), []);
+  const intro = useMemo(() => ({ close: closeIntro, setClose }), [closeIntro, setClose]);
   // Only a game's pages, its start screen and its round: /play, /play/a/b and a game
   // that doesn't exist are "not found", which has paper.
   const game =
@@ -25,37 +34,44 @@ function AppShell() {
   const inGame =
     game !== null &&
     (findGameMode(game.params.modeId) !== undefined || game.params.modeId === FILL_ID);
+  // The player's page is one page with two tabs (ADR 0057): the same paper under both.
+  const oldPaper = location.pathname === '/me' || location.pathname === '/scores';
   return (
-    <div className="app-shell">
-      <AppHeader />
-      <div className="app-sheet">
-        {/* The home page is an atlas sheet, with sea and lakes too. */}
-        {!inGame && <ContourPaper name={location.pathname} water={location.pathname === '/'} />}
-        <main className="app-main">
-          {/* location.key changes on every navigation (also to the same path, e.g. "Back
+    <CameFromContext value={cameFrom}>
+      <IntroContext value={intro}>
+        <div className="app-shell">
+          <AppHeader />
+          <div className="app-sheet">
+            {/* The home page is an atlas sheet, with sea and lakes too. */}
+            {!inGame && !oldPaper && (
+              <ContourPaper name={location.pathname} water={location.pathname === '/'} />
+            )}
+            {oldPaper && <div className="old-paper" aria-hidden="true" />}
+            <main className="app-main">
+              {/* location.key changes on every navigation (also to the same path, e.g. "Back
               to the atlas" from a crashed home page), which clears the error. */}
-          <ErrorBoundary resetKey={location.key}>
-            <CameFromContext value={cameFrom}>
-              <Outlet />
-            </CameFromContext>
-          </ErrorBoundary>
-        </main>
-      </div>
-      <footer className="app-footer">
-        <div className="app-footer-inner">
-          <p className="app-colophon-title">
-            <span className="note">Paper Globe</span>, an atlas to play ·{' '}
-            <Link to="/privacy">Privacy</Link>
-          </p>
-          <p className="app-colophon-sources">
-            Maps: <a href="https://www.naturalearthdata.com/">Natural Earth</a> · Countries:{' '}
-            <a href="https://github.com/mledoze/countries">mledoze/countries</a> (ODbL) · Flags:{' '}
-            <a href="https://github.com/lipis/flag-icons">flag-icons</a>
-          </p>
+              <ErrorBoundary resetKey={location.key}>
+                <Outlet />
+              </ErrorBoundary>
+            </main>
+          </div>
+          <footer className="app-footer">
+            <div className="app-footer-inner">
+              <p className="app-colophon-title">
+                <span className="note">Paper Globe</span>, an atlas to play ·{' '}
+                <Link to="/privacy">Privacy</Link>
+              </p>
+              <p className="app-colophon-sources">
+                Maps: <a href="https://www.naturalearthdata.com/">Natural Earth</a> · Countries:{' '}
+                <a href="https://github.com/mledoze/countries">mledoze/countries</a> (ODbL) · Flags:{' '}
+                <a href="https://github.com/lipis/flag-icons">flag-icons</a>
+              </p>
+            </div>
+          </footer>
+          <HatchPatterns />
         </div>
-      </footer>
-      <HatchPatterns />
-    </div>
+      </IntroContext>
+    </CameFromContext>
   );
 }
 
