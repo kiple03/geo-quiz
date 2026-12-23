@@ -111,9 +111,11 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   (a "Several regions" row once played) then the game's rounds; `scores/ScoresRoundsScreen`
   at `/scores/rounds?mode=`; all share `scores/useMyScores` (rounds 5 more at a time,
   focus to the first new row) and `scores/ScoresParts`; "← My scores" from a game focuses
-  its line via `scoresBackState`), `LeaderboardsScreen` at `/leaderboard` (ADR 0046: the
-  first page, a line per world board (two for Fill the map: normal, hard) in the home page's order with who is 1st and the
-  player's place; "← All leaderboards" on a board focuses its line via `boardBackState`),
+  its line via `scoresBackState`), `LeaderboardsScreen` at `/leaderboard` (ADR 0056: the
+  first page, one region at a time, picked with `RegionPicker` (a flag counts the player's 1st places there, its `badge`):
+  a line per board (two for Fill the map: normal, hard) in the home page's order with its top three and the
+  player's place; `?region=world` for the whole world, none opens the region last played;
+  "← Europe: all games" on a board focuses its line via `boardsParent`),
   `LeaderboardScreen` at `/leaderboard/:modeId` (the top
   three as hills above the table, `leaderboard/BoardPeaks`: podium order, height by
   place, `aria-hidden`, each player's island over their name, a new `key` per board so they rise again; on a phone
@@ -436,8 +438,8 @@ result)` → `{ round, place }`, the player's `BoardPlace` on the round's board 
   own id. It is dropped once saved or rejected (400), on "Play again", and whenever a
   new round starts. `setupTests.ts` clears
   `sessionStorage`.
-- Leaderboards (ADRs 0014, 0022, 0046): `data/leaderboards.ts` has `LeaderboardsApi`
-  (`boards()` for the first page, `board(modeId, method, region)`, region null for the
+- Leaderboards (ADRs 0014, 0022, 0046, 0056): `data/leaderboards.ts` has `LeaderboardsApi`
+  (`boards()` for the first page, Fill the map's included, `board(modeId, method, region)`, region null for the
   world), got with `useLeaderboardsApi()`;
   tests pass `renderApp(path, { leaderboards })` (default `fakeLeaderboardsApi()`: every
   board empty). `LeaderboardScreen` takes the region and answer method from the URL like
@@ -633,7 +635,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `GET /api/leaderboards/fill-the-map?region=&hard=` (neither: whole world, normal; most found,
   then tenths, then first saved; at least `MIN_GAP` per country; only games whose `total` is the
   region's size today) with `/place?region=&hard=&found=&durationMs=`.
-- Leaderboards (ADRs 0014, 0022, 0046): `leaderboard/`,
+- Leaderboards (ADRs 0014, 0022, 0046, 0056): `leaderboard/`,
   `GET /api/leaderboards/{modeId}?method=&region=` (public; `method` required). A board is
   a mode and method on the whole world or one region, of rounds without territories (54
   boards); each player's best round
@@ -641,9 +643,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `DEFAULT_QUESTION_COUNT`) taking at least 0.5 s per question: score, then time in
   tenths of a second (as shown; ties share a rank), then first saved; top 20 plus the
   logged-in player's own entry (`you`). Only regions with at least 10 places asked
-  (`CountryData.countIn(region, false)`). `GET /api/leaderboards` (the first page): each
-  world board somebody is on, its `players`, `first` and `yourRank`, in one query. Worked
-  out when read,
+  (`CountryData.countIn(region, false)`). `GET /api/leaderboards` (the first page): every
+  board somebody is on, of the world and each region: its `players`, `top` three and `yourRank`, Fill the
+  map's under `fillBoards` (`FillService.summaries`), and the player's `lastRegion`. Worked out when read,
   not stored. `GET /api/leaderboards/{modeId}/place?...&score=&durationMs=` (ADR 0040, public,
   same rate limit) gives the `rank` a round would have, null if too fast; it takes the
   browser's word, as nothing is stored. Hide a player by hand:

@@ -228,7 +228,7 @@ function isBetter(a: SavedRound, b: SavedRound): boolean {
  */
 export function fakeLeaderboardsApi(): LeaderboardsApi {
   return {
-    boards: () => Promise.resolve([]),
+    boards: () => Promise.resolve({ boards: [], fillBoards: [], lastRegion: null }),
     board: (modeId, method, region) =>
       Promise.resolve({ modeId, method, region, entries: [], you: null }),
     wouldRank: () => Promise.resolve(1),

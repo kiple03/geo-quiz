@@ -77,13 +77,16 @@ describe('LeaderboardScreen', () => {
     expect(screen.queryByRole('group', { name: 'Game' })).not.toBeInTheDocument();
   });
 
-  it('leads back to all the leaderboards, focusing the line of this board', async () => {
+  it('leads back to the games of its region, focusing the line of this board', async () => {
     const user = userEvent.setup();
-    renderApp('/leaderboard/capital?answer=type', { leaderboards: { board: boardWith(entries) } });
+    renderApp('/leaderboard/capital?answer=type&region=europe', {
+      leaderboards: { board: boardWith(entries) },
+    });
 
-    await user.click(screen.getByRole('link', { name: 'All leaderboards' }));
+    await user.click(screen.getByRole('link', { name: 'Europe: all games' }));
 
     expect(await screen.findByRole('link', { name: 'Name the capital, typing' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked();
   });
 
   it('shows the board of the region in the URL', async () => {

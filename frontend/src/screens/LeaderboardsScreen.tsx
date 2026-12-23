@@ -1,46 +1,49 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigationType } from 'react-router';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router';
+import { useAtlasSearch } from '../app/atlasSearch';
 import BackLine from '../app/BackLine';
 import { useAuth } from '../auth/authContext';
-import type { FillBoard } from '../data/fillResults';
-import { useFillResultsApi } from '../data/fillResultsContext';
-import type { BoardSummary, LeaderboardEntry } from '../data/leaderboards';
+import type { Boards, FillBoardSummary, LeaderboardEntry } from '../data/leaderboards';
 import { useLeaderboardsApi } from '../data/leaderboardsContext';
-import { DEFAULT_QUESTION_COUNT } from '../game/engine/types';
 import { FILL_ID, FILL_TITLE, fillBoardLink } from '../game/fill/fillSettings';
 import { isFillTile, tileGroups } from '../game/modes/tiles';
-import { ANSWER_METHOD_LABELS, leaderboardLink } from '../game/settings';
+import RegionPicker from '../game/RegionPicker';
+import { ANSWER_METHOD_LABELS, leaderboardLink, roundConfigFromSearch } from '../game/settings';
 import { focusInPlace } from '../ui/focusInPlace';
 import { IslandMark } from '../ui/Island';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
 import { formatClock, isoDuration, ordinal } from './format';
-import { boardKey, errorMessage, type BackFromBoard } from './leaderboard/boardsLinks';
+import {
+  boardKey,
+  boardsChoice,
+  boardsSearchFor,
+  errorMessage,
+  type BackFromBoard,
+} from './leaderboard/boardsLinks';
+import { isPlayer } from './leaderboard/isPlayer';
+import { regionChoice, regionsForChoice, WORLD } from './regionChoice';
+import { regionsText } from './scores/scoresLinks';
+import './LeaderboardScreen.css';
 import './LeaderboardsScreen.css';
 import './ScoresScreen.css';
 import './scoresTable.css';
 
 type Loaded =
-  | { request: string; status: 'ready'; boards: BoardSummary[]; fill: FillBoards }
+  | { request: string; status: 'ready'; boards: Boards }
   | { request: string; status: 'error'; message: string };
 
-/** Fill the map's world boards; null for one that couldn't be loaded. */
-interface FillBoards {
-  normal: FillBoard | null;
-  hard: FillBoard | null;
-}
-
 /**
- * The leaderboards' first page (ADR 0046): the world board of every game and answer
- * method, grouped and ordered like the home page's games, each with who is 1st and the
- * player's own place, and opening the full board (where the regions are). Fill the map
- * has a line each for its normal and hard map (ADR 0054), from requests of their own: if only
- * one of those fails, its line says so.
+ * The leaderboards' first page (ADR 0056): a region is picked, and every game and answer
+ * method has a line with that region's top three and the player's own place, opening the full
+ * board. A flag on a region counts the boards the player is 1st on there. It opens on the
+ * region in the URL, else the one the player last played.
  */
 function LeaderboardsScreen() {
   const { state } = useAuth();
   const api = useLeaderboardsApi();
-  const fillApi = useFillResultsApi();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const atlas = useAtlasSearch();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const username = state.status === 'user' ? state.user.username : null;
   const [attempt, setAttempt] = useState(0);
@@ -51,10 +54,9 @@ function LeaderboardsScreen() {
   useEffect(() => {
     if (request === null) return;
     let current = true;
-    const fillBoard = (hard: boolean) => fillApi.board({ region: null, hard }).catch(() => null);
-    Promise.all([api.boards(), fillBoard(false), fillBoard(true)]).then(
-      ([boards, normal, hard]) => {
-        if (current) setLoaded({ request, status: 'ready', boards, fill: { normal, hard } });
+    api.boards().then(
+      (boards) => {
+        if (current) setLoaded({ request, status: 'ready', boards });
       },
       (error: unknown) => {
         if (current)
@@ -64,7 +66,7 @@ function LeaderboardsScreen() {
     return () => {
       current = false;
     };
-  }, [api, fillApi, request]);
+  }, [api, request]);
   const result = loaded?.request === request ? loaded : null;
 
   function retry() {
@@ -72,6 +74,7 @@ function LeaderboardsScreen() {
     setAttempt((n) => n + 1);
   }
 
+  const inUrl = boardsChoice(searchParams);
   let content;
   if (result === null) {
     content = <p>Loading the leaderboards…</p>;
@@ -85,32 +88,52 @@ function LeaderboardsScreen() {
       </div>
     );
   } else {
-    content = <Boards boards={result.boards} fill={result.fill} username={username} />;
+    const { lastRegion } = result.boards;
+    // The server knows what a logged-in player played last. For others it is the region this
+    // tab last had, on the home page or in a game.
+    const last =
+      username !== null
+        ? lastRegion === null
+          ? []
+          : [lastRegion]
+        : roundConfigFromSearch('', new URLSearchParams(atlas)).regions;
+    content = (
+      <RegionBoards
+        boards={result.boards}
+        choice={inUrl ?? regionChoice(last) ?? WORLD}
+        onChoose={(choice) => setSearchParams(boardsSearchFor(choice), { replace: true })}
+        username={username}
+      />
+    );
   }
 
   return (
     <section className="leaderboards-screen">
-      <PageTitle title={pageTitle('Leaderboards')} />
+      <PageTitle
+        title={pageTitle('Leaderboards', ...(inUrl ? [regionsText(regionsForChoice(inUrl))] : []))}
+      />
       <BackLine />
       <h1 ref={headingRef} tabIndex={-1}>
         Leaderboards
       </h1>
       <p className="scores-lede">
-        Each player’s best on the whole world: a round of {DEFAULT_QUESTION_COUNT} questions, or one
-        filled map. Open one to see everyone, and the regions.
+        Pick a region, then open a game to see its whole leaderboard.
+        {username !== null && ' A flag counts your 1st places.'}
       </p>
       {content}
     </section>
   );
 }
 
-function Boards({
+function RegionBoards({
   boards,
-  fill,
+  choice,
+  onChoose,
   username,
 }: {
-  boards: BoardSummary[];
-  fill: FillBoards;
+  boards: Boards;
+  choice: string;
+  onChoose: (choice: string) => void;
   username: string | null;
 }) {
   const location = useLocation();
@@ -118,7 +141,7 @@ function Boards({
   const listRef = useRef<HTMLDivElement>(null);
   const backFrom = (location.state as Partial<BackFromBoard> | null)?.board;
 
-  // "← All leaderboards" on a board: focus its line, where the player left. Back and a
+  // "← Europe: all games" on a board: focus its line, where the player left. Back and a
   // reload put the page where it was (app/pageScroll), so the focus mustn't move it.
   useEffect(() => {
     if (backFrom === undefined) return;
@@ -128,148 +151,149 @@ function Boards({
     else focusInPlace(line ?? null);
   }, [backFrom, navigationType]);
 
-  const byKey = new Map(boards.map((board) => [boardKey(board.modeId, board.method), board]));
+  const regions = regionsForChoice(choice);
   const loggedIn = username !== null;
   return (
     <div ref={listRef}>
-      {tileGroups().map(({ group, tiles }) => {
-        const headingId = `leaderboards-group-${group.id}`;
-        const lines: Line[] = tiles.flatMap((tile) =>
-          isFillTile(tile)
-            ? [fillLine('normal', fill.normal, username), fillLine('hard', fill.hard, username)]
-            : tile.modes.flatMap((mode) =>
-                mode.answerMethods.map((method) => {
-                  const key = boardKey(mode.id, method);
-                  return {
-                    key,
-                    to: leaderboardLink(mode.id, method, [])!,
-                    title: mode.title,
-                    sub: ANSWER_METHOD_LABELS[method].toLowerCase(),
-                    board: byKey.get(key),
-                  };
-                }),
-              ),
-        );
-        return (
-          <section key={group.id} aria-labelledby={headingId}>
-            <h2 id={headingId} className="scores-group">
-              {group.label}
-            </h2>
-            <div className="scores-table-wrap">
-              <table className="scores-table leaderboards-table" aria-labelledby={headingId}>
-                <colgroup>
-                  <col />
-                  <col className="leaderboards-col-first" />
-                  {loggedIn && <col className="leaderboards-col-you" />}
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th scope="col">Game</th>
-                    <th scope="col">In 1st</th>
-                    {loggedIn && (
-                      <th scope="col" className="scores-number">
-                        You
-                      </th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {lines.map((line) => (
-                    <BoardLine key={line.key} line={line} username={username} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        );
-      })}
+      <RegionPicker
+        legend="Region"
+        className="leaderboards-regions"
+        regions={regions}
+        onChoose={(chosen) => onChoose(regionChoice(chosen) ?? WORLD)}
+        badge={(value) => {
+          const n = firstPlaces(boards, regionsForChoice(value)[0] ?? null);
+          return (
+            n > 0 && (
+              <span className="leaderboards-flag">
+                <Flag />
+                <span aria-hidden="true">{n}</span>
+                <span className="visually-hidden">
+                  1st on {n} {n === 1 ? 'board' : 'boards'}
+                </span>
+              </span>
+            )
+          );
+        }}
+      />
+      <h2 id="leaderboards-region" className="leaderboards-region">
+        {regionsText(regions)}
+      </h2>
+      <div className="scores-table-wrap">
+        <table className="scores-table leaderboards-table" aria-labelledby="leaderboards-region">
+          <colgroup>
+            <col />
+            <col className="leaderboards-col-place" />
+            <col className="leaderboards-col-place scores-wide" />
+            <col className="leaderboards-col-place scores-wide" />
+            {loggedIn && <col className="leaderboards-col-you" />}
+            <col className="leaderboards-col-open" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Game</th>
+              <th scope="col">1st</th>
+              <th scope="col" className="scores-wide">
+                2nd
+              </th>
+              <th scope="col" className="scores-wide">
+                3rd
+              </th>
+              {loggedIn && (
+                <th scope="col" className="scores-number">
+                  You
+                </th>
+              )}
+              <th aria-hidden="true" />
+            </tr>
+          </thead>
+          <tbody>
+            {linesOf(boards, regions).map((line) => (
+              <BoardLine key={line.key} line={line} username={username} />
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
 
+/** How many of a region's boards the player is 1st on. */
+const firstPlaces = ({ boards, fillBoards }: Boards, region: string | null) =>
+  [...boards, ...fillBoards].filter((board) => board.region === region && board.yourRank === 1)
+    .length;
+
 /** A line on the first page: a board, and what is known of it. */
 interface Line {
   key: string;
-  to: string | { pathname: string; search: string };
+  to: { pathname: string; search: string };
   title: string;
   /** Under the title: how the game is answered, or which map. */
   sub: string;
-  /** Undefined when nobody is on it; null when it couldn't be loaded. */
-  board: Pick<BoardSummary, 'players' | 'first' | 'yourRank'> | null | undefined;
+  /** Undefined when nobody is on it. */
+  board: { players: number; top: LeaderboardEntry[]; yourRank: number | null } | undefined;
 }
 
-/** A line of Fill the map (ADR 0054): its board in the shape of the others, found as the score. */
-function fillLine(map: keyof FillBoards, fill: FillBoard | null, username: string | null): Line {
-  const line = {
-    key: boardKey(FILL_ID, map),
-    to: fillBoardLink({ region: null, hard: map === 'hard' }),
-    title: FILL_TITLE,
-    sub: `${map} map`,
-  };
-  if (fill === null) return { ...line, board: null };
-  const asEntry = ({ found, ...entry }: FillBoard['entries'][number]): LeaderboardEntry => ({
-    ...entry,
-    score: found,
-  });
-  const top = fill.entries[0];
-  const mine =
-    fill.you ??
-    fill.entries.find(
-      (entry) => username !== null && entry.username.toLowerCase() === username.toLowerCase(),
-    );
-  return {
-    ...line,
-    board: top && {
-      players: fill.players,
-      first: asEntry(top),
-      yourRank: mine?.rank ?? null,
-    },
-  };
+/** Every board of a region (none: the whole world), in the order of the home page's games. */
+function linesOf({ boards, fillBoards }: Boards, regions: string[]): Line[] {
+  const region = regions[0] ?? null;
+  const tiles = tileGroups().flatMap((group) => group.tiles);
+  return tiles.flatMap((tile): Line[] =>
+    isFillTile(tile)
+      ? [false, true].map((hard) => {
+          const map = hard ? 'hard' : 'normal';
+          return {
+            key: boardKey(FILL_ID, map),
+            to: fillBoardLink({ region, hard }),
+            title: FILL_TITLE,
+            sub: `${map} map`,
+            board: inRoundsShape(fillBoards.find((b) => b.region === region && b.hard === hard)),
+          };
+        })
+      : tile.modes.flatMap((mode) =>
+          mode.answerMethods.map((method) => ({
+            key: boardKey(mode.id, method),
+            to: leaderboardLink(mode.id, method, regions)!,
+            title: mode.title,
+            sub: ANSWER_METHOD_LABELS[method].toLowerCase(),
+            board: boards.find(
+              (b) => b.modeId === mode.id && b.method === method && b.region === region,
+            ),
+          })),
+        ),
+  );
 }
 
-/** One board's line: the game, who is 1st, and the player's own place. */
+/** A board of Fill the map in the shape of the others: countries found as the score. */
+const inRoundsShape = (board: FillBoardSummary | undefined): Line['board'] =>
+  board && { ...board, top: board.top.map(({ found, ...entry }) => ({ ...entry, score: found })) };
+
+/** One board's line: the game, its top three, and the player's own place. */
 function BoardLine({ line, username }: { line: Line; username: string | null }) {
   const { board } = line;
-  const first = board?.first;
   const yourRank = board?.yourRank ?? null;
-  const players = board?.players ?? 0;
   return (
     <tr className="leaderboards-line">
-      <td className="scores-lead">
-        <span className="scores-lead-line">
-          <Link
-            to={line.to}
-            className="scores-lead-text scores-game-link leaderboards-link"
-            data-board={line.key}
-          >
-            {line.title}
-            <span className="visually-hidden">, {line.sub}</span>
-          </Link>
-        </span>
+      <td className="leaderboards-game">
+        <Link to={line.to} className="leaderboards-link" data-board={line.key}>
+          {line.title}
+          <span className="visually-hidden">, {line.sub}</span>
+        </Link>
         <span className="scores-sub" aria-hidden="true">
           {line.sub}
         </span>
       </td>
-      {first ? (
-        <td className="leaderboards-first">
-          <span className="leaderboards-name">
-            <IslandMark name={first.username} className="leaderboard-island" />
-            <span className="scores-lead-text">{first.username}</span>
-          </span>
-          <span className="leaderboards-result figure">
-            {first.score < first.total && (
-              <>
-                {first.score}/{first.total} ·{' '}
-              </>
+      {[0, 1, 2].map((place) => {
+        const entry = board?.top[place];
+        return (
+          <td key={place} className={place > 0 ? 'scores-wide' : undefined}>
+            {entry ? (
+              <PlayerInPlace entry={entry} place={place + 1} you={isPlayer(username)(entry)} />
+            ) : (
+              place === 0 && <span className="scores-none">nobody yet</span>
             )}
-            <time dateTime={isoDuration(first.durationMs, { tenths: true })}>
-              {formatClock(first.durationMs, { tenths: true })}
-            </time>
-          </span>
-        </td>
-      ) : (
-        <td className="scores-none">{board === null ? 'can’t be shown' : 'nobody yet'}</td>
-      )}
+          </td>
+        );
+      })}
       {username !== null && (
         <td className="scores-number">
           {yourRank !== null ? (
@@ -279,7 +303,7 @@ function BoardLine({ line, username }: { line: Line; username: string | null }) 
               >
                 {ordinal(yourRank)}
               </span>
-              <span className="scores-sub">of {players}</span>
+              <span className="scores-sub">of {board?.players}</span>
             </>
           ) : (
             <span className="scores-none" aria-label="not on it">
@@ -288,8 +312,53 @@ function BoardLine({ line, username }: { line: Line; username: string | null }) 
           )}
         </td>
       )}
+      <td className="leaderboards-open" aria-hidden="true">
+        <svg viewBox="0 0 8 14">
+          <path d="M1 1l6 6-6 6" />
+        </svg>
+      </td>
     </tr>
   );
 }
+
+/** A player in the top three, with their score when it isn't full, and their time. */
+function PlayerInPlace({
+  entry,
+  place,
+  you,
+}: {
+  entry: LeaderboardEntry;
+  place: number;
+  you: boolean;
+}) {
+  return (
+    <>
+      <span className={`leaderboards-name${you ? ' leaderboards-name--you' : ''}`}>
+        <IslandMark name={entry.username} className="leaderboard-island" />
+        <span className="scores-lead-text">{entry.username}</span>
+      </span>
+      <span className="leaderboards-result figure">
+        {/* Tied with the one before: not the place the column says. */}
+        {entry.rank !== place && <>{ordinal(entry.rank)} · </>}
+        {entry.score < entry.total && (
+          <>
+            {entry.score}/{entry.total} ·{' '}
+          </>
+        )}
+        <time dateTime={isoDuration(entry.durationMs, { tenths: true })}>
+          {formatClock(entry.durationMs, { tenths: true })}
+        </time>
+      </span>
+    </>
+  );
+}
+
+/** A flag on a hilltop: a 1st place. */
+const Flag = () => (
+  <svg viewBox="0 0 14 16" aria-hidden="true">
+    <path d="M2 16V1" />
+    <path className="leaderboards-flag-cloth" d="M2 1l11 4-11 4z" />
+  </svg>
+);
 
 export default LeaderboardsScreen;
