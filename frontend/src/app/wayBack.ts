@@ -73,5 +73,7 @@ function labelFor({ key, pathname }: CameFrom, username: string | undefined) {
     const title = game === FILL_ID ? FILL_TITLE : findGameMode(game)?.title;
     return title && `Back to ${title}`;
   }
+  const player = matchPath('/players/:username', pathname)?.params.username;
+  if (player) return `Back to ${player}`;
   return PAGES.find(([path]) => matchPath(path, pathname))?.[1];
 }

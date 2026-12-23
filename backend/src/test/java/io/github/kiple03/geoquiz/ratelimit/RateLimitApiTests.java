@@ -33,6 +33,7 @@ import org.springframework.context.annotation.Import;
       "geoquiz.rate-limits.login-account.capacity=3",
       "geoquiz.rate-limits.registration.capacity=2",
       "geoquiz.rate-limits.leaderboards.capacity=2",
+      "geoquiz.rate-limits.players.capacity=2",
       "geoquiz.rate-limits.saving-rounds.capacity=2",
       "geoquiz.rate-limits.reset-address.capacity=4",
       "geoquiz.rate-limits.reset-mail.capacity=2",
@@ -207,6 +208,15 @@ class RateLimitApiTests {
     assertRefused(
         new BrowserClient(port)
             .get("/api/leaderboards/map-click/place?method=click" + "&score=1&durationMs=9000"));
+  }
+
+  @Test
+  void playersPagesArePerAddressWhetherTheyExistOrNot() {
+    String name = registered();
+    assertThat(new BrowserClient(port).get("/api/players/" + name).status()).isEqualTo(200);
+    assertThat(new BrowserClient(port).get("/api/players/nobody").status()).isEqualTo(404);
+
+    assertRefused(new BrowserClient(port).get("/api/players/" + name));
   }
 
   private static Map<String, Object> round(String id) {

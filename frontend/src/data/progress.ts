@@ -31,14 +31,18 @@ export interface ProgressApi {
 
 export const progressApi: ProgressApi = {
   async mine() {
-    const body = await apiFetch('/progress/mine');
-    if (typeof body !== 'object' || body === null) throw unreachable(200);
-    const games = body as Record<string, unknown>;
-    return Object.fromEntries(
-      GLOBE_GAMES.map((game) => [game, parseMap(games[game])]),
-    ) as unknown as Progress;
+    return parseProgress(await apiFetch('/progress/mine'));
   },
 };
+
+/** A player's globes from the API: theirs, or another player's (ADR 0060). */
+export function parseProgress(value: unknown): Progress {
+  if (typeof value !== 'object' || value === null) throw unreachable(200);
+  const games = value as Record<string, unknown>;
+  return Object.fromEntries(
+    GLOBE_GAMES.map((game) => [game, parseMap(games[game])]),
+  ) as unknown as Progress;
+}
 
 const isIds = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((id) => typeof id === 'string');

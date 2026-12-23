@@ -1,13 +1,15 @@
 import { useState, type Ref } from 'react';
+import { Link } from 'react-router';
 import type { Leaderboard, LeaderboardEntry } from '../../data/leaderboards';
 import Highlighter from '../../ui/Highlighter';
 import { IslandMark } from '../../ui/Island';
 import { dateFormat, formatBehind, formatClock, isoDuration } from '../format';
+import { playerLink } from '../players/playerLink';
 import '../scoresTable.css';
 
 /**
  * A board's table (ADR 0014): rank, player with their island (ADR 0055), score, time and
- * date, the player's own row marked, and their place below the top after a gap. Shared by every leaderboard.
+ * date, each name leading to the player's page (ADR 0060), the player's own row marked, and their place below the top after a gap. Shared by every leaderboard.
  */
 export default function BoardTable({
   board,
@@ -101,11 +103,15 @@ function EntryRow({
           {you ? (
             // A long name is cut with "…" before "(you)" is.
             <span className="scores-lead-text leaderboard-you-text">
-              <span className="leaderboard-you-name">{entry.username}</span>
+              <Link to="/me" className="leaderboard-you-name">
+                {entry.username}
+              </Link>
               <span className="leaderboard-you-label"> (you)</span>
             </span>
           ) : (
-            <span className="scores-lead-text">{entry.username}</span>
+            <Link to={playerLink(entry.username)} className="scores-lead-text">
+              {entry.username}
+            </Link>
           )}
         </span>
       </td>

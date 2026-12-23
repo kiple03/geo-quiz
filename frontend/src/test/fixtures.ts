@@ -9,6 +9,7 @@ import {
 } from '../data/fillResults';
 import type { LeaderboardsApi } from '../data/leaderboards';
 import { createGameData, type DatasetLoaders } from '../data/load';
+import type { PlayersApi } from '../data/players';
 import type { ProgressApi } from '../data/progress';
 import type { BoardPlace, RoundsApi, SavedRound, SettingsBest } from '../data/rounds';
 import type { Country } from '../data/types';
@@ -213,6 +214,14 @@ export function fakeRoundsApi(): RoundsApi {
 export function fakeProgressApi(): ProgressApi {
   return {
     mine: () => Promise.resolve({ countries: new Map(), capitals: new Map(), flags: new Map() }),
+  };
+}
+
+/** Players' pages for tests, for `renderApp(path, { players })`: there is no player. */
+export function fakePlayersApi(): PlayersApi {
+  return {
+    player: () =>
+      Promise.reject(new ApiError('There is no such player.', { status: 404, reachedApi: true })),
   };
 }
 

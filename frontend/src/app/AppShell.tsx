@@ -16,7 +16,7 @@ import { IntroContext } from '../screens/home/introState';
  * Layout shared by every screen: header (`AppHeader`), the page, and a footer with the
  * colophon, which credits the map, data and flag sources (ADR 0026). Every page but a game's (its start
  * screen and its round) has paper behind it (ADR 0018: game pages stay calm): contour lines with
- * terrain of its own, or old paper without lines on the player's globe and scores (ADR 0059).
+ * terrain of its own, or old paper without lines on players' globes and scores (ADR 0059).
  */
 function AppShell() {
   const location = useLocation();
@@ -34,8 +34,12 @@ function AppShell() {
   const inGame =
     game !== null &&
     (findGameMode(game.params.modeId) !== undefined || game.params.modeId === FILL_ID);
-  // The player's page is one page with two tabs (ADR 0057): the same paper under both.
-  const oldPaper = location.pathname === '/me' || location.pathname === '/scores';
+  // The player's page is one page with two tabs (ADR 0057): the same paper under both, and
+  // under other players' pages (ADR 0060).
+  const oldPaper =
+    location.pathname === '/me' ||
+    location.pathname === '/scores' ||
+    matchPath('/players/:username', location.pathname) !== null;
   return (
     <CameFromContext value={cameFrom}>
       <IntroContext value={intro}>

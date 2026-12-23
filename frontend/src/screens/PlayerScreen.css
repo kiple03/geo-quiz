@@ -1,0 +1,31 @@
+/* Another player's page (ADR 0060): their head and places, then their globe as on Discoveries. */
+
+/* How far ahead they are. */
+.player-ahead {
+  min-height: 1.6em;
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1rem;
+  text-wrap: balance;
+}
+
+.player-ahead .figure {
+  font-size: 1.2rem;
+  font-style: normal;
+}
+
+@media (max-width: 62rem) {
+  .player-ahead {
+    text-align: center;
+  }
+}
+
+@media (max-width: 37.5rem) {
+  .player-ahead {
+    font-size: 0.95rem;
+  }
+
+  .player-ahead .figure {
+    font-size: 1.15rem;
+  }
+}

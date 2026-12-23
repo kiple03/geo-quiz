@@ -45,6 +45,14 @@ function PrivacyScreen() {
           leaderboards. <strong>Leaderboards are public</strong> and show your username, so don’t
           pick a name you want to keep private.
         </dd>
+        <dt>Your player page</dt>
+        <dd>
+          Every player has a <strong>public page</strong>, which the leaderboards link to and anyone
+          can open. It shows your username, the day you registered, how many rounds you have played
+          and how many were perfect, your globe with the countries you have discovered and spotted,
+          and your places on the leaderboards. It never shows your single rounds or answers, when
+          you last played or your email address.
+        </dd>
         <dt>Your email address, if you add one</dt>
         <dd>
           Only used to reset your password and to tell you when your password or address changes.

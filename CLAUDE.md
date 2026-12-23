@@ -162,7 +162,12 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   sees none of it: check a change in a browser, and in the built site (CSP).
   The globe is `aria-hidden`: `RegionList` says all it shows. `data/progress.ts` has `ProgressApi`
   (`useProgressApi()`, `useMyProgress`; tests `renderApp(path, { progress })`, default nothing
-  found). Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts`; `home/GlobeRibbon` leads there from the book.
+  found). `progress/PlayerGlobe` (globe, switch, key and regions) is shared with players' pages, so its words never
+  say whose it is. Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts`; `home/GlobeRibbon` leads there from the book.
+- Players' pages (ADR 0060): `PlayerScreen` at `/players/:username`, linked from the names in `BoardTable`
+  (`players/playerLink.ts`; not from the hills, which are `aria-hidden`): `progress/PlayerHead` (shared with
+  `/scores`), `players/BestPlaces`, `PlayerGlobe` with "Ida has discovered 27 countries you haven't." The player's own name goes to
+  `/me`. `data/players.ts` has `PlayersApi` (`usePlayersApi()`; tests `renderApp(path, { players })`, default no player).
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
@@ -475,7 +480,7 @@ result)` → `{ round, place, globe }`, the player's `BoardPlace` on the round's
   grain is `body::before`, under the content. `AppShell` lays contour paper on the
   full-width `.app-sheet` (between header and footer) on every page but a game's
   (`/play/<mode>` or `/games/<mode>` of a mode that exists): game pages stay calm; `/me` and `/scores`
-  have old paper instead (`app/OldPaper.css`, ADR 0059). SVG hatch patterns:
+  and players' pages have old paper instead (`app/OldPaper.css`, ADR 0059). SVG hatch patterns:
   `app/HatchPatterns.tsx` (`url(#hatch-ok)`), drawn in user units, so they would thicken
   on a zoomed map; `WorldMap` has its own, scaled with the zoom. The CSS
   hatch tokens are declared on every element, so they take locally set colours.
@@ -653,6 +658,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   when read, nothing stored. `Steps` is the rule (right: a step on, miss: a step back, in the order
   saved), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
   the save's `globe` (what the round changed). `ProgressService` takes an account id.
+- Players' pages (ADR 0060): `player/`, `GET /api/players/{username}` (public, its own address limit). `PlayerService.PlayerPage`
+  is all that anyone may know of a player; `PlayerApiTests` lists its fields, and the privacy page says them.
+  A hidden player gets the same 404 as an unknown one. Places come from `LeaderboardService.placesOf` and `FillService.placesOf`.
 - Leaderboards (ADRs 0014, 0022, 0046): `leaderboard/`,
   `GET /api/leaderboards/{modeId}?method=&region=` (public; `method` required). A board is
   a mode and method on the whole world or one region, of rounds without territories (54
@@ -672,7 +680,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   Every API request but the health checks takes from one roomy `AddressLimit`
   (`security/RequestLimitFilter`, ADR 0053), before any database work; the rest are for single
   endpoints. `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,
-  leaderboards), keyed by `ClientAddress.of(request)`: the connection's address, IPv6 by
+  leaderboards, players' pages), keyed by `ClientAddress.of(request)`: the connection's address, IPv6 by
   /64 plus a 16× looser bucket per /48; never read `X-Forwarded-For` yourself. And
   `RateLimit`s by lower-cased username (failed logins, saving rounds, reset mail,
   confirmation mail, password changes and checks), by client host plus username (reset

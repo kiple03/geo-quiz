@@ -3,10 +3,7 @@ import { useAuth } from '../../auth/authContext';
 import { useAccountApi } from '../../data/accountContext';
 import { ApiError } from '../../data/api';
 import { roundTotals, type SettingsBest } from '../../data/rounds';
-import { Island } from '../../ui/Island';
-import './PlayerLine.css';
-
-const longDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' });
+import PlayerHead from './PlayerHead';
 
 interface PlayerLineProps {
   username: string;
@@ -14,34 +11,10 @@ interface PlayerLineProps {
   bests: readonly SettingsBest[] | null;
 }
 
-/** Who the scores are of: island, name, since when, and the totals. */
+/** Who the scores are of. */
 function PlayerLine({ username, bests }: PlayerLineProps) {
   const since = useSince(username);
-  const totals = bests && roundTotals(bests);
-  return (
-    <div className="player-line">
-      <Island name={username} className="player-line-island" />
-      <div className="player-line-who">
-        <h2>{username}</h2>
-        {/* Its line is kept while the date loads. */}
-        <p className="note">
-          {since === null ? '\u00a0' : `On the map since ${longDate.format(since)}`}
-        </p>
-      </div>
-      {totals && (
-        <dl className="scores-totals">
-          <div>
-            <dt>{totals.rounds === 1 ? 'round played' : 'rounds played'}</dt>
-            <dd className="figure">{totals.rounds}</dd>
-          </div>
-          <div>
-            <dt>{totals.perfect === 1 ? 'perfect round' : 'perfect rounds'}</dt>
-            <dd className="figure">{totals.perfect}</dd>
-          </div>
-        </dl>
-      )}
-    </div>
-  );
+  return <PlayerHead username={username} since={since} totals={bests && roundTotals(bests)} />;
 }
 
 /** When the player registered; null until known, and if it can't be had. */

@@ -12,6 +12,8 @@ import { GameDataProvider } from '../data/GameDataProvider';
 import type { LeaderboardsApi } from '../data/leaderboards';
 import { LeaderboardsApiContext } from '../data/leaderboardsContext';
 import type { DatasetLoaders } from '../data/load';
+import type { PlayersApi } from '../data/players';
+import { PlayersApiContext } from '../data/playersContext';
 import type { ProgressApi } from '../data/progress';
 import { ProgressApiContext } from '../data/progressContext';
 import type { RoundsApi } from '../data/rounds';
@@ -22,6 +24,7 @@ import {
   fakeAuthApi,
   fakeFillResultsApi,
   fakeLeaderboardsApi,
+  fakePlayersApi,
   fakeProgressApi,
   fakeRoundsApi,
   fixtureLoaders,
@@ -42,6 +45,8 @@ interface RenderAppOptions {
   fill?: Partial<FillResultsApi>;
   /** Replaces the player's globe; by default nothing is found yet. */
   progress?: Partial<ProgressApi>;
+  /** Replaces other players' pages; by default there is no player. */
+  players?: Partial<PlayersApi>;
   /** A browser that never showed the intro (ADR 0051); by default it has. */
   firstVisit?: boolean;
   /** Rendered beside the app, in its router (e.g. a Back button). */
@@ -59,6 +64,7 @@ export function renderApp(
     account,
     fill,
     progress,
+    players,
     firstVisit = false,
     beside,
   }: RenderAppOptions = {},
@@ -72,10 +78,12 @@ export function renderApp(
             <AccountApiContext value={{ ...fakeAccountApi(), ...account }}>
               <FillResultsApiContext value={{ ...fakeFillResultsApi(), ...fill }}>
                 <ProgressApiContext value={{ ...fakeProgressApi(), ...progress }}>
-                  <MemoryRouter initialEntries={[path]}>
-                    <App />
-                    {beside}
-                  </MemoryRouter>
+                  <PlayersApiContext value={{ ...fakePlayersApi(), ...players }}>
+                    <MemoryRouter initialEntries={[path]}>
+                      <App />
+                      {beside}
+                    </MemoryRouter>
+                  </PlayersApiContext>
                 </ProgressApiContext>
               </FillResultsApiContext>
             </AccountApiContext>
