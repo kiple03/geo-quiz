@@ -34,6 +34,11 @@
   height: 1.25rem;
 }
 
+/* Only holds what describes the region: its parts sit in the chip like the name. */
+.region-chip-extra {
+  display: contents;
+}
+
 .region-chip-count {
   color: var(--color-muted);
   font-size: 0.85rem;
@@ -50,7 +55,12 @@
   color: var(--color-paper);
 }
 
-.region-chip:has(input:checked) .region-chip-count {
+.region-chip:has(input:checked) /* Only holds what describes the region: its parts sit in the chip like the name. */
+.region-chip-extra {
+  display: contents;
+}
+
+.region-chip-count {
   color: inherit;
 }
 

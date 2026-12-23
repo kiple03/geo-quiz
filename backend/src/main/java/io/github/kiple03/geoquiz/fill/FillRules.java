@@ -30,6 +30,11 @@ public class FillRules {
     this.countries = countries;
   }
 
+  /** The regions there are, the whole world left out. */
+  Set<String> regions() {
+    return countries.regions();
+  }
+
   /** How many countries a game of this region has (null: the whole world); 0 for no region. */
   public int totalIn(String region) {
     if (region == null) {
