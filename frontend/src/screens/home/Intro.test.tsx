@@ -49,7 +49,7 @@ describe('Intro (ADR 0051)', () => {
 
   it('lets the player pick a region during the first step', async () => {
     const user = userEvent.setup();
-    renderApp('/settings');
+    renderApp('/');
     await user.click(introLink());
     await intro('Pick a region');
     await user.click(screen.getByRole('radio', { name: 'Asia' }));
@@ -85,7 +85,6 @@ describe('Intro (ADR 0051)', () => {
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
     noIntro();
     expect(document.querySelector('.app-shell [inert]')).toBeNull();
-    expect(introLink()).not.toHaveClass('is-current');
   });
 
   it('is closed by the folded map that opened it, at any step', async () => {
@@ -103,38 +102,25 @@ describe('Intro (ADR 0051)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Paper Globe' })).toBeInTheDocument();
   });
 
-  it.each([
-    ['the folded map', () => closeLink()],
-    ['Skip', () => screen.getByRole('button', { name: 'Skip' })],
-  ])('goes back to the page it was opened from, closed with %s', async (_, button) => {
-    const user = userEvent.setup();
-    renderApp('/settings');
-    await user.click(introLink());
-    await intro('Pick a region');
-    await user.click(screen.getByRole('radio', { name: 'Asia' }));
-    await user.click(button());
-    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
-    noIntro();
-    expect(introLink()).toHaveFocus();
+  it('is offered in the header of the home page only', async () => {
+    for (const path of ['/settings', '/me', '/games/capital', '/play/map-click']) {
+      const { unmount } = renderApp(path);
+      expect(await screen.findByRole('link', { name: 'Settings' })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Show the intro' }), path).toBeNull();
+      unmount();
+    }
   });
 
-  it('shows again from the folded map of another page, with the region kept', async () => {
+  it('keeps the region, and does not come back with Back after a game was opened', async () => {
     const user = userEvent.setup();
-    renderApp('/games/capital?region=europe');
+    renderApp('/?region=europe', { beside: <BackButton /> });
     await user.click(introLink());
     await intro('Pick a region');
     expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked();
-  });
-
-  it('does not come back with Back, after a game was opened from it', async () => {
-    const user = userEvent.setup();
-    renderApp('/settings', { beside: <BackButton /> });
-    await user.click(introLink());
-    await intro('Pick a region');
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('link', { name: /find the country/i }));
     await user.click(screen.getByRole('button', { name: 'Browser back' }));
-    expect(screen.getByRole('radio', { name: 'Whole world' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked();
     noIntro();
   });
 

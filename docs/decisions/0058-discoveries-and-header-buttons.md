@@ -21,21 +21,21 @@ page", in the menu under the player's name. The intro didn't say what an account
   out. Its two tabs and their addresses stay.
 - **A red ribbon** on the home page's book leads there too: "See your globe", or logged out "Log in
   to start your globe". Like the header's link it is left out when the API can't be reached.
-- **The intro's button is a folded map** with a question mark.
+- **The intro's button is a folded map** with a question mark, in the header of the home page only:
+  the intro is about that page (ADR 0051 had it on every page).
 - **The intro's last card, logged out, is "Keep your scores"**, about the whole row of links, with
   "Log in" beside "Start exploring". Logged in it stays "Good to know".
 - **On a phone held sideways** the first card is smaller and lies over the globe, so all the regions
   stay in sight.
 - **A header button pressed again on its page leads back** to where the player was, by the browser's
-  Back, else to the atlas. This goes for Discoveries, Leaderboard, Settings and the folded map, not
+  Back, else to the atlas. This goes for Discoveries, Leaderboard and Settings, not
   for Log in, Register and the player's name.
   - The rules are those of the line above the heading (ADR 0052), but a round or map left unfinished
     is gone back to as well while it still waits. That line leaves it to the strip.
   - On a page below (a single leaderboard, a game's scores) the first press leads to the first page,
     the next one on out. The two tabs of Discoveries count as one page.
   - The button looks as before, with the bar under it. Screen readers hear where it leads.
-- **The folded map has the bar while the intro is open**, and works at every step. Closing the intro,
-  in any way, goes back to the page it was asked for on.
+- **The folded map has the bar while the intro is open**, and closes it at every step.
 
 Rejected: a cross on the button of the open page (the bar is enough), and the names "Logbook" and "My
 globe".

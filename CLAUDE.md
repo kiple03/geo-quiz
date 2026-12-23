@@ -68,8 +68,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   "Paper Globe" with `ui/GlobeMark` (left out on `/`, whose title has the name), then
   the "Main" nav (`DiscoveriesNavLink`, a globe on its stand, and `LeaderboardNavLink`, both
   hidden when the API can't be reached, `SettingsNavLink`, a compass rose named "Settings", and
-  `IntroLink`, a folded map that shows the home page's intro, hidden by CSS while a round is
-  played) and `auth/AccountNav`. Pressed again on its page a button leads back to where the player
+  `IntroLink`, a folded map that shows the intro, on the home page only) and `auth/AccountNav`. Pressed again on its page a button leads back to where the player
   was (ADR 0058, `HeaderPageLink`; the rules are in `app/wayBack.ts`, shared with `BackLine`); the footer
   is a colophon crediting the data sources; always one line, the brand shrinks to the
   globe up to 720px and the player's name is cut with "…"; it stays at the top
@@ -146,8 +145,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `motionEnabled()`, and is `aria-hidden`.
 - The intro (ADR 0051), `screens/home/Intro`: three cards over the shaded home page, by itself
   once per browser (`settings/intro.ts`; `renderApp` marks it seen unless `firstVisit`) and from
-  the header's folded map (router state, `introState.ts`), which also closes it (`IntroContext`);
-  closed, it goes back to the page it was asked for on. Logged out the last card offers to log in
+  the header's folded map (router state, `introState.ts`), which also closes it (`IntroContext`). Logged out the last card offers to log in
   (ADR 0058). A step lights the element with its
   `data-intro` and makes everything else `inert` but that button; `introLayout.ts` (pure) says where the card
   goes and how far the page scrolls. `MainMenu` takes the request out of the

@@ -190,11 +190,6 @@
   font: 800 10.5px var(--font-letter);
 }
 
-/* Not in a round, which it would take the player out of; its results have it again. */
-.app-shell:has(.app-header--play):not(:has(.results, .fill-end-actions)) .header-intro {
-  display: none;
-}
-
 .header-register {
   padding: 0 var(--space-3);
   min-height: 2.25rem;

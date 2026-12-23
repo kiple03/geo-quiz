@@ -6,22 +6,19 @@ import { isPlainClick } from '../ui/isPlainClick';
 interface IntroLinkProps {
   /** The round settings the home page keeps in its URL. */
   search: string;
-  /** Already on the home page: no second history entry for it. */
-  home: boolean;
 }
 
 /**
- * The header's folded map (ADR 0051): shows the home page's intro again, from any page.
- * While it is open it has the bar of an open page, and a press closes the intro (ADR 0058).
- * A round being played has none (AppHeader.css).
+ * The header's folded map, on the home page only: shows its intro again (ADR 0051). While
+ * that is open it has the bar of an open page, and a press closes the intro (ADR 0058).
  */
-function IntroLink({ search, home }: IntroLinkProps) {
+function IntroLink({ search }: IntroLinkProps) {
   const { close } = useContext(IntroContext);
   return (
     <Link
       to={{ pathname: '/', search }}
-      state={askForIntro(!home)}
-      replace={home}
+      state={askForIntro()}
+      replace
       className={`header-link header-link--icon header-intro${close ? ' is-current' : ''}`}
       aria-label={close ? 'Close the intro' : 'Show the intro'}
       onClick={(event) => {
