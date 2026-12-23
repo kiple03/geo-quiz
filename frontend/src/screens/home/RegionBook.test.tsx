@@ -156,13 +156,13 @@ describe('RegionBook (ADR 0028)', () => {
     const { unmount } = renderApp('/', {
       auth: { getSession: () => Promise.resolve({ username: 'Ann' }) },
     });
-    expect(await screen.findByRole('link', { name: 'See your globe' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Your discoveries' })).toHaveAttribute(
       'href',
       '/me',
     );
     unmount();
     renderApp('/');
-    expect(await screen.findByRole('link', { name: 'Log in to start your globe' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Start your globe' })).toHaveAttribute(
       'href',
       '/login',
     );

@@ -75,7 +75,7 @@ describe('Intro (ADR 0051)', () => {
     const user = userEvent.setup();
     renderApp('/?region=europe', { firstVisit: true });
     await intro('Pick a region');
-    await screen.findByText('Log in to start your globe');
+    await screen.findByText('Start your globe');
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
     const card = await intro('Keep your scores');

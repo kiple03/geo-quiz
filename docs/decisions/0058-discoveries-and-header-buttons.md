@@ -19,8 +19,8 @@ page", in the menu under the player's name. The intro didn't say what an account
 - **The page is called "Discoveries"**, with a link of its own in the header: a globe on its stand
   and the name, on phones and small tablets the globe alone. The account menu keeps Account and Log
   out. Its two tabs and their addresses stay.
-- **A red ribbon** on the home page's book leads there too: "See your globe", or logged out "Log in
-  to start your globe". Like the header's link it is left out when the API can't be reached.
+- **A red ribbon** on the home page's book leads there too: "Your discoveries", or logged out
+  "Start your globe", which leads to log in. It hangs in line with the book's globe. Like the header's link it is left out when the API can't be reached.
 - **The intro's button is a folded map** with a question mark, in the header of the home page only:
   the intro is about that page (ADR 0051 had it on every page). It is in the top right corner, so
   the other links are at the same place on every page; narrower screens keep its place free.

@@ -20,7 +20,7 @@ function GlobeRibbon() {
       data-intro-with="region"
     >
       <GlobeOnStand className="book-ribbon-globe" />
-      {player ? 'See your globe' : 'Log in to start your globe'}
+      {player ? 'Your discoveries' : 'Start your globe'}
       {player && <span aria-hidden="true">→</span>}
     </Link>
   );
