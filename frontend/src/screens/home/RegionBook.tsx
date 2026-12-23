@@ -98,10 +98,10 @@ function RegionBook({ checked, regions, territories, onChoose }: RegionBookProps
           <div className="book-page book-page--right">
             <BookGlobe regions={regions} territories={territories} name={name} />
             <BookCounts countries={countries} regions={regions} />
+            <GlobeRibbon />
           </div>
         </div>
       </div>
-      <GlobeRibbon />
     </div>
   );
 }
