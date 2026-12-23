@@ -1,6 +1,8 @@
 # 0056. The leaderboards' first page shows one region at a time
 
-- **Status:** Accepted. Supersedes "A first page, `/leaderboard`" and "One request for the page" of
+- **Status:** Withdrawn 2026-12-23, before it was released: the leaderboards get a new design, and
+  there was no use in changing them twice. The code was taken out again, so ADR 0046 holds.
+  It had superseded "A first page, `/leaderboard`" and "One request for the page" of
   [ADR 0046](0046-fewer-leaderboards.md), and there that only the player in 1st is shown.
 - **Date:** 2026-12-23
 - **Pictures:** [docs/previews/leaderboards-by-region/](../previews/leaderboards-by-region/README.md)

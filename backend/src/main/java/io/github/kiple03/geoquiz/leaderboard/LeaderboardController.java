@@ -28,13 +28,13 @@ class LeaderboardController {
   }
 
   /**
-   * The first page (ADR 0056): each board somebody is on, Fill the map's included, with its top
-   * three and the logged-in player's own rank. Shares the boards' rate limit.
+   * The first page (ADR 0046): each world board somebody is on, with who is 1st and the logged-in
+   * player's own rank. Shares the boards' rate limit.
    */
   @GetMapping("/leaderboards")
   Boards boards(@AuthenticationPrincipal AccountUser user, HttpServletRequest request) {
     limits.leaderboards().take(ClientAddress.of(request));
-    return leaderboards.boards(user == null ? null : user.id());
+    return leaderboards.worldBoards(user == null ? null : user.id());
   }
 
   /**

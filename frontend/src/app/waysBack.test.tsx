@@ -258,15 +258,15 @@ describe('The line above a heading (ADR 0052)', () => {
     );
     cleanup();
     open({ pathname: '/leaderboard/capital', key: 'direct' });
-    expect(screen.getByRole('link', { name: 'Whole world: all games' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'All leaderboards' })).toHaveAttribute(
       'href',
-      '/leaderboard?region=world',
+      '/leaderboard',
     );
   });
 
   it('goes up from a board to the first page, and from there to the atlas', async () => {
     const user = open('/leaderboard/capital');
-    await click(user, 'Whole world: all games');
+    await click(user, 'All leaderboards');
     expect(await screen.findByRole('heading', { name: 'Leaderboards' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to the atlas' })).toBeInTheDocument();
   });

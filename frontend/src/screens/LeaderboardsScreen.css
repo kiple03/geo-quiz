@@ -1,64 +1,16 @@
-/* The leaderboards' first page (ADR 0056): a region, and a line per board of it. */
+/* The leaderboards' first page (ADR 0046): a line per world board. */
 
 /* Focused by "Try again" only, to keep the player's place. */
 .leaderboards-screen h1:focus {
   outline: none;
 }
 
-/* The line above says what to pick: the legend is for screen readers. */
-.leaderboards-regions {
-  margin-top: var(--space-4);
-}
-
-.leaderboards-regions .chip-picker-legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-/* The flag on a region: how many boards the player is 1st on there. */
-.leaderboards-flag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-left: 0.15rem;
-  font-weight: 800;
-}
-
-.leaderboards-flag svg {
-  width: 0.8rem;
-  height: 0.95rem;
-  overflow: visible;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-}
-
-.leaderboards-flag .leaderboards-flag-cloth {
-  fill: var(--color-red);
-}
-
-.region-chip:has(input:checked) .leaderboards-flag-cloth {
-  fill: var(--color-you);
-}
-
-.leaderboards-region {
-  margin-top: var(--space-6);
-}
-
-.leaderboards-col-place {
-  width: 11.5rem;
+.leaderboards-col-first {
+  width: 24rem;
 }
 
 .leaderboards-col-you {
-  width: 6rem;
-}
-
-.leaderboards-col-open {
-  width: 2.25rem;
+  width: 6.5rem;
 }
 
 .leaderboards-table td {
@@ -74,19 +26,8 @@
   container-type: inline-size;
 }
 
-.leaderboards-table .leaderboards-game {
+.leaderboards-line .scores-lead {
   position: relative;
-  overflow: visible;
-  white-space: normal;
-}
-
-.leaderboards-link {
-  color: var(--color-ink);
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: var(--color-line);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
 }
 
 .leaderboards-link::after {
@@ -96,30 +37,22 @@
   width: 100cqw;
 }
 
-@media (hover: hover) {
-  .leaderboards-line:hover {
-    background: color-mix(in srgb, var(--color-sheet) 80%, transparent);
-  }
-
-  .leaderboards-line:hover .leaderboards-link {
-    text-decoration-color: var(--color-red);
-  }
+.leaderboards-line:hover .leaderboards-link {
+  text-decoration: underline;
+  text-decoration-color: var(--color-red);
+  text-underline-offset: 3px;
 }
 
 .leaderboards-name {
   display: flex;
   align-items: baseline;
   gap: 0.375rem;
-  width: fit-content;
-  max-width: 100%;
   font-weight: 700;
 }
 
-/* A long result ("188/197 · 21:52.4") goes on two lines rather than being cut. */
-.leaderboards-table .leaderboards-result {
+.leaderboards-result {
   display: block;
   font-weight: 700;
-  white-space: normal;
 }
 
 .leaderboards-rank {
@@ -129,82 +62,39 @@
   line-height: 1.2;
 }
 
-/* The player's own name, and 1st: on their ochre. */
-.leaderboards-name--you,
+/* 1st: on the player's ochre. */
 .leaderboards-rank--first {
+  padding: 0 0.3125rem;
   background: var(--color-you);
   color: var(--color-on-you);
 }
 
-.leaderboards-name--you {
-  padding-right: 0.3rem;
-}
-
-.leaderboards-rank--first {
-  padding: 0 0.3125rem;
-}
-
-.leaderboards-table .leaderboards-open {
-  vertical-align: middle;
-}
-
-.leaderboards-open svg {
-  display: block;
-  width: 0.6rem;
-  fill: none;
-  stroke: var(--color-ink);
-  stroke-width: 1.75;
-}
-
-/* Up to a tablet: no room for 2nd and 3rd beside the game's name. */
-@media (max-width: 56em) {
-  .leaderboards-table .scores-wide {
+/* Phones: no dotted leaders, narrower columns. */
+@media (max-width: 37.5em) {
+  .leaderboards-table .scores-lead-line::after {
     display: none;
   }
-}
 
-/* Phones: only 1st and the player's own place, in narrower columns. */
-@media (max-width: 37.5em) {
-  .leaderboards-col-place {
-    width: 33%;
+  .leaderboards-col-first {
+    width: 36%;
   }
 
   .leaderboards-col-you {
     width: 4rem;
   }
 
-  .leaderboards-col-open {
-    width: 1.25rem;
+  /* The game and its method may wrap; only a player's name is cut with "…". */
+  .leaderboards-table .scores-lead .scores-lead-text,
+  .leaderboards-table .scores-lead .scores-sub {
+    white-space: normal;
   }
 
-  .leaderboards-table .scores-none {
+  /* A long result ("188/197 · 21:52.4") goes on two lines rather than being cut. */
+  .leaderboards-result {
     white-space: normal;
   }
 
   .leaderboards-rank {
     font-size: 1.0625rem;
-  }
-
-  /* In the chip's corner: beside "Whole world" there is no room for it. */
-  .leaderboards-flag {
-    position: absolute;
-    top: 0.2rem;
-    right: 0.3rem;
-    gap: 0.15rem;
-    margin: 0;
-    font-size: 0.6875rem;
-    line-height: 1;
-  }
-
-  .leaderboards-flag svg {
-    width: 0.55rem;
-    height: 0.65rem;
-  }
-}
-
-/* The smallest phones: the long heading still fits its line. */
-@media (max-width: 22.5em) {
-  .leaderboards-screen h1 {
-    font-size: 1.5rem;
   }
 }

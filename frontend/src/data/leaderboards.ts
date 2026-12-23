@@ -1,6 +1,5 @@
 import { isAnswerMethod, type AnswerMethod } from '../game/engine/types';
 import { apiFetch, unreachable } from './api';
-import { parseFillEntry, type FillEntry } from './fillResults';
 
 /** A player's place on a board: their best round on it (ADR 0014). */
 export interface LeaderboardEntry {
@@ -30,48 +29,27 @@ export interface Leaderboard {
   you: LeaderboardEntry | null;
 }
 
-/** A board on the first page (ADR 0056): its top three, and the player's own rank. */
+/**
+ * A world board on the first page (ADR 0046): who is 1st, and the player's own rank.
+ */
 export interface BoardSummary {
   modeId: string;
   method: AnswerMethod;
-  /** A `Country.region` value; null for the whole world. */
-  region: string | null;
   /** How many players are on it. */
   players: number;
-  /** The first three, best first; at least one. */
-  top: LeaderboardEntry[];
+  first: LeaderboardEntry;
   /** Null when logged out or not on it. */
   yourRank: number | null;
 }
 
-/** One of Fill the map's boards on the first page. */
-export interface FillBoardSummary {
-  region: string | null;
-  hard: boolean;
-  players: number;
-  top: FillEntry[];
-  yourRank: number | null;
-}
-
-/** The first page (ADR 0056): each board somebody is on, in no particular order. */
-export interface Boards {
-  boards: BoardSummary[];
-  fillBoards: FillBoardSummary[];
-  /**
-   * The region the logged-in player last played; null for the whole world, when logged out,
-   * or before their first game.
-   */
-  lastRegion: string | null;
-}
-
 /**
- * The leaderboard endpoint (ADR 0014, 0022, 0056). An interface so tests can pass their own (like
+ * The leaderboard endpoint (ADR 0014, 0022, 0046). An interface so tests can pass their own (like
  * `RoundsApi`); the app uses `leaderboardsApi`. Public: no login needed. Rejects with an
  * `ApiError` (400 for an unknown mode or region).
  */
 export interface LeaderboardsApi {
-  /** The first page: every board somebody is on (ADR 0056). */
-  boards(): Promise<Boards>;
+  /** Each world board somebody is on (ADR 0046), in no particular order. */
+  boards(): Promise<BoardSummary[]>;
   /** The board for `modeId` answered by `method`, on `region` (null: the whole world). */
   board(modeId: string, method: AnswerMethod, region: string | null): Promise<Leaderboard>;
   /**
@@ -89,16 +67,9 @@ export interface LeaderboardsApi {
 export const leaderboardsApi: LeaderboardsApi = {
   async boards() {
     const body = await apiFetch('/leaderboards');
-    if (typeof body !== 'object' || body === null) throw unreachable(200);
-    const { boards, fillBoards, lastRegion } = body as Record<string, unknown>;
-    if (!Array.isArray(boards) || !Array.isArray(fillBoards) || !isRegion(lastRegion)) {
-      throw unreachable(200);
-    }
-    return {
-      boards: boards.map(parseSummary),
-      fillBoards: fillBoards.map(parseFillSummary),
-      lastRegion,
-    };
+    if (typeof body !== 'object' || body === null || !('boards' in body)) throw unreachable(200);
+    if (!Array.isArray(body.boards)) throw unreachable(200);
+    return body.boards.map(parseSummary);
   },
   async board(modeId, method, region) {
     const params = boardParams(method, region);
@@ -147,35 +118,18 @@ function parseLeaderboard(value: unknown): Leaderboard {
   };
 }
 
-const isRegion = (value: unknown): value is string | null =>
-  value === null || typeof value === 'string';
-
 function parseSummary(value: unknown): BoardSummary {
-  const { modeId, method, ...board } = (value ?? {}) as Record<string, unknown>;
-  if (typeof modeId !== 'string' || !isAnswerMethod(method)) throw unreachable(200);
-  return { modeId, method, ...parseSummaryBoard(board, parseEntry) };
-}
-
-function parseFillSummary(value: unknown): FillBoardSummary {
-  const { hard, ...board } = (value ?? {}) as Record<string, unknown>;
-  if (typeof hard !== 'boolean') throw unreachable(200);
-  return { hard, ...parseSummaryBoard(board, parseFillEntry) };
-}
-
-/** What the two kinds of boards on the first page share. */
-function parseSummaryBoard<Entry>(
-  { region, players, top, yourRank }: Record<string, unknown>,
-  parse: (entry: unknown) => Entry,
-) {
+  if (typeof value !== 'object' || value === null) throw unreachable(200);
+  const { modeId, method, players, first, yourRank } = value as Record<string, unknown>;
   if (
-    !isRegion(region) ||
+    typeof modeId !== 'string' ||
+    !isAnswerMethod(method) ||
     typeof players !== 'number' ||
-    !Array.isArray(top) ||
-    (yourRank !== null && typeof yourRank !== 'number')
+    (yourRank !== null && yourRank !== undefined && typeof yourRank !== 'number')
   ) {
     throw unreachable(200);
   }
-  return { region, players, top: top.map(parse), yourRank };
+  return { modeId, method, players, first: parseEntry(first), yourRank: yourRank ?? null };
 }
 
 function parseEntry(value: unknown): LeaderboardEntry {

@@ -24,7 +24,7 @@ import { REGION_OPTIONS, regionChoice, regionsForChoice } from '../regionChoice'
 import { regionsText } from '../scores/scoresLinks';
 import BoardPeaks from './BoardPeaks';
 import BoardTable from './BoardTable';
-import { boardsParent, errorMessage } from './boardsLinks';
+import { boardBackState, errorMessage } from './boardsLinks';
 import FilterSlip from './FilterSlip';
 import { isPlayer } from './isPlayer';
 
@@ -190,8 +190,14 @@ function FillLeaderboard() {
   return (
     <section className="leaderboard-screen">
       <PageTitle title={pageTitle('Leaderboard', ...fillTitleParts(settings))} />
-      {/* Back to this region's games, with the focus on the line of its map (ADR 0056). */}
-      <BackLine parent={boardsParent(regions, FILL_ID, map)} />
+      {/* Back to the first page, with the focus on the line of its map (ADR 0046). */}
+      <BackLine
+        parent={{
+          pathname: '/leaderboard',
+          label: 'All leaderboards',
+          state: boardBackState(FILL_ID, map),
+        }}
+      />
       <h1 ref={headingRef} tabIndex={-1}>
         Leaderboard
       </h1>
