@@ -19,7 +19,7 @@ const progress = { mine: () => Promise.resolve(mine) };
 
 const slot = () => document.querySelector('.globe-slot');
 
-describe('My page (/me, ADR 0057)', () => {
+describe('Discoveries (/me, ADR 0057)', () => {
   it('has the player, two tabs, and how many countries are discovered on each map', async () => {
     renderApp('/me', { auth, progress });
     expect(
@@ -28,7 +28,7 @@ describe('My page (/me, ADR 0057)', () => {
     expect(screen.getByRole('radio', { name: /^Capitals\s*0\s*of 2/ })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: /^Flags\s*0\s*of 2/ })).not.toBeChecked();
     expect(screen.getByRole('heading', { level: 1, name: 'Ann' })).toBeInTheDocument();
-    const tabs = within(screen.getByRole('navigation', { name: 'My page' }));
+    const tabs = within(screen.getByRole('navigation', { name: 'Your discoveries' }));
     expect(tabs.getByRole('link', { name: 'Globe' })).toHaveAttribute('aria-current', 'page');
     expect(tabs.getByRole('link', { name: 'Scores' })).toHaveAttribute('href', '/scores');
     expect(slot()).toHaveTextContent('Discovered right in two rounds');

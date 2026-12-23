@@ -7,14 +7,11 @@ import {
   type FocusEvent,
   type MouseEvent,
 } from 'react';
-import { Link, NavLink, matchPath, useLocation } from 'react-router';
+import { NavLink, matchPath, useLocation } from 'react-router';
 import { IslandMark } from '../ui/Island';
+import { isPlainClick } from '../ui/isPlainClick';
 import { useAuth } from './authContext';
 import { authLinkState } from './returnTo';
-
-/** The pages in the menu under the player's name: its name is underlined on them. */
-const MY_PAGES = ['/me', '/scores/*'];
-const MENU_PAGES = [...MY_PAGES, '/account'];
 
 /**
  * Swallows the click that ends this pointer gesture on the page, so the click that closes
@@ -44,15 +41,10 @@ function swallowNextClick() {
   document.addEventListener('pointerdown', stop, true);
 }
 
-/** A plain click: not one that opens the link in a new tab or window. */
-function isPlainClick(event: MouseEvent) {
-  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-}
-
 /**
  * The header's account links (ADR 0011, ADR 0018 Components). Logged out: "Log in" and
  * an outlined "Register". Logged in: the player's name, with their island as its mark, opens
- * a menu (My page, Account, Log out) that unfolds like a folded map. It is a
+ * a menu (Account, Log out) that unfolds like a folded map. It is a
  * disclosure (a button and a list of links), not an ARIA menu: Tab moves through it.
  * Escape closes it and puts focus back on the name; so does picking a page. A click
  * outside (which does nothing else on the page), focus leaving it, or any navigation
@@ -173,7 +165,7 @@ export function AccountNav() {
   }
 
   const linkState = authLinkState(location);
-  const isOn = (pages: string[]) => pages.some((page) => matchPath(page, location.pathname));
+  const onAccount = matchPath('/account', location.pathname) !== null;
   return (
     <nav className="account-nav" aria-label="Account" onFocus={trackFocus} onBlur={trackFocus}>
       {/* A live region, always rendered so screen readers pick up the change. Not
@@ -189,7 +181,7 @@ export function AccountNav() {
           <button
             ref={nameButton}
             type="button"
-            className={`header-link account-menu-button${isOn(MENU_PAGES) ? ' is-current' : ''}`}
+            className={`header-link account-menu-button${onAccount ? ' is-current' : ''}`}
             aria-expanded={open}
             aria-controls={listId}
             aria-label={`${state.user.username}, account menu`}
@@ -206,22 +198,11 @@ export function AccountNav() {
           <div id={listId} className="fold-menu" hidden={!open} inert={!open}>
             <ul className="fold-menu-list">
               <li style={{ '--fold': 0 } as CSSProperties}>
-                <Link
-                  to="/me"
-                  className="fold-menu-item"
-                  // My scores is a tab of it (ADR 0057).
-                  aria-current={isOn(MY_PAGES) ? 'page' : undefined}
-                  onClick={pickPage}
-                >
-                  My page
-                </Link>
-              </li>
-              <li style={{ '--fold': 1 } as CSSProperties}>
                 <NavLink to="/account" className="fold-menu-item" onClick={pickPage}>
                   Account
                 </NavLink>
               </li>
-              <li style={{ '--fold': 2 } as CSSProperties}>
+              <li style={{ '--fold': 1 } as CSSProperties}>
                 <button
                   type="button"
                   className="fold-menu-item"

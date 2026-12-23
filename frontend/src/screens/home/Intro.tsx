@@ -1,10 +1,28 @@
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
+import { useLocation, useNavigate } from 'react-router';
+import { useAuth } from '../../auth/authContext';
+import { authLinkState } from '../../auth/returnTo';
 import { motionEnabled } from '../../settings/motion';
-import { introLayout, type IntroLayout, type IntroPart } from './introLayout';
+import { introLayout, type Box, type IntroLayout, type IntroPart } from './introLayout';
+import { IntroContext } from './introState';
 import './Intro.css';
 
-const STEPS: readonly { part: IntroPart; title: string; text: string }[] = [
+interface Step {
+  part: IntroPart;
+  title: string;
+  text: string;
+}
+
+const STEPS: readonly Step[] = [
   {
     part: 'region',
     title: 'Pick a region',
@@ -18,9 +36,16 @@ const STEPS: readonly { part: IntroPart; title: string; text: string }[] = [
   {
     part: 'header',
     title: 'Good to know',
-    text: 'The compass opens the settings. The question mark shows this again.',
+    text: 'The compass opens the settings. The folded map shows this again.',
   },
 ];
+
+/** The last card for a player who isn't logged in (ADR 0058). */
+const KEEP_SCORES: Step = {
+  part: 'header-row',
+  title: 'Keep your scores',
+  text: 'Log in to save your rounds, get on the leaderboards and fill a globe of your own. You can also play without.',
+};
 
 interface IntroProps {
   onClose: () => void;
@@ -29,12 +54,17 @@ interface IntroProps {
 /**
  * The home page's intro (ADR 0051): the page is shaded but for the part a step is about,
  * with a card beside it. The lit part works meanwhile (a region can be picked, a game
- * opened); the rest of the page is `inert`. "Skip" and Escape end it.
+ * opened); the rest of the page is `inert`, but for the header's folded map, which closes it
+ * (ADR 0058). So do "Skip" and Escape. Logged out, the last card offers to log in.
  */
 function Intro({ onClose }: IntroProps) {
   const [step, setStep] = useState(0);
   const [layout, setLayout] = useState<IntroLayout | null>(null);
-  // Where the focus was as the intro opened (the header's "?"), to give it back.
+  const { state: auth } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { setClose } = useContext(IntroContext);
+  // Where the focus was as the intro opened (the header's folded map), to give it back.
   const [opener] = useState(() => document.activeElement);
   const root = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -43,27 +73,30 @@ function Intro({ onClose }: IntroProps) {
   const scrollTop = useRef(0);
   const release = useRef<() => void>(undefined);
   const id = useId();
-  const { part, title, text } = STEPS[step];
   const last = step === STEPS.length - 1;
+  const offerLogin = last && auth.status === 'anonymous';
+  const { part, title, text } = offerLogin ? KEEP_SCORES : STEPS[step];
 
   // Before the paint, so a step never shows with the last one's light.
   useLayoutEffect(() => {
     const lit = document.querySelector<HTMLElement>(`[data-intro="${part}"]`);
     if (!lit || !root.current) return;
-    release.current = leaveOnly(lit, root.current);
+    const button = document.querySelector('.header-intro');
+    release.current = leaveOnly([lit, root.current, ...(button ? [button] : [])]);
+    // What hangs out of it (the book's ribbon) is lit too, and may come later than the book.
     const measure = () => {
-      const box = lit.getBoundingClientRect();
+      const box = boxAround([lit, ...lit.querySelectorAll('[data-intro-with]')]);
+      // Closer round what hangs out: the next heading is just below it.
+      const out = lit.getBoundingClientRect().bottom + window.scrollY;
+      box.height = Math.max(out - box.top, box.height - 6);
+      const show = lit.querySelector('[data-intro-show]');
       const page = document.documentElement;
       const now = introLayout(
         part,
-        {
-          left: box.left + window.scrollX,
-          top: box.top + window.scrollY,
-          width: box.width,
-          height: box.height,
-        },
+        box,
         { width: card.current?.offsetWidth ?? 0, height: card.current?.offsetHeight ?? 0 },
         { width: page.clientWidth, height: page.clientHeight },
+        show ? boxAround([show]) : undefined,
       );
       setLayout(now);
       return now;
@@ -80,7 +113,8 @@ function Intro({ onClose }: IntroProps) {
       window.removeEventListener('resize', measure);
       release.current?.();
     };
-  }, [part]);
+    // The session brings the book's ribbon.
+  }, [part, auth.status]);
 
   // After the page's own scrolling to the top (pageScroll).
   useEffect(() => {
@@ -109,6 +143,13 @@ function Intro({ onClose }: IntroProps) {
     document.addEventListener('keydown', listener);
     return () => document.removeEventListener('keydown', listener);
   }, []);
+
+  // The header's folded map closes it too.
+  const onHeaderPress = useEffectEvent(() => close());
+  useEffect(() => {
+    setClose(() => onHeaderPress());
+    return () => setClose(null);
+  }, [setClose]);
 
   const pinned = layout !== null && 'pinned' in layout.card;
   return createPortal(
@@ -158,6 +199,15 @@ function Intro({ onClose }: IntroProps) {
           >
             {last ? 'Start exploring' : 'Next'}
           </button>
+          {offerLogin && (
+            <button
+              type="button"
+              className="button"
+              onClick={() => navigate('/login', { state: authLinkState(location) })}
+            >
+              Log in
+            </button>
+          )}
           {!last && (
             <button type="button" className="intro-skip" onClick={close}>
               Skip
@@ -170,22 +220,37 @@ function Intro({ onClose }: IntroProps) {
   );
 }
 
+/** The box round all of these, in page px. */
+function boxAround(elements: Element[]): Box {
+  const boxes = elements.map((element) => element.getBoundingClientRect());
+  const left = Math.min(...boxes.map((box) => box.left));
+  const top = Math.min(...boxes.map((box) => box.top));
+  return {
+    left: left + window.scrollX,
+    top: top + window.scrollY,
+    width: Math.max(...boxes.map((box) => box.right)) - left,
+    height: Math.max(...boxes.map((box) => box.bottom)) - top,
+  };
+}
+
 /**
- * Makes the whole page `inert` but for `lit` and `keep` (a child of the body). Returns the
- * way back, which leaves alone what was inert already.
+ * Makes the whole page `inert` but for `kept`. Returns the way back, which leaves alone what
+ * was inert already.
  */
-function leaveOnly(lit: Element, keep: Element): () => void {
+function leaveOnly(kept: readonly Element[]): () => void {
   const made: Element[] = [];
-  for (let element = lit; element !== document.body;) {
-    const parent = element.parentElement;
-    if (!parent) break;
-    for (const sibling of parent.children) {
-      if (sibling === element || sibling === keep || sibling.hasAttribute('inert')) continue;
-      sibling.setAttribute('inert', '');
-      made.push(sibling);
+  const shut = (parent: Element) => {
+    for (const child of parent.children) {
+      if (kept.includes(child) || child.hasAttribute('inert')) continue;
+      if (kept.some((element) => child.contains(element))) {
+        shut(child);
+      } else {
+        child.setAttribute('inert', '');
+        made.push(child);
+      }
     }
-    element = parent;
-  }
+  };
+  shut(document.body);
   return () => {
     for (const element of made.splice(0)) element.removeAttribute('inert');
   };

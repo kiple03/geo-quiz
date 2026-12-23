@@ -56,8 +56,9 @@ supersede it with a new one.
 | [0047](0047-fill-the-map-build.md)                    | Fill the map: a game of its own, its table and its board      | Partly superseded by 0050, 0054                   |
 | [0048](0048-paper-map.md)                             | The flat maps look printed on old paper, drawn by a worker    | Accepted                                          |
 | [0050](0050-turkey-in-asia.md)                        | Turkey counts as Asia                                         | Accepted                                          |
-| [0051](0051-region-choice-and-intro.md)               | The region on start screens and results, and an intro         | Accepted                                          |
-| [0052](0052-ways-back-between-pages.md)               | Ways back between pages: a strip, a back line, kept results   | Accepted                                          |
+| [0051](0051-region-choice-and-intro.md)               | The region on start screens and results, and an intro         | Partly superseded by 0058                         |
+| [0052](0052-ways-back-between-pages.md)               | Ways back between pages: a strip, a back line, kept results   | Partly superseded by 0058                         |
 | [0053](0053-a-limit-on-every-request.md)              | One roomy rate limit on every API request                     | Accepted                                          |
 | [0054](0054-fill-the-map-boards.md)                   | Fill the map: a board for every region, normal and hard       | Accepted                                          |
-| [0057](0057-my-page-and-the-progress-globe.md)        | My page: a globe of the countries a player has discovered     | Accepted                                          |
+| [0057](0057-my-page-and-the-progress-globe.md)        | My page: a globe of the countries a player has discovered     | Partly superseded by 0058                         |
+| [0058](0058-discoveries-and-header-buttons.md)        | Discoveries in the header, and buttons that lead back         | Accepted                                          |

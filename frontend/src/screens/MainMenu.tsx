@@ -70,18 +70,23 @@ function MainMenu() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // The intro (ADR 0051): by itself once per browser (not over the note above), and
-  // whenever the header's "?" asks for it.
-  // Each click is a new number, so the intro starts again; null while it is closed.
+  // whenever the header's folded map asks for it. Null while it is closed.
   const asked = introAsked(location.state);
-  const [intro, setIntro] = useState<number | null>(() =>
-    introSeen() || accountDeleted ? null : 0,
+  const [intro, setIntro] = useState(() =>
+    introSeen() || accountDeleted ? null : { intro: 0, away: false },
   );
-  if (asked !== undefined && asked !== intro) setIntro(asked);
+  if (asked && asked.intro !== intro?.intro) setIntro(asked);
   // Out of the history entry, so a reload or the browser's Back doesn't show it again.
   useEffect(() => {
     if (asked !== undefined) navigate({ search: location.search }, { replace: true, state: null });
-  }, [asked, navigate, location.search]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked?.intro]);
   const introOpen = intro !== null;
+  // Asked for on another page, it goes back there (ADR 0058).
+  const closeIntro = () => {
+    setIntro(null);
+    if (intro?.away) navigate(-1);
+  };
   useEffect(() => {
     if (introOpen) markIntroSeen();
   }, [introOpen]);
@@ -210,7 +215,7 @@ function MainMenu() {
           </section>
         ))}
       </div>
-      {introOpen && <Intro key={intro} onClose={() => setIntro(null)} />}
+      {introOpen && <Intro key={intro.intro} onClose={closeIntro} />}
     </section>
   );
 }

@@ -66,11 +66,13 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`, with `AppHeader`:
   "Paper Globe" with `ui/GlobeMark` (left out on `/`, whose title has the name), then
-  the "Main" nav (`LeaderboardNavLink`, hidden when the API can't be reached, and
-  `SettingsNavLink`, a compass rose named "Settings", and `IntroLink`, a "?" that shows the
-  home page's intro, hidden by CSS while a round is played) and `auth/AccountNav`; the footer
+  the "Main" nav (`DiscoveriesNavLink`, a globe on its stand, and `LeaderboardNavLink`, both
+  hidden when the API can't be reached, `SettingsNavLink`, a compass rose named "Settings", and
+  `IntroLink`, a folded map that shows the home page's intro, hidden by CSS while a round is
+  played) and `auth/AccountNav`. Pressed again on its page a button leads back to where the player
+  was (ADR 0058, `HeaderPageLink`; the rules are in `app/wayBack.ts`, shared with `BackLine`); the footer
   is a colophon crediting the data sources; always one line, the brand shrinks to the
-  globe below 500px and the player's name is cut with "…"; it stays at the top
+  globe up to 720px and the player's name is cut with "…"; it stays at the top
   (`app-header--fixed`, ADR 0040), with the waiting round's strip under it, except on the home page, in a round and on screens under
   30rem high, with `scroll-padding-top` keeping focus below it). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error
@@ -85,7 +87,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `useWaitingFill`, which leave out one the data no longer fits, e.g. a country moved region); `app/BackLine` above every page's
   heading but log in's and the like (where the player came from, by the browser's Back, else its
   `parent`, the atlas by default; `app/cameFrom.ts` follows it in `AppShell`, so links carry
-  nothing; a new page needs a label in its `PAGES`); `app/atlasSearch.ts` `useAtlasSearch` (the
+  nothing; a new page needs a label in `PAGES`, `app/wayBack.ts`); `app/atlasSearch.ts` `useAtlasSearch` (the
   region for every link home, remembered in the tab); `game/shownResults.ts` (finished results
   show again on Back and reload, by history entry, never saved twice; a new round drops them).
 - `screens/`: non-game screens (`MainMenu`, the home page (ADR 0024): title card with
@@ -105,7 +107,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   start screen, ADR 0029); the home page keeps
   `territories` in its URL and links, so the setting carries to the next game; `NotFound` (off the map; also an unknown
   game, with its own sentence), `LoginScreen`, `RegisterScreen`,
-  My scores (issue #53: `ScoresScreen` at `/scores`, the second tab of My page, a contents page: a line per
+  My scores (issue #53: `ScoresScreen` at `/scores`, the second tab of Discoveries, a contents page: a line per
   game in the home page's groups with its best, the 3 latest rounds;
   `scores/ScoresGameScreen` at `/scores/:modeId`, a record sheet of regions by methods
   (a "Several regions" row once played) then the game's rounds; `scores/ScoresRoundsScreen`
@@ -144,11 +146,13 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `motionEnabled()`, and is `aria-hidden`.
 - The intro (ADR 0051), `screens/home/Intro`: three cards over the shaded home page, by itself
   once per browser (`settings/intro.ts`; `renderApp` marks it seen unless `firstVisit`) and from
-  the header's "?" (router state, `introState.ts`). A step lights the element with its
-  `data-intro` and makes everything else `inert`; `introLayout.ts` (pure) says where the card
+  the header's folded map (router state, `introState.ts`), which also closes it (`IntroContext`);
+  closed, it goes back to the page it was asked for on. Logged out the last card offers to log in
+  (ADR 0058). A step lights the element with its
+  `data-intro` and makes everything else `inert` but that button; `introLayout.ts` (pure) says where the card
   goes and how far the page scrolls. `MainMenu` takes the request out of the
   history entry, so Back or a reload doesn't show it again.
-- My page (ADR 0057): `MyPageScreen` at `/me` (`?map=capitals|flags`), its head and tabs
+- Discoveries (ADRs 0057, 0058; "My page" in the code): `MyPageScreen` at `/me` (`?map=capitals|flags`), its head and tabs
   (`progress/MyPageHead`) shared with `/scores`. A country is `discovered`, `spotted` or `notYet`
   (words in `progress/states.ts`; never "ink"), per map: countries, capitals, flags. `ProgressGlobe`
   prints with `game/globe/useGlobePrint` (shared with `InsetGlobe`: one picture at a time, the
@@ -156,7 +160,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `globe/dots.ts` has the small countries; sizes and fading change smoothly, never by a threshold.
   The globe is `aria-hidden`: `RegionList` says all it shows. `data/progress.ts` has `ProgressApi`
   (`useProgressApi()`, `useMyProgress`; tests `renderApp(path, { progress })`, default nothing
-  found). Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts`.
+  found). Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts`; `home/GlobeRibbon` leads there from the book.
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
@@ -374,7 +378,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   account links (`AccountNav` in the header);
   the game never needs the API. `AccountNav` (ADR 0018): logged out, "Log in" and an
   outlined "Register"; logged in, the name (with their `IslandMark`) is a disclosure
-  button, not an ARIA menu, opening My page, Account, Log out. Escape (listened for on
+  button, not an ARIA menu, opening Account, Log out. Escape (listened for on
   `document`: Safari doesn't focus a clicked button) and picking a page from it (a plain
   click, not one that opens a new tab) close it and put focus on the name; a click outside
   it, Tab out or any navigation close it and leave focus alone (it is open for one

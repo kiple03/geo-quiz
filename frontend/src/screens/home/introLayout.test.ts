@@ -27,6 +27,21 @@ describe('introLayout (ADR 0051)', () => {
     expect(introLayout('region', book, card, low).card).toEqual({ left: 175, pinned: true });
   });
 
+  it('puts it over the globe there, beside the regions, all of them in sight', () => {
+    const book = { left: 32, top: 250, width: 676, height: 490 };
+    const regions = { left: 72, top: 330, width: 270, height: 330 };
+    const low = { width: 740, height: 360 };
+    const small = { width: 304, height: 200 };
+    const { card: at, scrollTop } = introLayout('region', book, small, low, regions);
+    expect(at).toEqual({ left: 396, pinned: true });
+    expect(scrollTop).toBe(315);
+    // Not where it would cover them.
+    expect(introLayout('region', book, card, low, regions).card).toEqual({
+      left: 175,
+      pinned: true,
+    });
+  });
+
   it('puts it above the games, always on the screen, and on a phone at the bottom', () => {
     const games = { left: 60, top: 700, width: 1160, height: 900 };
     const wide = introLayout('games', games, card, laptop);

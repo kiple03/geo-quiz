@@ -1,5 +1,5 @@
 /** What a step of the intro lights up; the element carries it as `data-intro`. */
-export type IntroPart = 'region' | 'games' | 'header';
+export type IntroPart = 'region' | 'games' | 'header' | 'header-row';
 
 export interface Box {
   left: number;
@@ -31,15 +31,18 @@ const clamp = (value: number, low: number, high: number) =>
  * Where a step's light and card go (ADR 0051): the card beside the region book or, where
  * there is no room, below it; above the games, or at the bottom of a phone's screen; below
  * the header. `part`'s box is in page px. Where the card would end up below the screen, it
- * is pinned to the bottom of it.
+ * is pinned to the bottom of it. `show` is what the region step has to keep in sight (the
+ * regions): on a low, wide screen the card goes over the book beside it (ADR 0058).
  */
 export function introLayout(
   part: IntroPart,
   element: Box,
   card: { width: number; height: number },
   view: { width: number; height: number },
+  show?: Box,
 ): IntroLayout {
-  const margin = part === 'header' ? 2 : 8;
+  const inHeader = part === 'header' || part === 'header-row';
+  const margin = inHeader ? 2 : 8;
   const left = Math.max(4, element.left - margin);
   const top = Math.max(4, element.top - margin);
   const lit = {
@@ -68,7 +71,7 @@ export function introLayout(
     return { lit, card: { left: centred, top: Math.max(GAP, cardTop) }, scrollTop };
   }
 
-  if (part === 'header') {
+  if (inHeader) {
     return { lit, card: { left: across(right - card.width), top: below }, scrollTop: 0 };
   }
 
@@ -77,7 +80,17 @@ export function introLayout(
   const end = (isBeside ? bottom : below + card.height) + GAP;
   const scrollTop = end <= view.height ? 0 : lit.top - TOP;
   if (isBeside) return { lit, card: { left: beside, top: lit.top + 90 }, scrollTop };
-  if (end - scrollTop > view.height)
+  if (end - scrollTop > view.height) {
+    const over = across(right - card.width - GAP);
+    if (show && show.left + show.width <= over) {
+      const middle = show.top + show.height / 2;
+      return {
+        lit,
+        card: { left: over, pinned: true },
+        scrollTop: Math.max(0, middle - view.height / 2),
+      };
+    }
     return { lit, card: { left: centred, pinned: true }, scrollTop };
+  }
   return { lit, card: { left: centred, top: below }, scrollTop };
 }

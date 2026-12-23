@@ -31,7 +31,7 @@ import StateSwatch from './progress/StateSwatch';
 import { useMyProgress } from './progress/useMyProgress';
 
 /**
- * The player's own page (ADR 0057), `/me`: who they are, and a globe of the countries they have
+ * The player's own page (ADR 0057), `/me`, named "Discoveries" (ADR 0058): who they are, and a globe of the countries they have
  * discovered, with a map each for the country, capital and flag games (`?map=capitals`). Its
  * other tab is My scores. Logged out it says what an account gives.
  */
@@ -43,7 +43,7 @@ function MyPageScreen() {
   const username = state.status === 'user' ? state.user.username : null;
   return (
     <section className="my-page">
-      <PageTitle title={pageTitle('My page')} />
+      <PageTitle title={pageTitle('Discoveries')} />
       <BackLine />
       {username !== null ? (
         <>
@@ -52,10 +52,10 @@ function MyPageScreen() {
         </>
       ) : (
         <>
-          <h1>My page</h1>
+          <h1>Discoveries</h1>
           {state.status === 'loading' && <p>Loading…</p>}
           {state.status === 'unavailable' && (
-            <p>Can’t reach the server right now, so your page can’t be shown.</p>
+            <p>Can’t reach the server right now, so your discoveries can’t be shown.</p>
           )}
           {state.status === 'anonymous' && (
             <p>

@@ -96,8 +96,10 @@
   min-width: 0;
 }
 
-/* The main links: the icons' targets are wider than they look. */
-.app-header-links nav[data-intro] {
+/* The main links: the icons' targets are wider than they look. The player's
+   name gives way, never these. */
+.app-header-links .app-main-nav {
+  flex: none;
   gap: var(--space-4);
 }
 
@@ -151,7 +153,8 @@
   height: 1.25rem;
 }
 
-.header-link--icon[aria-current='page']::after {
+.header-link--icon[aria-current='page']::after,
+.header-link--icon.is-current::after {
   right: 0.625rem;
   left: 0.625rem;
 }
@@ -164,15 +167,27 @@
   transition: transform 0.4s ease-out;
 }
 
-/* The intro's "?" in a ring, the compass rose's size. */
-.header-question {
-  display: inline-grid;
-  place-items: center;
-  width: 1.3rem;
-  height: 1.3rem;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-  font: 800 0.85rem/1 var(--font-letter);
+/* The player's globe on its stand, with its name where there is room (ADR 0058). */
+.header-discoveries {
+  gap: 0.45rem;
+  margin-right: var(--space-2);
+}
+
+.header-stand {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+/* The intro's folded map. */
+.header-map {
+  flex: none;
+  width: 1.6875rem;
+  height: 1.40625rem;
+}
+
+.header-map text {
+  font: 800 10.5px var(--font-letter);
 }
 
 /* Not in a round, which it would take the player out of; its results have it again. */
@@ -242,7 +257,7 @@
  * the bottom. Closed, it is [hidden] (display: none), but the change to none waits for
  * the fold back (allow-discrete); @starting-style gives the panels their folded start
  * when it opens. With animations off (data-motion="off") it just appears and goes.
- * Timing: each panel 0.32 s, 0.12 s apart; 3 panels take 0.56 s.
+ * Timing: each panel 0.32 s, 0.12 s apart; 2 panels take 0.44 s.
  */
 .fold-menu {
   position: absolute;
@@ -251,7 +266,7 @@
   top: calc(100% + 0.125rem);
   right: 0;
   min-width: 12rem;
-  transition: display 0.56s allow-discrete;
+  transition: display 0.44s allow-discrete;
 }
 
 .fold-menu-list {
@@ -270,7 +285,7 @@
     transform 0.32s ease-out,
     opacity 0.2s ease-out;
   /* Folding back: the last panel first. */
-  transition-delay: calc((2 - var(--fold, 0)) * 0.12s);
+  transition-delay: calc((1 - var(--fold, 0)) * 0.12s);
 }
 
 .fold-menu-list li:first-child {
@@ -347,6 +362,28 @@
   font-weight: 600;
 }
 
+@media (max-width: 800px) {
+  /* The globe alone (its name stays for screen readers), as wide a target as the icons. */
+  .header-discoveries {
+    justify-content: center;
+    min-width: 2.75rem;
+    margin: 0;
+  }
+
+  .header-discoveries[aria-current='page']::after {
+    right: 0.625rem;
+    left: 0.625rem;
+  }
+
+  .header-discoveries-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 /* Phones: smaller and closer, still one line. */
 @media (max-width: 600px) {
   .app-header-inner {
@@ -374,7 +411,7 @@
   }
 
   /* The icons' targets are wide enough to stand side by side. */
-  .app-header-links nav[data-intro] {
+  .app-header-links .app-main-nav {
     gap: 0;
   }
 
@@ -388,9 +425,9 @@
   }
 }
 
-/* Phones: the globe alone stands for the name (its text stays for screen
+/* Phones and small tablets: the globe alone stands for the name (its text stays for screen
    readers). */
-@media (max-width: 500px) {
+@media (max-width: 720px) {
   .app-brand-name {
     position: absolute;
     width: 1px;
@@ -402,30 +439,57 @@
   }
 }
 
-/* Narrow phones: closer still, so the "?" (ADR 0051) and the account links fit. The
-   player's name gives way, never the links beside it. */
-@media (max-width: 390px) {
-  .app-header-links nav[data-intro] {
-    flex: none;
+/* Narrow phones: closer still, so the icons and the account links fit. */
+@media (max-width: 413px) {
+  .app-header-inner {
+    gap: var(--space-2);
   }
 
-  .header-link--icon {
-    min-width: 2.25rem;
-  }
-}
-
-@media (max-width: 340px) {
-  .app-header-inner,
-  .app-header-links,
-  .app-header-links nav {
+  .app-header-links {
     gap: var(--space-1);
   }
 
-  .header-link--icon {
+  .app-header-links .account-nav {
+    gap: var(--space-2);
+  }
+
+  .header-link--icon,
+  .header-discoveries {
     min-width: 2rem;
   }
 
+  .header-link--icon[aria-current='page']::after,
+  .header-link--icon.is-current::after,
+  .header-discoveries[aria-current='page']::after {
+    right: 0.25rem;
+    left: 0.25rem;
+  }
+
   .header-register {
-    padding: 0 0.4rem;
+    padding: 0 0.5rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .app-header-inner {
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+  }
+
+  .app-header-links .account-nav {
+    gap: 0.375rem;
+  }
+
+  .header-link {
+    font-size: 0.8rem;
+  }
+
+  .header-link--icon,
+  .header-discoveries {
+    min-width: 1.75rem;
+  }
+
+  .header-register {
+    padding: 0 0.3rem;
   }
 }

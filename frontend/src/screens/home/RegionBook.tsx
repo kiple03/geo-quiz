@@ -4,6 +4,7 @@ import { regionsLabel, WORLD_TINT } from '../../game/regions';
 import { placesIn, REGION_OPTIONS, regionTint, WORLD } from '../regionChoice';
 import BookCounts from './BookCounts';
 import BookGlobe from './BookGlobe';
+import GlobeRibbon from './GlobeRibbon';
 import RegionSwatch from './RegionSwatch';
 import './RegionBook.css';
 
@@ -23,7 +24,7 @@ interface RegionBookProps {
  * (hatched, filled when chosen) with its name and how many countries a round there can
  * ask; its rows are the radios. The right page is a globe that turns to the chosen
  * region, its name lettered round the rim; the whole world keeps turning slowly. Under it are
- * a logged-in player's counts (ADR 0057). On a
+ * a logged-in player's counts (ADR 0057), and a ribbon to their globe hangs from the cover (ADR 0058). On a
  * phone it is one page, the key above the globe. A link with several regions checks no
  * row, and the globe faces their middle with their names on the rim.
  */
@@ -62,7 +63,7 @@ function RegionBook({ checked, regions, territories, onChoose }: RegionBookProps
         <span className="book-corner book-corner--br" />
         <div className="book-leaves">
           <div className="book-page book-page--left">
-            <fieldset className="book-key">
+            <fieldset className="book-key" data-intro-show="region">
               <legend className="book-key-title">Pick a region</legend>
               {REGION_OPTIONS.map((option) => {
                 const on = checked === option.value;
@@ -100,6 +101,7 @@ function RegionBook({ checked, regions, territories, onChoose }: RegionBookProps
           </div>
         </div>
       </div>
+      <GlobeRibbon />
     </div>
   );
 }

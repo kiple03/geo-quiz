@@ -47,7 +47,7 @@ describe('page titles', () => {
     ['/scores/rounds', 'All rounds · My scores — Paper Globe'],
     ['/scores/rounds?mode=capital', 'All rounds · Name the capital · My scores — Paper Globe'],
     ['/account', 'Account — Paper Globe'],
-    ['/me', 'My page — Paper Globe'],
+    ['/me', 'Discoveries — Paper Globe'],
   ])('%s is titled “%s” for a player', async (path, title) => {
     renderApp(path, { auth: { getSession: () => Promise.resolve({ username: 'Ann' }) } });
     await waitFor(() => expect(document.title).toBe(title));

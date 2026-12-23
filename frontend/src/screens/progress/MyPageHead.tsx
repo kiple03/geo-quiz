@@ -50,7 +50,7 @@ function MyPageHead({ username, bests, headingRef }: MyPageHeadProps) {
           </dl>
         )}
       </header>
-      <nav className="my-page-tabs" aria-label="My page">
+      <nav className="my-page-tabs" aria-label="Your discoveries">
         <NavLink to="/me" replace>
           Globe
         </NavLink>

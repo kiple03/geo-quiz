@@ -9,6 +9,8 @@ const noIntro = () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument
 const part = (name: string) => document.querySelector(`[data-intro="${name}"]`)!;
 const isInert = (element: Element) => element.closest('[inert]') !== null;
 const introLink = () => screen.getByRole('link', { name: 'Show the intro' });
+const closeLink = () => screen.getByRole('link', { name: 'Close the intro' });
+const asAnn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
 
 function BackButton() {
   const navigate = useNavigate();
@@ -18,13 +20,13 @@ function BackButton() {
 describe('Intro (ADR 0051)', () => {
   it('takes a first visit through the region, the games and the header, then never again', async () => {
     const user = userEvent.setup();
-    const { unmount } = renderApp('/', { firstVisit: true });
+    const { unmount } = renderApp('/', { firstVisit: true, auth: asAnn });
     const first = await intro('Pick a region');
     expect(first).toHaveFocus();
     expect(first).toHaveAccessibleDescription(/part of it.*Step 1 of 3/);
     expect(isInert(part('region'))).toBe(false);
     expect(isInert(part('games'))).toBe(true);
-    expect(isInert(part('header'))).toBe(true);
+    expect(isInert(screen.getByLabelText('Settings'))).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(await intro('Pick a game')).toBeInTheDocument();
@@ -34,7 +36,7 @@ describe('Intro (ADR 0051)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(await intro('Good to know')).toBeInTheDocument();
-    expect(isInert(part('header'))).toBe(false);
+    expect(isInert(screen.getByLabelText('Settings'))).toBe(false);
     await user.click(screen.getByRole('button', { name: 'Start exploring' }));
     noIntro();
     expect(document.querySelector('.app-shell [inert]:not(.fold-menu)')).toBeNull();
@@ -66,9 +68,57 @@ describe('Intro (ADR 0051)', () => {
     await user.keyboard('{Escape}');
     noIntro();
     expect(introLink()).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Paper Globe' })).toBeInTheDocument();
   });
 
-  it('shows again from the "?" of another page, with the region kept', async () => {
+  it('tells a player who is not logged in to keep their scores, and offers to log in', async () => {
+    const user = userEvent.setup();
+    renderApp('/?region=europe', { firstVisit: true });
+    await intro('Pick a region');
+    await screen.findByText('Log in to start your globe');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    const card = await intro('Keep your scores');
+    expect(card).toHaveAccessibleDescription(/play without.*Step 3 of 3/);
+    expect(isInert(screen.getByRole('link', { name: 'Register' }))).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    noIntro();
+    expect(document.querySelector('.app-shell [inert]')).toBeNull();
+    expect(introLink()).not.toHaveClass('is-current');
+  });
+
+  it('is closed by the folded map that opened it, at any step', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+    await user.click(introLink());
+    await intro('Pick a region');
+    expect(closeLink()).toHaveClass('is-current');
+    expect(isInert(closeLink())).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(closeLink());
+    noIntro();
+    expect(introLink()).toHaveFocus();
+    expect(introLink()).not.toHaveClass('is-current');
+    expect(screen.getByRole('heading', { level: 1, name: 'Paper Globe' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['the folded map', () => closeLink()],
+    ['Skip', () => screen.getByRole('button', { name: 'Skip' })],
+  ])('goes back to the page it was opened from, closed with %s', async (_, button) => {
+    const user = userEvent.setup();
+    renderApp('/settings');
+    await user.click(introLink());
+    await intro('Pick a region');
+    await user.click(screen.getByRole('radio', { name: 'Asia' }));
+    await user.click(button());
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    noIntro();
+    expect(introLink()).toHaveFocus();
+  });
+
+  it('shows again from the folded map of another page, with the region kept', async () => {
     const user = userEvent.setup();
     renderApp('/games/capital?region=europe');
     await user.click(introLink());
