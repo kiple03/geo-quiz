@@ -23,6 +23,7 @@ mist over the undiscovered countries was drafted, approved and then dropped agai
   site's `--tint-*` stay). Capitals add a dot, and the name where there is room. Flags fill the
   country, 30% toned as if printed; parts far away have a flag of their own, small countries a
   round one.
+- **A region's small map** shows progress for its own countries only; the land around them is plain.
 - **It stays a globe when zoomed.** Angles from its middle are stretched, so the edge is always the
   horizon.
 - **It turns slowly until touched**, can be flicked, and shows the name of the country pointed at.

@@ -91,6 +91,7 @@ export function landLook(
       ]),
     ),
     states: Object.fromEntries(map) as Record<string, FoundState>,
+    regionOf: Object.fromEntries(own.map(({ id, region }) => [id, region])),
     flags: game === 'flags',
     quiet: cssOf(colors.quiet),
     ground: cssOf(colors.ground),

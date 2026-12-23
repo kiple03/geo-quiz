@@ -13,6 +13,8 @@ export interface LandLook {
   /** By id, for every country on the globe, whatever its state. */
   tints: Readonly<Record<string, string>>;
   states: Readonly<Record<string, FoundState>>;
+  /** `Country.region`, by id. */
+  regionOf: Readonly<Record<string, string>>;
   /** Discovered countries show their flags. */
   flags: boolean;
   /** Land that isn't on the globe's list. */
@@ -141,6 +143,14 @@ export function paintStates(c: Pen, land: GlobeLand, look: LandLook, sheet: Shee
   });
 }
 
+/** Outlines on a region's map: how wide, px, and how strong. */
+const OUTLINES = {
+  around: [0.7, 0.3],
+  undiscovered: [0.8, 0.55],
+  spotted: [1.1, 0.8],
+  discovered: [1.1, 0.8],
+} as const;
+
 /** Hatching over what is clipped, in the picture's own px. */
 function hatch(c: Pen, color: string) {
   c.save();
@@ -159,7 +169,10 @@ function hatch(c: Pen, color: string) {
   c.restore();
 }
 
-/** A region's small map, in the globe's colours. */
+/**
+ * A region's small map, in the globe's colours. Only its own countries show how far the player
+ * is; the land around them is plain, or Russia would fill Asia's map with Europe's colour.
+ */
 export function paintRegion(c: Pen, land: GlobeLand, look: LandLook, flags: Flags, region: string) {
   const { width, height } = REGION_PICTURE;
   const [west, south, east, north] = REGION_BOXES[region];
@@ -190,14 +203,19 @@ export function paintRegion(c: Pen, land: GlobeLand, look: LandLook, flags: Flag
   const shapes = [...land.shapes.values()].map((shape) => ({
     shape,
     parts: inView(shape),
-    state: isAsked(look, shape.id) ? stateIn(look, shape.id) : ('discovered' as const),
+    state: look.regionOf[shape.id] === region ? stateIn(look, shape.id) : ('around' as const),
   }));
   // The discovered last: their outlines are the strongest.
-  for (const wanted of ['undiscovered', 'spotted', 'discovered'] as const) {
+  for (const wanted of ['around', 'undiscovered', 'spotted', 'discovered'] as const) {
     const outlines = new Path2D();
     for (const { shape, parts, state } of shapes) {
       if (state !== wanted || parts.length === 0) continue;
-      c.fillStyle = state === 'discovered' ? colorOf(look, shape.id) : look.ground;
+      c.fillStyle =
+        state === 'around'
+          ? look.quiet
+          : state === 'discovered'
+            ? colorOf(look, shape.id)
+            : look.ground;
       for (const part of parts) {
         c.fill(pathOf(part));
         outlines.addPath(pathOf(part));
@@ -212,8 +230,9 @@ export function paintRegion(c: Pen, land: GlobeLand, look: LandLook, flags: Flag
       c.restore();
     }
     c.strokeStyle = look.ink;
-    c.lineWidth = (wanted === 'undiscovered' ? 0.8 : 1.1) / scale;
-    c.globalAlpha = wanted === 'undiscovered' ? 0.55 : 0.8;
+    const [line, opacity] = OUTLINES[wanted];
+    c.lineWidth = line / scale;
+    c.globalAlpha = opacity;
     c.stroke(outlines);
     c.globalAlpha = 1;
   }
