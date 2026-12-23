@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
  * board (ADR 0046).
  */
 @Service
-class LeaderboardService implements BoardPlaces {
+public class LeaderboardService implements BoardPlaces {
 
   /** Only rounds of this many questions are ranked; keep in step with DEFAULT_QUESTION_COUNT. */
   static final int QUESTIONS = 10;
@@ -45,8 +45,8 @@ class LeaderboardService implements BoardPlaces {
   private static String ranked(String boards) {
     return """
     WITH best AS (
-      SELECT DISTINCT ON (r.mode_id, r.answer_method, r.user_id)
-             r.mode_id, r.answer_method,
+      SELECT DISTINCT ON (r.mode_id, r.answer_method, r.regions, r.user_id)
+             r.mode_id, r.answer_method, r.regions,
              r.user_id, u.username, r.client_round_id, r.score, r.total,
              r.duration_ms,
              -- The time as the board shows it: ties are by what players see.
@@ -58,7 +58,8 @@ class LeaderboardService implements BoardPlaces {
         AND r.total = :questions
         AND r.duration_ms >= :minDuration
         AND (NOT u.hidden_from_leaderboards OR u.id = :shownAnyway)
-      ORDER BY r.mode_id, r.answer_method, r.user_id, r.score DESC, tenths, r.saved_at, r.id
+      ORDER BY r.mode_id, r.answer_method, r.regions, r.user_id, r.score DESC, tenths,
+               r.saved_at, r.id
     ),
     ranked AS (
       SELECT best.*,
@@ -66,7 +67,7 @@ class LeaderboardService implements BoardPlaces {
              row_number() OVER (board ORDER BY score DESC, tenths, saved_at, id) AS place,
              count(*) OVER (board) AS players
       FROM best
-      WINDOW board AS (PARTITION BY mode_id, answer_method)
+      WINDOW board AS (PARTITION BY mode_id, answer_method, regions)
     )
     """
         .formatted(boards);
@@ -232,6 +233,48 @@ class LeaderboardService implements BoardPlaces {
                 rs.getInt("players"),
                 round.roundId().equals(rs.getObject("client_round_id", UUID.class))))
         .optional();
+  }
+
+  /**
+   * A player's place on one board, for their page (ADR 0060).
+   *
+   * @param region null for the whole world
+   * @param players how many players are on the board
+   */
+  public record Place(String modeId, String method, String region, int rank, int players) {}
+
+  /**
+   * Every board that shows the player, i.e. has them in its top {@link #TOP}. Only the boards they
+   * have played for are worked out, in one query. None for a hidden player.
+   */
+  public List<Place> placesOf(long userId) {
+    return counted(
+            jdbc.sql(
+                ranked(
+                        """
+                        cardinality(r.regions) <= 1
+                          AND (r.mode_id, r.answer_method, r.regions) IN (
+                            SELECT mode_id, answer_method, regions FROM rounds
+                            WHERE user_id = :userId AND NOT territories)\
+                        """)
+                    + """
+                    SELECT mode_id, answer_method, regions[1] AS region, rank, players
+                    FROM ranked WHERE user_id = :userId AND place <= :top
+                    """),
+            -1L)
+        .param("userId", userId)
+        .param("top", TOP)
+        .query((rs, row) ->
+            new Place(
+                rs.getString("mode_id"),
+                rs.getString("answer_method"),
+                rs.getString("region"),
+                rs.getInt("rank"),
+                rs.getInt("players")))
+        .stream()
+        // Not one that is gone, e.g. of a game or region that no longer exists.
+        .filter(place -> boardProblems(place.modeId(), place.method(), place.region()).isEmpty())
+        .toList();
   }
 
   private static String[] regionsOf(String region) {

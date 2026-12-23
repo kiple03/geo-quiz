@@ -301,6 +301,44 @@ public class FillService {
   }
 
   /**
+   * A player's place on one board, for their page (ADR 0060).
+   *
+   * @param region null for the whole world
+   * @param players how many players are on the board
+   */
+  public record Place(String region, boolean hard, int rank, int players) {}
+
+  /**
+   * Every board that shows the player, i.e. has them in its top {@link #TOP}. None for a hidden
+   * player.
+   */
+  public List<Place> placesOf(long userId) {
+    record Settings(String region, boolean hard) {}
+    List<Settings> played =
+        jdbc.sql("SELECT DISTINCT region, hard FROM fill_results WHERE user_id = :userId")
+            .param("userId", userId)
+            .query((rs, row) -> new Settings(rs.getString("region"), rs.getBoolean("hard")))
+            .list();
+    // A query a board, as each has its own size; there are 12 at most.
+    return played.stream()
+        .filter(board -> rules.totalIn(board.region()) > 0)
+        .flatMap(board ->
+            ranked(
+                board.region(),
+                board.hard(),
+                -1L,
+                "SELECT rank, players FROM ranked WHERE user_id = :me AND place <= :top")
+                .param("me", userId)
+                .param("top", TOP)
+                .query((rs, row) ->
+                    new Place(
+                        board.region(), board.hard(), rs.getInt("rank"), rs.getInt("players")))
+                .list()
+                .stream())
+        .toList();
+  }
+
+  /**
    * The rank a game nobody saved would have (ADR 0040), for a logged-out player. The browser's
    * word: nothing is stored.
    *

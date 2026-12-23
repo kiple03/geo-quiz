@@ -1,4 +1,4 @@
-/* The player's globe and, beside it or below it, the regions (ADRs 0057, 0059). */
+/* A player's globe and, beside it or below it, the regions (ADRs 0057, 0059, 0060). */
 
 .my-page {
   /* What is above and below the globe: header, way back, head, switch, key, padding. */
@@ -10,6 +10,24 @@
   grid-template-columns: minmax(0, 1.75fr) minmax(19rem, 1fr);
   gap: var(--space-8) 2.5rem;
   align-items: start;
+}
+
+/* With a line about the globe: above the regions, or above it all where they are below. */
+.my-page-body--line {
+  grid-template: 'globe line' auto 'globe regions' 1fr / minmax(0, 1.75fr) minmax(19rem, 1fr);
+  row-gap: var(--space-2);
+}
+
+.my-page-body--line > .my-page-line {
+  grid-area: line;
+}
+
+.my-page-body--line > .my-page-globe {
+  grid-area: globe;
+}
+
+.my-page-body--line > .region-list {
+  grid-area: regions;
 }
 
 /* About the globe's own height, so the footer doesn't jump as it loads. */
@@ -269,6 +287,7 @@
 }
 
 .region-entry-count {
+  white-space: nowrap;
   grid-area: count;
   align-self: end;
 }
@@ -356,9 +375,9 @@
   text-underline-offset: 3px;
 }
 
-/* Beside the globe the list begins under the head's rule. */
+/* Beside the globe the list begins under the rule above it all, or under its line's own. */
 @media (min-width: 62.01rem) {
-  .region-list {
+  .my-page-body:not(.my-page-body--line) > .region-list {
     border-top: 0;
   }
 }
@@ -366,6 +385,11 @@
 @media (max-width: 62rem) {
   .my-page-body {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .my-page-body--line {
+    grid-template: 'line' auto 'globe' auto 'regions' auto / minmax(0, 1fr);
+    row-gap: var(--space-4);
   }
 }
 
@@ -425,5 +449,31 @@
   .globe-key .found-swatch {
     width: 1.35rem;
     height: 1.1rem;
+  }
+}
+
+/* Small phones: the key and the regions' counts still fit on their lines. */
+@media (max-width: 23.25rem) {
+  .globe-key {
+    gap: 0.2rem;
+    font-size: 0.7rem;
+  }
+
+  .globe-key li {
+    gap: 0.25rem;
+  }
+
+  .globe-key .note {
+    font-size: 0.58rem;
+  }
+
+  .globe-key .found-swatch {
+    width: 1.05rem;
+    height: 0.9rem;
+  }
+
+  .region-map {
+    width: 5rem;
+    height: 3.5rem;
   }
 }

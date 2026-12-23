@@ -1,56 +1,61 @@
-/* Who the scores are of, above them (ADR 0057). */
-.player-line {
+/* Who the scores (ADR 0057) or the page (ADR 0060) are about. */
+.player-head {
   display: flex;
   gap: var(--space-4) var(--space-6);
   align-items: center;
   margin-bottom: var(--space-6);
 }
 
-.player-line-island {
+.player-head-island {
   flex: none;
   width: 8.5rem;
 }
 
-.player-line-who {
+.player-head-who {
   flex: 1;
   min-width: 0;
 }
 
-.player-line-who h2 {
+.player-head-who :is(h1, h2) {
   margin: 0 0 var(--space-1);
   overflow-wrap: anywhere;
 }
 
-.player-line-who p {
+/* Focused by "Try again" only, to keep the player's place. */
+.player-head-who h1:focus {
+  outline: none;
+}
+
+.player-head-who p {
   margin: 0;
   color: var(--color-muted);
 }
 
-.player-line .scores-totals {
+.player-head .scores-totals {
   flex-wrap: nowrap;
   margin: 0;
 }
 
 @media (max-width: 37.5rem) {
-  .player-line {
+  .player-head {
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-3);
   }
 
-  .player-line-island {
+  .player-head-island {
     width: 4.75rem;
   }
 
-  .player-line-who p {
+  .player-head-who p {
     font-size: 0.85rem;
   }
 
-  .player-line .scores-totals {
+  .player-head .scores-totals {
     flex-basis: 100%;
     gap: var(--space-4);
   }
 
-  .player-line .scores-totals > div {
+  .player-head .scores-totals > div {
     flex: 1;
     flex-direction: row-reverse;
     gap: 0.4rem;
@@ -58,7 +63,7 @@
     justify-content: flex-end;
   }
 
-  .player-line .scores-totals dd {
+  .player-head .scores-totals dd {
     font-size: 1.15rem;
   }
 }

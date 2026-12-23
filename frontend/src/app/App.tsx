@@ -12,6 +12,7 @@ import LoginScreen from '../screens/LoginScreen';
 import MainMenu from '../screens/MainMenu';
 import MyPageScreen from '../screens/MyPageScreen';
 import NotFound from '../screens/NotFound';
+import PlayerScreen from '../screens/PlayerScreen';
 import PrivacyScreen from '../screens/PrivacyScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import ResetPasswordScreen from '../screens/ResetPasswordScreen';
@@ -39,6 +40,7 @@ function App() {
         <Route path="login" element={<LoginScreen />} />
         <Route path="register" element={<RegisterScreen />} />
         <Route path="me" element={<MyPageScreen />} />
+        <Route path="players/:username" element={<PlayerScreen />} />
         <Route path="scores" element={<ScoresScreen />} />
         <Route path="scores/rounds" element={<ScoresRoundsScreen />} />
         <Route path="scores/fill-the-map" element={<FillScoresScreen />} />

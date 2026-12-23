@@ -49,3 +49,16 @@
     repeating-linear-gradient(-38deg, var(--globe-pencil) 0 1px, transparent 1px 3.5px),
     var(--globe-ground);
 }
+
+/* The key's own sample of a discovered country: a piece of map. */
+.found-swatch--key svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.found-swatch--key polygon {
+  stroke: var(--globe-ink);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}

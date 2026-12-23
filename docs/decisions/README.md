@@ -65,3 +65,4 @@ supersede it with a new one.
 | [0057](0057-my-page-and-the-progress-globe.md)        | My page: a globe of the countries a player has discovered     | Partly superseded by 0058 and 0059                |
 | [0058](0058-discoveries-and-header-buttons.md)        | Discoveries in the header, and buttons that lead back         | Accepted                                          |
 | [0059](0059-the-progress-globe-in-webgl.md)           | A progress globe with flags, drawn with WebGL                 | Accepted                                          |
+| [0060](0060-player-pages.md)                          | A public page for every player                                | Accepted                                          |
