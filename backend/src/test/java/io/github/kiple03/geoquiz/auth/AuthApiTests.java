@@ -111,6 +111,7 @@ class AuthApiTests {
         Arguments.of("Admin", PASSWORD, "username"),
         Arguments.of("Paper-Globe", PASSWORD, "username"),
         Arguments.of(ok, "Password123", "password"),
+        Arguments.of(ok, "Paper_Globe", "password"),
         Arguments.of(ok, "VALID_name", "password"));
   }
 

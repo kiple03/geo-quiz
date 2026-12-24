@@ -13,8 +13,9 @@ what a browser sends.
 ## Decision
 
 - **Reserved names.** Nobody can register a name that looks like the site or the people running it
-  (`account/UsernameRules`). Case, `_`, `-`, digits at the end and digits used as letters don't
-  count, so "adm1n" and "Paper-Globe-2" are refused too.
+  (`account/UsernameRules`): the site's name anywhere in it, or a word like "admin" as the whole name
+  or as one of its words. Case, `_`, `-`, plurals, digits around a word and digits used as letters
+  don't count, so "adm1n", "TheAdmins" and "Paper-Globe-2" are refused too.
 - **Common passwords.** A new password (registering, changing, resetting) can't be one of the 10 000
   most common of at least 8 characters, the site's name or the account's username
   (`account/PasswordRules`). The list is a file on the server,
@@ -36,5 +37,5 @@ what a browser sends.
 ## Consequences
 
 - **Positive:** The easiest guesses don't open an account, and nobody can pose as the site.
-- **Negative:** A few innocent names are refused ("mod2"). An error while making a reset link is only
+- **Negative:** A few innocent names are refused ("mod2", "root-beer"). An error while making a reset link is only
   in the server's log, as one while sending the mail already was.

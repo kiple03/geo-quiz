@@ -4,6 +4,7 @@ import io.github.kiple03.geoquiz.web.InvalidFieldsException;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class UsernameRules {
 
-  /** Refused as the whole name. */
+  /** Refused as the whole name or as a word in it, also in the plural, e.g. "The-Admins". */
   private static final Set<String> RESERVED =
       Set.of(
           "admin",
@@ -47,27 +48,55 @@ public class UsernameRules {
   private static final Set<String> RESERVED_FOLDED = folded(RESERVED);
   private static final Set<String> SITE_NAMES_FOLDED = folded(SITE_NAMES);
 
-  /**
-   * Case, "_", "-", digits at the end and digits that stand for letters don't count. A digit at the
-   * end can be either ("admin1", "PaperGlob3"), so the name is tried both ways.
-   */
+  /** Where a word in a name ends: "_", "-", or a capital after a small letter ("TheAdmin"). */
+  private static final Pattern BETWEEN_WORDS = Pattern.compile("[_-]+|(?<=[a-z])(?=[A-Z])");
+
+  /** Case, "_", "-", digits around a word and digits that stand for letters don't count. */
   static boolean isReserved(String username) {
-    String name = username.toLowerCase(Locale.ROOT).replaceAll("[_-]", "");
-    return isReservedFolded(fold(name)) || isReservedFolded(fold(name.replaceAll("[0-9]+$", "")));
+    String joined = username.replaceAll("[_-]", "");
+    String folded = fold(joined);
+    return SITE_NAMES_FOLDED.stream().anyMatch(folded::contains)
+        || isReservedWord(joined)
+        || BETWEEN_WORDS.splitAsStream(username).anyMatch(UsernameRules::isReservedWord);
   }
 
-  private static boolean isReservedFolded(String name) {
-    return RESERVED_FOLDED.contains(name) || SITE_NAMES_FOLDED.stream().anyMatch(name::contains);
+  /**
+   * A digit at either end can be a letter or not ("PaperGlob3", "admin1", "officia12"), so the word
+   * is tried with every number of them left out.
+   */
+  private static boolean isReservedWord(String word) {
+    for (int start = 0; start < word.length(); start++) {
+      for (int end = word.length(); end > start; end--) {
+        String name = fold(word.substring(start, end));
+        if (RESERVED_FOLDED.contains(name)) return true;
+        if (name.endsWith("s") && RESERVED_FOLDED.contains(name.substring(0, name.length() - 1))) {
+          return true;
+        }
+        if (!isDigit(word.charAt(end - 1))) break;
+      }
+      if (!isDigit(word.charAt(start))) break;
+    }
+    return false;
   }
 
-  /** Characters that look alike become one: "1", "l" and "i" are all "i". */
+  private static boolean isDigit(char c) {
+    return c >= '0' && c <= '9';
+  }
+
+  /** In lower case, with characters that look alike as one: "1", "l" and "i" are all "i". */
   private static String fold(String name) {
-    return name.replace('0', 'o')
+    return name.toLowerCase(Locale.ROOT)
+        .replace('0', 'o')
         .replace('1', 'i')
         .replace('l', 'i')
+        .replace('2', 'z')
         .replace('3', 'e')
         .replace('4', 'a')
-        .replace('5', 's');
+        .replace('5', 's')
+        .replace('6', 'g')
+        .replace('7', 't')
+        .replace('8', 'b')
+        .replace('9', 'g');
   }
 
   private static Set<String> folded(Set<String> names) {

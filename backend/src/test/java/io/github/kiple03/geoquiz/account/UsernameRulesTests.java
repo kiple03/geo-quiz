@@ -23,7 +23,16 @@ class UsernameRulesTests {
         "PaperGlob3",
         "Paperg1obe",
         "0fficia1",
-        "moderat0r99"
+        "moderat0r99",
+        "Admin-Team",
+        "the_admin",
+        "TheAdmin",
+        "admins",
+        "Moderators",
+        "1admin",
+        "officia12",
+        "s7aff",
+        "geoqui2"
       })
   void namesOfTheSiteAndItsPeopleAreReserved(String name) {
     assertThat(UsernameRules.isReserved(name)).isTrue();
@@ -31,7 +40,21 @@ class UsernameRulesTests {
 
   @ParameterizedTest
   @ValueSource(
-      strings = {"Marius", "Badminton", "Modesty", "Rooted", "globe", "GeoFan", "123", "---"})
+      strings = {
+        "Marius",
+        "Badminton",
+        "Modesty",
+        "Rooted",
+        "globe",
+        "GeoFan",
+        "123",
+        "---",
+        "Badmin",
+        "Modern-Art",
+        "SupportiveSue",
+        "7",
+        "a1b2"
+      })
   void otherNamesAreNot(String name) {
     assertThat(UsernameRules.isReserved(name)).isFalse();
   }

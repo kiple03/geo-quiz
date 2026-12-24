@@ -24,8 +24,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class PasswordRules {
 
-  private static final Set<String> SITE_NAMES =
-      Set.of("paperglobe", "paper globe", "paper-globe", "geo quiz", "geo-quiz");
+  /** Compared without spaces, "_" and "-". */
+  private static final Set<String> SITE_NAMES = Set.of("paperglobe", "geoquiz");
 
   private final Set<String> common;
 
@@ -45,7 +45,7 @@ public class PasswordRules {
    */
   public void requireUncommon(String password, String field) {
     String key = password.toLowerCase(Locale.ROOT);
-    if (common.contains(key) || SITE_NAMES.contains(key)) {
+    if (common.contains(key) || SITE_NAMES.contains(key.replaceAll("[ _-]", ""))) {
       throw new InvalidFieldsException(Map.of(field, "is too common. Please pick another"));
     }
   }

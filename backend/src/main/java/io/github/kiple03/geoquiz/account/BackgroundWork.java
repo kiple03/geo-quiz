@@ -6,14 +6,19 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 /**
  * Work a request doesn't wait for (ADR 0065), on one background thread, one after another. The rate
  * limits keep the queue short. Work that fails is logged and dropped. Tests replace it with one
  * that runs the work at once.
+ *
+ * <p>Closed before the mailer (that is what {@code DependsOn} is for): its last work can still send
+ * mail.
  */
 @Component
+@DependsOn("smtpMailer")
 public class BackgroundWork implements AutoCloseable {
 
   private static final Logger log = LoggerFactory.getLogger(BackgroundWork.class);
