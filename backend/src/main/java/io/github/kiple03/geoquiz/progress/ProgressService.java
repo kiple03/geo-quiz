@@ -73,7 +73,7 @@ public class ProgressService implements RoundProgress {
 
   @Override
   public Changes changesBy(long userId, UUID roundId) {
-    Changes changes = new Changes(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+    Changes changes = new Changes(new ArrayList<>(), new ArrayList<>());
     record SavedRound(long id, String modeId) {}
     SavedRound round =
         jdbc.sql(
@@ -109,9 +109,8 @@ public class ProgressService implements RoundProgress {
           String history = rs.getString("history");
           Steps before = Steps.of(history.substring(0, history.length() - 1));
           Steps now = Steps.of(history);
-          if (now.compareTo(before) < 0) changes.faded().add(id);
-          else if (now == before) return;
-          else if (now == Steps.DISCOVERED) changes.discovered().add(id);
+          if (now == before) return;
+          if (now == Steps.DISCOVERED) changes.discovered().add(id);
           else changes.spotted().add(id);
         });
     return changes;

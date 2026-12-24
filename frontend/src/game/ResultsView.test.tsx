@@ -149,20 +149,20 @@ describe('ResultsView', () => {
   it('says what the round changed on the player’s globe (ADR 0057)', async () => {
     const save: RoundsApi['save'] = async (id, round) => ({
       ...(await fakeRoundsApi().save(id, round)),
-      globe: { discovered: ['AAA'], spotted: [], faded: ['BBB'] },
+      globe: { discovered: ['AAA'], spotted: ['BBB'] },
     });
     renderResults({ loggedIn: true, rounds: { save } });
     const note = await screen.findByRole('region', { name: 'On your globe' });
     expect(within(note).getAllByRole('listitem')).toHaveLength(2);
     expect(note).toHaveTextContent('1 newly discovered Alphaland');
-    expect(note).toHaveTextContent('1 faded back Betaland');
+    expect(note).toHaveTextContent('1 spotted Betaland');
     expect(screen.getByRole('button', { name: 'Play again' })).toHaveFocus();
   });
 
   it('says nothing about the globe when the round changed nothing', async () => {
     const save: RoundsApi['save'] = async (id, round) => ({
       ...(await fakeRoundsApi().save(id, round)),
-      globe: { discovered: [], spotted: [], faded: [] },
+      globe: { discovered: [], spotted: [] },
     });
     renderResults({ loggedIn: true, rounds: { save } });
     await screen.findByText(/Saved to/);
