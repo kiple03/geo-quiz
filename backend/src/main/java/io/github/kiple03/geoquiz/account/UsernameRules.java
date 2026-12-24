@@ -33,7 +33,10 @@ public class UsernameRules {
   /** Refused only as the whole name: in a longer one they are innocent, e.g. "root-beer". */
   private static final Set<String> RESERVED_ALONE = Set.of("owner", "root", "system");
 
-  /** Refused anywhere in a name, e.g. "PaperGlobe-Team". */
+  /**
+   * Refused as the whole name, or with only a staff word or "team" beside it, e.g.
+   * "PaperGlobe-Team". A fan's name is fine: "PaperGlobe-Fan".
+   */
   private static final Set<String> SITE_NAMES = Set.of("paperglobe", "geoquiz");
 
   /**
@@ -55,11 +58,23 @@ public class UsernameRules {
   /** Case, "_", "-", digits around a word and digits that stand for letters don't count. */
   static boolean isReserved(String username) {
     String joined = username.replaceAll("[_-]", "");
-    String folded = fold(joined);
-    return SITE_NAMES_FOLDED.stream().anyMatch(folded::contains)
+    return isSiteName(joined)
         || isWordOf(RESERVED_FOLDED, joined)
         || isWordOf(RESERVED_ALONE_FOLDED, joined)
         || BETWEEN_WORDS.splitAsStream(username).anyMatch(word -> isWordOf(RESERVED_FOLDED, word));
+  }
+
+  /** What stands beside the site's name decides: nothing but digits, a staff word or "team". */
+  private static boolean isSiteName(String joined) {
+    String folded = fold(joined);
+    for (String site : SITE_NAMES_FOLDED) {
+      int at = folded.indexOf(site); // folding keeps the length, so it is there in joined too
+      if (at < 0) continue;
+      String rest = joined.substring(0, at) + joined.substring(at + site.length());
+      if (rest.chars().allMatch(c -> isDigit((char) c))) return true;
+      if (isWordOf(RESERVED_FOLDED, rest) || isWordOf(Set.of("team"), rest)) return true;
+    }
+    return false;
   }
 
   /**

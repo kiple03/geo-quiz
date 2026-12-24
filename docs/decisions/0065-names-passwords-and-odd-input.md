@@ -13,7 +13,8 @@ what a browser sends.
 ## Decision
 
 - **Reserved names.** Nobody can register a name that looks like the site or the people running it
-  (`account/UsernameRules`): the site's name anywhere in it, or a word like "admin" as the whole name
+  (`account/UsernameRules`): the site's name, alone or with only a
+  staff word or "team" beside it, or a word like "admin" as the whole name
   or as one of its words. "Root", "system" and "owner" are refused only as the whole name. Case, `_`, `-`, plurals, digits around a word and digits used as letters
   don't count, so "adm1n", "TheAdmins" and "Paper-Globe-2" are refused too.
 - **Common passwords.** A new password (registering, changing, resetting) can't be one of the 10 000

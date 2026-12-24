@@ -34,7 +34,9 @@ class UsernameRulesTests {
         "s7aff",
         "geoqui2",
         "Root",
-        "system1"
+        "system1",
+        "Paper-Globe-2",
+        "paperglobeadmin"
       })
   void namesOfTheSiteAndItsPeopleAreReserved(String name) {
     assertThat(UsernameRules.isReserved(name)).isTrue();
@@ -59,6 +61,10 @@ class UsernameRulesTests {
         "root-beer",
         "RootBeer",
         "beer",
+        "PaperGlobe-Fan",
+        "paperglobelover",
+        "GeoQuizKing",
+        "PaperGlobeGo",
         "Solar_System"
       })
   void otherNamesAreNot(String name) {
