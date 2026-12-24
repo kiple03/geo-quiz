@@ -24,14 +24,14 @@ public class UsernameRules {
           "mod",
           "moderator",
           "official",
-          "owner",
-          "root",
           "security",
           "staff",
           "support",
           "sysadmin",
-          "system",
           "webmaster");
+
+  /** Refused only as the whole name: in a longer one they are innocent, e.g. "root-beer". */
+  private static final Set<String> RESERVED_ALONE = Set.of("owner", "root", "system");
 
   /** Refused anywhere in a name, e.g. "PaperGlobe-Team". */
   private static final Set<String> SITE_NAMES = Set.of("paperglobe", "geoquiz");
@@ -46,6 +46,7 @@ public class UsernameRules {
   }
 
   private static final Set<String> RESERVED_FOLDED = folded(RESERVED);
+  private static final Set<String> RESERVED_ALONE_FOLDED = folded(RESERVED_ALONE);
   private static final Set<String> SITE_NAMES_FOLDED = folded(SITE_NAMES);
 
   /** Where a word in a name ends: "_", "-", or a capital after a small letter ("TheAdmin"). */
@@ -56,20 +57,21 @@ public class UsernameRules {
     String joined = username.replaceAll("[_-]", "");
     String folded = fold(joined);
     return SITE_NAMES_FOLDED.stream().anyMatch(folded::contains)
-        || isReservedWord(joined)
-        || BETWEEN_WORDS.splitAsStream(username).anyMatch(UsernameRules::isReservedWord);
+        || isWordOf(RESERVED_FOLDED, joined)
+        || isWordOf(RESERVED_ALONE_FOLDED, joined)
+        || BETWEEN_WORDS.splitAsStream(username).anyMatch(word -> isWordOf(RESERVED_FOLDED, word));
   }
 
   /**
    * A digit at either end can be a letter or not ("PaperGlob3", "admin1", "officia12"), so the word
    * is tried with every number of them left out.
    */
-  private static boolean isReservedWord(String word) {
+  private static boolean isWordOf(Set<String> reserved, String word) {
     for (int start = 0; start < word.length(); start++) {
       for (int end = word.length(); end > start; end--) {
         String name = fold(word.substring(start, end));
-        if (RESERVED_FOLDED.contains(name)) return true;
-        if (name.endsWith("s") && RESERVED_FOLDED.contains(name.substring(0, name.length() - 1))) {
+        if (reserved.contains(name)) return true;
+        if (name.endsWith("s") && reserved.contains(name.substring(0, name.length() - 1))) {
           return true;
         }
         if (!isDigit(word.charAt(end - 1))) break;

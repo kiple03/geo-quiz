@@ -32,7 +32,9 @@ class UsernameRulesTests {
         "1admin",
         "officia12",
         "s7aff",
-        "geoqui2"
+        "geoqui2",
+        "Root",
+        "system1"
       })
   void namesOfTheSiteAndItsPeopleAreReserved(String name) {
     assertThat(UsernameRules.isReserved(name)).isTrue();
@@ -53,7 +55,11 @@ class UsernameRulesTests {
         "Modern-Art",
         "SupportiveSue",
         "7",
-        "a1b2"
+        "a1b2",
+        "root-beer",
+        "RootBeer",
+        "beer",
+        "Solar_System"
       })
   void otherNamesAreNot(String name) {
     assertThat(UsernameRules.isReserved(name)).isFalse();
