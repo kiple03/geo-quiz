@@ -14,9 +14,6 @@ interface HeaderPageLinkProps {
   below?: string;
   /** Where the player came from (`useHeaderWayBack`, asked once for all the links). */
   back: WayBack | undefined;
-  className?: string;
-  /** Its name, where it isn't all of the link's text. */
-  label?: string;
   children: ReactNode;
 }
 
@@ -26,15 +23,7 @@ interface HeaderPageLinkProps {
  * that page is as they left it, else to the atlas. From a page below it leads to the first page
  * as any link, so the next press leads on out.
  */
-function HeaderPageLink({
-  to,
-  tabs = [to],
-  below,
-  back,
-  className = '',
-  label,
-  children,
-}: HeaderPageLinkProps) {
+function HeaderPageLink({ to, tabs = [to], below, back, children }: HeaderPageLinkProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const from = useCameFrom();
@@ -60,9 +49,8 @@ function HeaderPageLink({
   return (
     <Link
       to={{ pathname: target.pathname, search: target.search }}
-      className={`header-link ${className}`.trimEnd()}
+      className="header-link"
       aria-current={current ? 'page' : undefined}
-      aria-label={label}
       aria-description={description}
       onClick={(event) => {
         if (!goesBack || !isPlainClick(event)) return;

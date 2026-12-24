@@ -16,8 +16,6 @@ export type Progress = Readonly<Record<GlobeGame, GlobeMap>>;
 export interface GlobeChanges {
   discovered: string[];
   spotted: string[];
-  /** Missed: one step back. */
-  faded: string[];
 }
 
 /**
@@ -58,7 +56,7 @@ function parseMap(value: unknown): GlobeMap {
 
 /** A saved round's changes; null if they aren't there (the round is saved all the same). */
 export function parseGlobeChanges(value: unknown): GlobeChanges | null {
-  const { discovered, spotted, faded } = (value ?? {}) as Record<string, unknown>;
-  if (!isIds(discovered) || !isIds(spotted) || !isIds(faded)) return null;
-  return { discovered, spotted, faded };
+  const { discovered, spotted } = (value ?? {}) as Record<string, unknown>;
+  if (!isIds(discovered) || !isIds(spotted)) return null;
+  return { discovered, spotted };
 }

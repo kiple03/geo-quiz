@@ -2,14 +2,19 @@ import HeaderPageLink from './HeaderPageLink';
 import type { WayBack } from './wayBack';
 
 /**
- * The header's link to the settings page (ADR 0026): a small compass rose, named
- * "Settings" for screen readers. Shown to everyone, also when the API can't be reached:
+ * The header's link to the settings page (ADR 0026): a small compass rose and
+ * its name. Shown to everyone, also when the API can't be reached:
  * the settings are kept in this browser.
  */
 function SettingsNavLink({ back }: { back: WayBack | undefined }) {
   return (
-    <HeaderPageLink to="/settings" back={back} className="header-link--icon" label="Settings">
-      <svg className="header-rose" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+    <HeaderPageLink to="/settings" back={back}>
+      <svg
+        className="header-icon header-rose"
+        viewBox="0 0 20 20"
+        aria-hidden="true"
+        focusable="false"
+      >
         <circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" strokeWidth="1" />
         <path
           d="M5 5 9 9M15 5 11 9M15 15 11 11M5 15 9 11"
@@ -30,6 +35,7 @@ function SettingsNavLink({ back }: { back: WayBack | undefined }) {
           fill="currentColor"
         />
       </svg>
+      Settings
     </HeaderPageLink>
   );
 }

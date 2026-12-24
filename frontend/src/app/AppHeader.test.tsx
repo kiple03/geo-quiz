@@ -40,6 +40,15 @@ describe('AppHeader', () => {
     );
   });
 
+  it('gives every button an icon and its word (ADR 0061)', async () => {
+    renderApp('/settings');
+    for (const name of ['Discoveries', 'Leaderboard', 'Settings', 'Log in']) {
+      const link = await within(header()).findByRole('link', { name });
+      expect(link).toHaveTextContent(name);
+      expect(link.querySelector('svg[aria-hidden="true"]'), name).not.toBeNull();
+    }
+  });
+
   it('stays at the top everywhere but on the home page and in a round (ADR 0040)', async () => {
     for (const [path, fixed] of [
       ['/', false],

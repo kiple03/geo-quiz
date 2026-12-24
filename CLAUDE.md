@@ -66,13 +66,14 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`, with `AppHeader`:
   "Paper Globe" with `ui/GlobeMark` (left out on `/`, whose title has the name), then
-  the "Main" nav (`DiscoveriesNavLink`, a globe on its stand, and `LeaderboardNavLink`, both
-  hidden when the API can't be reached, and `SettingsNavLink`, a compass rose named "Settings"),
+  the "Main" nav (`DiscoveriesNavLink`, a globe on its stand, and `LeaderboardNavLink`, hills with a flag, both
+  hidden when the API can't be reached, and `SettingsNavLink`, a compass rose),
   `auth/AccountNav` and, on the home page only, `IntroLink`, a folded map in the corner that shows the
   intro (`--intro-slot` keeps its place free elsewhere, so no link moves between pages). Pressed again on its page a button leads back to where the player
   was (ADR 0058, `HeaderPageLink`; the rules are in `app/wayBack.ts`, shared with `BackLine`); the footer
-  is a colophon crediting the data sources; always one line, the brand shrinks to the
-  globe up to 720px and the player's name is cut with "…"; it stays at the top
+  is a colophon crediting the data sources; always one line, every button an icon and
+  its word (ADR 0061, `ui/headerIcons`), up to 900px the word under the icon, where the brand is the
+  globe with "Home" and logged out there is no Register; a long name is cut with "…" at a fixed width; it stays at the top
   (`app-header--fixed`, ADR 0040), with the waiting round's strip under it, except on the home page, in a round and on screens under
   30rem high, with `scroll-padding-top` keeping focus below it). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error
@@ -281,8 +282,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   or a closer look where it could be several, never a guess). `WorldMap` has one click
   handler on the SVG; dots and crowds take no pointer events and are placed outside React on
   every zoom frame (`updateOverlays`). `data-pointed` marks what a mouse click would answer;
-  `PointedPicture` shows a country that runs off the screen, never its name. Every question
-  starts on the region's view (`initialView: 'return'` glides there).
+  `PointedPicture` shows a country that runs off the screen, never its name. The first
+  question starts on the region's view; the next zoom out from where the last ended to at most 1.5
+  times it (`nextQuestionView`, ADR 0062), never depending on what is asked.
 - Round the world (ADR 0043): the flat maps are on Miller's projection, cut in the Bering Strait
   (`map/worldEdge.ts`), and repeat every `MAP_WIDTH` units. The zoomed layer holds two copies
   (`data-copy`), so a test or script that looks for a shape finds it twice; the second is hidden
@@ -654,9 +656,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `GET /api/leaderboards/fill-the-map?region=&hard=` (neither: whole world, normal; most found,
   then tenths, then first saved; at least `MIN_GAP` per country; only games whose `total` is the
   region's size today) with `/place?region=&hard=&found=&durationMs=`.
-- Progress (ADR 0057): `progress/`, `GET /api/progress/mine`: worked out from the saved rounds
-  when read, nothing stored. `Steps` is the rule (right: a step on, miss: a step back, in the order
-  saved), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
+- Progress (ADRs 0057, 0064): `progress/`, `GET /api/progress/mine`: worked out from the saved rounds
+  when read, nothing stored. `Steps` is the rule (right: a step on, a miss changes nothing,
+  so a country never goes back), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
   the save's `globe` (what the round changed; null for a repeat over the limit). Both take from
   `RateLimits.progress()`, by account. `ProgressService` takes an account id.
 - Players' pages (ADR 0060): `player/`, `GET /api/players/{username}` (public, its own address limit). `PlayerService.PlayerPage`

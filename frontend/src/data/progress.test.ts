@@ -41,10 +41,10 @@ describe('progressApi', () => {
 });
 
 describe('parseGlobeChanges', () => {
-  it('is null for anything but three lists of ids', () => {
-    const changes = { discovered: ['NOR'], spotted: [], faded: [] };
+  it('is null for anything but two lists of ids', () => {
+    const changes = { discovered: ['NOR'], spotted: [] };
     expect(parseGlobeChanges(changes)).toEqual(changes);
     expect(parseGlobeChanges(undefined)).toBeNull();
-    expect(parseGlobeChanges({ discovered: [], spotted: [] })).toBeNull();
+    expect(parseGlobeChanges({ discovered: [] })).toBeNull();
   });
 });

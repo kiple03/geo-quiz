@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
-import { zoomTransform } from 'd3-zoom';
+import { zoomIdentity, zoomTransform } from 'd3-zoom';
 import type { MapBounds } from './geometry';
-import { keepWheel, useMapZoom, visibleExtent } from './useMapZoom';
+import { keepWheel, nextQuestionView, useMapZoom, visibleExtent } from './useMapZoom';
 
 describe('visibleExtent', () => {
   it('is the viewBox in a box of its shape', () => {
@@ -31,6 +31,44 @@ describe('visibleExtent', () => {
       [0, 0],
       [1000, 500],
     ]);
+  });
+});
+
+describe('the view for the next question (ADR 0062)', () => {
+  const FRAME: MapBounds = [
+    [0, 0],
+    [1000, 500],
+  ];
+  const at = (x: number, y: number, k: number) =>
+    zoomIdentity.translate(500, 250).scale(k).translate(-x, -y);
+  const next = (last: typeof zoomIdentity, home: typeof zoomIdentity) => {
+    const view = nextQuestionView(last, home, FRAME, 1000, 500);
+    const [x, y] = view.invert([500, 250]);
+    return { x, y, k: view.k };
+  };
+
+  it('zooms out to 1.5 times the home view, round the same place', () => {
+    expect(next(at(900, 240, 12), zoomIdentity)).toEqual({ x: 900, y: 240, k: 1.5 });
+  });
+
+  it('stays put when the player hardly zoomed in', () => {
+    expect(next(at(500, 260, 1.2), zoomIdentity)).toEqual({ x: 500, y: 260, k: 1.2 });
+  });
+
+  it('goes home from a view further out', () => {
+    expect(next(zoomIdentity, at(300, 200, 4))).toEqual({ x: 300, y: 200, k: 4 });
+  });
+
+  it("stays within what a region's home view shows", () => {
+    // Home shows 175–425 by 137.5–262.5; at zoom 6 the view is 166.7 by 83.3 units.
+    const { x, y, k } = next(at(700, 100, 20), at(300, 200, 4));
+    expect(k).toBe(6);
+    expect(x).toBeCloseTo(425 - 500 / 6);
+    expect(y).toBeCloseTo(137.5 + 250 / 6);
+  });
+
+  it("finds the region on whichever copy of the map it's on", () => {
+    expect(next(at(1310, 200, 20), at(300, 200, 4)).x).toBeCloseTo(310);
   });
 });
 
