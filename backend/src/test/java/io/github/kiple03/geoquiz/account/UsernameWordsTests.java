@@ -21,7 +21,7 @@ class UsernameWordsTests {
       strings = {
         "nigger", "xNiGGeRx", "n1gger", "nig-ger", "niggger", "Hitler88", "heil_hitler",
         "fuck", "fuuuck_you", "TheCunt", "the_cunt", "cunt99", "c-u-n-t", "nazis",
-        "fitte", "stor_kuk", "StorPikk", "pakkis", "neger", "voldtektsmann"
+        "fitte", "stor_kuk", "Kuk69", "StorPikk", "pakkis", "neger", "voldtektsmann"
       })
   void refusesClearCases(String name) {
     assertThat(UsernameWords.isIn(name)).isTrue();
@@ -30,9 +30,32 @@ class UsernameWordsTests {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "Marius", "Niger", "Nigerian", "Scunthorpe", "Hancock", "Therapist", "Grape", "Nazir",
-        "Shore", "Thorensen", "slutt", "TheSlutt", "fagott", "Analyst", "Document", "Whittler",
-        "snigger", "WhoReally", "damn", "faen", "shit", "1488", "a_b-c", "___"
+        "Marius",
+        "MinKuk",
+        "Sung-Kuk",
+        "Niger",
+        "Nigerian",
+        "Scunthorpe",
+        "Hancock",
+        "Therapist",
+        "Grape",
+        "Nazir",
+        "Shore",
+        "Thorensen",
+        "slutt",
+        "TheSlutt",
+        "fagott",
+        "Analyst",
+        "Document",
+        "Whittler",
+        "snigger",
+        "WhoReally",
+        "damn",
+        "faen",
+        "shit",
+        "1488",
+        "a_b-c",
+        "___"
       })
   void letsOtherNamesPass(String name) {
     assertThat(UsernameWords.isIn(name)).isFalse();
@@ -44,7 +67,7 @@ class UsernameWordsTests {
     try (InputStream file = getClass().getResourceAsStream("/data/countries.json")) {
       collect(JsonMapper.shared().readTree(file), names);
     }
-    assertThat(names).hasSizeGreaterThan(500).noneMatch(UsernameWords::isIn);
+    assertThat(names).hasSizeGreaterThan(500).noneMatch(UsernameRules::isRefused);
   }
 
   /** Every text in the file, written as a username could be. */

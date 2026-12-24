@@ -15,7 +15,7 @@ final class UsernameCheck {
   public static void main(String[] args) {
     new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))
         .lines()
-        .filter(UsernameWords::isIn)
+        .filter(UsernameRules::isRefused)
         .forEach(System.out::println);
   }
 }

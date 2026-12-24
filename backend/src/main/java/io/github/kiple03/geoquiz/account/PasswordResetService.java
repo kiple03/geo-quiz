@@ -5,6 +5,7 @@ import io.github.kiple03.geoquiz.account.AccountTokens.Purpose;
 import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
 import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
+import io.github.kiple03.geoquiz.web.InvalidFieldsException;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,8 @@ public class PasswordResetService {
   private final AccountMails mails;
   private final RateLimits limits;
   private final TransactionOperations transactions;
+  private final PasswordRules passwords;
+  private final BackgroundWork background;
 
   PasswordResetService(
       UserRepository users,
@@ -30,39 +33,47 @@ public class PasswordResetService {
       AccountTokens tokens,
       AccountMails mails,
       RateLimits limits,
-      TransactionOperations transactions) {
+      TransactionOperations transactions,
+      PasswordRules passwords,
+      BackgroundWork background) {
     this.users = users;
     this.accounts = accounts;
     this.tokens = tokens;
     this.mails = mails;
     this.limits = limits;
     this.transactions = transactions;
+    this.passwords = passwords;
+    this.background = background;
   }
 
   /** Sends a reset link if an account has this name and a confirmed address. */
   public void requestByUsername(String username, ClientAddress requester) {
-    send(users.findByUsernameIgnoreCase(username), requester);
+    users
+        .findByUsernameIgnoreCase(username)
+        .ifPresent(user -> background.run(() -> send(user, requester)));
   }
 
   /** Sends a reset link if an account has this confirmed address. */
   public void requestByEmail(String email, ClientAddress requester) {
-    send(users.findByEmailIgnoreCase(email), requester);
+    users
+        .findByEmailIgnoreCase(email)
+        .ifPresent(user -> background.run(() -> send(user, requester)));
   }
 
   /**
    * Sends nothing, silently, when the account has no confirmed address or a reset mail limit
    * refuses: a visible refusal would tell that the account exists. These limits are their own, not
-   * shared with confirmation mail, whose refusals the account screen shows. The mail goes out in
-   * the background.
+   * shared with confirmation mail, whose refusals the account screen shows. Runs in the background
+   * (ADR 0065): the request only looks the account up, so it answers as fast whether there is one
+   * or not.
    *
    * <p>Two limits (ADR 0017): one per requester and account, so whoever asks for resets of someone
    * else's account (usernames are public) uses up only their own bucket, not the owner's; and a
    * looser one per account, so many requesters together can't flood the mailbox. A confirmed
    * address belongs to one account, so that also caps the reset mail one mailbox gets.
    */
-  private void send(Optional<User> found, ClientAddress requester) {
-    if (found.isEmpty() || found.get().email() == null) return;
-    User user = found.get();
+  private void send(User user, ClientAddress requester) {
+    if (user.email() == null) return;
     String account = user.username().toLowerCase(Locale.ROOT);
     String requesterKey = requester.host() + " " + account;
     try {
@@ -112,11 +123,15 @@ public class PasswordResetService {
    *
    * @param password already checked against the account rules
    * @throws InvalidLinkException if the link is unknown, expired or used
+   * @throws InvalidFieldsException if the password is the account's username (ADR 0065); the link
+   *     can still be used
    */
   public NewPassword reset(String token, String password) {
     // A bad link costs no hashing; a link used meanwhile is caught under the lock below.
     long userId =
         tokens.ownerOf(token, Purpose.RESET_PASSWORD).orElseThrow(InvalidLinkException::new);
+    User owner = users.findById(userId).orElseThrow(InvalidLinkException::new);
+    passwords.requireNotUsername(password, owner.username(), "password");
     // Hashed before the transaction: the row lock and the connection aren't held for it.
     String hash = accounts.encode(password);
     return transactions.execute(status -> {

@@ -29,7 +29,7 @@ final class UsernameWords {
               "hitler siegheil neonazi whitepower",
               // Norwegian
               "pakkis svartskalle jodesvin joedesvin negerunge",
-              "fittetryne kuksuger horunge voldtekt pedofil masturber")
+              "fittetryne kuksuger storkuk horunge voldtekt pedofil masturber")
           .flatMap(words -> Arrays.stream(words.split(" ")))
           .map(word -> spelled(word, false))
           .collect(Collectors.collectingAndThen(Collectors.joining("|"), Pattern::compile));
@@ -41,13 +41,16 @@ final class UsernameWords {
               "dildo jizz cunt whore slut pussy cock penis vagina anal tits twat cum porn hentai incest",
               "rape raped rapist pedo nazi kkk chink gook spic paki tranny retard",
               // Norwegian
-              "fitte fitta kuk kuken pikk pikken hore ludder knull knulle runk runke",
+              "fitte fitta kuken pikk pikken hore ludder knull knulle runk runke",
               "voldta neger negeren negre svarting")
           .flatMap(words -> Arrays.stream(words.split(" ")))
           .map(word -> spelled(word, true))
           .collect(
               Collectors.collectingAndThen(
                   Collectors.joining("|", "\\d*(?:", ")s?\\d*"), Pattern::compile));
+
+  /** Refused only as the whole name: Korean names have it as a word, e.g. "Min-Kuk". */
+  private static final Pattern WHOLE = Pattern.compile("\\d*" + spelled("kuk", true) + "\\d*");
 
   /** Where a word ends in a name: at _ or -, and before a capital after a small letter. */
   private static final Pattern WORD_ENDS = Pattern.compile("[_-]+|(?<=[a-z0-9])(?=[A-Z])");
@@ -56,6 +59,7 @@ final class UsernameWords {
   static boolean isIn(String username) {
     String joined = username.replaceAll("[_-]", "").toLowerCase(Locale.ROOT);
     return ANYWHERE.matcher(INNOCENT.matcher(joined).replaceAll(" ")).find()
+        || WHOLE.matcher(joined).matches()
         || ALONE.matcher(joined).matches()
         || WORD_ENDS
             .splitAsStream(username)

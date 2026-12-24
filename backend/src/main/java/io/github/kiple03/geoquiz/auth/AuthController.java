@@ -2,7 +2,9 @@ package io.github.kiple03.geoquiz.auth;
 
 import io.github.kiple03.geoquiz.account.AccountService;
 import io.github.kiple03.geoquiz.account.AccountUser;
+import io.github.kiple03.geoquiz.account.PasswordRules;
 import io.github.kiple03.geoquiz.account.User;
+import io.github.kiple03.geoquiz.account.UsernameRules;
 import io.github.kiple03.geoquiz.account.UsernameTakenException;
 import io.github.kiple03.geoquiz.auth.AuthRequests.LoginRequest;
 import io.github.kiple03.geoquiz.auth.AuthRequests.RegisterRequest;
@@ -42,16 +44,22 @@ class AuthController {
   private final AuthenticationManager authenticationManager;
   private final SessionLogin sessionLogin;
   private final RateLimits limits;
+  private final UsernameRules usernames;
+  private final PasswordRules passwords;
 
   AuthController(
       AccountService accounts,
       AuthenticationManager authenticationManager,
       SessionLogin sessionLogin,
-      RateLimits limits) {
+      RateLimits limits,
+      UsernameRules usernames,
+      PasswordRules passwords) {
     this.accounts = accounts;
     this.authenticationManager = authenticationManager;
     this.sessionLogin = sessionLogin;
     this.limits = limits;
+    this.usernames = usernames;
+    this.passwords = passwords;
   }
 
   /**
@@ -67,7 +75,8 @@ class AuthController {
   }
 
   /**
-   * Creates the account and logs it in. Two rate limits by client address (ADR 0015): every
+   * Creates the account and logs it in. A name or password that nobody may have (ADR 0065) is a 400
+   * like any invalid field, before the limits. Two rate limits by client address (ADR 0015): every
    * attempt, shared with login, so names can't be checked for being taken without limit; and
    * accounts created. A taken name is answered (409) before the second, so it is a 409 even when no
    * more accounts may be created; a registration that fails after taking that token gives it back.
@@ -80,6 +89,9 @@ class AuthController {
       @Valid @RequestBody RegisterRequest body,
       HttpServletRequest request,
       HttpServletResponse response) {
+    usernames.requireAllowed(body.username());
+    passwords.requireUncommon(body.password(), "password");
+    passwords.requireNotUsername(body.password(), body.username(), "password");
     ClientAddress address = ClientAddress.of(request);
     limits.authAddress().take(address);
     User user;
