@@ -1,5 +1,6 @@
 package io.github.kiple03.geoquiz;
 
+import io.github.kiple03.geoquiz.account.BackgroundWork;
 import io.github.kiple03.geoquiz.mail.RecordingMailer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -31,5 +32,17 @@ public class TestcontainersConfiguration {
   @Primary
   RecordingMailer recordingMailer() {
     return new RecordingMailer();
+  }
+
+  /** Runs the work at once, so a test sees what it did as soon as the request has answered. */
+  @Bean
+  @Primary
+  BackgroundWork immediateWork() {
+    return new BackgroundWork() {
+      @Override
+      public void run(Runnable work) {
+        work.run();
+      }
+    };
   }
 }

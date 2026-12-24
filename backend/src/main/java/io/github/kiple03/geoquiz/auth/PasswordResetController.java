@@ -6,10 +6,11 @@ import io.github.kiple03.geoquiz.account.EmailAddress;
 import io.github.kiple03.geoquiz.account.EmailService;
 import io.github.kiple03.geoquiz.account.EmailService.Confirmed;
 import io.github.kiple03.geoquiz.account.EmailTakenException;
-import io.github.kiple03.geoquiz.account.InvalidLinkException;
 import io.github.kiple03.geoquiz.account.PasswordResetService;
+import io.github.kiple03.geoquiz.account.PasswordRules;
 import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
+import io.github.kiple03.geoquiz.web.InvalidFieldsException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -34,13 +35,19 @@ class PasswordResetController {
   private final EmailService emails;
   private final AccountMails mails;
   private final RateLimits limits;
+  private final PasswordRules passwords;
 
   PasswordResetController(
-      PasswordResetService resets, EmailService emails, AccountMails mails, RateLimits limits) {
+      PasswordResetService resets,
+      EmailService emails,
+      AccountMails mails,
+      RateLimits limits,
+      PasswordRules passwords) {
     this.resets = resets;
     this.emails = emails;
     this.mails = mails;
     this.limits = limits;
+    this.passwords = passwords;
   }
 
   /** A username or a confirmed email address. */
@@ -75,7 +82,7 @@ class PasswordResetController {
     }
   }
 
-  /** The password follows the registration rules (ADR 0011). */
+  /** The password follows the registration rules (ADRs 0011, 0065). */
   record ResetConfirmRequest(
       @NotNull(message = "is required") @Size(max = 100) String token,
       @NotNull(message = "is required")
@@ -90,10 +97,11 @@ class PasswordResetController {
    * not log in. Every session of the account ends; its failed logins are forgotten, so an owner
    * locked out by someone else's guesses (ADR 0015) gets in; the confirmed address gets a notice. A
    * token that is unknown, expired or used is one 400 on {@code token}. The password is checked
-   * first, so a too-short one doesn't use up the link.
+   * first, so one that is refused doesn't use up the link.
    */
   @PostMapping("/auth/password-reset/confirm")
   ResetResponse reset(@Valid @RequestBody ResetConfirmRequest body, HttpServletRequest request) {
+    passwords.requireUncommon(body.password(), "password");
     NewPassword changed =
         withAuthAddressLimit(request, () -> resets.reset(body.token(), body.password()));
     limits.loginAccount().forget(changed.username().toLowerCase(Locale.ROOT));
@@ -122,15 +130,15 @@ class PasswordResetController {
 
   /**
    * Takes a token from the login and registration address limit (ADR 0015): these endpoints are
-   * public and cost a write or a hash. A bad link or a taken address counts as an attempt; an error
-   * that kept the server from answering gives the token back.
+   * public and cost a write or a hash. A bad link, a taken address or a refused password counts as
+   * an attempt; an error that kept the server from answering gives the token back.
    */
   private <T> T withAuthAddressLimit(HttpServletRequest request, Supplier<T> work) {
     ClientAddress address = ClientAddress.of(request);
     limits.authAddress().take(address);
     try {
       return work.get();
-    } catch (InvalidLinkException | EmailTakenException e) {
+    } catch (InvalidFieldsException | EmailTakenException e) {
       throw e;
     } catch (RuntimeException e) {
       limits.authAddress().giveBack(address);

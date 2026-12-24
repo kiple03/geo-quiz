@@ -106,7 +106,12 @@ class AuthApiTests {
         // 73 bytes; bcrypt would ignore the last one.
         Arguments.of(ok, "a".repeat(73), "password"),
         // 37 characters, but 74 bytes in UTF-8.
-        Arguments.of(ok, "é".repeat(37), "password"));
+        Arguments.of(ok, "é".repeat(37), "password"),
+        // ADR 0065: names of the site and its people, and passwords anyone would try.
+        Arguments.of("Admin", PASSWORD, "username"),
+        Arguments.of("Paper-Globe", PASSWORD, "username"),
+        Arguments.of(ok, "Password123", "password"),
+        Arguments.of(ok, "VALID_name", "password"));
   }
 
   @ParameterizedTest

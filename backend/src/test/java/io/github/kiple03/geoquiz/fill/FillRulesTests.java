@@ -5,9 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.kiple03.geoquiz.fill.FillRequests.FoundRequest;
 import io.github.kiple03.geoquiz.fill.FillRequests.SaveFillRequest;
 import io.github.kiple03.geoquiz.round.CountryData;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +20,9 @@ class FillRulesTests {
 
   private static final Instant START = Instant.parse("2026-12-21T10:00:00Z");
 
-  private final FillRules rules = new FillRules(new CountryData());
+  private final FillRules rules =
+      new FillRules(
+          new CountryData(), Clock.fixed(START.plus(Duration.ofHours(1)), ZoneOffset.UTC));
 
   /** A game found in this order, a second apart, lasting a minute. */
   private static SaveFillRequest game(String region, String... ids) {
@@ -91,5 +97,28 @@ class FillRulesTests {
             UUID.randomUUID(), null, false, START, START.plusSeconds(10), 20_000L, List.of());
     assertThat(rules.problems(longerThanTheGame))
         .containsEntry("durationMs", "is longer than the game");
+  }
+
+  /** Dates no clock gives, up to the furthest an {@link Instant} can hold, are never an error. */
+  @Test
+  void refusesDatesThatCantBe() {
+    assertThat(rules.problems(from(Instant.parse("2999-01-01T00:00:00Z"))))
+        .containsExactly(Map.entry("finishedAt", "is in the future"));
+    assertThat(rules.problems(from(Instant.parse("-5000-01-01T00:00:00Z"))))
+        .containsExactly(Map.entry("startedAt", "is too long ago"));
+    assertThat(rules.problems(between(Instant.MIN, Instant.MAX)))
+        .containsOnlyKeys("startedAt", "finishedAt");
+    // A clock that started again, or runs some hours ahead, doesn't stop a game from being saved.
+    assertThat(rules.problems(from(Instant.EPOCH))).isEmpty();
+    assertThat(rules.problems(from(START.plus(Duration.ofHours(12))))).isEmpty();
+  }
+
+  private static SaveFillRequest from(Instant startedAt) {
+    return between(startedAt, startedAt.plusSeconds(60));
+  }
+
+  private static SaveFillRequest between(Instant startedAt, Instant finishedAt) {
+    return new SaveFillRequest(
+        UUID.randomUUID(), null, false, startedAt, finishedAt, 60_000L, List.of());
   }
 }

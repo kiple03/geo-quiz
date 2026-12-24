@@ -3,6 +3,8 @@ package io.github.kiple03.geoquiz.fill;
 import io.github.kiple03.geoquiz.fill.FillRequests.FoundRequest;
 import io.github.kiple03.geoquiz.fill.FillRequests.SaveFillRequest;
 import io.github.kiple03.geoquiz.round.CountryData;
+import io.github.kiple03.geoquiz.round.GameDates;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -13,7 +15,8 @@ import org.springframework.stereotype.Component;
 /**
  * What a saved game of Fill the map must be (ADR 0047), checked against the country data: every
  * country found is a country (not a territory), in the game's region, and found once; the times go
- * up, no closer than {@link #MIN_GAP}, and fit in the game's time.
+ * up, no closer than {@link #MIN_GAP}, and fit in the game's time; its dates pass {@link
+ * GameDates}.
  */
 @Component
 public class FillRules {
@@ -25,9 +28,11 @@ public class FillRules {
   public static final Duration MIN_GAP = Duration.ofMillis(250);
 
   private final CountryData countries;
+  private final Clock clock;
 
-  FillRules(CountryData countries) {
+  FillRules(CountryData countries, Clock clock) {
     this.countries = countries;
+    this.clock = clock;
   }
 
   /** How many countries a game of this region has (null: the whole world); 0 for no region. */
@@ -47,10 +52,12 @@ public class FillRules {
     if (game.finishedAt().isBefore(game.startedAt())) {
       problems.put("finishedAt", "is before startedAt");
     }
+    GameDates.check(game.startedAt(), game.finishedAt(), clock.instant(), problems);
     if (game.durationMs() < 0) {
       problems.put("durationMs", "must be 0 or more");
-    } else if (Duration.between(game.startedAt(), game.finishedAt()).toMillis()
-        < game.durationMs()) {
+    } else if (Duration.between(game.startedAt(), game.finishedAt())
+            .compareTo(Duration.ofMillis(game.durationMs()))
+        < 0) {
       problems.put("durationMs", "is longer than the game");
     }
     Set<String> seen = new HashSet<>();

@@ -39,6 +39,7 @@ class AccountRateLimitTests {
           mock(AccountMails.class),
           limits,
           mock(SessionLogin.class),
+          new PasswordRules(),
           mock(CsrfTokenRepository.class));
   private final AccountUser ann = new AccountUser(7L, "Ann", null, 0);
   private final DeleteAccountRequest body = new DeleteAccountRequest("secret12");

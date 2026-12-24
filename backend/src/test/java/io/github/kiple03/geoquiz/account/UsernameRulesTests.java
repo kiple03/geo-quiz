@@ -1,0 +1,38 @@
+package io.github.kiple03.geoquiz.account;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/** Names nobody can register (ADR 0065). */
+class UsernameRulesTests {
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "admin",
+        "ADMIN",
+        "_Ad-min_",
+        "admin2026",
+        "adm1n",
+        "Moderator",
+        "PaperGlobe",
+        "Paper_Gl0be-Team",
+        "geo-quiz",
+        "PaperGlob3",
+        "Paperg1obe",
+        "0fficia1",
+        "moderat0r99"
+      })
+  void namesOfTheSiteAndItsPeopleAreReserved(String name) {
+    assertThat(UsernameRules.isReserved(name)).isTrue();
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {"Marius", "Badminton", "Modesty", "Rooted", "globe", "GeoFan", "123", "---"})
+  void otherNamesAreNot(String name) {
+    assertThat(UsernameRules.isReserved(name)).isFalse();
+  }
+}
