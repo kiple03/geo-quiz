@@ -1,0 +1,166 @@
+/* A game's leaderboards (GameBoards, ADR 0063). */
+
+/* Focused by "Try again" only, to keep the player's place. */
+.leaderboard-screen h1:focus {
+  outline: none;
+}
+
+.boards-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: 0.6rem;
+}
+
+.boards-top h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+  line-height: 1.1;
+}
+
+/* The game's picture beside its title: on the page's own paper. */
+.boards-top .game-picture {
+  --tint: var(--color-paper);
+
+  flex: none;
+  width: 13rem;
+}
+
+/* A light drawn box: it asks quietly, next to the red start button of the game itself. */
+.boards-play {
+  flex: none;
+  margin-right: 8px;
+  padding: 0.5rem 1.15rem;
+  color: var(--color-ink);
+  font-family: var(--font-letter);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.boards-play:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The board, on a sheet in the look of the game's card. */
+.home-tile.boards-sheet {
+  display: block;
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 8px;
+  padding: 1rem 0 6px;
+}
+
+.home-tile.boards-sheet:hover {
+  box-shadow: none;
+}
+
+.home-tile.boards-sheet:hover .rough-border {
+  transform: none;
+}
+
+/* Over the scene, whose top corners are empty. */
+.boards-sheet > .boards-choices {
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: 0;
+  padding: 0 1.1rem;
+}
+
+/* No hatching behind the list, so it reads easily. */
+.boards-list {
+  min-height: 12rem;
+  margin: 0 6px;
+  padding: 0.7rem 0.9rem 1rem;
+  background: var(--tint);
+}
+
+.boards-note {
+  padding: 0.36rem 0.8rem;
+  font-family: var(--font-letter);
+}
+
+.boards-list .boards-play {
+  display: block;
+  width: max-content;
+  margin: 1rem auto 0.25rem;
+}
+
+/* Under the hills, not from edge to edge. */
+@media (min-width: 56.25rem) {
+  .boards-list {
+    padding-inline: max(0.9rem, calc(50% - 23rem));
+  }
+}
+
+.boards-login {
+  margin: var(--space-4) 8px 0;
+  font-family: var(--font-letter);
+}
+
+/*
+ * Another board is loading: the last one stays, dimmed, so nothing jumps. It waits a moment,
+ * so a quick answer doesn't flicker.
+ */
+.leaderboard-last {
+  opacity: 0.35;
+  animation: leaderboard-dim 0.2s 0.25s backwards;
+}
+
+@keyframes leaderboard-dim {
+  from {
+    opacity: 1;
+  }
+}
+
+/* Already up: they rise when the board first shows, not again as it dims. */
+:root[data-motion='on'] .leaderboard-last :is([class*='board-peak'], .ink-mark) {
+  animation: none;
+}
+
+/* Without the scene: the choices take their own room over the hills. */
+@media (max-width: 62rem) {
+  .boards-sheet > .boards-choices {
+    height: auto;
+  }
+
+  .boards-sheet .board-peaks {
+    margin: var(--space-6) 6px 0;
+  }
+}
+
+@media (max-width: 37.5rem) {
+  .boards-top {
+    gap: var(--space-2);
+    margin-bottom: 0.4rem;
+  }
+
+  .boards-top h1 {
+    font-size: 1.6rem;
+  }
+
+  .boards-top .game-picture {
+    width: 9rem;
+  }
+
+  .home-tile.boards-sheet {
+    margin: 6px;
+  }
+
+  .boards-sheet > .boards-choices {
+    gap: 0.5rem 0.3rem;
+    padding: 0 0.6rem;
+  }
+
+  .boards-list {
+    padding: 0.4rem 0.3rem 0.8rem;
+  }
+}

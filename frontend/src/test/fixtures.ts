@@ -251,6 +251,7 @@ export function fakeLeaderboardsApi(): LeaderboardsApi {
     boards: () => Promise.resolve([]),
     board: (modeId, method, region) =>
       Promise.resolve({ modeId, method, region, entries: [], you: null }),
+    ranks: () => Promise.resolve([]),
     wouldRank: () => Promise.resolve(1),
   };
 }
@@ -297,6 +298,7 @@ export function fakeFillResultsApi(): FillResultsApi {
     listMine: () => Promise.resolve({ results: [...saved], next: null }),
     bests: () => Promise.resolve(bests()),
     board: () => Promise.resolve({ entries: [], you: null, players: 0 }),
+    ranks: () => Promise.resolve([]),
     wouldRank: () => Promise.resolve(1),
   };
 }

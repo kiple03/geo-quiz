@@ -46,13 +46,13 @@ supersede it with a new one.
 | [0037](0037-small-countries-on-the-map.md)            | Small countries: dots, room for a finger, a fresh view        | Partly superseded by 0062                         |
 | [0038](0038-globe-beside-the-question.md)             | A globe beside the question, and a map to explore after it    | Accepted                                          |
 | [0039](0039-names-that-count-and-nearby-options.md)   | Typed answers take other names; wrong options from nearby     | Accepted                                          |
-| [0040](0040-page-polish.md)                           | Page polish: fixed header, gliding boxes, leaderboard slip    | Accepted                                          |
+| [0040](0040-page-polish.md)                           | Page polish: fixed header, gliding boxes, leaderboard slip    | Partly superseded by 0063                         |
 | [0041](0041-round-window-on-wide-screens.md)          | Capital and flag rounds: a window in the middle, plain flags  | Accepted                                          |
 | [0042](0042-finer-map-shapes.md)                      | Finer map shapes from 1:10m, loaded per country when zoomed   | Partly superseded by 0043                         |
 | [0043](0043-round-the-world-map.md)                   | The map goes all the way round, on the Miller projection      | Accepted                                          |
 | [0044](0044-fill-the-map.md)                          | Fill the map: type every country until the map is full        | Partly superseded by 0054                         |
 | [0045](0045-logins-that-last.md)                      | Logins last 90 days without a visit, and outlast the browser  | Accepted                                          |
-| [0046](0046-fewer-leaderboards.md)                    | Fewer leaderboards, and a first page with the world's nine    | Accepted                                          |
+| [0046](0046-fewer-leaderboards.md)                    | Fewer leaderboards, and a first page with the world's nine    | Partly superseded by 0063                         |
 | [0047](0047-fill-the-map-build.md)                    | Fill the map: a game of its own, its table and its board      | Partly superseded by 0050, 0054                   |
 | [0048](0048-paper-map.md)                             | The flat maps look printed on old paper, drawn by a worker    | Accepted                                          |
 | [0050](0050-turkey-in-asia.md)                        | Turkey counts as Asia                                         | Accepted                                          |
@@ -60,7 +60,7 @@ supersede it with a new one.
 | [0052](0052-ways-back-between-pages.md)               | Ways back between pages: a strip, a back line, kept results   | Partly superseded by 0058                         |
 | [0053](0053-a-limit-on-every-request.md)              | One roomy rate limit on every API request                     | Accepted                                          |
 | [0054](0054-fill-the-map-boards.md)                   | Fill the map: a board for every region, normal and hard       | Accepted                                          |
-| [0055](0055-islands-on-leaderboards.md)               | Every player's island on the leaderboards                     | Accepted                                          |
+| [0055](0055-islands-on-leaderboards.md)               | Every player's island on the leaderboards                     | Partly superseded by 0063                         |
 | [0056](0056-leaderboards-by-region.md)                | The leaderboards' first page shows one region at a time       | Withdrawn                                         |
 | [0057](0057-my-page-and-the-progress-globe.md)        | My page: a globe of the countries a player has discovered     | Partly superseded by 0058 and 0059                |
 | [0058](0058-discoveries-and-header-buttons.md)        | Discoveries in the header, and buttons that lead back         | Partly superseded by 0061                         |
@@ -68,3 +68,4 @@ supersede it with a new one.
 | [0060](0060-player-pages.md)                          | A public page for every player                                | Accepted                                          |
 | [0061](0061-a-word-on-every-header-button.md)         | A word on every header button                                 | Accepted                                          |
 | [0062](0062-a-smaller-zoom-out-between-questions.md)  | A smaller zoom out between questions                          | Accepted                                          |
+| [0063](0063-atlas-leaderboards.md)                    | Leaderboards like pages of an old atlas                       | Accepted                                          |

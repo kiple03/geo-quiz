@@ -1,6 +1,7 @@
 # 0046. Fewer leaderboards: none with territories, and a first page with the world's nine
 
-- **Status:** Accepted. Supersedes the boards with territories of
+- **Status:** Partly superseded by [ADR 0063](0063-atlas-leaderboards.md) (the first page).
+  Supersedes the boards with territories of
   [ADR 0027](0027-countries-and-territories.md), and the choice of game on a board and the
   header link to one of [ADR 0014](0014-leaderboards.md).
 - **Date:** 2026-12-20

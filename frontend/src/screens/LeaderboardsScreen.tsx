@@ -1,41 +1,44 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigationType } from 'react-router';
+import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
+import { Link, useLocation, useNavigationType, type To } from 'react-router';
 import BackLine from '../app/BackLine';
 import { useAuth } from '../auth/authContext';
-import type { FillBoard } from '../data/fillResults';
 import { useFillResultsApi } from '../data/fillResultsContext';
-import type { BoardSummary, LeaderboardEntry } from '../data/leaderboards';
+import type { LeaderboardEntry } from '../data/leaderboards';
 import { useLeaderboardsApi } from '../data/leaderboardsContext';
-import { DEFAULT_QUESTION_COUNT } from '../game/engine/types';
-import { FILL_ID, FILL_TITLE, fillBoardLink } from '../game/fill/fillSettings';
-import { isFillTile, tileGroups } from '../game/modes/tiles';
-import { ANSWER_METHOD_LABELS, leaderboardLink } from '../game/settings';
+import { FILL_ID, fillBoardLink } from '../game/fill/fillSettings';
+import { homeTiles, isFillTile, type HomeTile } from '../game/modes/tiles';
+import { defaultAnswerMethod, leaderboardLink } from '../game/settings';
 import { focusInPlace } from '../ui/focusInPlace';
-import { IslandMark } from '../ui/Island';
 import PageTitle from '../ui/PageTitle';
+import RoughBorder from '../ui/RoughBorder';
 import { pageTitle } from '../ui/titles';
-import { formatClock, isoDuration, ordinal } from './format';
-import { boardKey, errorMessage, type BackFromBoard } from './leaderboard/boardsLinks';
+import BoardList, { JoinRow } from './leaderboard/BoardList';
+import { errorMessage, type BackFromBoard } from './leaderboard/boardsLinks';
+import { inBoardShape } from './leaderboard/fillBoardShape';
+import Hemispheres from './leaderboard/Hemispheres';
+import { isPlayer } from './leaderboard/isPlayer';
+import MountainRange from './leaderboard/MountainRange';
+import GamePicture from './leaderboard/scenes/GamePicture';
+import { useLoad } from './leaderboard/useLoad';
 import './LeaderboardsScreen.css';
-import './ScoresScreen.css';
-import './scoresTable.css';
+import './MainMenu.css';
 
-type Loaded =
-  | { request: string; status: 'ready'; boards: BoardSummary[]; fill: FillBoards }
-  | { request: string; status: 'error'; message: string };
+/** How many of a board a card shows. */
+const TOP = 3;
 
-/** Fill the map's world boards; null for one that couldn't be loaded. */
-interface FillBoards {
-  normal: FillBoard | null;
-  hard: FillBoard | null;
+/** What a card shows of its board. */
+interface CardBoard {
+  top: LeaderboardEntry[];
+  you: LeaderboardEntry | null;
 }
 
+const EMPTY: CardBoard = { top: [], you: null };
+
 /**
- * The leaderboards' first page (ADR 0046): the world board of every game and answer
- * method, grouped and ordered like the home page's games, each with who is 1st and the
- * player's own place, and opening the full board (where the regions are). Fill the map
- * has a line each for its normal and hard map (ADR 0054), from requests of their own: if only
- * one of those fails, its line says so.
+ * The leaderboards' first page (ADR 0063): the whole world. A landscape with a mountain per
+ * game and who is 1st on it, then a card per game in the home page's look and order, with the
+ * top three and the player's own place on the board of its first question and answer method
+ * (Fill the map: the normal map). A card opens the game's boards, where the regions are.
  */
 function LeaderboardsScreen() {
   const { state } = useAuth();
@@ -43,74 +46,94 @@ function LeaderboardsScreen() {
   const fillApi = useFillResultsApi();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const username = state.status === 'user' ? state.user.username : null;
-  const [attempt, setAttempt] = useState(0);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const waiting = state.status === 'loading';
 
-  // Waits for the session, so a logged-in player's ranks aren't loaded twice.
-  const request = state.status === 'loading' ? null : JSON.stringify([username, attempt]);
-  useEffect(() => {
-    if (request === null) return;
-    let current = true;
-    const fillBoard = (hard: boolean) => fillApi.board({ region: null, hard }).catch(() => null);
-    Promise.all([api.boards(), fillBoard(false), fillBoard(true)]).then(
-      ([boards, normal, hard]) => {
-        if (current) setLoaded({ request, status: 'ready', boards, fill: { normal, hard } });
-      },
-      (error: unknown) => {
-        if (current)
-          setLoaded({ request, status: 'error', message: errorMessage(error, 'leaderboards') });
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [api, fillApi, request]);
-  const result = loaded?.request === request ? loaded : null;
+  // Waits for the session, so a logged-in player's places aren't loaded twice. If only Fill the
+  // map's board fails, its card says so.
+  const load = useCallback(async () => {
+    const [boards, fill] = await Promise.all([
+      api.boards(),
+      fillApi.board({ region: null, hard: false }).catch(() => null),
+    ]);
+    const byTile = new Map<string, CardBoard | null>();
+    for (const tile of homeTiles) {
+      if (isFillTile(tile)) {
+        byTile.set(tile.id, fill && cardOfFill(inBoardShape(fill), username));
+        continue;
+      }
+      const { id } = tile.modes[0];
+      const board = boards.find((b) => b.modeId === id && b.method === defaultAnswerMethod(id));
+      byTile.set(tile.id, board ?? EMPTY);
+    }
+    return byTile;
+  }, [api, fillApi, username]);
+  const { result, retry } = useLoad(waiting ? null : load);
 
-  function retry() {
-    headingRef.current?.focus();
-    setAttempt((n) => n + 1);
-  }
-
-  let content;
-  if (result === null) {
-    content = <p>Loading the leaderboards…</p>;
-  } else if (result.status === 'error') {
-    content = (
-      <div role="alert">
-        <p>{result.message}</p>
-        <button type="button" className="button" onClick={retry}>
-          Try again
-        </button>
-      </div>
-    );
-  } else {
-    content = <Boards boards={result.boards} fill={result.fill} username={username} />;
-  }
+  const isYou = isPlayer(username);
+  const boards = result?.status === 'ready' ? result.value : null;
+  const leaders = new Map(
+    [...(boards ?? [])].flatMap(([id, board]) => {
+      const first = board?.top.at(0);
+      return first ? [[id, { username: first.username, you: isYou(first) }] as const] : [];
+    }),
+  );
 
   return (
     <section className="leaderboards-screen">
       <PageTitle title={pageTitle('Leaderboards')} />
       <BackLine />
-      <h1 ref={headingRef} tabIndex={-1}>
-        Leaderboards
-      </h1>
-      <p className="scores-lede">
-        Each player’s best on the whole world: a round of {DEFAULT_QUESTION_COUNT} questions, or one
-        filled map. Open one to see everyone, and the regions.
-      </p>
-      {content}
+      <div className="leaderboards-top">
+        <div className="leaderboards-title">
+          <h1 ref={headingRef} tabIndex={-1}>
+            Leaderboards
+          </h1>
+          <h2 className="home-group-title">
+            <span>Whole world</span>
+          </h2>
+        </div>
+        <Hemispheres />
+      </div>
+      {result?.status === 'error' ? (
+        <div role="alert">
+          <p>{errorMessage(result.error, 'leaderboards')}</p>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              headingRef.current?.focus();
+              retry();
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>
+          <MountainRange leaders={leaders} />
+          <Cards boards={boards} username={username} />
+        </>
+      )}
     </section>
   );
 }
 
-function Boards({
+/** A card's part of a whole board: the top three, and the player's own entry if it is below. */
+function cardOfFill(
+  { entries, you }: ReturnType<typeof inBoardShape>,
+  username: string | null,
+): CardBoard {
+  return {
+    top: entries.slice(0, TOP),
+    you: entries.slice(TOP).find(isPlayer(username)) ?? you,
+  };
+}
+
+function Cards({
   boards,
-  fill,
   username,
 }: {
-  boards: BoardSummary[];
-  fill: FillBoards;
+  /** By tile id; null for one that couldn't be loaded. All null while loading. */
+  boards: ReadonlyMap<string, CardBoard | null> | null;
   username: string | null;
 }) {
   const location = useLocation();
@@ -118,177 +141,93 @@ function Boards({
   const listRef = useRef<HTMLDivElement>(null);
   const backFrom = (location.state as Partial<BackFromBoard> | null)?.board;
 
-  // "← All leaderboards" on a board: focus its line, where the player left. Back and a
+  // "← All leaderboards" on a board: focus its game's card, where the player left. Back and a
   // reload put the page where it was (app/pageScroll), so the focus mustn't move it.
   useEffect(() => {
     if (backFrom === undefined) return;
     const links = listRef.current?.querySelectorAll<HTMLAnchorElement>('a[data-board]') ?? [];
-    const line = [...links].find((link) => link.dataset.board === backFrom);
-    if (navigationType === 'POP') line?.focus({ preventScroll: true });
-    else focusInPlace(line ?? null);
+    const card = [...links].find((link) => link.dataset.board === backFrom);
+    if (navigationType === 'POP') card?.focus({ preventScroll: true });
+    else focusInPlace(card ?? null);
   }, [backFrom, navigationType]);
 
-  const byKey = new Map(boards.map((board) => [boardKey(board.modeId, board.method), board]));
-  const loggedIn = username !== null;
   return (
-    <div ref={listRef}>
-      {tileGroups().map(({ group, tiles }) => {
-        const headingId = `leaderboards-group-${group.id}`;
-        const lines: Line[] = tiles.flatMap((tile) =>
-          isFillTile(tile)
-            ? [fillLine('normal', fill.normal, username), fillLine('hard', fill.hard, username)]
-            : tile.modes.flatMap((mode) =>
-                mode.answerMethods.map((method) => {
-                  const key = boardKey(mode.id, method);
-                  return {
-                    key,
-                    to: leaderboardLink(mode.id, method, [])!,
-                    title: mode.title,
-                    sub: ANSWER_METHOD_LABELS[method].toLowerCase(),
-                    board: byKey.get(key),
-                  };
-                }),
-              ),
-        );
-        return (
-          <section key={group.id} aria-labelledby={headingId}>
-            <h2 id={headingId} className="scores-group">
-              {group.label}
-            </h2>
-            <div className="scores-table-wrap">
-              <table className="scores-table leaderboards-table" aria-labelledby={headingId}>
-                <colgroup>
-                  <col />
-                  <col className="leaderboards-col-first" />
-                  {loggedIn && <col className="leaderboards-col-you" />}
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th scope="col">Game</th>
-                    <th scope="col">In 1st</th>
-                    {loggedIn && (
-                      <th scope="col" className="scores-number">
-                        You
-                      </th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {lines.map((line) => (
-                    <BoardLine key={line.key} line={line} username={username} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        );
-      })}
+    <div ref={listRef} className="board-cards" aria-busy={boards === null}>
+      {boards === null && (
+        <p className="visually-hidden" role="status">
+          Loading the leaderboards…
+        </p>
+      )}
+      {homeTiles.map((tile, i) => (
+        <Card
+          key={tile.id}
+          tile={tile}
+          seed={i}
+          board={boards === null ? undefined : (boards.get(tile.id) ?? null)}
+          username={username}
+        />
+      ))}
     </div>
   );
 }
 
-/** A line on the first page: a board, and what is known of it. */
-interface Line {
-  key: string;
-  to: string | { pathname: string; search: string };
-  title: string;
-  /** Under the title: how the game is answered, or which map. */
-  sub: string;
-  /** Undefined when nobody is on it; null when it couldn't be loaded. */
-  board: Pick<BoardSummary, 'players' | 'first' | 'yourRank'> | null | undefined;
+/** Where a game's card leads, and its game: its first question, on the whole world. */
+function linksOf(tile: HomeTile): { board: To; play: To } {
+  if (isFillTile(tile)) {
+    return { board: fillBoardLink({ region: null, hard: false }), play: `/games/${FILL_ID}` };
+  }
+  const { id } = tile.modes[0];
+  return { board: leaderboardLink(id, defaultAnswerMethod(id), [])!, play: `/games/${id}` };
 }
 
-/** A line of Fill the map (ADR 0054): its board in the shape of the others, found as the score. */
-function fillLine(map: keyof FillBoards, fill: FillBoard | null, username: string | null): Line {
-  const line = {
-    key: boardKey(FILL_ID, map),
-    to: fillBoardLink({ region: null, hard: map === 'hard' }),
-    title: FILL_TITLE,
-    sub: `${map} map`,
-  };
-  if (fill === null) return { ...line, board: null };
-  const asEntry = ({ found, ...entry }: FillBoard['entries'][number]): LeaderboardEntry => ({
-    ...entry,
-    score: found,
-  });
-  const top = fill.entries[0];
-  const mine =
-    fill.you ??
-    fill.entries.find(
-      (entry) => username !== null && entry.username.toLowerCase() === username.toLowerCase(),
-    );
-  return {
-    ...line,
-    board: top && {
-      players: fill.players,
-      first: asEntry(top),
-      yourRank: mine?.rank ?? null,
-    },
-  };
-}
-
-/** One board's line: the game, who is 1st, and the player's own place. */
-function BoardLine({ line, username }: { line: Line; username: string | null }) {
-  const { board } = line;
-  const first = board?.first;
-  const yourRank = board?.yourRank ?? null;
-  const players = board?.players ?? 0;
+/** A game's card: its picture, the top three, the player's place, and the way to its regions. */
+function Card({
+  tile,
+  seed,
+  board,
+  username,
+}: {
+  tile: HomeTile;
+  seed: number;
+  /** Undefined while loading; null when it couldn't be loaded. */
+  board: CardBoard | null | undefined;
+  username: string | null;
+}) {
+  const headingId = `board-card-${tile.id}`;
+  const { board: to, play } = linksOf(tile);
+  const isYou = isPlayer(username);
+  const { top, you } = board ?? EMPTY;
+  const onIt = you !== null || top.some(isYou);
   return (
-    <tr className="leaderboards-line">
-      <td className="scores-lead">
-        <span className="scores-lead-line">
-          <Link
-            to={line.to}
-            className="scores-lead-text scores-game-link leaderboards-link"
-            data-board={line.key}
-          >
-            {line.title}
-            <span className="visually-hidden">, {line.sub}</span>
-          </Link>
-        </span>
-        <span className="scores-sub" aria-hidden="true">
-          {line.sub}
-        </span>
-      </td>
-      {first ? (
-        <td className="leaderboards-first">
-          <span className="leaderboards-name">
-            <IslandMark name={first.username} className="leaderboard-island" />
-            <span className="scores-lead-text">{first.username}</span>
-          </span>
-          <span className="leaderboards-result figure">
-            {first.score < first.total && (
-              <>
-                {first.score}/{first.total} ·{' '}
-              </>
-            )}
-            <time dateTime={isoDuration(first.durationMs, { tenths: true })}>
-              {formatClock(first.durationMs, { tenths: true })}
-            </time>
-          </span>
-        </td>
-      ) : (
-        <td className="scores-none">{board === null ? 'can’t be shown' : 'nobody yet'}</td>
-      )}
-      {username !== null && (
-        <td className="scores-number">
-          {yourRank !== null ? (
-            <>
-              <span
-                className={`leaderboards-rank figure${yourRank === 1 ? ' leaderboards-rank--first' : ''}`}
-              >
-                {ordinal(yourRank)}
-              </span>
-              <span className="scores-sub">of {players}</span>
-            </>
-          ) : (
-            <span className="scores-none" aria-label="not on it">
-              –
-            </span>
-          )}
-        </td>
-      )}
-    </tr>
+    <article
+      className={`home-tile board-card tint-${tile.tint}`}
+      style={{ '--rich': `var(--rich-${tile.tint})` } as CSSProperties}
+      aria-labelledby={headingId}
+    >
+      <RoughBorder seed={seed} />
+      <h3 id={headingId} className="home-tile-name">
+        {tile.title}
+      </h3>
+      <GamePicture game={tile.id} />
+      <div className="board-card-list">
+        {board === null ? (
+          <p className="board-card-note">Can’t be shown right now.</p>
+        ) : (
+          board && (
+            <BoardList entries={top} you={you} isYou={isYou} title={`${tile.title}: top ${TOP}`}>
+              {!onIt && (username !== null || top.length === 0) && (
+                <JoinRow username={username} to={play} label={`Play ${tile.title}`} />
+              )}
+            </BoardList>
+          )
+        )}
+      </div>
+      <p className="board-card-more">
+        <Link to={to} data-board={tile.id} aria-label={`${tile.title}, all regions`}>
+          All regions <span aria-hidden="true">→</span>
+        </Link>
+      </p>
+    </article>
   );
 }
 

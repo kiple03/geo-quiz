@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
@@ -35,6 +36,9 @@ public class LeaderboardService implements BoardPlaces {
 
   /** How many entries a board shows. */
   static final int TOP = 20;
+
+  /** How many of each board the first page shows. */
+  static final int SUMMARY_TOP = 3;
 
   /**
    * Each player's best round on the boards that {@code boards} picks (a condition on the rounds
@@ -297,14 +301,65 @@ public class LeaderboardService implements BoardPlaces {
   }
 
   /**
-   * A world board on the first page (ADR 0046): who is 1st, and the player's own rank.
+   * The player's rank on one of a game's boards.
+   *
+   * @param region null for the whole world
+   */
+  record RegionRank(String region, int rank) {}
+
+  /** The player's rank on each of a game's boards they are on (ADR 0063). */
+  record Ranks(List<RegionRank> ranks) {}
+
+  /**
+   * The player's rank on the world's and every region's board of a mode and answer method, however
+   * far down. Only the boards they have played for are worked out, in one query. None for a hidden
+   * player.
+   *
+   * @throws InvalidFieldsException as {@link #board}
+   */
+  Ranks ranksOf(String modeId, String method, long userId) {
+    Map<String, String> problems = boardProblems(modeId, method, null);
+    if (!problems.isEmpty()) {
+      throw new InvalidFieldsException(problems);
+    }
+    return new Ranks(
+        counted(
+                jdbc.sql(
+                    ranked(
+                            """
+                            r.mode_id = :modeId AND r.answer_method = :method
+                              AND cardinality(r.regions) <= 1
+                              AND r.regions IN (
+                                SELECT regions FROM rounds
+                                WHERE user_id = :userId AND mode_id = :modeId
+                                  AND answer_method = :method AND NOT territories)\
+                            """)
+                        + """
+                        SELECT regions[1] AS region, rank FROM ranked WHERE user_id = :userId
+                        ORDER BY region NULLS FIRST
+                        """),
+                -1L)
+            .param("modeId", modeId)
+            .param("method", method)
+            .param("userId", userId)
+            .query((rs, row) -> new RegionRank(rs.getString("region"), rs.getInt("rank")))
+            .stream()
+            // Not one that is gone, e.g. of a region that no longer exists.
+            .filter(rank -> boardProblems(modeId, method, rank.region()).isEmpty())
+            .toList());
+  }
+
+  /**
+   * A world board on the first page (ADR 0063): its top three, and the player's own entry.
    *
    * @param players how many players are on it
-   * @param yourRank null when logged out or not on it (a hidden player is not on it)
+   * @param top the best {@link #SUMMARY_TOP}, best first
+   * @param you the logged-in player's entry when they are on the board but not in {@code top} (a
+   *     hidden player is not on it)
    */
-  record BoardSummary(String modeId, String method, int players, Entry first, Integer yourRank) {}
+  record BoardSummary(String modeId, String method, int players, List<Entry> top, Entry you) {}
 
-  /** The first page (ADR 0046). */
+  /** The first page (ADR 0046, 0063). */
   record Boards(List<BoardSummary> boards) {}
 
   /**
@@ -315,40 +370,38 @@ public class LeaderboardService implements BoardPlaces {
    */
   Boards worldBoards(Long userId) {
     long me = userId == null ? -1L : userId;
-    record Row(String modeId, String method, long place, long userId, int players, Entry entry) {}
-    List<Row> rows =
+    record Board(String modeId, String method, int players) {}
+    record Row(Board board, long place, Entry entry) {}
+    Map<Board, List<Row>> rows =
         counted(
                 jdbc.sql(
                     ranked("r.regions = '{}'")
                         + """
                         SELECT * FROM ranked
-                        WHERE place = 1 OR user_id = :me
+                        WHERE place <= :top OR user_id = :me
                         ORDER BY mode_id, answer_method, place
                         """),
                 -1L)
+            .param("top", SUMMARY_TOP)
             .param("me", me)
             .query((rs, row) ->
                 new Row(
-                    rs.getString("mode_id"),
-                    rs.getString("answer_method"),
+                    new Board(
+                        rs.getString("mode_id"),
+                        rs.getString("answer_method"),
+                        rs.getInt("players")),
                     rs.getLong("place"),
-                    rs.getLong("user_id"),
-                    rs.getInt("players"),
                     entryOf(rs)))
-            .list();
+            .stream()
+            .collect(Collectors.groupingBy(Row::board, LinkedHashMap::new, Collectors.toList()));
     List<BoardSummary> boards = new ArrayList<>();
-    for (Row row : rows) {
-      if (row.place() == 1) {
-        boards.add(new BoardSummary(row.modeId(), row.method(), row.players(), row.entry(), null));
-      }
-      if (row.userId() == me) {
-        BoardSummary last = boards.getLast();
-        boards.set(
-            boards.size() - 1,
-            new BoardSummary(
-                last.modeId(), last.method(), last.players(), last.first(), row.entry().rank()));
-      }
-    }
+    rows.forEach((board, placed) -> {
+      List<Entry> top =
+          placed.stream().filter(r -> r.place() <= SUMMARY_TOP).map(Row::entry).toList();
+      // Below the top there is only the player's own row.
+      Entry you = placed.size() > top.size() ? placed.getLast().entry() : null;
+      boards.add(new BoardSummary(board.modeId(), board.method(), board.players(), top, you));
+    });
     return new Boards(boards);
   }
 

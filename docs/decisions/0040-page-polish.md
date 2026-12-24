@@ -1,6 +1,7 @@
 # 0040. Page polish: a header that stays, boxes that glide, a leaderboard slip, the place a round would have
 
-- **Status:** Accepted. Supersedes "one page on phones" of
+- **Status:** Partly superseded by [ADR 0063](0063-atlas-leaderboards.md) (the leaderboards'
+  slip and rules). Supersedes "one page on phones" of
   [ADR 0028](0028-region-book-key-and-globe.md), and adds a public call to
   [ADR 0014](0014-leaderboards.md).
 - **Date:** 2026-12-17

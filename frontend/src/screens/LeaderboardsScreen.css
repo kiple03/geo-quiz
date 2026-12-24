@@ -1,100 +1,165 @@
-/* The leaderboards' first page (ADR 0046): a line per world board. */
+/* The leaderboards' first page (ADR 0063): the title, a landscape, and a card per game. */
 
 /* Focused by "Try again" only, to keep the player's place. */
 .leaderboards-screen h1:focus {
   outline: none;
 }
 
-.leaderboards-col-first {
-  width: 24rem;
+.leaderboards-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
 }
 
-.leaderboards-col-you {
-  width: 6.5rem;
+.leaderboards-title {
+  flex: 1;
+  min-width: 0;
 }
 
-.leaderboards-table td {
-  vertical-align: top;
+.leaderboards-title h1 {
+  margin-bottom: 1.15rem;
+  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+  line-height: 1;
 }
 
-/*
- * The whole line opens its board: the link's box covers the row. It starts from the first
- * cell and is as wide as the table, not placed on the row itself: Safari ignores
- * `position: relative` on a table row, and every link then covered the whole table.
- */
-.leaderboards-screen .scores-table-wrap {
-  container-type: inline-size;
+.leaderboards-title h2 {
+  margin: 0;
+  font-size: 1.35rem;
 }
 
-.leaderboards-line .scores-lead {
-  position: relative;
+.leaderboards-top .hemispheres {
+  flex: none;
+  width: 15rem;
 }
 
-.leaderboards-link::after {
+.board-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  padding: 8px;
+}
+
+/* A home page tile that holds a board. The whole card opens it: its link's box covers it. */
+.home-tile.board-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  box-sizing: border-box;
+  height: auto;
+  min-height: 0;
+  padding: 1rem 0 6px;
+  isolation: isolate;
+}
+
+.board-card .home-tile-name {
+  align-self: start;
+  margin: 0;
+  padding: 0 1.25rem;
+  font-size: var(--text-lg);
+}
+
+/* No hatching behind the list, so it reads easily; the border's wobble stays free. */
+.home-tile.board-card > .board-card-list,
+.home-tile.board-card > .board-card-more {
+  z-index: auto;
+  margin: 0 6px;
+  background: var(--tint);
+}
+
+.board-card > .board-card-list {
+  flex: 1;
+  /* Three players' room, so nothing moves when they arrive. */
+  min-height: 7.5rem;
+  padding: 0.6rem 0.75rem 0;
+}
+
+.board-card-note {
+  margin: 0;
+  padding: 0.36rem 0.8rem;
+  font-family: var(--font-letter);
+}
+
+.home-tile.board-card > .board-card-more {
+  /* Static, so its link's area is the whole card, over everything but the row to play. */
+  position: static;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.6rem 1.5rem 0.7rem;
+  font-family: var(--font-letter);
+  font-weight: 600;
+}
+
+.board-card-more a {
+  padding-bottom: 1px;
+  border-bottom: 1.5px solid var(--color-ink);
+  text-decoration: none;
+}
+
+.board-card-more a::after {
   content: '';
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 100cqw;
+  inset: 0;
 }
 
-.leaderboards-line:hover .leaderboards-link {
-  text-decoration: underline;
-  text-decoration-color: var(--color-red);
-  text-underline-offset: 3px;
+/* Its own link, over the card's. */
+.board-card .board-join {
+  position: relative;
+  z-index: 3;
 }
 
-.leaderboards-name {
-  display: flex;
-  align-items: baseline;
-  gap: 0.375rem;
-  font-weight: 700;
+/* The ring goes round the card, not only the words. */
+.board-card-more a:focus-visible {
+  outline: none;
 }
 
-.leaderboards-result {
-  display: block;
-  font-weight: 700;
+.board-card:has(.board-card-more a:focus-visible) {
+  outline: 3px solid var(--color-red);
+  outline-offset: 8px;
 }
 
-.leaderboards-rank {
-  display: inline-block;
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1.2;
+@media (max-width: 48rem) {
+  .board-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    padding: 6px;
+  }
 }
 
-/* 1st: on the player's ochre. */
-.leaderboards-rank--first {
-  padding: 0 0.3125rem;
-  background: var(--color-you);
-  color: var(--color-on-you);
-}
+@media (max-width: 37.5rem) {
+  .leaderboards-top {
+    align-items: flex-end;
+    gap: var(--space-2);
+  }
 
-/* Phones: no dotted leaders, narrower columns. */
-@media (max-width: 37.5em) {
-  .leaderboards-table .scores-lead-line::after {
+  .leaderboards-title h1 {
+    margin-bottom: 0.8rem;
+    font-size: 1.6rem;
+  }
+
+  .leaderboards-title h2 {
+    font-size: 1rem;
+  }
+
+  .leaderboards-title .home-group-title::after {
     display: none;
   }
 
-  .leaderboards-col-first {
-    width: 36%;
+  .leaderboards-top .hemispheres {
+    width: 4.5rem;
   }
 
-  .leaderboards-col-you {
-    width: 4rem;
-  }
-
-  /* The game and its method may wrap; only a player's name is cut with "…". */
-  .leaderboards-table .scores-lead .scores-lead-text,
-  .leaderboards-table .scores-lead .scores-sub {
-    white-space: normal;
-  }
-
-  /* A long result ("188/197 · 21:52.4") goes on two lines rather than being cut. */
-  .leaderboards-result {
-    white-space: normal;
-  }
-
-  .leaderboards-rank {
+  .board-card .home-tile-name {
+    padding: 0 0.9rem;
     font-size: 1.0625rem;
+  }
+
+  .board-card > .board-card-list {
+    min-height: 6.75rem;
+    padding: 0.4rem 0.4rem 0;
+  }
+
+  .home-tile.board-card > .board-card-more {
+    padding: 0.4rem 0.95rem 0.6rem;
   }
 }

@@ -241,7 +241,7 @@ describe('Finished results (ADR 0052)', () => {
 describe('The line above a heading (ADR 0052)', () => {
   it('leads to the page the player came from, as they left it', async () => {
     const user = open('/leaderboard/capital?region=europe');
-    await screen.findByText(/No ranked rounds yet/);
+    await screen.findByText('Nobody is here yet.');
     await user.click(screen.getByRole('radio', { name: 'Asia' }));
     await click(user, 'Settings');
     await click(user, 'Back to the leaderboard');
@@ -325,7 +325,7 @@ describe('A header button pressed again (ADR 0058)', () => {
     await screen.findByRole('link', { name: 'Leaderboard' });
     await click(user, 'Leaderboard');
     await heading('Leaderboards');
-    // To a board, as from its line on the first page.
+    // To a board, as from its card on the first page.
     await user.click(
       (await screen.findAllByRole('link')).find((link) =>
         link.getAttribute('href')?.startsWith('/leaderboard/'),

@@ -114,15 +114,17 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   (a "Several regions" row once played) then the game's rounds; `scores/ScoresRoundsScreen`
   at `/scores/rounds?mode=`; all share `scores/useMyScores` (rounds 5 more at a time,
   focus to the first new row) and `scores/ScoresParts`; "← My scores" from a game focuses
-  its line via `scoresBackState`), `LeaderboardsScreen` at `/leaderboard` (ADR 0046: the
-  first page, a line per world board (two for Fill the map: normal, hard) in the home page's order with who is 1st and the
-  player's place; "← All leaderboards" on a board focuses its line via `boardBackState`),
-  `LeaderboardScreen` at `/leaderboard/:modeId` (the top
-  three as hills above the table, `leaderboard/BoardPeaks`: podium order, height by
-  place, `aria-hidden`, each player's island over their name, a new `key` per board so they rise again; on a phone
-  (`ui/useNarrow`) the choices fold into `leaderboard/FilterSlip`, which names the board, and
-  the rules go below it; while another board loads the last one stays, dimmed and `inert`,
-  ADR 0040), `SettingsScreen` at
+  its line via `scoresBackState`), `LeaderboardsScreen` at `/leaderboard` (ADR 0063: the
+  whole world; `leaderboard/MountainRange`, a mountain per game with who is 1st, then a card per
+  home tile: `scenes/GamePicture`, `leaderboard/BoardList` (rank, island, name, time), a dashed "Play" row for a
+  player not on it; "← All leaderboards" on a board focuses its game's card via `BackFromBoard`),
+  `LeaderboardScreen` at `/leaderboard/:modeId` and `leaderboard/FillLeaderboard`, both on
+  `leaderboard/GameBoards`: `RegionScale` (the regions with the player's place on each), `DrawnChoice` for the
+  question (changes the mode in the path) and method, `BoardPeaks` (the top three as hills: podium
+  order, `aria-hidden`, a new `key` per board so they rise again) in `HillScene`, whose things at
+  the sides stay mounted (none below 62rem, `ui/useNarrow`), the list, and "Play"; the last board stays,
+  dimmed and `inert`, while another loads (ADR 0040). `leaderboard/scenes/` draws the globes, balloons,
+  monuments and ships; they take `--tint` and `--rich` (the game's dark shade, `--rich-*`) from a parent), `SettingsScreen` at
   `/settings` (ADR 0026: the atlas's key, a sample per setting from
   `settings/KeySamples`),
   `AccountScreen` at `/account` (issue #75: the island and name, "On the map since";
@@ -165,17 +167,18 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   (`useProgressApi()`, `useMyProgress`; tests `renderApp(path, { progress })`, default nothing
   found). `progress/PlayerGlobe` (globe, switch, key and regions) is shared with players' pages, so its words never
   say whose it is. Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts`; `home/GlobeRibbon` leads there from the book.
-- Players' pages (ADR 0060): `PlayerScreen` at `/players/:username`, linked from the islands and names in `BoardTable`
+- Players' pages (ADR 0060): `PlayerScreen` at `/players/:username`, linked from the islands and names in `BoardList`
   (`players/playerLink.ts`; not from the hills, which are `aria-hidden`): `progress/PlayerHead` (shared with
   `/scores`), `players/BestPlaces`, `PlayerGlobe` with "Ida has discovered 27 countries you haven't." The player's own name goes to
   `/me`. `data/players.ts` has `PlayersApi` (`usePlayersApi()`; tests `renderApp(path, { players })`, default no player).
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
-  under new-password fields; `aria-hidden`, the text nearby says it), `Highlighter` (the
-  player's row: Rough.js's generator (`ui/loadRough.ts`, in components via
-  `ui/useRoughGenerator`, shared with `RoughBorder`, the
-  home tiles' hand-drawn dash-dot border and hatching), lazy-loaded in its own chunk, drawn behind a table
-  in a positioned box; inks in once with CSS, so it follows the animation setting),
+  under new-password fields; `aria-hidden`, the text nearby says it), `Ink` (ADR 0063:
+  hand-drawn marks behind the text of a parent with `ink-holder`: `row`, `word`, `box`, `dashed`; gold only for a 1st
+  place; Rough.js's generator (`ui/loadRough.ts`, in components via `ui/useRoughGenerator`, shared with
+  `RoughBorder`, the home tiles' hand-drawn dash-dot border and hatching), lazy-loaded in its own
+  chunk; inks in once with CSS, so it follows the animation setting), `SeaChart` (compass roses
+  and their lines, the leaderboards' background),
   `ContourPaper` (contour lines, spot heights and a lettered grid from seeded noise,
   `contourTerrain.ts`, with d3-contour lazy-loaded in its own chunk; terrain from the
   page's path; lines in 1024px strips, each its own SVG, so only those in view are
@@ -207,7 +210,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   start layout. A new mode needs a registry entry and a tile, nothing in the screens.
 - Start screens (ADR 0024), `game/start/`: `StartScreen` at `/games/:modeId` (a tile opens
   its first mode's): rows Question (a tile's modes; keeps the method where offered) and
-  Answer by (`AnswerChoice`, shared with the leaderboard: a row also for one method), in the URL, then Countries (`CountriesChoice`, ADR 0027: "46 countries" /
+  Answer by (`AnswerChoice`: a row also for one method), in the URL, then Countries (`CountriesChoice`, ADR 0027: "46 countries" /
   "All 51, with territories", counted from the mode's pool for the region, the
   territories named above), then "After a right answer" (the speedrun setting, not in the URL); above them the region, `game/RegionPicker` (ADR 0051: a row of
   chips with the book's swatches; also on Fill the map's start screen and its end); the best for exactly these settings
@@ -458,15 +461,14 @@ result)` → `{ round, place, globe }`, the player's `BoardPlace` on the round's
   own id. It is dropped once saved or rejected (400), on "Play again", and whenever a
   new round starts. `setupTests.ts` clears
   `sessionStorage`.
-- Leaderboards (ADRs 0014, 0022, 0046): `data/leaderboards.ts` has `LeaderboardsApi`
+- Leaderboards (ADRs 0014, 0022, 0046, 0063): `data/leaderboards.ts` has `LeaderboardsApi`
   (`boards()` for the first page, `board(modeId, method, region)`, region null for the
-  world), got with `useLeaderboardsApi()`;
+  world, `ranks(modeId, method)`: the player's rank per region, logged in only), got with `useLeaderboardsApi()`;
   tests pass `renderApp(path, { leaderboards })` (default `fakeLeaderboardsApi()`: every
   board empty). `LeaderboardScreen` takes the region and answer method from the URL like
   `/play` (`game/settings.ts`, `leaderboardLink(modeId, method, regions, territories)`:
   undefined for several regions or territories, which are on no board; `?territories=on`
-  is ignored there), with "Answer by" chips for games with several and the Region chips;
-  the game is chosen on the first page. The start screen says rounds with territories are
+  is ignored there). The start screen says rounds with territories are
   on no board, and the results' note too. A game's My scores page
   splits its record sheet by the setting (chips once played with territories; without
   `?territories=` it opens on the one the player has played, so rounds saved before
@@ -482,7 +484,7 @@ result)` → `{ round, place, globe }`, the player's `BoardPlace` on the round's
   grain is `body::before`, under the content. `AppShell` lays contour paper on the
   full-width `.app-sheet` (between header and footer) on every page but a game's
   (`/play/<mode>` or `/games/<mode>` of a mode that exists): game pages stay calm; `/me` and `/scores`
-  and players' pages have old paper instead (`app/OldPaper.css`, ADR 0059). SVG hatch patterns:
+  and players' pages have old paper instead (`app/OldPaper.css`, ADR 0059), the leaderboards a sea chart (ADR 0063). SVG hatch patterns:
   `app/HatchPatterns.tsx` (`url(#hatch-ok)`), drawn in user units, so they would thicken
   on a zoomed map; `WorldMap` has its own, scaled with the zoom. The CSS
   hatch tokens are declared on every element, so they take locally set colours.
@@ -655,7 +657,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   and `/mine/bests` (fewest missed, then time), and 12 public boards (ADR 0054),
   `GET /api/leaderboards/fill-the-map?region=&hard=` (neither: whole world, normal; most found,
   then tenths, then first saved; at least `MIN_GAP` per country; only games whose `total` is the
-  region's size today) with `/place?region=&hard=&found=&durationMs=`.
+  region's size today) with `/place?region=&hard=&found=&durationMs=` and `/mine?hard=` (the player's ranks).
 - Progress (ADR 0057): `progress/`, `GET /api/progress/mine`: worked out from the saved rounds
   when read, nothing stored. `Steps` is the rule (right: a step on, miss: a step back, in the order
   saved), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
@@ -664,7 +666,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 - Players' pages (ADR 0060): `player/`, `GET /api/players/{username}` (public, its own address limit). `PlayerService.PlayerPage`
   is all that anyone may know of a player; `PlayerApiTests` lists its fields, and the privacy page says them.
   A hidden player gets the same 404 as an unknown one. Places come from `LeaderboardService.placesOf` and `FillService.placesOf`.
-- Leaderboards (ADRs 0014, 0022, 0046): `leaderboard/`,
+- Leaderboards (ADRs 0014, 0022, 0046, 0063): `leaderboard/`,
   `GET /api/leaderboards/{modeId}?method=&region=` (public; `method` required). A board is
   a mode and method on the whole world or one region, of rounds without territories (54
   boards); each player's best round
@@ -673,11 +675,12 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   tenths of a second (as shown; ties share a rank), then first saved; top 20 plus the
   logged-in player's own entry (`you`). Only regions with at least 10 places asked
   (`CountryData.countIn(region, false)`). `GET /api/leaderboards` (the first page): each
-  world board somebody is on, its `players`, `first` and `yourRank`, in one query. Worked
+  world board somebody is on, its `players`, `top` three and `you` (further down), in one query. Worked
   out when read,
   not stored. `GET /api/leaderboards/{modeId}/place?...&score=&durationMs=` (ADR 0040, public,
   same rate limit) gives the `rank` a round would have, null if too fast; it takes the
-  browser's word, as nothing is stored. Hide a player by hand:
+  browser's word, as nothing is stored. `GET /api/leaderboards/{modeId}/mine?method=` (logged in) gives the
+  player's rank on each board of a game they are on. Hide a player by hand:
   `UPDATE users SET hidden_from_leaderboards = true WHERE ...`.
 - Rate limits (ADR 0015): `ratelimit/`, token buckets in memory (Bucket4j in Caffeine).
   Every API request but the health checks takes from one roomy `AddressLimit`
