@@ -69,3 +69,4 @@ supersede it with a new one.
 | [0061](0061-a-word-on-every-header-button.md)         | A word on every header button                                 | Accepted                                          |
 | [0062](0062-a-smaller-zoom-out-between-questions.md)  | A smaller zoom out between questions                          | Accepted                                          |
 | [0064](0064-the-globe-only-fills-up.md)               | The globe only fills up                                       | Accepted                                          |
+| [0066](0066-words-no-username-may-have.md)            | Words no username may have                                    | Accepted                                          |

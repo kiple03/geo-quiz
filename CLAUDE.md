@@ -678,7 +678,8 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   not stored. `GET /api/leaderboards/{modeId}/place?...&score=&durationMs=` (ADR 0040, public,
   same rate limit) gives the `rank` a round would have, null if too fast; it takes the
   browser's word, as nothing is stored. Hide a player by hand:
-  `UPDATE users SET hidden_from_leaderboards = true WHERE ...`.
+  `deploy/names.sh hide NAME` on the server. Words no new username may have are in
+  `account/UsernameWords` (ADR 0066: clear cases only, never a place or a common name).
 - Rate limits (ADR 0015): `ratelimit/`, token buckets in memory (Bucket4j in Caffeine).
   Every API request but the health checks takes from one roomy `AddressLimit`
   (`security/RequestLimitFilter`, ADR 0053), before any database work; the rest are for single
