@@ -109,6 +109,7 @@ class AuthApiTests {
         Arguments.of(ok, "é".repeat(37), "password"),
         // ADR 0065: names of the site and its people, and passwords anyone would try.
         Arguments.of("Admin", PASSWORD, "username"),
+        Arguments.of("Hitler88", PASSWORD, "username"),
         Arguments.of("Paper-Globe", PASSWORD, "username"),
         Arguments.of(ok, "Password123", "password"),
         Arguments.of(ok, "Paper_Globe", "password"),

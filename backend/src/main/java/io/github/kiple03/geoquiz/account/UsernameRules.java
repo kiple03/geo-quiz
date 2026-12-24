@@ -10,8 +10,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Which usernames nobody can register, besides the format (ADR 0065): those that look like the site
- * or the people running it. Only for new accounts: a login never checks this. The answer is the
- * same for every refused name.
+ * or the people running it, and those with a word no name may have ({@link UsernameWords}, ADR
+ * 0066). Only for new accounts: a login never checks this. The answer is the same for every refused
+ * name.
  */
 @Component
 public class UsernameRules {
@@ -43,9 +44,13 @@ public class UsernameRules {
    * @throws InvalidFieldsException on {@code username} if the name can't be registered
    */
   public void requireAllowed(String username) {
-    if (isReserved(username)) {
+    if (isRefused(username)) {
       throw new InvalidFieldsException(Map.of("username", "can't be used. Please pick another"));
     }
+  }
+
+  static boolean isRefused(String username) {
+    return isReserved(username) || UsernameWords.isIn(username);
   }
 
   private static final Set<String> RESERVED_FOLDED = folded(RESERVED);
