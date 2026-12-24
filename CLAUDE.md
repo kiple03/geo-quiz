@@ -281,8 +281,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   or a closer look where it could be several, never a guess). `WorldMap` has one click
   handler on the SVG; dots and crowds take no pointer events and are placed outside React on
   every zoom frame (`updateOverlays`). `data-pointed` marks what a mouse click would answer;
-  `PointedPicture` shows a country that runs off the screen, never its name. Every question
-  starts on the region's view (`initialView: 'return'` glides there).
+  `PointedPicture` shows a country that runs off the screen, never its name. The first
+  question starts on the region's view; the next zoom out from where the last ended to at most 1.5
+  times it (`nextQuestionView`, ADR 0062), never depending on what is asked.
 - Round the world (ADR 0043): the flat maps are on Miller's projection, cut in the Bering Strait
   (`map/worldEdge.ts`), and repeat every `MAP_WIDTH` units. The zoomed layer holds two copies
   (`data-copy`), so a test or script that looks for a shape finds it twice; the second is hidden

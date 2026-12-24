@@ -1,6 +1,7 @@
 # 0037. Small countries get dots and room for a finger; every question starts on the region
 
-- **Status:** Accepted. Supersedes the markers of
+- **Status:** Partly superseded by [ADR 0062](0062-a-smaller-zoom-out-between-questions.md) (the
+  view a question starts on). Supersedes the markers of
   [ADR 0004](0004-map-zoom-and-markers.md), and its rule (kept in
   [ADR 0006](0006-region-quizzes.md) and [ADR 0036](0036-round-on-one-screen.md)) that the
   player's zoom carries over to the next question.

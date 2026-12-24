@@ -43,7 +43,7 @@ supersede it with a new one.
 | [0034](0034-server-at-netcup.md)                      | The server is at netcup, not OVHcloud                         | Accepted                                          |
 | [0035](0035-watching-the-site.md)                     | Watching the site: Better Stack, and a monthly deploy         | Accepted                                          |
 | [0036](0036-round-on-one-screen.md)                   | A round fits on one screen, and pages don't jump              | Partly superseded by 0037, 0041                   |
-| [0037](0037-small-countries-on-the-map.md)            | Small countries: dots, room for a finger, a fresh view        | Accepted                                          |
+| [0037](0037-small-countries-on-the-map.md)            | Small countries: dots, room for a finger, a fresh view        | Partly superseded by 0062                         |
 | [0038](0038-globe-beside-the-question.md)             | A globe beside the question, and a map to explore after it    | Accepted                                          |
 | [0039](0039-names-that-count-and-nearby-options.md)   | Typed answers take other names; wrong options from nearby     | Accepted                                          |
 | [0040](0040-page-polish.md)                           | Page polish: fixed header, gliding boxes, leaderboard slip    | Accepted                                          |
@@ -66,3 +66,4 @@ supersede it with a new one.
 | [0058](0058-discoveries-and-header-buttons.md)        | Discoveries in the header, and buttons that lead back         | Accepted                                          |
 | [0059](0059-the-progress-globe-in-webgl.md)           | A progress globe with flags, drawn with WebGL                 | Accepted                                          |
 | [0060](0060-player-pages.md)                          | A public page for every player                                | Accepted                                          |
+| [0062](0062-a-smaller-zoom-out-between-questions.md)  | A smaller zoom out between questions                          | Accepted                                          |

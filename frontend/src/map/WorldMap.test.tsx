@@ -396,14 +396,14 @@ describe('WorldMap zoom', () => {
     expect(k).toBeGreaterThan(4);
   });
 
-  it('goes back to its home view for the next question', async () => {
+  it('zooms out for the next question, but not all the way', async () => {
     const user = userEvent.setup();
     const first = render(<WorldMap world={world} clickableIds={countryIds} />);
     await user.click(screen.getByRole('button', { name: 'Zoom in' }));
     first.unmount();
 
     const next = render(<WorldMap world={world} clickableIds={countryIds} initialView="return" />);
-    expect(view(next.container)).toEqual({ x: 0, y: 0, k: 1 });
+    expect(view(next.container).k).toBe(1.5);
   });
 
   describe('with a home area (e.g. a region)', () => {
@@ -456,17 +456,22 @@ describe('WorldMap zoom', () => {
       expect(view(container)).toEqual(start);
     });
 
-    it('goes back there for the next question', async () => {
+    it('zooms out for the next question, and stays inside the area', async () => {
       const user = userEvent.setup();
       const first = render(<WorldMap world={world} clickableIds={countryIds} homeArea={home} />);
       const start = view(first.container);
+      await user.click(screen.getByRole('button', { name: 'Zoom in' }));
       await user.click(screen.getByRole('button', { name: 'Zoom in' }));
       first.unmount();
 
       const next = render(
         <WorldMap world={world} clickableIds={countryIds} homeArea={home} initialView="return" />,
       );
-      expect(view(next.container)).toEqual(start);
+      const { x, y, k } = view(next.container);
+      expect(k).toBeCloseTo(start.k * 1.5);
+      expect(-x / k).toBeGreaterThanOrEqual(-start.x / start.k - 1e-6);
+      expect((width - x) / k).toBeLessThanOrEqual((width - start.x) / start.k + 1e-6);
+      expect(-y / k).toBeGreaterThanOrEqual(-start.y / start.k - 1e-6);
     });
   });
 
@@ -493,7 +498,7 @@ describe('WorldMap zoom', () => {
       await waitFor(() => expect(view(container).k).toBe(8));
     });
 
-    it('glides home from where the last question left the map', async () => {
+    it('zooms out from where the last question left the map', async () => {
       const user = userEvent.setup();
       const first = render(<WorldMap world={world} clickableIds={countryIds} />);
       await user.click(screen.getByRole('button', { name: 'Zoom in' }));
@@ -506,7 +511,7 @@ describe('WorldMap zoom', () => {
         </StrictMode>,
       );
       expect(view(next.container).k).toBeGreaterThan(1.5);
-      await waitFor(() => expect(view(next.container).k).toBe(1));
+      await waitFor(() => expect(view(next.container).k).toBe(1.5));
     });
   });
 });
