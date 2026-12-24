@@ -163,11 +163,11 @@ describe('roundsApi', () => {
   });
 
   it('gives what the round changed on the player’s globe (ADR 0057), if it is there and right', async () => {
-    const globe = { discovered: ['ALP'], spotted: [], faded: ['BET'] };
+    const globe = { discovered: ['ALP'], spotted: ['BET'] };
     fetchMock.mockResolvedValueOnce(json({ ...summary, place: null, globe }, 201));
     expect((await roundsApi.save('round-1', result)).globe).toEqual(globe);
     // The round is saved all the same.
-    fetchMock.mockResolvedValueOnce(json({ ...summary, place: null, globe: { faded: 3 } }, 201));
+    fetchMock.mockResolvedValueOnce(json({ ...summary, place: null, globe: { spotted: 3 } }, 201));
     expect((await roundsApi.save('round-1', result)).globe).toBeNull();
   });
 

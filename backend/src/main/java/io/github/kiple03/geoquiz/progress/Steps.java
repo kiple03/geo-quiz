@@ -2,7 +2,8 @@ package io.github.kiple03.geoquiz.progress;
 
 /**
  * How far a player is with one country in one game (ADR 0057): not yet, spotted (right once) or
- * discovered (right in two rounds). A right answer takes it a step on, a miss a step back.
+ * discovered (right in two rounds). A right answer takes it a step on; a miss changes nothing, so a
+ * country never goes back (ADR 0064).
  */
 enum Steps {
   NOT_YET,
@@ -10,8 +11,8 @@ enum Steps {
   DISCOVERED;
 
   Steps after(boolean right) {
-    int step = ordinal() + (right ? 1 : -1);
-    return values()[Math.clamp(step, 0, values().length - 1)];
+    if (!right || this == DISCOVERED) return this;
+    return values()[ordinal() + 1];
   }
 
   /**

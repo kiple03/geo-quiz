@@ -656,9 +656,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `GET /api/leaderboards/fill-the-map?region=&hard=` (neither: whole world, normal; most found,
   then tenths, then first saved; at least `MIN_GAP` per country; only games whose `total` is the
   region's size today) with `/place?region=&hard=&found=&durationMs=`.
-- Progress (ADR 0057): `progress/`, `GET /api/progress/mine`: worked out from the saved rounds
-  when read, nothing stored. `Steps` is the rule (right: a step on, miss: a step back, in the order
-  saved), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
+- Progress (ADRs 0057, 0064): `progress/`, `GET /api/progress/mine`: worked out from the saved rounds
+  when read, nothing stored. `Steps` is the rule (right: a step on, a miss changes nothing,
+  so a country never goes back), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
   the save's `globe` (what the round changed; null for a repeat over the limit). Both take from
   `RateLimits.progress()`, by account. `ProgressService` takes an account id.
 - Players' pages (ADR 0060): `player/`, `GET /api/players/{username}` (public, its own address limit). `PlayerService.PlayerPage`

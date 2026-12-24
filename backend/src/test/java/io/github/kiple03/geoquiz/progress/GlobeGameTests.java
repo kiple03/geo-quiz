@@ -15,14 +15,13 @@ class GlobeGameTests {
   }
 
   @Test
-  void aRightAnswerIsAStepOnAndAMissAStepBack() {
+  void aRightAnswerIsAStepOnAndAMissChangesNothing() {
     assertThat(Steps.of("")).isEqualTo(Steps.NOT_YET);
     assertThat(Steps.of("R")).isEqualTo(Steps.SPOTTED);
     assertThat(Steps.of("RR")).isEqualTo(Steps.DISCOVERED);
-    // No credit is saved up past discovered, and no debt below not yet.
-    assertThat(Steps.of("RRRRW")).isEqualTo(Steps.SPOTTED);
-    assertThat(Steps.of("RRRRWW")).isEqualTo(Steps.NOT_YET);
+    assertThat(Steps.of("RRRRWWW")).isEqualTo(Steps.DISCOVERED);
+    assertThat(Steps.of("RWW")).isEqualTo(Steps.SPOTTED);
     assertThat(Steps.of("WWWR")).isEqualTo(Steps.SPOTTED);
-    assertThat(Steps.of("RWRR")).isEqualTo(Steps.DISCOVERED);
+    assertThat(Steps.of("RWWWR")).isEqualTo(Steps.DISCOVERED);
   }
 }

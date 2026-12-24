@@ -62,9 +62,10 @@ supersede it with a new one.
 | [0054](0054-fill-the-map-boards.md)                   | Fill the map: a board for every region, normal and hard       | Accepted                                          |
 | [0055](0055-islands-on-leaderboards.md)               | Every player's island on the leaderboards                     | Accepted                                          |
 | [0056](0056-leaderboards-by-region.md)                | The leaderboards' first page shows one region at a time       | Withdrawn                                         |
-| [0057](0057-my-page-and-the-progress-globe.md)        | My page: a globe of the countries a player has discovered     | Partly superseded by 0058 and 0059                |
+| [0057](0057-my-page-and-the-progress-globe.md)        | My page: a globe of the countries a player has discovered     | Partly superseded by 0058, 0059 and 0064          |
 | [0058](0058-discoveries-and-header-buttons.md)        | Discoveries in the header, and buttons that lead back         | Partly superseded by 0061                         |
 | [0059](0059-the-progress-globe-in-webgl.md)           | A progress globe with flags, drawn with WebGL                 | Accepted                                          |
 | [0060](0060-player-pages.md)                          | A public page for every player                                | Accepted                                          |
 | [0061](0061-a-word-on-every-header-button.md)         | A word on every header button                                 | Accepted                                          |
 | [0062](0062-a-smaller-zoom-out-between-questions.md)  | A smaller zoom out between questions                          | Accepted                                          |
+| [0064](0064-the-globe-only-fills-up.md)               | The globe only fills up                                       | Accepted                                          |
