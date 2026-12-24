@@ -145,4 +145,23 @@ class PasswordChangeApiTests {
     Response confirm = browser.post("/api/auth/confirm-email", Map.of("token", pending));
     assertThat(confirm.status()).isEqualTo(400);
   }
+
+  /** ADR 0065. */
+  @Test
+  void aCommonPasswordOrTheUsernameIsRefused() {
+    String name = uniqueName();
+    BrowserClient browser = new BrowserClient(port);
+    browser.register(name, PASSWORD);
+
+    Response common = change(browser, PASSWORD, "12345678");
+    Response username = change(browser, PASSWORD, name.toUpperCase());
+
+    assertThat(common.status()).isEqualTo(400);
+    assertThat(common.json().at("/errors/newPassword").asString())
+        .isEqualTo("is too common. Please pick another");
+    assertThat(username.status()).isEqualTo(400);
+    assertThat(username.json().at("/errors/newPassword").asString())
+        .isEqualTo("can't be your username");
+    assertThat(logIn(name, PASSWORD)).isEqualTo(200);
+  }
 }

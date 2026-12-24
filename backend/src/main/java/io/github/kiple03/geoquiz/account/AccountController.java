@@ -46,6 +46,7 @@ class AccountController {
   private final AccountMails mails;
   private final RateLimits limits;
   private final SessionLogin sessionLogin;
+  private final PasswordRules passwords;
   private final LogoutHandler endSession;
 
   AccountController(
@@ -54,12 +55,14 @@ class AccountController {
       AccountMails mails,
       RateLimits limits,
       SessionLogin sessionLogin,
+      PasswordRules passwords,
       CsrfTokenRepository csrfTokenRepository) {
     this.accounts = accounts;
     this.emails = emails;
     this.mails = mails;
     this.limits = limits;
     this.sessionLogin = sessionLogin;
+    this.passwords = passwords;
     // What logging out does (SecurityConfig): the session, its cookie and the CSRF token go.
     // The session may already be ended by another request of it (e.g. sent at the same time,
     // after the delete committed); the cookies are cleared either way.
@@ -161,7 +164,7 @@ class AccountController {
     if (removed != null) mails.emailChanged(removed, player.getUsername(), null);
   }
 
-  /** The new password follows the registration rules (ADR 0011). */
+  /** The new password follows the registration rules (ADRs 0011, 0065). */
   record PasswordRequest(
       @NotEmpty(message = "is required") @Size(max = 1000, message = "is wrong")
           String currentPassword,
@@ -182,6 +185,8 @@ class AccountController {
       @Valid @RequestBody PasswordRequest body,
       HttpServletRequest request,
       HttpServletResponse response) {
+    passwords.requireUncommon(body.newPassword(), "newPassword");
+    passwords.requireNotUsername(body.newPassword(), player.getUsername(), "newPassword");
     requirePassword(player, body.currentPassword(), "currentPassword");
     String account = player.getUsername().toLowerCase(Locale.ROOT);
     limits.passwordChanges().take(account);

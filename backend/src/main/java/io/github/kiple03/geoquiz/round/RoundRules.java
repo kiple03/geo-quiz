@@ -25,9 +25,6 @@ class RoundRules {
   /** No honest round lasts longer, even with the tab left open for days. */
   static final Duration MAX_LENGTH = Duration.ofDays(7);
 
-  /** How far ahead of the server a client's clock may be. */
-  static final Duration CLOCK_SLACK = Duration.ofDays(1);
-
   private final CountryData countries;
   private final Clock clock;
 
@@ -114,6 +111,9 @@ class RoundRules {
         problems.put(field + "typed", "is required when typing");
       } else if (Boolean.FALSE.equals(typing) && answer.typed() != null) {
         problems.put(field + "typed", "is only for typed answers");
+      } else if (answer.typed() != null && answer.typed().indexOf('\0') >= 0) {
+        // PostgreSQL can't store it in a text.
+        problems.put(field + "typed", "has a character that can't be saved");
       }
     }
   }
@@ -141,8 +141,7 @@ class RoundRules {
       problems.put("finishedAt", "is before the last answer");
     } else if (Duration.between(round.startedAt(), finished).compareTo(MAX_LENGTH) > 0) {
       problems.put("finishedAt", "is more than 7 days after the start");
-    } else if (finished.isAfter(clock.instant().plus(CLOCK_SLACK))) {
-      problems.put("finishedAt", "is in the future");
     }
+    GameDates.check(round.startedAt(), finished, clock.instant(), problems);
   }
 }

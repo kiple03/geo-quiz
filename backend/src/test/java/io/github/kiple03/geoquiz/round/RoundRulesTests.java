@@ -273,4 +273,33 @@ class RoundRulesTests {
                     "FRA", "FRA", null, aheadStart.plusSeconds(5), aheadStart.plusSeconds(10))));
     assertThat(rules.problems(ahead)).isEmpty();
   }
+
+  /** Dates the database can't store, in an order that is otherwise right. */
+  @Test
+  void aRoundFromLongAgoIsRefused() {
+    assertThat(rules.problems(startedAt(Instant.parse("-5000-01-01T00:00:00Z"))))
+        .containsExactly(Map.entry("startedAt", "is too long ago"));
+    assertThat(rules.problems(startedAt(Instant.EPOCH))).isEmpty();
+  }
+
+  private static SaveRoundRequest startedAt(Instant start) {
+    return new SaveRoundRequest(
+        UUID.randomUUID(),
+        "map-click",
+        "click",
+        List.of(),
+        false,
+        start,
+        start.plusSeconds(60),
+        List.of(
+            new AnswerRequest("FRA", "FRA", null, start.plusSeconds(5), start.plusSeconds(10))));
+  }
+
+  @Test
+  void aTypedAnswerTheDatabaseCantStoreIsRefused() {
+    SaveRoundRequest round =
+        as(round(List.of(), List.of(typed("FRA", null, "Fra\0nce", 10))), "map-click", "type");
+    assertThat(rules.problems(round))
+        .containsEntry("answers[0].typed", "has a character that can't be saved");
+  }
 }

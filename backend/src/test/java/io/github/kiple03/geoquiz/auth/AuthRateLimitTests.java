@@ -10,6 +10,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.github.kiple03.geoquiz.account.AccountService;
+import io.github.kiple03.geoquiz.account.PasswordRules;
+import io.github.kiple03.geoquiz.account.UsernameRules;
 import io.github.kiple03.geoquiz.account.UsernameTakenException;
 import io.github.kiple03.geoquiz.auth.AuthRequests.LoginRequest;
 import io.github.kiple03.geoquiz.auth.AuthRequests.RegisterRequest;
@@ -49,7 +51,13 @@ class AuthRateLimitTests {
   private final ClientAddress local = new ClientAddress("127.0.0.1", null);
 
   private final AuthController controller =
-      new AuthController(accounts, authenticationManager, mock(SessionLogin.class), limits);
+      new AuthController(
+          accounts,
+          authenticationManager,
+          mock(SessionLogin.class),
+          limits,
+          new UsernameRules(),
+          new PasswordRules());
 
   @BeforeEach
   void limits() {
