@@ -133,7 +133,7 @@ jobs:
       # The server pulls with this run's token, which stops working when the run ends.
       - name: Deploy
         run: |
-          scp -q deploy/compose.yaml deploy/deploy.sh deploy/backup.sh "$SERVER:/opt/paper-globe/incoming/"
+          scp -q deploy/compose.yaml deploy/deploy.sh deploy/backup.sh deploy/names.sh "$SERVER:/opt/paper-globe/incoming/"
           ssh "$SERVER" docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$REGISTRY_TOKEN"
           # shellcheck disable=SC2029 # the tag is meant to be filled in here
           ssh "$SERVER" bash /opt/paper-globe/incoming/deploy.sh "$IMAGE_TAG"

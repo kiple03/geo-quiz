@@ -66,6 +66,7 @@ deploy() {
   fi
   # Only now: after going back, the nightly backup must still fit the version that runs.
   install -m 755 incoming/backup.sh backup.sh
+  install -m 755 incoming/names.sh names.sh
   mkdir -p good
   cp compose.yaml good/compose.yaml
   echo "$tag" >good/tag
