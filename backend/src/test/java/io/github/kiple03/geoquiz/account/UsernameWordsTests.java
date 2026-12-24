@@ -19,9 +19,32 @@ class UsernameWordsTests {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "nigger", "xNiGGeRx", "n1gger", "nig-ger", "niggger", "Hitler88", "heil_hitler",
-        "fuck", "fuuuck_you", "TheCunt", "the_cunt", "cunt99", "c-u-n-t", "nazis",
-        "fitte", "stor_kuk", "Kuk69", "StorPikk", "pakkis", "neger", "voldtektsmann"
+        "nigger",
+        "xNiGGeRx",
+        "n1gger",
+        "nig-ger",
+        "niggger",
+        "Hitler88",
+        "heil_hitler",
+        "fuck",
+        "fuuuck_you",
+        "TheCunt",
+        "the_cunt",
+        "cunt99",
+        "c-u-n-t",
+        "nazis",
+        "fitte",
+        "stor_kuk",
+        "Kuk69",
+        "kills_niggers",
+        "TheseNiggers",
+        "n1gg3r",
+        "nigga44444",
+        "nazi1994",
+        "StorPikk",
+        "pakkis",
+        "neger",
+        "voldtektsmann"
       })
   void refusesClearCases(String name) {
     assertThat(UsernameWords.isIn(name)).isTrue();
@@ -32,6 +55,14 @@ class UsernameWordsTests {
       strings = {
         "Marius",
         "MinKuk",
+        "Martin1994",
+        "Ana1950",
+        "Maria_Ana1987",
+        "Naz1981",
+        "john_1964",
+        "Tom_7175",
+        "niggardly",
+        "JohnWhitler",
         "Sung-Kuk",
         "Niger",
         "Nigerian",

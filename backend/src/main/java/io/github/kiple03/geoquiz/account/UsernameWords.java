@@ -1,7 +1,9 @@
 package io.github.kiple03.geoquiz.account;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -16,8 +18,10 @@ final class UsernameWords {
 
   private UsernameWords() {}
 
-  /** Ordinary words that have one of {@link #ANYWHERE} inside, taken out first. */
-  private static final Pattern INNOCENT = Pattern.compile("snigger|niggard|whitt?ler");
+  /**
+   * Ordinary words that have one of {@link #ANYWHERE} inside: not looked at, where a word starts.
+   */
+  private static final Pattern INNOCENT = Pattern.compile("^(?:snigger|niggard|whitt?ler)");
 
   /** Refused wherever they are in a name: no ordinary word or place has them inside. */
   private static final Pattern ANYWHERE =
@@ -47,23 +51,39 @@ final class UsernameWords {
           .map(word -> spelled(word, true))
           .collect(
               Collectors.collectingAndThen(
-                  Collectors.joining("|", "\\d*(?:", ")s?\\d*"), Pattern::compile));
+                  Collectors.joining("|", "\\d*(", ")s?"), Pattern::compile));
 
   /** Refused only as the whole name: Korean names have it as a word, e.g. "Min-Kuk". */
-  private static final Pattern WHOLE = Pattern.compile("\\d*" + spelled("kuk", true) + "\\d*");
+  private static final Pattern WHOLE = Pattern.compile("\\d*(" + spelled("kuk", true) + ")");
 
   /** Where a word ends in a name: at _ or -, and before a capital after a small letter. */
   private static final Pattern WORD_ENDS = Pattern.compile("[_-]+|(?<=[a-z0-9])(?=[A-Z])");
 
   /** Whether the name has a word it may not have. */
   static boolean isIn(String username) {
-    String joined = username.replaceAll("[_-]", "").toLowerCase(Locale.ROOT);
-    return ANYWHERE.matcher(INNOCENT.matcher(joined).replaceAll(" ")).find()
-        || WHOLE.matcher(joined).matches()
-        || ALONE.matcher(joined).matches()
-        || WORD_ENDS
-            .splitAsStream(username)
-            .anyMatch(word -> ALONE.matcher(word.toLowerCase(Locale.ROOT)).matches());
+    List<String> words =
+        WORD_ENDS.splitAsStream(username).map(word -> word.toLowerCase(Locale.ROOT)).toList();
+    String joined = String.join("", words);
+    String looked =
+        words.stream()
+            .map(word -> INNOCENT.matcher(word).replaceFirst(" "))
+            .collect(Collectors.joining());
+    return ANYWHERE.matcher(looked).results().anyMatch(match -> isWritten(match.group()))
+        || is(WHOLE, joined)
+        || is(ALONE, joined)
+        || words.stream().anyMatch(word -> is(ALONE, word));
+  }
+
+  /** Digits at the end are a number: "Ana1950" is Ana. */
+  private static boolean is(Pattern pattern, String word) {
+    Matcher matcher = pattern.matcher(word.replaceFirst("\\d+$", ""));
+    return matcher.matches() && isWritten(matcher.group(1));
+  }
+
+  /** Whether it is a word and not a number, such as a year, that only looks like one. */
+  private static boolean isWritten(String found) {
+    long digits = found.chars().filter(c -> c >= '0' && c <= '9').count();
+    return digits * 2 <= found.length();
   }
 
   /**
@@ -78,12 +98,9 @@ final class UsernameWords {
       to = from + 1;
       while (to < word.length() && word.charAt(to) == letter) to++;
       int times = to - from;
-      String one = lookAlikes(letter);
-      if (strict) {
-        pattern.append("(?:%s{%d}|%s{%d,})".formatted(one, times, one, Math.max(3, times)));
-      } else {
-        pattern.append("%s{%d,}".formatted(one, times));
-      }
+      pattern.append("%s{%d}".formatted(lookAlikes(letter), times));
+      int more = strict ? Math.max(1, 3 - times) : 1;
+      pattern.append("(?:%s{%d,})?".formatted(letter, more));
     }
     return pattern.toString();
   }
