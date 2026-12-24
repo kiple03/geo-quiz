@@ -1,4 +1,5 @@
 import { useAuth } from '../auth/authContext';
+import { HillsIcon } from '../ui/headerIcons';
 import HeaderPageLink from './HeaderPageLink';
 import type { WayBack } from './wayBack';
 
@@ -12,6 +13,7 @@ function LeaderboardNavLink({ back }: { back: WayBack | undefined }) {
   if (state.status === 'loading' || state.status === 'unavailable') return null;
   return (
     <HeaderPageLink to="/leaderboard" below="/leaderboard/*" back={back}>
+      <HillsIcon className="header-icon" />
       Leaderboard
     </HeaderPageLink>
   );

@@ -66,13 +66,14 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 
 - `app/`: all routes (`App.tsx`) and the shared layout (`AppShell`, with `AppHeader`:
   "Paper Globe" with `ui/GlobeMark` (left out on `/`, whose title has the name), then
-  the "Main" nav (`DiscoveriesNavLink`, a globe on its stand, and `LeaderboardNavLink`, both
-  hidden when the API can't be reached, and `SettingsNavLink`, a compass rose named "Settings"),
+  the "Main" nav (`DiscoveriesNavLink`, a globe on its stand, and `LeaderboardNavLink`, hills with a flag, both
+  hidden when the API can't be reached, and `SettingsNavLink`, a compass rose),
   `auth/AccountNav` and, on the home page only, `IntroLink`, a folded map in the corner that shows the
   intro (`--intro-slot` keeps its place free elsewhere, so no link moves between pages). Pressed again on its page a button leads back to where the player
   was (ADR 0058, `HeaderPageLink`; the rules are in `app/wayBack.ts`, shared with `BackLine`); the footer
-  is a colophon crediting the data sources; always one line, the brand shrinks to the
-  globe up to 720px and the player's name is cut with "…"; it stays at the top
+  is a colophon crediting the data sources; always one line, every button an icon and
+  its word (ADR 0061, `ui/headerIcons`), up to 900px the word under the icon, where the brand is the
+  globe with "Home" and logged out there is no Register; a long name is cut with "…" at a fixed width; it stays at the top
   (`app-header--fixed`, ADR 0040), with the waiting round's strip under it, except on the home page, in a round and on screens under
   30rem high, with `scroll-padding-top` keeping focus below it). The router is
   provided by `main.tsx` (BrowserRouter) or by tests (MemoryRouter). `AppShell`'s error

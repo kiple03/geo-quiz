@@ -12,8 +12,9 @@ import { useHeaderWayBack } from './wayBack';
 
 /**
  * The header, an atlas page's running head (ADR 0018, Components): "Paper Globe" with a
- * small globe, then Discoveries (the player's globe), Leaderboard, Settings (a compass rose,
- * ADR 0026) and the account links (the player's name opens a menu). On the home page alone a
+ * small globe, then Discoveries (the player's globe), Leaderboard, Settings and the account
+ * links (the player's name opens a menu). Every button has an icon and its word, up to 900px
+ * wide the word under the icon, where "Paper Globe" is the globe with "Home" (ADR 0061). On the home page alone a
  * folded map (its intro, ADR 0051) is in the corner, where it moves none of them. Pressed again on its page, each of the first
  * three leads back to where the player was (ADR 0058).
  * The home page's own title carries the name, so there the header has only the links.

@@ -32,7 +32,7 @@ supersede it with a new one.
 | [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Partly superseded by 0039                         |
 | [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028, 0050, 0051             |
 | [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Partly superseded by 0038                         |
-| [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Accepted                                          |
+| [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Partly superseded by 0061                         |
 | [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Partly superseded by 0046                         |
 | [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Partly superseded by 0040, 0051                   |
 | [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Partly superseded by 0052                         |
@@ -63,7 +63,8 @@ supersede it with a new one.
 | [0055](0055-islands-on-leaderboards.md)               | Every player's island on the leaderboards                     | Accepted                                          |
 | [0056](0056-leaderboards-by-region.md)                | The leaderboards' first page shows one region at a time       | Withdrawn                                         |
 | [0057](0057-my-page-and-the-progress-globe.md)        | My page: a globe of the countries a player has discovered     | Partly superseded by 0058 and 0059                |
-| [0058](0058-discoveries-and-header-buttons.md)        | Discoveries in the header, and buttons that lead back         | Accepted                                          |
+| [0058](0058-discoveries-and-header-buttons.md)        | Discoveries in the header, and buttons that lead back         | Partly superseded by 0061                         |
 | [0059](0059-the-progress-globe-in-webgl.md)           | A progress globe with flags, drawn with WebGL                 | Accepted                                          |
 | [0060](0060-player-pages.md)                          | A public page for every player                                | Accepted                                          |
+| [0061](0061-a-word-on-every-header-button.md)         | A word on every header button                                 | Accepted                                          |
 | [0062](0062-a-smaller-zoom-out-between-questions.md)  | A smaller zoom out between questions                          | Accepted                                          |
