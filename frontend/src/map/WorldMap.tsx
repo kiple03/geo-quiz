@@ -138,8 +138,8 @@ interface WorldMapProps {
    */
   ringIds?: readonly string[];
   /**
-   * `'home'` starts on `homeArea`, or the whole map; `'return'` glides there from the view
-   * of the last map shown (the previous question), and keeps the keyboard cursor.
+   * `'home'` starts on `homeArea`, or the whole map; `'return'` glides out from the
+   * view of the last map shown (the previous question), and keeps the keyboard cursor.
    */
   initialView?: 'home' | 'return';
   /**

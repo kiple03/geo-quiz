@@ -228,8 +228,8 @@ function MapClickPlay({
           answer={answer}
           revealIds={revealIds}
           ringIds={ringIds}
-          // Every question starts on the round's region, or the whole world (ADR 0037): the
-          // map glides back from where the last one ended, but not when the round has just
+          // The first question starts on the round's region, or the whole world; the next ones
+          // zoom out from where the last one ended (ADR 0062), but not when the round has just
           // come on screen (ADR 0029).
           initialView={history.length === 0 || firstShown ? 'home' : 'return'}
           homeArea={homeArea}
