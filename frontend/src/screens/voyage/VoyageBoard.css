@@ -1,0 +1,184 @@
+.voyage-board {
+  padding-bottom: 34px;
+}
+
+.voyage-board h2 {
+  margin: 0;
+  padding: 4px var(--voyage-side) 8px;
+  font-size: 1.15rem;
+}
+
+/* Twice as wide as high; a phone shows its middle. The names are placed in its heights, from
+   the middle. */
+.voyage-leaders {
+  --h: 290px;
+  position: relative;
+  height: var(--h);
+  overflow: hidden;
+}
+
+.voyage-leaders > img {
+  position: absolute;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  translate: -50%;
+  animation: voyage-scene 0.5s both;
+}
+
+@keyframes voyage-scene {
+  from {
+    opacity: 0;
+  }
+}
+
+.voyage-leader {
+  position: absolute;
+  top: calc(var(--y) * var(--h));
+  left: clamp(56px, 50% + var(--x) * var(--h), 100% - 56px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 2px 6px 2px 3px;
+  border: 1.5px solid var(--color-ink);
+  background: var(--color-sheet);
+  font-size: 0.88rem;
+  font-weight: 800;
+  white-space: nowrap;
+  translate: -50% -50%;
+}
+
+.voyage-leader b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 50%;
+  background: #fffaf0;
+  font: 800 0.85rem var(--font-letter);
+}
+
+.voyage-leader .island-mark {
+  width: 20px;
+  height: 14px;
+}
+
+.voyage-leader span:last-child {
+  max-width: 4.2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.voyage-leader--1 {
+  --x: 0;
+  --y: 0.92;
+  gap: 6px;
+  padding-right: 9px;
+  background: var(--color-you);
+  font-size: 1.1rem;
+}
+
+.voyage-leader--1 b {
+  width: 27px;
+  height: 27px;
+  background: #fff6d8;
+  font-size: 1.05rem;
+}
+
+.voyage-leader--1 .island-mark {
+  width: 25px;
+  height: 17px;
+}
+
+.voyage-leader--1 span:last-child {
+  max-width: 9em;
+}
+
+.voyage-leader--2 {
+  --x: -0.5;
+  --y: 0.68;
+}
+
+.voyage-leader--3 {
+  --x: 0.51;
+  --y: 0.66;
+}
+
+.voyage-list {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 12px 16px 0;
+  list-style: none;
+}
+
+.voyage-list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-weight: 650;
+}
+
+.voyage-list b {
+  width: 1.2em;
+  font-variant-numeric: lining-nums;
+}
+
+.voyage-list .island-mark {
+  width: 28px;
+  height: 20px;
+}
+
+/* A dotted leader to the result, as in the gazetteer. */
+.voyage-list-name {
+  display: flex;
+  flex: 1;
+  gap: 9px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.voyage-list-name::after {
+  content: '';
+  flex: 1;
+  min-width: 1rem;
+  border-bottom: 1.5px dotted var(--color-line);
+  translate: 0 -5px;
+}
+
+.voyage-list-result {
+  font-variant-numeric: tabular-nums;
+}
+
+.voyage-list .voyage-list-you {
+  background: linear-gradient(178.8deg, transparent 8%, #8fb5b3 9% 91%, transparent 92%);
+  font-weight: 800;
+}
+
+@media (min-width: 900px) {
+  .voyage-board h2 {
+    padding-inline: max(var(--voyage-side), 50vw - 23rem);
+  }
+
+  .voyage-leaders {
+    --h: 380px;
+    width: min(46rem, 100%);
+    margin: auto;
+  }
+
+  .voyage-leader {
+    font-size: 1rem;
+  }
+
+  .voyage-leader span:last-child {
+    max-width: 9em;
+  }
+
+  .voyage-leader--1 {
+    font-size: 1.2rem;
+  }
+}

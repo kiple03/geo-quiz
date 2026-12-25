@@ -18,7 +18,7 @@ import { IntroContext } from '../screens/home/introState';
  * colophon, which credits the map, data and flag sources (ADR 0026). Every page but a game's (its start
  * screen and its round) has paper behind it (ADR 0018: game pages stay calm): contour lines with
  * terrain of its own, old paper without lines on players' globes and scores (ADR 0059), or a sea
- * chart on the leaderboards (ADR 0063).
+ * chart on the leaderboards (ADR 0063); the Daily voyage has the day's old paper at night too.
  */
 function AppShell() {
   const location = useLocation();
@@ -42,6 +42,7 @@ function AppShell() {
     location.pathname === '/me' ||
     location.pathname === '/scores' ||
     matchPath('/players/:username', location.pathname) !== null;
+  const voyage = location.pathname === '/voyage';
   const allBoards = location.pathname === '/leaderboard';
   const seaChart = allBoards || matchPath('/leaderboard/:modeId', location.pathname) !== null;
   return (
@@ -51,10 +52,12 @@ function AppShell() {
           <AppHeader />
           <div className="app-sheet">
             {/* The home page is an atlas sheet, with sea and lakes too. */}
-            {!inGame && !oldPaper && !seaChart && (
+            {!inGame && !oldPaper && !voyage && !seaChart && (
               <ContourPaper name={location.pathname} water={location.pathname === '/'} />
             )}
-            {oldPaper && <div className="old-paper" aria-hidden="true" />}
+            {(oldPaper || voyage) && (
+              <div className={`old-paper${voyage ? ' old-paper--day' : ''}`} aria-hidden="true" />
+            )}
             {seaChart && <SeaChart titled={allBoards} />}
             <main className="app-main">
               {/* location.key changes on every navigation (also to the same path, e.g. "Back

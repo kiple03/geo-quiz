@@ -1,0 +1,265 @@
+/* The painting goes out to both sides of the screen, so the page has no margins of its own. */
+.app-main:has(.voyage) {
+  max-width: none;
+  padding: 0;
+}
+
+.voyage {
+  --voyage-side: 16px;
+  color-scheme: light;
+  color: var(--color-ink);
+}
+
+.voyage-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.voyage-top h1 {
+  margin: 0;
+  padding: 8px 0 0 var(--voyage-side);
+  font-size: 1.25rem;
+}
+
+.voyage-streak {
+  min-height: 1.62rem;
+  margin: 0;
+  padding: 0 0 8px var(--voyage-side);
+  font-weight: 650;
+}
+
+.voyage-streak strong {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.voyage-journal {
+  grid-area: 1 / 2 / 3 / 3;
+  width: 62px;
+  height: auto;
+  margin-right: 10px;
+  filter: drop-shadow(0 2px 2px #0005);
+}
+
+/* Before the round only its button, a little over the painting's lower edge; after it the
+   stamp and the results. */
+.voyage-today {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  height: 56px;
+  padding: 0 var(--voyage-side);
+  text-align: center;
+  transition: height 0.35s;
+}
+
+.voyage-today:focus {
+  outline: none;
+}
+
+.voyage-start {
+  width: min(100%, 290px);
+  min-height: 52px;
+  padding: 0 20px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 3px;
+  background: var(--color-red);
+  color: #fffaf0;
+  box-shadow:
+    inset 0 0 0 3px var(--color-red),
+    inset 0 0 0 4.2px #fffaf099,
+    0 3px 0 var(--color-ink);
+  font: 800 1.12rem var(--font-text);
+  cursor: pointer;
+  translate: 0 -15px;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
+}
+
+.voyage-start:hover {
+  background: #8f2816;
+}
+
+.voyage-start:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 0 0 3px var(--color-red),
+    inset 0 0 0 4.2px #fffaf099,
+    0 0 0 var(--color-ink);
+}
+
+.voyage-start:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 4px;
+}
+
+.voyage-today--arrived {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: 16px;
+  height: 196px;
+  padding-block: 12px;
+  overflow: clip;
+  text-align: left;
+}
+
+.voyage-stamp {
+  height: 172px;
+  animation: voyage-stamp 0.5s cubic-bezier(0.3, 0, 0.4, 1) both;
+}
+
+.voyage-stamp img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  rotate: -6deg;
+}
+
+@keyframes voyage-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.2) rotate(-14deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.voyage-results {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.voyage-results p {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.voyage-results strong {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.voyage-results .button {
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+.voyage-results .voyage-next {
+  align-items: center;
+  gap: 7px;
+}
+
+.voyage-next svg {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+
+.voyage-failed {
+  margin: 0;
+  padding: 0 var(--voyage-side) 12px;
+  text-align: center;
+}
+
+/* Stands in for the day's round. */
+.voyage-round {
+  position: fixed;
+  z-index: 9;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #1d150ecc;
+}
+
+.voyage-round > div {
+  box-sizing: border-box;
+  width: min(300px, 84vw);
+  padding: 26px;
+  border: 2px solid var(--color-ink);
+  outline: 1px solid var(--color-ink);
+  outline-offset: -7px;
+  background: var(--color-sheet);
+  text-align: center;
+}
+
+.voyage-round p {
+  margin: 0 0 14px;
+  font-size: 1.15rem;
+}
+
+.voyage-round-bar {
+  height: 12px;
+  border: 1.5px solid var(--color-ink);
+  background:
+    linear-gradient(var(--color-ink) 0 0) 0 0 / 100% 100% no-repeat,
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(10% - 1.5px),
+      var(--color-ink) calc(10% - 1.5px) 10%
+    );
+  animation: voyage-round 1.9s steps(10) both;
+}
+
+@keyframes voyage-round {
+  from {
+    background-size:
+      0% 100%,
+      auto;
+  }
+  to {
+    background-size:
+      100% 100%,
+      auto;
+  }
+}
+
+@media (min-width: 900px) {
+  .voyage {
+    --voyage-side: max(24px, 50vw - 576px);
+  }
+
+  .voyage-top h1 {
+    padding-top: 14px;
+    font-size: 1.6rem;
+  }
+
+  .voyage-streak {
+    padding-bottom: 12px;
+  }
+
+  .voyage-journal {
+    width: 78px;
+    margin-right: var(--voyage-side);
+  }
+
+  .voyage-today {
+    height: 62px;
+  }
+
+  .voyage-today--arrived {
+    grid-template-columns: 300px 300px;
+    gap: 40px;
+    justify-content: center;
+    height: 250px;
+    padding-block: 26px;
+  }
+
+  .voyage-stamp {
+    height: 198px;
+  }
+}

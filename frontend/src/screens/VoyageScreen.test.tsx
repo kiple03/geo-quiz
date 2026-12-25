@@ -1,0 +1,50 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderApp } from '../test/renderApp';
+
+/** The round's stand-in takes 1.9 s. */
+const ROUND = { timeout: 4000 };
+
+beforeEach(() => {
+  // jsdom has no dialogs to open.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+});
+
+describe('VoyageScreen', () => {
+  it('shows the days so far, and nothing of today’s country before the round', async () => {
+    const { container } = renderApp('/voyage');
+
+    expect(await screen.findByAltText('Norway, 1 Jan')).toBeInTheDocument();
+    expect(screen.getByAltText('Ireland, 3 Jan, missed')).toBeInTheDocument();
+    expect(screen.getByText(/Voyage has lasted/)).toHaveTextContent('Voyage has lasted 3 days');
+    expect(container.innerHTML).not.toMatch(/bahamas|board-sea/i);
+  });
+
+  it('arrives in the country once the round is finished', async () => {
+    renderApp('/voyage', {
+      auth: { getSession: () => Promise.resolve({ username: 'Ann' }) },
+    });
+    await screen.findByRole('link', { name: /Discoveries/ });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Start today’s voyage' }));
+
+    expect(await screen.findByAltText('Stamp: The Bahamas', undefined, ROUND)).toBeInTheDocument();
+    expect(screen.getByAltText('The Bahamas, 7 Jan')).toBeInTheDocument();
+    expect(screen.getByText(/Voyage has lasted/)).toHaveTextContent('Voyage has lasted 4 days');
+    const board = screen.getByRole('region', { name: 'Daily leaderboard' });
+    expect(within(board).getAllByRole('listitem')[3]).toHaveTextContent('4Ann8/10 · 1:04.3');
+    expect(screen.queryByRole('button', { name: /Start/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'You have arrived: The Bahamas' })).toHaveFocus();
+
+    await userEvent.click(screen.getByRole('button', { name: 'About the Bahamas' }));
+    const atlas = screen.getByRole('dialog', { name: 'The Bahamas' });
+    expect(within(atlas).getByText('63 metres')).toBeInTheDocument();
+    await userEvent.click(within(atlas).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});

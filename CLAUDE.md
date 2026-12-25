@@ -171,6 +171,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   (`players/playerLink.ts`; not from the hills, which are `aria-hidden`): `progress/PlayerHead` (shared with
   `/scores`), `players/BestPlaces`, `PlayerGlobe` with "Ida has discovered 27 countries you haven't." The player's own name goes to
   `/me`. `data/players.ts` has `PlayersApi` (`usePlayersApi()`; tests `renderApp(path, { players })`, default no player).
+- Daily voyage, a trial (issue #109): `VoyageScreen` at `/voyage`, linked from nowhere yet, on a made-up week
+  (`data/voyageTrial/`, behind `useVoyageApi()`); the round is a stand-in. `voyage/Journey` is plain pictures in a
+  scrolling box, placed in the painting's px (800 high), moved with the Web Animations API: no canvas. Today's
+  country may only come with `arrive()`, after the round: never its name or a picture before.
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Ink` (ADR 0063:

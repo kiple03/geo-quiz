@@ -16,6 +16,7 @@ import PlayerScreen from '../screens/PlayerScreen';
 import PrivacyScreen from '../screens/PrivacyScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import ResetPasswordScreen from '../screens/ResetPasswordScreen';
+import VoyageScreen from '../screens/VoyageScreen';
 import ScoresScreen from '../screens/ScoresScreen';
 import ScoresGameScreen from '../screens/scores/ScoresGameScreen';
 import FillScoresScreen from '../screens/scores/FillScoresScreen';
@@ -53,6 +54,7 @@ function App() {
         <Route path="confirm-email" element={<ConfirmEmailScreen />} />
         <Route path="leaderboard" element={<LeaderboardsScreen />} />
         <Route path="leaderboard/:modeId" element={<LeaderboardScreen />} />
+        <Route path="voyage" element={<VoyageScreen />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

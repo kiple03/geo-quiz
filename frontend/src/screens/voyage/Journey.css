@@ -1,0 +1,188 @@
+/*
+ * The Daily voyage's painting. Everything on it is placed in the painting's own px (`--from`,
+ * `--width`): `--px` is one of them on the screen, from the box's height.
+ */
+.journey {
+  position: relative;
+  container-type: size;
+  height: clamp(200px, 33svh, 340px);
+  border-block: 3px double var(--color-frame);
+  background: #e6d9ba;
+}
+
+.journey-view {
+  height: 100%;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.journey-view::-webkit-scrollbar {
+  display: none;
+}
+
+.journey-view[data-dragging] {
+  cursor: grabbing;
+}
+
+.journey-view:focus-visible {
+  outline-width: 3px;
+  outline-offset: -3px;
+}
+
+.journey-view--sailing {
+  overflow: hidden;
+  cursor: default;
+}
+
+.journey-strip {
+  --px: calc(100cqh / 800);
+  position: relative;
+  width: calc(var(--width) * var(--px));
+  height: 100%;
+  overflow: clip;
+}
+
+/* Before the round: a little bare paper after the last country. */
+.journey-strip--waiting {
+  width: calc(var(--edge) * var(--px) + max(215 * var(--px), 30cqw));
+}
+
+.journey-piece {
+  position: absolute;
+  top: 0;
+  left: calc(var(--from) * var(--px));
+  width: calc(var(--width) * var(--px));
+  max-width: none;
+  height: 100%;
+  transition: opacity 0.4s;
+}
+
+.journey-piece--waiting {
+  opacity: 0;
+}
+
+/* A missed day: ink lines on paper, with a rough edge (600 × 800 of the painting) each side. */
+.journey-missed {
+  --edge-width: calc(600 * var(--px));
+  mask:
+    url('./edge.webp') left / var(--edge-width) 100% no-repeat,
+    linear-gradient(#000 0 0) center / calc(100% - 2 * var(--edge-width) + 2px) 100% no-repeat,
+    url('./edge-right.webp') right / var(--edge-width) 100% no-repeat;
+}
+
+.journey-cover {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--from) * var(--px));
+  width: calc(2100 * var(--px) + 60cqw);
+  mask:
+    url('./edge.webp') left / calc(600 * var(--px)) 100% no-repeat,
+    linear-gradient(#000 0 0) calc(599 * var(--px)) 0 / 100% 100% no-repeat;
+}
+
+.journey-cover-content {
+  position: absolute;
+  inset: 0;
+}
+
+/* The page's paper with a chart's grid, still to be painted. */
+.journey-paper {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      94.3deg,
+      transparent 0 calc(100 * var(--px) - 1px),
+      #8a734a4d calc(100 * var(--px) - 1px) calc(100 * var(--px))
+    ),
+    repeating-linear-gradient(
+      transparent 0 calc(100 * var(--px) - 1px),
+      #8a734a4d calc(100 * var(--px) - 1px) calc(100 * var(--px))
+    ),
+    linear-gradient(#fffaf01f 0 0),
+    url('../../app/paper/old-paper-day.webp') 0 0 / 576px;
+}
+
+.journey-unknown {
+  position: absolute;
+  top: 0;
+  left: calc(var(--from) * var(--px) + max(112 * var(--px), 15cqw));
+  margin: 0;
+  color: var(--color-red);
+  font: 800 calc(210 * var(--px)) / 1 var(--font-letter);
+  translate: -50% calc(260 * var(--px));
+}
+
+/* The folded map with its crew: its middle is 130 px in, its waterline 142 px down. */
+.journey-boat {
+  position: absolute;
+  top: calc((693 - 142) * var(--px));
+  left: calc((var(--from) - 130) * var(--px));
+  width: calc(254 * var(--px));
+}
+
+.journey-boat img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 51% 95%;
+  animation: journey-bob 4s ease-in-out infinite alternate;
+}
+
+@keyframes journey-bob {
+  0% {
+    transform: translateY(1%) rotate(-1.6deg);
+  }
+  35% {
+    transform: translateY(-1.6%) rotate(0.4deg);
+  }
+  70% {
+    transform: translateY(1.4%) rotate(-0.3deg);
+  }
+  100% {
+    transform: translateY(-1.2%) rotate(1.6deg);
+  }
+}
+
+/* The country in view. */
+.journey-day {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  margin: 0;
+  padding: 3px 10px;
+  border: 1.5px solid var(--color-ink);
+  background: var(--color-sheet);
+  font: 700 0.95rem var(--font-letter);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.journey-day--shown {
+  opacity: 1;
+  transition: opacity 0.25s;
+}
+
+.journey-day span {
+  margin-left: 8px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@media (min-width: 900px) {
+  .journey {
+    height: clamp(240px, 42svh, 420px);
+  }
+
+  .journey-day {
+    top: 14px;
+    left: calc(14px + var(--voyage-side));
+  }
+}

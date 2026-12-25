@@ -20,3 +20,9 @@
     --old-paper: url('./paper/old-paper-night.webp');
   }
 }
+
+/* The Daily voyage's paintings have no night yet, so neither has the paper round them. */
+:root .app-sheet .old-paper--day {
+  --old-paper: url('./paper/old-paper-day.webp');
+  color-scheme: light;
+}
