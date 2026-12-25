@@ -14,6 +14,7 @@ import { motionEnabled } from '../../settings/motion';
 import boatUrl from './boat.webp';
 import './Journey.css';
 import { missedEdges } from './missedEdges';
+import mistUrl from './mist.webp';
 
 /** `waiting` before the round, `sailing` to today's country, `arrived` after. */
 export type JourneyPhase = 'waiting' | 'sailing' | 'arrived';
@@ -21,12 +22,12 @@ export type JourneyPhase = 'waiting' | 'sailing' | 'arrived';
 const SAIL_MS = 6500;
 /** Starts and stops gently (the same curve as t²(3 - 2t)). */
 const GENTLE = 'cubic-bezier(0.3333, 0, 0.6667, 1)';
-/** How far the paper's edge goes, in the painting's px: out of today's country. */
-const REVEAL = 2100;
 /** Half the rough edge's width: it wavers round the place it stands for. */
 const EDGE_HALF = 300;
-/** Closer to the end than this (screen px), the journey rests at its end. */
-const AT_END = 30;
+/** The mist rolls in this far before the end of today's country. */
+const MIST = 400;
+/** Closer to where it rests than this (screen px), the journey is at rest. */
+const AT_REST = 30;
 
 interface JourneyProps {
   voyage: Voyage;
@@ -51,7 +52,7 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
   const inkRef = useRef<HTMLDivElement>(null);
   const days = arrival && phase === 'arrived' ? [...voyage.days, arrival.day] : voyage.days;
 
-  useKeptPlace(viewRef);
+  useKeptPlace(viewRef, phase === 'arrived' ? arrival : null);
   const shown = useDayInView(viewRef, days, phase);
   const drag = useMouseDrag(viewRef, phase !== 'sailing');
 
@@ -80,7 +81,7 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
           style={px(
             phase === 'waiting' || !arrival
               ? { '--edge': voyage.edge, '--boat': voyage.boat }
-              : { '--width': arrival.end, '--middle': (voyage.edge + arrival.end) / 2 },
+              : { '--end': arrival.end, '--middle': (voyage.edge + arrival.end) / 2 },
           )}
         >
           {voyage.days.map((day) => (
@@ -121,17 +122,17 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
             </Cover>
           )}
           {arrival && phase !== 'waiting' && (
-            <Cover edge={arrival.end - EDGE_HALF} className="journey-cover--next">
-              {/* The same paper as the one that draws back, so their lines meet. */}
-              <div
-                className="journey-paper"
-                style={px({ '--from': voyage.edge - (arrival.end - EDGE_HALF) })}
-              />
-            </Cover>
+            <img
+              className="journey-mist"
+              src={mistUrl}
+              alt=""
+              draggable={false}
+              style={px({ '--from': arrival.end - MIST })}
+            />
           )}
           {phase !== 'arrived' && (
             <Cover ref={paperRef} edge={voyage.edge}>
-              <div className="journey-paper" style={px({ '--from': 0 })} />
+              <div className="journey-paper" />
             </Cover>
           )}
           {phase === 'waiting' && (
@@ -206,52 +207,66 @@ function Piece({
   );
 }
 
-/** What lies over a country still to come, up to a rough edge. Moved with its content held still. */
+/** What lies over today's country, up to a rough edge. Moved with its content held still. */
 function Cover({
   ref,
   edge,
-  className = '',
   children,
 }: {
-  ref?: RefObject<HTMLDivElement | null>;
+  ref: RefObject<HTMLDivElement | null>;
   edge: number;
-  className?: string;
   children: ReactNode;
 }) {
   return (
-    <div
-      ref={ref}
-      className={`journey-cover ${className}`}
-      style={px({ '--from': edge - EDGE_HALF })}
-    >
+    <div ref={ref} className="journey-cover" style={px({ '--from': edge - EDGE_HALF })}>
       <div className="journey-cover-content">{children}</div>
     </div>
   );
 }
 
-/** Opens at the end, and stays at the same place when the box changes size. */
-function useKeptPlace(viewRef: RefObject<HTMLDivElement | null>) {
+/**
+ * Where the journey rests: at its end before the round. After it the landmark is in the middle,
+ * or the end is in view, which has the whole country in the middle on a wide screen.
+ */
+function restOf(view: HTMLElement, width: number, arrival: VoyageArrival | null): number {
+  const end = Math.max(0, width - view.clientWidth);
+  if (!arrival) return end;
+  const landmark = ((arrival.boat + 390) / 800) * view.clientHeight;
+  return Math.min(end, Math.max(0, landmark - view.clientWidth / 2));
+}
+
+/** Opens where the journey rests, and stays at the same place when the box changes size. */
+function useKeptPlace(
+  viewRef: RefObject<HTMLDivElement | null>,
+  /** Null until the boat is there. */
+  arrival: VoyageArrival | null,
+) {
+  const arrivalRef = useRef(arrival);
+  useLayoutEffect(() => {
+    arrivalRef.current = arrival;
+  });
   useLayoutEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    view.scrollLeft = view.scrollWidth;
+    const rest = () => restOf(view, view.scrollWidth, arrivalRef.current);
+    view.scrollLeft = rest();
     if (typeof ResizeObserver === 'undefined') return;
     let height = view.clientHeight;
     let width = view.clientWidth;
     let middle = view.scrollLeft + width / 2;
-    let atEnd = true;
+    let atRest = true;
     const note = () => {
       // A resize scrolls too: only a scroll at the known size is the player's.
       if (view.clientHeight !== height || view.clientWidth !== width) return;
       middle = view.scrollLeft + width / 2;
-      atEnd = view.scrollLeft >= view.scrollWidth - width - AT_END;
+      atRest = Math.abs(view.scrollLeft - rest()) <= AT_REST;
     };
     const observer = new ResizeObserver(() => {
       if (view.clientHeight === height && view.clientWidth === width) return;
       middle *= view.clientHeight / height;
       height = view.clientHeight;
       width = view.clientWidth;
-      view.scrollLeft = atEnd ? view.scrollWidth : middle - width / 2;
+      view.scrollLeft = atRest ? rest() : middle - width / 2;
     });
     view.addEventListener('scroll', note, { passive: true });
     observer.observe(view);
@@ -272,7 +287,7 @@ function useDayInView(
   const find = useCallback(() => {
     const view = viewRef.current;
     if (!view || view.clientHeight === 0) return -1;
-    const atEnd = view.scrollLeft >= view.scrollWidth - view.clientWidth - AT_END;
+    const atEnd = view.scrollLeft >= view.scrollWidth - view.clientWidth - AT_REST;
     if (atEnd) return phase === 'arrived' ? days.length - 1 : -1;
     const middle = ((view.scrollLeft + view.clientWidth / 2) / view.clientHeight) * 800;
     return days.findLastIndex((day) => middle >= day.from);
@@ -338,13 +353,9 @@ function useSailing(
     if (!arrival || !view) return;
     const unit = view.clientHeight / 800;
     const from = view.scrollLeft;
-    // The landmark in the middle, or the end, which has the whole country there on a wide screen.
-    const middle = arrival.boat + 390;
-    const width = strip.current?.offsetWidth ?? 0;
-    const to = Math.max(
-      0,
-      Math.min(width - view.clientWidth, middle * unit - view.clientWidth / 2),
-    );
+    const to = restOf(view, strip.current?.offsetWidth ?? 0, arrival);
+    // The paper goes all the way out of the view.
+    const reveal = to + view.clientWidth - (voyage.edge - EDGE_HALF) * unit;
     const animations: Animation[] = [];
     let current = true;
     const finish = () => {
@@ -368,8 +379,8 @@ function useSailing(
         );
       };
       const drawBack = (cover: HTMLElement | null, duration: number, delay = 0) => {
-        move(cover, REVEAL * unit, duration, delay);
-        move(cover?.firstElementChild ?? null, -REVEAL * unit, duration, delay);
+        move(cover, reveal, duration, delay);
+        move(cover?.firstElementChild ?? null, -reveal, duration, delay);
       };
       move(strip.current, from - to, SAIL_MS);
       move(boat.current, (arrival.boat - voyage.boat) * unit, SAIL_MS / 1.05);

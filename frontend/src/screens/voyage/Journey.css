@@ -41,7 +41,8 @@
 .journey-strip {
   --px: calc(100cqh / 800);
   position: relative;
-  width: calc(var(--width) * var(--px));
+  /* On a phone one can slide on into the mist. */
+  width: calc((var(--end) + 600) * var(--px));
   height: 100%;
   overflow: clip;
 }
@@ -106,9 +107,7 @@
 /* The page's paper with a chart's grid, still to be painted. */
 .journey-paper {
   position: absolute;
-  inset-block: 0;
-  left: calc(var(--from) * var(--px));
-  width: calc(2100 * var(--px) + 60cqw);
+  inset: 0;
   background:
     repeating-linear-gradient(
       94.3deg,
@@ -123,9 +122,14 @@
     url('../../app/paper/old-paper-day.webp') 0 0 / 576px;
 }
 
-/* Tomorrow's paper, where a wide screen shows more than today's country. */
-.journey-cover--next {
-  display: none;
+/* What comes after today's country can't be seen yet. */
+.journey-mist {
+  position: absolute;
+  top: 0;
+  left: calc(var(--from) * var(--px));
+  width: max(2400 * var(--px), 100% - var(--from) * var(--px));
+  max-width: none;
+  height: 100%;
 }
 
 .journey-unknown {
@@ -200,15 +204,11 @@
 /* With room enough, the boat waits in the middle of the screen, and so does the day's country. */
 @media (min-width: 700px) {
   .journey-strip {
-    width: max(var(--width) * var(--px), var(--middle) * var(--px) + 50cqw);
+    width: calc(var(--middle) * var(--px) + 50cqw);
   }
 
   .journey-strip--waiting {
     width: calc(var(--boat) * var(--px) + 50cqw);
-  }
-
-  .journey-cover--next {
-    display: block;
   }
 }
 
