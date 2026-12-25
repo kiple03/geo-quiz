@@ -89,6 +89,9 @@ const inTheAir = (spread: Spread): Pages => ({
 });
 const lying = (spread: Spread): Pages => ({ top: spread, low: spread, one: null, two: null });
 
+/** The small drawing gives way to the painted book while still small: larger, both globes show. */
+const FADE_MS = 120;
+
 type Step = 'moving' | 'reading' | 'ready' | 'pressed';
 
 /**
@@ -168,7 +171,7 @@ function Journal({
     flushSync(() => setOpen(false));
     callbacks.current.onLeaving?.();
     stage.play(part(dialog, 'dim'), [{ opacity: 1 }, { opacity: 0 }], 520);
-    stage.play(part(book, 'small'), [{ opacity: 0 }, { opacity: 1 }], 220, 'linear', 300);
+    stage.play(part(book, 'small'), [{ opacity: 0 }, { opacity: 1 }], FADE_MS, 'linear', 430);
     await fly(stage, book, from, true);
     if (stage.stopped) return;
     from.style.visibility = '';
@@ -215,7 +218,7 @@ function Journal({
       book.style.visibility = '';
       from.style.visibility = 'hidden';
       stage.play(part(dialog, 'dim'), [{ opacity: 0 }, { opacity: 1 }], 520);
-      stage.play(part(book, 'small'), [{ opacity: 1 }, { opacity: 0 }], 240, 'linear', 90);
+      stage.play(part(book, 'small'), [{ opacity: 1 }, { opacity: 0 }], FADE_MS, 'linear');
       await fly(stage, book, from, false);
       if (stage.stopped) return;
       flushSync(() => setOpen(true));
@@ -374,7 +377,13 @@ function Journal({
         <div ref={bookRef} className={`journal-book${open ? ' journal-book--open' : ''}`}>
           <div data-part="jolt" className="journal-book-jolt">
             <div data-part="inside" className="journal-book-inside">
-              <img data-part="shell" className="journal-book-shell" src={openUrl} alt="" />
+              <img
+                data-part="shell"
+                className="journal-book-shell"
+                src={openUrl}
+                alt=""
+                decoding="sync"
+              />
               <div className="journal-book-half journal-book-low" inert={step !== 'reading'}>
                 {page('low', pages.low)}
                 <span data-part="low-shade" className="journal-book-shade" />
@@ -399,7 +408,7 @@ function Journal({
                 );
               })}
               <div data-part="flip" className="journal-book-half journal-book-flip">
-                <img className="journal-book-cover" src={coverUrl} alt="" />
+                <img className="journal-book-cover" src={coverUrl} alt="" decoding="sync" />
                 <div className="journal-book-top" inert={step !== 'reading'}>
                   <div className="journal-book-top-page">
                     {page('top', pages.top)}
@@ -407,10 +416,10 @@ function Journal({
                   </div>
                 </div>
               </div>
-              <div className="journal-book-half journal-book-straps">
-                <img data-part="strap-under" src={strapUnderUrl} alt="" />
-                <img data-part="strap" src={strapOverUrl} alt="" />
-                <img data-part="buckle" src={buckleUrl} alt="" />
+              <div data-part="straps" className="journal-book-half journal-book-straps">
+                <img data-part="strap-under" src={strapUnderUrl} alt="" decoding="sync" />
+                <img data-part="strap" src={strapOverUrl} alt="" decoding="sync" />
+                <img data-part="buckle" src={buckleUrl} alt="" decoding="sync" />
                 {!fromCover && (
                   <img data-part="small" className="journal-book-small" src={smallBookUrl} alt="" />
                 )}

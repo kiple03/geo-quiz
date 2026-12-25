@@ -79,8 +79,8 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
           className={`journey-strip${phase === 'waiting' ? ' journey-strip--waiting' : ''}`}
           style={px(
             phase === 'waiting' || !arrival
-              ? { '--edge': voyage.edge }
-              : { '--width': arrival.end },
+              ? { '--edge': voyage.edge, '--boat': voyage.boat }
+              : { '--width': arrival.end, '--middle': (voyage.edge + arrival.end) / 2 },
           )}
         >
           {voyage.days.map((day) => (
@@ -120,9 +120,18 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
               />
             </Cover>
           )}
+          {arrival && phase !== 'waiting' && (
+            <Cover edge={arrival.end - EDGE_HALF} className="journey-cover--next">
+              {/* The same paper as the one that draws back, so their lines meet. */}
+              <div
+                className="journey-paper"
+                style={px({ '--from': voyage.edge - (arrival.end - EDGE_HALF) })}
+              />
+            </Cover>
+          )}
           {phase !== 'arrived' && (
             <Cover ref={paperRef} edge={voyage.edge}>
-              <div className="journey-paper" />
+              <div className="journey-paper" style={px({ '--from': 0 })} />
             </Cover>
           )}
           {phase === 'waiting' && (
@@ -197,18 +206,24 @@ function Piece({
   );
 }
 
-/** What lies over today's country, up to a rough edge. Moved with its content held still. */
+/** What lies over a country still to come, up to a rough edge. Moved with its content held still. */
 function Cover({
   ref,
   edge,
+  className = '',
   children,
 }: {
-  ref: RefObject<HTMLDivElement | null>;
+  ref?: RefObject<HTMLDivElement | null>;
   edge: number;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <div ref={ref} className="journey-cover" style={px({ '--from': edge - EDGE_HALF })}>
+    <div
+      ref={ref}
+      className={`journey-cover ${className}`}
+      style={px({ '--from': edge - EDGE_HALF })}
+    >
       <div className="journey-cover-content">{children}</div>
     </div>
   );
@@ -323,11 +338,12 @@ function useSailing(
     if (!arrival || !view) return;
     const unit = view.clientHeight / 800;
     const from = view.scrollLeft;
-    // The country with its landmark in the middle.
+    // The landmark in the middle, or the end, which has the whole country there on a wide screen.
     const middle = arrival.boat + 390;
+    const width = strip.current?.offsetWidth ?? 0;
     const to = Math.max(
       0,
-      Math.min(arrival.end * unit - view.clientWidth, middle * unit - view.clientWidth / 2),
+      Math.min(width - view.clientWidth, middle * unit - view.clientWidth / 2),
     );
     const animations: Animation[] = [];
     let current = true;

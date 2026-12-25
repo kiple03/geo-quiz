@@ -202,12 +202,9 @@ export function turnBook(stage: Stage, book: Element, shut: boolean) {
   const cover = (t: number) => open(t, times.cover, shut ? fall : gently);
   const film = (name: string, frame: (t: number) => Keyframe) =>
     stage.film(part(book, name), times.all, frame);
-  const hinge = (lift: number) => (t: number) => {
+  const hinge = (t: number) => {
     const undone = open(t, times.buckle);
-    return {
-      transform: `translateZ(${lift}px) rotateX(${-112 * undone}deg)`,
-      opacity: undone > 0.86 ? 0 : 1,
-    };
+    return { transform: `rotateX(${-112 * undone}deg)`, opacity: undone > 0.86 ? 0 : 1 };
   };
   return Promise.all([
     ...times.leaves.flatMap((span, n) =>
@@ -223,20 +220,26 @@ export function turnBook(stage: Stage, book: Element, shut: boolean) {
       return { opacity: 0.62 * (1 - (cover(t) + open(t, one) + open(t, two)) / 3) };
     }),
     // The open leather is a little wider than the shut book: it grows out from under the cover.
+    // Shut, nothing of it may show beside the cover, or it pops up as the book lands.
     film('shell', (t) => {
       const grown = gently(cover(t) * 1.6);
-      return { transform: `scale(${0.955 + 0.045 * grown}, ${0.94 + 0.06 * grown})` };
+      return { transform: `scale(${0.91 + 0.09 * grown}, ${0.94 + 0.06 * grown})` };
     }),
     film('inside', (t) => ({ transform: `translateY(${-25 * (1 - open(t, times.shift))}%)` })),
+    // On the cover until the strap has swung past the book's edge, then behind it: the cover opens
+    // over it.
+    film('straps', (t) => ({
+      transform: `translateZ(${open(t, times.strap) < 0.5 ? 2.2 : -2.2}px)`,
+    })),
     film('strap', (t) => {
       const loose = open(t, times.strap);
       return {
-        transform: `rotateX(${180 * loose}deg) translateZ(2.6px)`,
+        transform: `rotateX(${180 * loose}deg)`,
         filter: `brightness(${1 - 0.35 * loose})`,
       };
     }),
-    film('strap-under', hinge(2.2)),
-    film('buckle', hinge(3)),
+    film('strap-under', hinge),
+    film('buckle', hinge),
   ]);
 }
 

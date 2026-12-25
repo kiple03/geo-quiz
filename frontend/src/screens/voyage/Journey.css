@@ -106,7 +106,9 @@
 /* The page's paper with a chart's grid, still to be painted. */
 .journey-paper {
   position: absolute;
-  inset: 0;
+  inset-block: 0;
+  left: calc(var(--from) * var(--px));
+  width: calc(2100 * var(--px) + 60cqw);
   background:
     repeating-linear-gradient(
       94.3deg,
@@ -119,6 +121,11 @@
     ),
     linear-gradient(#fffaf01f 0 0),
     url('../../app/paper/old-paper-day.webp') 0 0 / 576px;
+}
+
+/* Tomorrow's paper, where a wide screen shows more than today's country. */
+.journey-cover--next {
+  display: none;
 }
 
 .journey-unknown {
@@ -188,6 +195,21 @@
   font-style: italic;
   font-weight: 400;
   letter-spacing: 0;
+}
+
+/* With room enough, the boat waits in the middle of the screen, and so does the day's country. */
+@media (min-width: 700px) {
+  .journey-strip {
+    width: max(var(--width) * var(--px), var(--middle) * var(--px) + 50cqw);
+  }
+
+  .journey-strip--waiting {
+    width: calc(var(--boat) * var(--px) + 50cqw);
+  }
+
+  .journey-cover--next {
+    display: block;
+  }
 }
 
 @media (min-width: 900px) {
