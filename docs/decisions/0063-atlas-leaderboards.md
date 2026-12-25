@@ -47,6 +47,11 @@ withdrawn.
 Your own row is marked in the game's darker shade, and your place is plain text. Only a 1st place is
 on gold, drawn by hand (`ui/Ink`). On the Flags sheet, itself nearly gold, it is a brighter yellow.
 
+### After a round
+
+The results tell the place on the board only when that round got it. "Your best puts you 1st", said
+after a slower round (ADR 0022), is gone: the leaderboards show it.
+
 ### A sea chart behind both pages
 
 Compass roses and their lines (`ui/SeaChart`) in place of the contour lines.

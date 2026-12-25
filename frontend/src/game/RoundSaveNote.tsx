@@ -122,7 +122,7 @@ function RoundSaveNote({
       {save.status === 'saved' && (
         <>
           Saved to <Link to="/scores">your scores</Link>.
-          {save.place && <> {placeText(save.place)}</>}
+          {save.place?.thisRound && <> {placeText(save.place)}</>}
           {result.config.territories && <> With territories, it’s on no leaderboard.</>}
         </>
       )}
@@ -206,14 +206,12 @@ function useWouldBe(ask: boolean, { config, score, total, durationMs }: RoundRes
 
 /**
  * Where the saved round put the player on its board (ADR 0022): "That puts you 4th on
- * the Europe leaderboard." Or, when an earlier round of theirs ranks higher, "Your best
- * puts you 2nd ...".
+ * the Europe leaderboard." Not said when an earlier round of theirs ranks higher (ADR 0063).
  */
 function placeText(place: BoardPlace) {
-  const who = place.thisRound ? 'That puts you' : 'Your best puts you';
   return (
     <>
-      {who} <strong>{ordinal(place.rank)}</strong> on {boardName(place.region)}.
+      That puts you <strong>{ordinal(place.rank)}</strong> on {boardName(place.region)}.
     </>
   );
 }
