@@ -14,6 +14,13 @@ export interface JourneyPicture {
   width: number;
 }
 
+/** A country's stamp in one ink, as pressed into the journal. */
+export interface VoyageStamp {
+  url: string;
+  /** In percent of a page's width: a tall stamp is narrower. */
+  width: number;
+}
+
 export interface VoyageDay {
   /** YYYY-MM-DD. */
   date: string;
@@ -30,6 +37,8 @@ export interface VoyageDay {
    */
   ink: JourneyPicture | null;
   missed: boolean;
+  /** Pressed into the journal that day; null for a missed one. */
+  stamp: VoyageStamp | null;
 }
 
 export interface VoyageEntry {
@@ -50,6 +59,9 @@ export interface Voyage {
   /** Where the boat waits. */
   boat: number;
   board: VoyageEntry[];
+  /** The whole voyage: its first day (YYYY-MM-DD) and how many days it has. */
+  start: string;
+  length: number;
 }
 
 /** What a country's page in the atlas shows. */
@@ -73,7 +85,6 @@ export interface VoyageArrival {
   /** The painting's new right end. */
   end: number;
   boat: number;
-  stamp: string;
   score: number;
   durationMs: number;
   streak: number;

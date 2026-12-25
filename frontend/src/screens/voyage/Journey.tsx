@@ -86,10 +86,15 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
             <Piece key={day.date} view={viewRef} picture={day.picture} alt={altOf(day)} />
           ))}
           {voyage.days.map(
-            (day) =>
+            (day, i) =>
               day.missed &&
               day.ink && (
-                <Piece key={day.date} view={viewRef} picture={day.ink} className="journey-missed" />
+                <Piece
+                  key={day.date}
+                  view={viewRef}
+                  picture={day.ink}
+                  className={missedEdges(voyage.days, i)}
+                />
               ),
           )}
           {arrival && (
@@ -140,6 +145,12 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
     </div>
   );
 }
+
+/** Days missed in a row are one piece of paper: rough only at its two ends. */
+const missedEdges = (days: readonly VoyageDay[], i: number) =>
+  `journey-missed${days[i - 1]?.missed ? ' journey-missed--goes-on' : ''}${
+    days[i + 1]?.missed ? ' journey-missed--continues' : ''
+  }`;
 
 const shortDate = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(

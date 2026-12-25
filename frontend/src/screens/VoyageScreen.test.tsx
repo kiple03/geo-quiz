@@ -1,9 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../test/renderApp';
 
-/** The round's stand-in takes 1.9 s. */
-const ROUND = { timeout: 4000 };
+/** The round's stand-in takes 1.9 s; the new stamp is looked at for 2.5 s. */
+const WAIT = { timeout: 4000 };
 
 beforeEach(() => {
   // jsdom has no dialogs to open.
@@ -33,7 +33,11 @@ describe('VoyageScreen', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Start today’s voyage' }));
 
-    expect(await screen.findByAltText('Stamp: The Bahamas', undefined, ROUND)).toBeInTheDocument();
+    const press = await screen.findByRole('button', { name: 'Press the stamp' }, WAIT);
+    expect(screen.queryByAltText('Stamp: The Bahamas')).not.toBeInTheDocument();
+    await userEvent.click(press);
+    expect(await screen.findByAltText('Stamp: The Bahamas', undefined, WAIT)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByAltText('The Bahamas, 7 Jan')).toBeInTheDocument();
     expect(screen.getByText(/Voyage has lasted/)).toHaveTextContent('Voyage has lasted 4 days');
     const board = screen.getByRole('region', { name: 'Daily leaderboard' });
@@ -46,5 +50,28 @@ describe('VoyageScreen', () => {
     expect(within(atlas).getByText('63 metres')).toBeInTheDocument();
     await userEvent.click(within(atlas).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  }, 10_000);
+
+  it('opens the journal on the months, and a month on its stamps', async () => {
+    const { container } = renderApp('/voyage');
+    await screen.findByAltText('Norway, 1 Jan');
+    const smallBook = screen.getByRole('button', { name: 'Your journal' });
+    await userEvent.click(smallBook);
+
+    const journal = await screen.findByRole('dialog', { name: 'Your journal' });
+    await userEvent.click(await within(journal).findByRole('button', { name: 'January' }));
+    const norway = await within(journal).findByRole('button', { name: 'Norway, 1 Jan' });
+    expect(within(journal).getByAltText('3 Jan, missed')).toBeInTheDocument();
+    expect(within(journal).getByText('7 Jan')).toBeInTheDocument();
+    expect(container.innerHTML).not.toMatch(/bahamas/i);
+
+    await userEvent.click(norway);
+    await userEvent.click(within(journal).getByRole('button', { name: 'Norway, close' }));
+    expect(norway).toHaveFocus();
+    await userEvent.click(within(journal).getByRole('button', { name: 'January, all months' }));
+    await userEvent.click(
+      await within(journal).findByRole('button', { name: 'Close the journal' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

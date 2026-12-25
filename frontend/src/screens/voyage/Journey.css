@@ -74,6 +74,20 @@
     url('./edge-right.webp') right / var(--edge-width) 100% no-repeat;
 }
 
+/* In a row of missed days: solid towards the other ones. */
+.journey-missed--goes-on {
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0), url('./edge-right.webp');
+}
+
+.journey-missed--continues {
+  mask-image: url('./edge.webp'), linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+}
+
+.journey-missed--goes-on.journey-missed--continues {
+  mask-image: linear-gradient(#000 0 0);
+  mask-size: 100% 100%;
+}
+
 .journey-cover {
   position: absolute;
   inset-block: 0;

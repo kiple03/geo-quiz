@@ -1,10 +1,24 @@
-import type { JourneyPicture, Voyage, VoyageApi, VoyageDay, VoyageEntry } from '../voyage';
+import type {
+  JourneyPicture,
+  Voyage,
+  VoyageStamp,
+  VoyageApi,
+  VoyageDay,
+  VoyageEntry,
+} from '../voyage';
+import canadaInk from './canada-ink.webp';
 import canada from './canada.webp';
 import iceland from './iceland.webp';
 import irelandInk from './ireland-ink.webp';
 import ireland from './ireland.webp';
 import norway from './norway.webp';
+import stampCanada from './stamp-canada.webp';
+import stampIceland from './stamp-iceland.webp';
+import stampNorway from './stamp-norway.webp';
+import stampUk from './stamp-uk.webp';
+import stampUsa from './stamp-usa.webp';
 import uk from './uk.webp';
+import usaInk from './usa-ink.webp';
 import usa from './usa.webp';
 
 /**
@@ -19,6 +33,7 @@ const day = (
   countryId: string,
   name: string,
   picture: JourneyPicture,
+  stamp: VoyageStamp | null,
   ink: JourneyPicture | null = null,
 ): VoyageDay => ({
   date,
@@ -27,7 +42,8 @@ const day = (
   from: picture.from,
   picture,
   ink,
-  missed: ink !== null,
+  missed: stamp === null,
+  stamp,
 });
 
 export const TRIAL_PLAYERS: readonly VoyageEntry[] = [
@@ -39,22 +55,46 @@ export const TRIAL_PLAYERS: readonly VoyageEntry[] = [
 
 // A picture is 2 px wider than its day, under the next one, so no seam shows. The last one
 // ends in its own scene, so it shows nothing of today's country.
+const norwayToIceland = [
+  day('2027-01-01', 'NOR', 'Norway', at(norway, 0, 1502), { url: stampNorway, width: 45 }),
+  day('2027-01-02', 'GBR', 'United Kingdom', at(uk, 1500, 1302), { url: stampUk, width: 28 }),
+  day('2027-01-03', 'IRL', 'Ireland', at(ireland, 2800, 1262), null, at(irelandInk, 2540, 1850)),
+  day('2027-01-04', 'ISL', 'Iceland', at(iceland, 4060, 1692), { url: stampIceland, width: 46 }),
+];
+const CANADA = ['2027-01-05', 'CAN', 'Canada', at(canada, 5750, 2812)] as const;
+const USA = ['2027-01-06', 'USA', 'United States', at(usa, 8560, 1540)] as const;
+
 const voyage: Voyage = {
   days: [
-    day('2027-01-01', 'NOR', 'Norway', at(norway, 0, 1502)),
-    day('2027-01-02', 'GBR', 'United Kingdom', at(uk, 1500, 1302)),
-    day('2027-01-03', 'IRL', 'Ireland', at(ireland, 2800, 1262), at(irelandInk, 2540, 1850)),
-    day('2027-01-04', 'ISL', 'Iceland', at(iceland, 4060, 1692)),
-    day('2027-01-05', 'CAN', 'Canada', at(canada, 5750, 2812)),
-    day('2027-01-06', 'USA', 'United States', at(usa, 8560, 1540)),
+    ...norwayToIceland,
+    day(...CANADA, { url: stampCanada, width: 52 }),
+    day(...USA, { url: stampUsa, width: 52 }),
   ],
   streak: 3,
   edge: 9660,
   boat: 9560,
   board: [...TRIAL_PLAYERS],
+  start: '2027-01-01',
+  length: 197,
 };
 
+/** The same week for a player who has been away for two days: `/voyage?missed`. */
+const awayVoyage: Voyage = {
+  ...voyage,
+  days: [
+    ...norwayToIceland,
+    day(...CANADA, null, at(canadaInk, 5490, 3330)),
+    day(...USA, null, at(usaInk, 8300, 1660)),
+  ],
+  streak: 0,
+};
+
+const isAway = () => new URLSearchParams(window.location.search).has('missed');
+
 export const trialVoyageApi: VoyageApi = {
-  voyage: () => Promise.resolve(voyage),
-  arrive: async (username) => (await import('./trialArrival')).trialArrival(username),
+  voyage: () => Promise.resolve(isAway() ? awayVoyage : voyage),
+  arrive: async (username) => {
+    const { streak } = isAway() ? awayVoyage : voyage;
+    return (await import('./trialArrival')).trialArrival(username, streak + 1);
+  },
 };

@@ -174,7 +174,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 - Daily voyage, a trial (issue #109): `VoyageScreen` at `/voyage`, linked from nowhere yet, on a made-up week
   (`data/voyageTrial/`, behind `useVoyageApi()`); the round is a stand-in. `voyage/Journey` is plain pictures in a
   scrolling box, placed in the painting's px (800 high), moved with the Web Animations API: no canvas. Today's
-  country may only come with `arrive()`, after the round: never its name or a picture before.
+  country may only come with `arrive()`, after the round: never its name or a picture before. `voyage/journal/`
+  is the player's book (a dialog over the page): `Journal` opens it to look through or, after the round, for the
+  player to press today's stamp (the results show once it shuts); `bookMotion` turns it (3D CSS), `layout` says what
+  lies where. `/voyage?missed` is the same week after two missed days.
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Ink` (ADR 0063:

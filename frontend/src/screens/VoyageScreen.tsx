@@ -8,31 +8,20 @@ import { pageTitle } from '../ui/titles';
 import { formatClock } from './format';
 import AtlasPage from './voyage/AtlasPage';
 import Journey, { type JourneyPhase } from './voyage/Journey';
-import journalUrl from './voyage/journal.svg';
+import Journal from './voyage/journal/Journal';
+import { journalReady, picturesReady } from './voyage/journal/pictures';
+import smallBookUrl from './voyage/journal/small-book.svg';
 import VoyageBoard from './voyage/VoyageBoard';
 import './VoyageScreen.css';
 
 /** How long the stand-in for the day's round shows. */
 const ROUND_MS = 1900;
-/** Sail without the pictures if they take longer than this. */
-const PICTURES_MS = 8000;
-
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-/** The arrival's pictures, ready to be shown without a pause while the boat sails. */
-function picturesReady({ day, scene, stamp }: VoyageArrival): Promise<unknown> {
-  const urls = [day.picture.url, day.ink?.url, scene, stamp].filter((url) => url !== undefined);
-  const decoded = urls.map((url) => {
-    const image = new Image();
-    image.src = url;
-    return typeof image.decode === 'function' ? image.decode().catch(() => {}) : undefined;
-  });
-  return Promise.race([Promise.all(decoded), wait(PICTURES_MS)]);
-}
 
 /**
  * The Daily voyage at `/voyage`, a trial (issue #109): the journey so far, the start of today's
- * round, and after it the country the player arrives in, its stamp and the day's leaderboard.
+ * round, and after it the country the player arrives in, its stamp, which they press into their
+ * journal, and the day's leaderboard. The small book opens the journal at any time.
  * The voyage is made up and the round is a stand-in, until the server has them. Always in the
  * day's colours: the paintings have no night yet.
  */
@@ -43,9 +32,13 @@ function VoyageScreen() {
   const [voyage, setVoyage] = useState<Voyage | null>(null);
   const [arrival, setArrival] = useState<VoyageArrival | null>(null);
   const [phase, setPhase] = useState<JourneyPhase>('waiting');
+  /** The journal: shut, open to look through, or open for today's stamp. */
+  const [journal, setJournal] = useState<'shut' | 'reading' | 'pressing'>('shut');
+  const [stamped, setStamped] = useState(false);
   const [inRound, setInRound] = useState(false);
   const [failed, setFailed] = useState(false);
   const todayRef = useRef<HTMLElement>(null);
+  const bookRef = useRef<HTMLButtonElement>(null);
   const atlasRef = useRef<HTMLDialogElement>(null);
   const mounted = useRef(true);
 
@@ -63,9 +56,14 @@ function VoyageScreen() {
   const start = async () => {
     setFailed(false);
     setInRound(true);
+    // The journal is loaded while the player plays.
+    void journalReady(voyage?.days ?? []);
     try {
       const [arrived] = await Promise.all([api.arrive(username), wait(ROUND_MS)]);
-      await picturesReady(arrived);
+      const { picture, ink, stamp } = arrived.day;
+      await picturesReady(
+        [picture.url, ink?.url, stamp?.url, arrived.scene].filter((url) => url !== undefined),
+      );
       if (!mounted.current) return;
       window.scrollTo?.({ top: 0 });
       setArrival(arrived);
@@ -78,11 +76,16 @@ function VoyageScreen() {
 
   const arrived = useCallback(() => {
     setPhase('arrived');
-    // The start button is gone.
-    focusInPlace(todayRef.current);
+    setJournal('pressing');
   }, []);
+  const journalShut = () => {
+    // The start button is gone.
+    if (journal === 'pressing') focusInPlace(todayRef.current);
+    setJournal('shut');
+  };
 
-  const results = phase === 'arrived' ? arrival : null;
+  const results = stamped ? arrival : null;
+  const stamp = results?.day.stamp;
   const streak = (results ?? voyage)?.streak;
   return (
     <div className="voyage">
@@ -97,7 +100,17 @@ function VoyageScreen() {
             </>
           )}
         </p>
-        <img className="voyage-journal" src={journalUrl} alt="" width={78} height={78} />
+        <button
+          ref={bookRef}
+          type="button"
+          className="voyage-journal"
+          aria-label="Your journal"
+          disabled={!voyage || phase === 'sailing'}
+          onPointerEnter={() => voyage && void journalReady(voyage.days)}
+          onClick={() => setJournal('reading')}
+        >
+          <img src={smallBookUrl} alt="" width={106} height={100} />
+        </button>
       </div>
       {voyage ? (
         <Journey voyage={voyage} arrival={arrival} phase={phase} onArrived={arrived} />
@@ -113,7 +126,7 @@ function VoyageScreen() {
         {results ? (
           <>
             <div className="voyage-stamp">
-              <img src={results.stamp} alt={`Stamp: ${results.day.name}`} />
+              {stamp && <img src={stamp.url} alt={`Stamp: ${results.day.name}`} />}
             </div>
             <div className="voyage-results">
               <p>
@@ -161,6 +174,19 @@ function VoyageScreen() {
             <div className="voyage-round-bar" aria-hidden="true" />
           </div>
         </div>
+      )}
+      {voyage && journal !== 'shut' && (
+        <Journal
+          content={{
+            voyage,
+            days: arrival ? [...voyage.days, arrival.day] : voyage.days,
+            owner: username,
+          }}
+          button={bookRef}
+          pressing={journal === 'pressing'}
+          onLeaving={() => setStamped(arrival !== null)}
+          onClosed={journalShut}
+        />
       )}
       {results && <AtlasPage ref={atlasRef} day={results.day} atlas={results.atlas} />}
     </div>

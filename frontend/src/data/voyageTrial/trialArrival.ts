@@ -21,7 +21,7 @@ function nextMidnight(now: number): number {
   return now + DAY_MS - ((part('hour') * 60 + part('minute')) * 60 + part('second')) * 1000;
 }
 
-export function trialArrival(username: string | null): VoyageArrival {
+export function trialArrival(username: string | null, streak: number): VoyageArrival {
   const you = { username: username ?? 'You', score: 8, durationMs: 64_300, you: true };
   return {
     day: {
@@ -33,13 +33,13 @@ export function trialArrival(username: string | null): VoyageArrival {
       picture: { url: picture, from: 9800, width: 1600 },
       ink: { url: ink, from: 9400, width: 2000 },
       missed: false,
+      stamp: { url: stamp, width: 46 },
     },
     end: 11_400,
     boat: 10_330,
-    stamp,
     score: you.score,
     durationMs: you.durationMs,
-    streak: 4,
+    streak,
     nextAt: nextMidnight(Date.now()),
     board: [...TRIAL_PLAYERS.slice(0, 3), you, ...TRIAL_PLAYERS.slice(3)],
     scene,
