@@ -176,18 +176,17 @@ function bend(
   return strips.flatMap((strip, i) => {
     const angle = (t: number, n: number) => (n < 0 ? 0 : 180 * turned(t, n));
     const raised = i === 0 ? ` translateZ(${lift}px)` : '';
-    const shades = [
-      ...strip.querySelectorAll(':scope > .journal-book-strip-side > .journal-book-shade'),
-    ];
+    const sides = [...strip.querySelectorAll(':scope > .journal-book-strip-side')];
     return [
       stage.film(strip, duration, (t) => ({
         transform: `rotateX(${angle(t, i) - angle(t, i - 1)}deg)${raised}`,
       })),
-      ...shades.map((shade, side) =>
-        stage.film(shade, duration, (t) => ({
-          opacity: (side ? 0.24 : 0.15) * upright(angle(t, i) / 180),
+      ...sides.flatMap((side, back) => [
+        stage.film(side, duration, (t) => ({ opacity: Number(angle(t, i) > 90) === back ? 1 : 0 })),
+        stage.film(side.querySelector(':scope > .journal-book-shade'), duration, (t) => ({
+          opacity: (back ? 0.24 : 0.15) * upright(angle(t, i) / 180),
         })),
-      ),
+      ]),
     ];
   });
 }
@@ -214,6 +213,8 @@ export function turnBook(stage: Stage, book: Element, shut: boolean) {
       }),
     ),
     film('flip', (t) => ({ transform: `rotateX(${180 * cover(t)}deg) translateZ(1.4px)` })),
+    film('cover', (t) => ({ opacity: cover(t) < 0.5 ? 1 : 0 })),
+    film('top', (t) => ({ opacity: cover(t) < 0.5 ? 0 : 1 })),
     film('top-shade', (t) => ({ opacity: 0.5 * upright(cover(t)) })),
     film('low-shade', (t) => {
       const [one, two] = times.leaves;

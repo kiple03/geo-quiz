@@ -408,8 +408,14 @@ function Journal({
                 );
               })}
               <div data-part="flip" className="journal-book-half journal-book-flip">
-                <img className="journal-book-cover" src={coverUrl} alt="" decoding="sync" />
-                <div className="journal-book-top" inert={step !== 'reading'}>
+                <img
+                  data-part="cover"
+                  className="journal-book-cover"
+                  src={coverUrl}
+                  alt=""
+                  decoding="sync"
+                />
+                <div data-part="top" className="journal-book-top" inert={step !== 'reading'}>
                   <div className="journal-book-top-page">
                     {page('top', pages.top)}
                     <span data-part="top-shade" className="journal-book-shade" />

@@ -113,12 +113,13 @@
   transform: translateZ(1.4px);
 }
 
-.journal-book-cover,
-.journal-book-top,
+/*
+ * Nothing here has `backface-visibility: hidden`: a browser first draws such a side when it turns
+ * up, a little late, and until then it was a hole that flickered. Instead the two sides change
+ * places by opacity while they stand on edge (`bend` and `turnBook`), which keeps both drawn.
+ */
 .journal-book-strip-side {
   position: absolute;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
 }
 
 /* The leather goes this much outside the pages. */
@@ -135,8 +136,10 @@
 .journal-book-top {
   inset: -13.2% -11% 0;
   background: url('./open.webp') top / 100% 200% no-repeat;
+  position: absolute;
   transform: rotateX(180deg);
   transform-origin: 50% 55.83%;
+  opacity: 0;
 }
 
 .journal-book-top-page {
@@ -191,6 +194,7 @@
 .journal-book-strip-side--back {
   inset: -0.7px 0 0;
   transform: rotateX(180deg);
+  opacity: 0;
 }
 
 .journal-book-strip-page {
