@@ -11,7 +11,8 @@
 .home-hero {
   display: grid;
   grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
-  gap: clamp(var(--space-6), 3vw, 3rem);
+  /* The voyage's strip comes out from under the book: no gap between the rows. */
+  gap: 0 clamp(var(--space-6), 3vw, 3rem);
   /* The card and the book are as tall as each other: their edges line up. */
   align-items: stretch;
 }
@@ -433,6 +434,14 @@
  * the book, and never so low that it looks pressed flat (ADR 0040).
  */
 @media (min-width: 68.01rem) {
+  .home-hero > .home-journal {
+    grid-area: 2 / 1;
+  }
+
+  .home-hero > .voyage-strip {
+    grid-area: 2 / 2;
+  }
+
   .home-card {
     min-height: 29.85rem;
     padding-block: 1.5rem;
@@ -462,6 +471,10 @@
 @media (max-width: 68rem) {
   .home-hero {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-card {
+    margin-bottom: calc(6px + clamp(var(--space-6), 3vw, 3rem));
   }
 
   .home-title {

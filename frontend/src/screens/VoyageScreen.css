@@ -6,7 +6,6 @@
 
 .voyage {
   --voyage-side: 16px;
-  color-scheme: light;
   color: var(--color-ink);
 }
 
@@ -160,19 +159,6 @@
 .voyage-results .button {
   padding: 0 12px;
   white-space: nowrap;
-}
-
-.voyage-results .voyage-next {
-  align-items: center;
-  gap: 7px;
-}
-
-.voyage-next svg {
-  width: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linejoin: round;
 }
 
 .voyage-failed {

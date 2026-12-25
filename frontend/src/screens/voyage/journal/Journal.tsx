@@ -59,6 +59,8 @@ interface JournalProps {
    * and it shuts by itself. Otherwise it opens on the months, to look through.
    */
   pressing?: boolean;
+  /** The button is the shut book itself, not a small drawing that turns into it. */
+  fromCover?: boolean;
   /** The book is on its way back to its button. */
   onLeaving?: () => void;
   onClosed: () => void;
@@ -93,7 +95,14 @@ type Step = 'moving' | 'reading' | 'ready' | 'pressed';
  * The player's travel journal, a leather book over the whole screen. Its movements are in
  * `bookMotion`; what lies on its pages in `JournalPage`.
  */
-function Journal({ content, button, pressing = false, onLeaving, onClosed }: JournalProps) {
+function Journal({
+  content,
+  button,
+  pressing = false,
+  fromCover = false,
+  onLeaving,
+  onClosed,
+}: JournalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bookRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<HTMLButtonElement>(null);
@@ -333,7 +342,7 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
   return (
     <dialog
       ref={dialogRef}
-      className={`journal${pressing ? ' journal--pressing' : ''}`}
+      className={`journal day-colours${pressing ? ' journal--pressing' : ''}`}
       aria-label={pressing ? 'Today’s stamp' : 'Your journal'}
       onCancel={(event) => {
         event.preventDefault();
@@ -402,7 +411,9 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
                 <img data-part="strap-under" src={strapUnderUrl} alt="" />
                 <img data-part="strap" src={strapOverUrl} alt="" />
                 <img data-part="buckle" src={buckleUrl} alt="" />
-                <img data-part="small" className="journal-book-small" src={smallBookUrl} alt="" />
+                {!fromCover && (
+                  <img data-part="small" className="journal-book-small" src={smallBookUrl} alt="" />
+                )}
               </div>
             </div>
             {pressing && !leaving && <HandStamp days={content.days} />}

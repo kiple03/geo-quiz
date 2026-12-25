@@ -22,8 +22,8 @@ import usaInk from './usa-ink.webp';
 import usa from './usa.webp';
 
 /**
- * A made-up voyage to try the page with: no server, no round, and it starts again on every
- * visit. The arrival is a chunk of its own, loaded once the round is finished, as the real one
+ * A made-up voyage to try the page with: no server, no round, and it starts again when the
+ * page is loaded anew. The arrival is a chunk of its own, loaded once the round is finished, as the real one
  * will be an answer from the server.
  */
 const at = (url: string, from: number, width: number): JourneyPicture => ({ url, from, width });
@@ -74,6 +74,7 @@ const voyage: Voyage = {
   edge: 9660,
   boat: 9560,
   board: [...TRIAL_PLAYERS],
+  arrival: null,
   start: '2027-01-01',
   length: 197,
 };
@@ -89,12 +90,19 @@ const awayVoyage: Voyage = {
   streak: 0,
 };
 
-const isAway = () => new URLSearchParams(window.location.search).has('missed');
-
-export const trialVoyageApi: VoyageApi = {
-  voyage: () => Promise.resolve(isAway() ? awayVoyage : voyage),
-  arrive: async (username) => {
-    const { streak } = isAway() ? awayVoyage : voyage;
-    return (await import('./trialArrival')).trialArrival(username, streak + 1);
-  },
-};
+export function createTrialVoyageApi(): VoyageApi {
+  let week = voyage;
+  return {
+    voyage: () => {
+      const away = new URLSearchParams(window.location.search).has('missed');
+      if (away && !week.arrival) week = awayVoyage;
+      return Promise.resolve(week);
+    },
+    arrive: async (username) => {
+      const { trialArrival } = await import('./trialArrival');
+      const arrival = trialArrival(username, week.streak + 1);
+      week = { ...week, arrival };
+      return arrival;
+    },
+  };
+}

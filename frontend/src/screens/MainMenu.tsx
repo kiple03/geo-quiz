@@ -1,5 +1,7 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import type { Voyage } from '../data/voyage';
+import { useVoyageApi } from '../data/voyageContext';
 import { bestAmong, type SettingsBest } from '../data/rounds';
 import { homeTiles, isFillTile, tileGroups, type GameTile } from '../game/modes/tiles';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
@@ -14,7 +16,9 @@ import FillHomeTile from './home/FillHomeTile';
 import Intro from './home/Intro';
 import { introAsked } from './home/introState';
 import RegionBook from './home/RegionBook';
+import HomeJournal from './home/HomeJournal';
 import TilePicture from './home/TilePicture';
+import VoyageStrip from './home/VoyageStrip';
 import './MainMenu.css';
 import { regionChoice, regionsForChoice, WORLD } from './regionChoice';
 import PageTitle from '../ui/PageTitle';
@@ -50,7 +54,7 @@ function tileBest(
  * The region lives in the URL
  * (`/?region=europe`), like the game's own settings (ADR 0006), so "Back" from a game
  * keeps it. After the player deleted their account, a note says so and takes the focus,
- * so screen readers read it. The first visit starts with a short intro (ADR 0051).
+ * so screen readers read it. Under the book is the way into the Daily voyage (ADR 0067). The first visit starts with a short intro (ADR 0051).
  */
 function MainMenu() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -107,6 +111,20 @@ function MainMenu() {
       replace: true,
     });
 
+  // The Daily voyage (ADR 0067). Without it the strip still leads to its page.
+  const voyageApi = useVoyageApi();
+  const [voyage, setVoyage] = useState<Voyage | null>(null);
+  useEffect(() => {
+    let current = true;
+    voyageApi.voyage().then(
+      (loaded) => current && setVoyage(loaded),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [voyageApi]);
+
   // The games are below the book on most screens: the title card has a way down to them
   // (ADR 0040). The focus goes along, so Tab goes on to the first game.
   const games = useRef<HTMLDivElement>(null);
@@ -159,6 +177,8 @@ function MainMenu() {
           territories={territories}
           onChoose={choose}
         />
+        <VoyageStrip voyage={voyage} />
+        {voyage && <HomeJournal voyage={voyage} />}
       </div>
       <div
         className="home-groups"

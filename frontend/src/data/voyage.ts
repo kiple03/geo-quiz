@@ -48,17 +48,19 @@ export interface VoyageEntry {
   you: boolean;
 }
 
-/** The voyage before today's round. It says nothing about today's country. */
+/** The voyage. Until today's round is finished it says nothing about today's country. */
 export interface Voyage {
   /** The days behind the player, oldest first. */
   days: VoyageDay[];
-  /** Days in a row, today not counted. */
+  /** Days in a row, today not counted (the arrival's `streak` does). */
   streak: number;
   /** Where the painting ends for now: today's country begins here. */
   edge: number;
   /** Where the boat waits. */
   boat: number;
   board: VoyageEntry[];
+  /** Today's country and result, once the round is finished. */
+  arrival: VoyageArrival | null;
   /** The whole voyage: its first day (YYYY-MM-DD) and how many days it has. */
   start: string;
   length: number;

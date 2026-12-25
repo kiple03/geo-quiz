@@ -166,13 +166,15 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   The globe is `aria-hidden`: `RegionList` says all it shows. `data/progress.ts` has `ProgressApi`
   (`useProgressApi()`, `useMyProgress`; tests `renderApp(path, { progress })`, default nothing
   found). `progress/PlayerGlobe` (globe, switch, key and regions) is shared with players' pages, so its words never
-  say whose it is. Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts`; `home/GlobeRibbon` leads there from the book.
+  say whose it is. Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts` under the book's globe, the link there (ADR 0067; logged out "Start your globe").
 - Players' pages (ADR 0060): `PlayerScreen` at `/players/:username`, linked from the islands and names in `BoardList`
   (`players/playerLink.ts`; not from the hills, which are `aria-hidden`): `progress/PlayerHead` (shared with
   `/scores`), `players/BestPlaces`, `PlayerGlobe` with "Ida has discovered 27 countries you haven't." The player's own name goes to
   `/me`. `data/players.ts` has `PlayersApi` (`usePlayersApi()`; tests `renderApp(path, { players })`, default no player).
-- Daily voyage, a trial (issue #109): `VoyageScreen` at `/voyage`, linked from nowhere yet, on a made-up week
-  (`data/voyageTrial/`, behind `useVoyageApi()`); the round is a stand-in. `voyage/Journey` is plain pictures in a
+- Daily voyage, a trial (issue #109): `VoyageScreen` at `/voyage`, on a made-up week
+  (`data/voyageTrial/`, behind `useVoyageApi()`; tests `renderApp(path, { voyage })`; it starts again when the page is
+  loaded anew); the round is a stand-in. `Voyage.arrival` is today's result, null until the round is finished. The way in is on the home
+  page (ADR 0067): `home/VoyageStrip`, and `home/HomeJournal` beside it from 68rem. `voyage/Journey` is plain pictures in a
   scrolling box, placed in the painting's px (800 high), moved with the Web Animations API: no canvas. Today's
   country may only come with `arrive()`, after the round: never its name or a picture before. `voyage/journal/`
   is the player's book (a dialog over the page): `Journal` opens it to look through or, after the round, for the
@@ -525,7 +527,7 @@ result)` → `{ round, place, globe }`, the player's `BoardPlace` on the round's
 - Theme setting (ADR 0020): day by default; `settings/theme.ts`, `day` / `night` /
   `device` in `localStorage` (like the animation setting), chosen on the settings page
   (ADR 0026; each setting is a `settings/storedChoice`). `data-theme` on `<html>` sets `color-scheme` in `index.css`, so
-  the `light-dark()` tokens follow it; an inline script in `index.html` sets it before
+  the `light-dark()` tokens follow it (a part always in the day's colours, like the voyage, takes the class `day-colours`: `color-scheme` alone doesn't work in the built CSS); an inline script in `index.html` sets it before
   the first paint (same key and values). Night-only CSS goes under
   `[data-theme='night']` and under `[data-theme='device']` in
   `@media (prefers-color-scheme: dark)`; never read `prefers-color-scheme` alone.

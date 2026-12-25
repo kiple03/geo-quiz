@@ -4,8 +4,12 @@
  * light-dark() follows color-scheme: day (buff paper and sepia ink) is the default;
  * night, the same sheet under a lamp, is the player's choice (ADR 0020, the theme
  * setting: data-theme on <html>).
+ * `day-colours` is for a part that is always in the day's colours. It needs the colours
+ * declared again: in the built CSS light-dark() is settled where they are declared, so a
+ * `color-scheme` alone would work in dev only.
  */
-:root {
+:root,
+.day-colours {
   color-scheme: light;
 
   /*
@@ -56,7 +60,9 @@
   --rich-ochre: light-dark(#cda94c, #8f7b41);
   --rich-sage: light-dark(#97ae66, #6b7d47);
   --rich-lilac: light-dark(#a78fbd, #74628a);
+}
 
+:root {
   /*
    * Type. Roboto Serif letters names and titles in wide spaced capitals, as old atlases
    * do, and its italic sets notes and hints. Archivo sets running text, forms, tables

@@ -7,6 +7,7 @@ import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
 import { formatClock } from './format';
 import AtlasPage from './voyage/AtlasPage';
+import Countdown from './voyage/Countdown';
 import Journey, { type JourneyPhase } from './voyage/Journey';
 import Journal from './voyage/journal/Journal';
 import { journalReady, picturesReady } from './voyage/journal/pictures';
@@ -45,7 +46,14 @@ function VoyageScreen() {
   useEffect(() => {
     mounted.current = true;
     api.voyage().then(
-      (loaded) => mounted.current && setVoyage(loaded),
+      (loaded) => {
+        if (!mounted.current) return;
+        setVoyage(loaded);
+        if (!loaded.arrival) return;
+        setArrival(loaded.arrival);
+        setPhase('arrived');
+        setStamped(true);
+      },
       () => mounted.current && setFailed(true),
     );
     return () => {
@@ -88,7 +96,7 @@ function VoyageScreen() {
   const stamp = results?.day.stamp;
   const streak = (results ?? voyage)?.streak;
   return (
-    <div className="voyage">
+    <div className="voyage day-colours">
       <PageTitle title={pageTitle('Daily voyage')} />
       <div className="voyage-top">
         <h1>Daily voyage</h1>
@@ -190,27 +198,6 @@ function VoyageScreen() {
       )}
       {results && <AtlasPage ref={atlasRef} day={results.day} atlas={results.atlas} />}
     </div>
-  );
-}
-
-/** The time until the next voyage. */
-function Countdown({ until }: { until: number }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const left = Math.max(0, Math.round((until - now) / 1000));
-  const parts = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60];
-  return (
-    <p className="voyage-next">
-      <svg viewBox="0 0 20 24" aria-hidden="true" focusable="false">
-        <path d="M3 1.5h14M3 22.5h14M4.5 2c0 6 5.5 6.5 5.5 10S4.5 16 4.5 22M15.5 2c0 6-5.5 6.5-5.5 10s5.500 4 5.500 10" />
-        <path d="M7 21c0-3 6-3 6 0z" fill="currentColor" />
-      </svg>
-      <span className="visually-hidden">Next voyage in </span>
-      <time>{parts.map((part) => String(part).padStart(2, '0')).join(':')}</time>
-    </p>
   );
 }
 

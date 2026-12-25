@@ -1,0 +1,98 @@
+import type { CSSProperties } from 'react';
+import { Link } from 'react-router';
+import type { Voyage } from '../../data/voyage';
+import boatUrl from '../voyage/boat.webp';
+import Countdown from '../voyage/Countdown';
+import '../voyage/Journey.css';
+import { missedEdges } from '../voyage/missedEdges';
+import './VoyageStrip.css';
+
+/** No strip shows more of the painting than this, in the painting's px. */
+const SHOWN = 5800;
+/** The bare paper after the last country, before the round. */
+const PAPER = 600;
+/** The paper's rough edge wavers this far to each side. */
+const EDGE_HALF = 300;
+
+const px = (properties: Record<string, number>) => properties as CSSProperties;
+
+/**
+ * The way into the Daily voyage (ADR 0067): a painted strip folded out from under the region
+ * book. Before the round it ends in bare paper, with nothing of today's country; after it,
+ * in that country, with the score and the time until the next one. All of it is one link; the
+ * round is started on the voyage's own page. Null: the voyage isn't here (yet), and the strip
+ * is paper.
+ */
+function VoyageStrip({ voyage }: { voyage: Voyage | null }) {
+  const arrival = voyage?.arrival;
+  return (
+    <Link
+      to="/voyage"
+      className={`voyage-strip day-colours${arrival ? ' voyage-strip--done' : ''}`}
+    >
+      <span className="voyage-strip-picture" aria-hidden="true">
+        {voyage && <Painting voyage={voyage} />}
+        <span className="voyage-strip-folds" />
+      </span>
+      <span className="voyage-strip-foot">
+        <span className="lettering">Daily voyage</span>{' '}
+        {arrival ? (
+          <>
+            <b className="figure">{arrival.score}/10</b> <Countdown until={arrival.nextAt} short />
+          </>
+        ) : (
+          <>
+            {voyage !== null && voyage.streak > 0 && (
+              <span>
+                <b className="figure">{voyage.streak}</b> {voyage.streak === 1 ? 'day' : 'days'}
+              </span>
+            )}
+            <span className="voyage-strip-arrow" aria-hidden="true">
+              →
+            </span>
+          </>
+        )}
+      </span>
+    </Link>
+  );
+}
+
+/** The right end of the journey, in the same pieces as on the voyage's page. */
+function Painting({ voyage: { days, edge, boat, arrival } }: { voyage: Voyage }) {
+  const end = arrival ? arrival.end : edge + PAPER;
+  const inSight = ({ from, width }: { from: number; width: number }) => from + width > end - SHOWN;
+  const piece = (picture: { url: string; from: number; width: number }, className = '') => (
+    <img
+      key={picture.url}
+      className={`journey-piece ${className}`}
+      src={picture.url}
+      alt=""
+      decoding="async"
+      style={px({ '--from': picture.from, '--width': picture.width })}
+    />
+  );
+  return (
+    <span className="voyage-strip-painting" style={px({ '--width': end })}>
+      {days.map(({ picture }) => inSight(picture) && piece(picture))}
+      {days.map(
+        (day, i) =>
+          day.missed && day.ink && inSight(day.ink) && piece(day.ink, missedEdges(days, i)),
+      )}
+      {arrival ? (
+        piece(arrival.day.picture)
+      ) : (
+        <>
+          <span className="journey-cover" style={px({ '--from': edge - EDGE_HALF })}>
+            <span className="journey-paper" />
+          </span>
+          <span className="voyage-strip-unknown">?</span>
+        </>
+      )}
+      <span className="journey-boat" style={px({ '--from': arrival ? arrival.boat : boat })}>
+        <img src={boatUrl} alt="" width={254} height={150} />
+      </span>
+    </span>
+  );
+}
+
+export default VoyageStrip;

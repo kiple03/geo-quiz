@@ -1,0 +1,209 @@
+/*
+ * The Daily voyage's strip (VoyageStrip.tsx; ADR 0067), folded out from under the region book.
+ * Always in the day's colours, like the voyage's page: the paintings have no night yet.
+ */
+.voyage-strip {
+  --paper: #f0e4c6;
+
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 28px);
+  max-width: calc(56rem - 28px);
+  /* Tucked under the cover. */
+  margin-top: -6px;
+  justify-self: center;
+  border: 1.5px solid var(--color-frame);
+  border-top: 0;
+  background: var(--color-red);
+  color: #fffaf0;
+  box-shadow: 0 5px 9px #0004;
+  text-decoration: none;
+}
+
+.voyage-strip--done {
+  background: var(--paper);
+  color: var(--color-ink);
+}
+
+.voyage-strip-picture {
+  position: relative;
+  display: block;
+  container-type: size;
+  height: clamp(118px, 17svh, 170px);
+  overflow: hidden;
+  background: #e6d9ba;
+}
+
+.voyage-strip-painting {
+  --px: calc(100cqh / 800);
+
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: calc(var(--width) * var(--px));
+  overflow: clip;
+}
+
+.voyage-strip-unknown {
+  position: absolute;
+  top: calc(270 * var(--px));
+  right: calc(300 * var(--px));
+  color: var(--color-red);
+  font: 800 calc(270 * var(--px)) / 1 var(--font-letter);
+  translate: 50% 0;
+}
+
+/* Three folds, and the book's shadow. */
+.voyage-strip-folds {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#0008, transparent 13px),
+    repeating-linear-gradient(
+      90deg,
+      #0000 0 calc(25% - 14px),
+      #2b1a0a30 calc(25% - 1px),
+      #fff6 25%,
+      #0000 calc(25% + 10px)
+    );
+}
+
+.voyage-strip-foot {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  box-sizing: border-box;
+  height: 46px;
+  padding-inline: 14px;
+  border-top: 1.5px solid var(--color-ink);
+  box-shadow:
+    inset 0 0 0 3px var(--color-red),
+    inset 0 0 0 4.2px #fffaf099;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.voyage-strip--done .voyage-strip-foot {
+  box-shadow:
+    inset 0 0 0 3px var(--paper),
+    inset 0 0 0 4.2px var(--color-red);
+}
+
+.voyage-strip-foot .lettering {
+  margin-right: auto;
+  font-size: 1.02rem;
+  line-height: 1.15;
+}
+
+.voyage-strip-foot .figure {
+  font-size: 1.2em;
+}
+
+.voyage-strip-arrow {
+  font-size: 1.3rem;
+  font-weight: 800;
+  transition: translate 0.2s;
+}
+
+.voyage-strip:hover .voyage-strip-arrow {
+  translate: 3px 0;
+}
+
+.voyage-strip-foot .voyage-next svg {
+  width: 14px;
+}
+
+@media (min-width: 900px) {
+  .voyage-strip {
+    width: calc(100% - 56px);
+    max-width: calc(56rem - 56px);
+  }
+
+  .voyage-strip-foot {
+    gap: 18px;
+    height: 54px;
+    padding-inline: 22px;
+  }
+
+  .voyage-strip-foot .lettering {
+    font-size: 1.35rem;
+  }
+}
+
+@media (max-width: 37.5rem) {
+  .voyage-strip-picture {
+    height: 108px;
+  }
+
+  .voyage-strip-foot {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+
+  .voyage-strip-foot .lettering {
+    font-size: 0.95rem;
+  }
+
+  .voyage-strip--done .voyage-strip-foot {
+    font-size: 0.92rem;
+  }
+}
+
+/* Beside it, where the title card stands beside the book: the journal, with the latest stamp. */
+.home-journal {
+  display: none;
+}
+
+@media (min-width: 68.01rem) {
+  .home-journal {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    justify-content: center;
+    /* The strip's height. */
+    height: calc(clamp(118px, 17svh, 170px) + 40px);
+    margin: 0 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .home-journal-stamp {
+    box-sizing: border-box;
+    width: 51%;
+    max-height: 100%;
+    margin-right: -22px;
+    padding: 9px 11px;
+    border: 1px solid #8a734a;
+    background: #f3e9cf;
+    box-shadow: 0 4px 6px #0004;
+    object-fit: contain;
+    rotate: -7deg;
+  }
+
+  .home-journal-cover {
+    position: relative;
+    height: 90%;
+    filter: drop-shadow(0 6px 6px #0006);
+    rotate: 4deg;
+    transition: translate 0.2s;
+  }
+
+  .home-journal:hover .home-journal-cover {
+    translate: 0 -3px;
+  }
+}
+
+/* The narrowest phones: the score and the time still fit. */
+@media (max-width: 23rem) {
+  .voyage-strip-foot {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .voyage-strip-foot .lettering {
+    font-size: 0.86rem;
+  }
+}

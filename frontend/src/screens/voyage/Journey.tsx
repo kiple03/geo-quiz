@@ -13,6 +13,7 @@ import type { JourneyPicture, Voyage, VoyageArrival, VoyageDay } from '../../dat
 import { motionEnabled } from '../../settings/motion';
 import boatUrl from './boat.webp';
 import './Journey.css';
+import { missedEdges } from './missedEdges';
 
 /** `waiting` before the round, `sailing` to today's country, `arrived` after. */
 export type JourneyPhase = 'waiting' | 'sailing' | 'arrived';
@@ -145,12 +146,6 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
     </div>
   );
 }
-
-/** Days missed in a row are one piece of paper: rough only at its two ends. */
-const missedEdges = (days: readonly VoyageDay[], i: number) =>
-  `journey-missed${days[i - 1]?.missed ? ' journey-missed--goes-on' : ''}${
-    days[i + 1]?.missed ? ' journey-missed--continues' : ''
-  }`;
 
 const shortDate = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(

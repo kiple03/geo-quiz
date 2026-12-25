@@ -72,3 +72,4 @@ supersede it with a new one.
 | [0064](0064-the-globe-only-fills-up.md)               | The globe only fills up                                       | Accepted                                          |
 | [0065](0065-names-passwords-and-odd-input.md)         | Refused names and passwords, and checks on odd input          | Accepted                                          |
 | [0066](0066-words-no-username-may-have.md)            | Words no username may have                                    | Accepted                                          |
+| [0067](0067-voyage-on-the-home-page.md)               | The Daily voyage on the home page                             | Accepted                                          |
