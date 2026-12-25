@@ -13,11 +13,10 @@ public interface RoundProgress {
    * What a round changed, as country ids in the order asked. Countries that stayed as they were are
    * in none.
    *
-   * @param discovered right for the second time, or again after fading back
+   * @param discovered right for the second time
    * @param spotted right for the first time
-   * @param faded missed, so one step back: to spotted, or to not yet
    */
-  record Changes(List<String> discovered, List<String> spotted, List<String> faded) {}
+  record Changes(List<String> discovered, List<String> spotted) {}
 
   /** What the player's saved round changed, counting the rounds saved before it. */
   Changes changesBy(long userId, UUID roundId);

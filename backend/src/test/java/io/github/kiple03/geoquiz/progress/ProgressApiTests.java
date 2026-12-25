@@ -92,28 +92,29 @@ class ProgressApiTests {
   }
 
   @Test
-  void aCountryIsSpottedThenDiscoveredAndAMissTakesItBackAStep() {
+  void aCountryIsSpottedThenDiscoveredAndAMissNeverTakesItBack() {
     JsonNode first = save(round("map-click", "FRA", "DEU", "-ITA"));
     assertThat(ids(first.get("spotted"))).containsExactly("FRA", "DEU");
     assertThat(ids(first.get("discovered"))).isEmpty();
-    // A miss with nothing to lose changes nothing.
-    assertThat(ids(first.get("faded"))).isEmpty();
 
     JsonNode second = save(round("map-click", "ITA", "FRA", "-DEU"));
     assertThat(ids(second.get("discovered"))).containsExactly("FRA");
     assertThat(ids(second.get("spotted"))).containsExactly("ITA");
-    assertThat(ids(second.get("faded"))).containsExactly("DEU");
 
     JsonNode countries = globe("countries");
     assertThat(ids(countries.get("discovered"))).containsExactly("FRA");
-    assertThat(ids(countries.get("spotted"))).containsExactly("ITA");
+    // Germany was missed, and stays spotted.
+    assertThat(ids(countries.get("spotted"))).containsExactly("DEU", "ITA");
 
     // Discovered already: nothing new.
     JsonNode third = save(round("map-click", "FRA"));
     assertThat(ids(third.get("discovered"))).isEmpty();
-    // From discovered, a miss leaves it spotted.
-    assertThat(ids(save(round("map-click", "-FRA")).get("faded"))).containsExactly("FRA");
-    assertThat(ids(globe("countries").get("spotted"))).containsExactly("FRA", "ITA");
+    // However often it is missed, it stays discovered.
+    save(round("map-click", "-FRA"));
+    save(round("map-click", "-FRA"));
+    assertThat(ids(globe("countries").get("discovered"))).containsExactly("FRA");
+    // The misses in between don't count: right for the second time.
+    assertThat(ids(save(round("map-click", "DEU")).get("discovered"))).containsExactly("DEU");
   }
 
   @Test

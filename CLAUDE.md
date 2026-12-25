@@ -607,6 +607,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   tests log in with `@WithAccount` (saves a real account), not `@WithMockUser`.
 - Account deletion (ADR 0016): `POST /api/account/delete` with the password (a wrong
   one is a 400 field error, counted in the failed-login bucket); rounds cascade.
+- New names and passwords (ADR 0065): `account/UsernameRules` (names of the site and its people) and
+  `account/PasswordRules` (the 10 000 most common, the username) refuse with a 400 on the field, only
+  for new ones: never at a login. The browser doesn't check these.
 - Email and password reset (ADR 0017): `users.email` holds only a confirmed address
   (unique ignoring case, ASCII, `account/EmailAddress`); one waiting for confirmation
   lives in `account_tokens` with its token (SHA-256 hash only, up to 3 live reset links
@@ -621,7 +624,8 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   Changes on `/account/*` ask for the password again (`requirePassword`, failed-login
   bucket). The public endpoints (`auth/PasswordResetController`) never tell whether an
   account or address exists: a reset request always answers 202, and its mail limit
-  refuses silently.
+  refuses silently. The reset request only looks the account up; the rest is
+  `account/BackgroundWork` (ADR 0065; in tests it runs at once).
 - Mail (ADR 0017): `mail/Mailer` (plain text, sent in the background by `SmtpMailer`,
   failures only logged, by exception class: no addresses in the log); texts in `account/AccountMails`; links start with
   `geoquiz.mail.site-url`, never the request's Host. Dev: Mailpit from `compose.yaml`,
@@ -642,7 +646,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   saved meanwhile never repeats one; `?mode=` gives one game's. `bests` gives one round
   per mode, method, regions and territories setting, with `played` and `perfect`: highest share right, then
   most questions, then time in tenths, then first saved. A round's time is
-  `rounds.duration_ms` (ADR 0026): the server sums each answer's `answeredAt - askedAt`
+  `rounds.duration_ms` (ADR 0026; dates of rounds and Fill the map games: `round/GameDates`): the server sums each answer's `answeredAt - askedAt`
   when saving (checked: asked after the previous answer, answered after asked) and
   returns it as `durationMs`; bests and boards rank by it. The POST's answer adds `place`
   (`BoardPlaces`, implemented by `LeaderboardService`; null when the round is on no
@@ -658,9 +662,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `GET /api/leaderboards/fill-the-map?region=&hard=` (neither: whole world, normal; most found,
   then tenths, then first saved; at least `MIN_GAP` per country; only games whose `total` is the
   region's size today) with `/place?region=&hard=&found=&durationMs=` and `/mine?hard=` (the player's ranks).
-- Progress (ADR 0057): `progress/`, `GET /api/progress/mine`: worked out from the saved rounds
-  when read, nothing stored. `Steps` is the rule (right: a step on, miss: a step back, in the order
-  saved), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
+- Progress (ADRs 0057, 0064): `progress/`, `GET /api/progress/mine`: worked out from the saved rounds
+  when read, nothing stored. `Steps` is the rule (right: a step on, a miss changes nothing,
+  so a country never goes back), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
   the save's `globe` (what the round changed; null for a repeat over the limit). Both take from
   `RateLimits.progress()`, by account. `ProgressService` takes an account id.
 - Players' pages (ADR 0060): `player/`, `GET /api/players/{username}` (public, its own address limit). `PlayerService.PlayerPage`
@@ -681,7 +685,8 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   same rate limit) gives the `rank` a round would have, null if too fast; it takes the
   browser's word, as nothing is stored. `GET /api/leaderboards/{modeId}/mine?method=` (logged in) gives the
   player's rank on each board of a game they are on. Hide a player by hand:
-  `UPDATE users SET hidden_from_leaderboards = true WHERE ...`.
+  `deploy/names.sh hide NAME` on the server. Words no new username may have are in
+  `account/UsernameWords` (ADR 0066: clear cases only, never a place or a common name).
 - Rate limits (ADR 0015): `ratelimit/`, token buckets in memory (Bucket4j in Caffeine).
   Every API request but the health checks takes from one roomy `AddressLimit`
   (`security/RequestLimitFilter`, ADR 0053), before any database work; the rest are for single

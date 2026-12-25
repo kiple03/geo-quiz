@@ -282,4 +282,20 @@ class PasswordResetApiTests {
                 .status())
         .isEqualTo(403);
   }
+
+  /** ADR 0065. */
+  @Test
+  void aCommonPasswordOrTheUsernameIsRefusedAndTheLinkStillWorks() {
+    String name = uniqueName();
+    withEmail(name);
+    String token = resetToken(name, addressOf(name));
+
+    for (String password : new String[] {"password", name}) {
+      Response refused = reset(browser(), token, password);
+      assertThat(refused.status()).as(password).isEqualTo(400);
+      assertThat(refused.json().get("errors").propertyNames()).containsExactly("password");
+    }
+
+    assertThat(reset(browser(), token, NEW_PASSWORD).status()).isEqualTo(200);
+  }
 }

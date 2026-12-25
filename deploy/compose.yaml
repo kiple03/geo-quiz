@@ -46,8 +46,8 @@ services:
       MAIL_PORT: ${MAIL_PORT:?}
       MAIL_USERNAME: ${MAIL_USERNAME:?}
       MAIL_PASSWORD: ${MAIL_PASSWORD:?}
-    # Time to finish open requests (30 s at most) and then send queued mail (10 s).
-    stop_grace_period: 45s
+    # Time to finish open requests (30 s at most), then background work (10 s), then queued mail (10 s).
+    stop_grace_period: 55s
     mem_limit: 1g
     read_only: true
     tmpfs: [/tmp]

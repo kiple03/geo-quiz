@@ -282,6 +282,16 @@ fixes). It only sees the site's public pages and the server's address.
   GitHub mails you.
 - **Changed `.env`**: `docker compose up -d --wait` in that folder. A new `DB_PASSWORD`
   has to be set in the database first (`ALTER USER geoquiz PASSWORD '...'`).
+- **A username that shouldn't be there** (ADR 0066): on the server, as `deploy`:
+
+  ```sh
+  cd /opt/paper-globe
+  ./names.sh list        # names that exist but that a new account couldn't have
+  ./names.sh hide NAME   # off the leaderboards, and no player page; they can still play
+  ./names.sh show NAME   # back again
+  ./names.sh hidden      # who is hidden now
+  ```
+
 - **Stop deploys**: set `DEPLOY_ENABLED` to `false`.
 
 ## Backups
