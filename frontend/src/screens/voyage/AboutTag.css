@@ -1,0 +1,113 @@
+/* A luggage tag: paper with an ink edge, cut at the end with the hole and its red string. */
+.about-tag {
+  position: relative;
+  /* Keeps the paper, drawn behind the text, on this button. */
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: min(100%, 196px);
+  height: 64px;
+  padding: 0 6px 0 30px;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  filter: drop-shadow(0 2px 2px #0005);
+  font: 700 0.95rem/1.1 var(--font-text);
+  text-align: left;
+  rotate: -2deg;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.about-tag:hover {
+  transform: translateY(-2px);
+}
+
+.about-tag:focus-visible {
+  outline: 3px solid var(--color-red);
+  outline-offset: 3px;
+}
+
+.about-tag::before,
+.about-tag::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--color-ink);
+  clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 72%, 0 28%);
+}
+
+.about-tag::after {
+  inset: 1.5px;
+  background:
+    radial-gradient(
+      circle at 14px 50%,
+      var(--color-ink) 0 4px,
+      var(--color-red) 4px 7.5px,
+      transparent 8px
+    ),
+    #e2bf83;
+}
+
+.about-tag-string {
+  position: absolute;
+  top: 0;
+  left: -12px;
+  width: 40px;
+  height: 52px;
+  fill: none;
+  stroke: var(--color-red);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.about-tag .flag {
+  flex: none;
+  width: 34px;
+  height: auto;
+}
+
+.about-tag > span {
+  min-width: 0;
+}
+
+.about-tag small {
+  display: block;
+  font: italic 600 0.95rem/1.1 var(--font-letter);
+}
+
+.about-tag--long {
+  font-size: 0.8rem;
+  line-height: 1.05;
+}
+
+@media (max-width: 429px) {
+  .about-tag:not(.about-tag--long) {
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 389px) {
+  .about-tag {
+    gap: 6px;
+    padding: 0 6px 0 26px;
+  }
+
+  .about-tag .flag {
+    width: 27px;
+  }
+}
+
+@media (max-width: 349px) {
+  .about-tag--long {
+    font-size: 0.68rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .about-tag--long {
+    width: 236px;
+  }
+}

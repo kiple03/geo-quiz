@@ -6,6 +6,7 @@ import { focusInPlace } from '../ui/focusInPlace';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
 import { formatClock } from './format';
+import AboutTag from './voyage/AboutTag';
 import AtlasPage from './voyage/AtlasPage';
 import Countdown from './voyage/Countdown';
 import Journey, { type JourneyPhase } from './voyage/Journey';
@@ -99,12 +100,15 @@ function VoyageScreen() {
     <div className="voyage day-colours">
       <PageTitle title={pageTitle('Daily voyage')} />
       <div className="voyage-top">
-        <h1>Daily voyage</h1>
+        {/* The title and the streak read as one sentence. */}
+        <h1>
+          <span>Daily</span> <span>voyage</span>
+        </h1>
         <p className="voyage-streak">
           {streak !== undefined && (
             <>
-              Voyage has lasted <strong className="figure">{streak}</strong>{' '}
-              {streak === 1 ? 'day' : 'days'}
+              <span className="visually-hidden">Voyage </span>
+              has lasted <strong>{streak}</strong> {streak === 1 ? 'day' : 'days'}
             </>
           )}
         </p>
@@ -141,13 +145,7 @@ function VoyageScreen() {
                 <strong className="figure">{results.score}/10</strong>{' '}
                 {formatClock(results.durationMs, { tenths: true })}
               </p>
-              <button
-                type="button"
-                className="button"
-                onClick={() => atlasRef.current?.showModal()}
-              >
-                About {results.day.name.replace(/^The /, 'the ')}
-              </button>
+              <AboutTag day={results.day} onClick={() => atlasRef.current?.showModal()} />
               <Countdown until={results.nextAt} />
             </div>
           </>

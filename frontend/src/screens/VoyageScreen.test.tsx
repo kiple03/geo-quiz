@@ -21,7 +21,7 @@ describe('VoyageScreen', () => {
 
     expect(await screen.findByAltText('Norway, 1 Jan')).toBeInTheDocument();
     expect(screen.getByAltText('Ireland, 3 Jan, missed')).toBeInTheDocument();
-    expect(screen.getByText(/Voyage has lasted/)).toHaveTextContent('Voyage has lasted 3 days');
+    expect(screen.getByText(/has lasted/)).toHaveTextContent('Voyage has lasted 3 days');
     expect(container.innerHTML).not.toMatch(/bahamas|board-sea/i);
   });
 
@@ -39,7 +39,7 @@ describe('VoyageScreen', () => {
     expect(await screen.findByAltText('Stamp: The Bahamas', undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByAltText('The Bahamas, 7 Jan')).toBeInTheDocument();
-    expect(screen.getByText(/Voyage has lasted/)).toHaveTextContent('Voyage has lasted 4 days');
+    expect(screen.getByText(/has lasted/)).toHaveTextContent('Voyage has lasted 4 days');
     const board = screen.getByRole('region', { name: 'Daily leaderboard' });
     expect(within(board).getAllByRole('listitem')[3]).toHaveTextContent('4Ann8/10 · 1:04.3');
     expect(screen.queryByRole('button', { name: /Start/ })).not.toBeInTheDocument();

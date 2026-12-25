@@ -17,20 +17,36 @@
 
 .voyage-top h1 {
   margin: 0;
-  padding: 8px 0 0 var(--voyage-side);
-  font-size: 1.25rem;
+  padding: 9px 0 0 var(--voyage-side);
+  line-height: 0.95;
+}
+
+.voyage-top h1 span {
+  display: block;
+  font-size: clamp(2.1rem, 11vw, 2.7rem);
+  font-weight: 850;
+  letter-spacing: 0.05em;
+}
+
+.voyage-top h1 span:first-child {
+  color: var(--color-red);
+  font: italic 600 1.2rem/1 var(--font-letter);
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .voyage-streak {
-  min-height: 1.62rem;
+  min-height: 1.75rem;
   margin: 0;
-  padding: 0 0 8px var(--voyage-side);
-  font-weight: 650;
+  padding: 0 0 10px var(--voyage-side);
+  font: italic 500 1.2rem/1.15 var(--font-letter);
 }
 
 .voyage-streak strong {
-  font-size: 1.35rem;
-  line-height: 1.2;
+  color: var(--color-red);
+  font-size: 1.5rem;
+  font-weight: 850;
+  line-height: 1;
 }
 
 .voyage-journal {
@@ -156,11 +172,6 @@
   line-height: 1;
 }
 
-.voyage-results .button {
-  padding: 0 12px;
-  white-space: nowrap;
-}
-
 .voyage-failed {
   margin: 0;
   padding: 0 var(--voyage-side) 12px;
@@ -226,11 +237,6 @@
 
   .voyage-top h1 {
     padding-top: 14px;
-    font-size: 1.6rem;
-  }
-
-  .voyage-streak {
-    padding-bottom: 12px;
   }
 
   .voyage-journal {
@@ -248,6 +254,8 @@
     justify-content: center;
     height: 250px;
     padding-block: 26px;
+    /* Focus comes here after the round: its empty edge alone needn't move the page. */
+    scroll-margin-bottom: -26px;
   }
 
   .voyage-stamp {
