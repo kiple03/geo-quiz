@@ -66,7 +66,7 @@ export default function BoardList({
         <span className="board-result">
           <span className="board-time figure">
             {entry.score < entry.total && (
-              <span className={detailed && entry.total >= 100 ? 'board-score--long' : undefined}>
+              <span className={entry.total >= 100 ? 'board-score--long' : undefined}>
                 {entry.score}/{entry.total}
                 <span className="board-score-dot"> · </span>
               </span>

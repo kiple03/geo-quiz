@@ -156,6 +156,19 @@ describe('LeaderboardScreen', () => {
     expect(screen.queryByText('5th')).not.toBeInTheDocument();
   });
 
+  it('shows the player as logged out when the session ended on the server (401)', async () => {
+    const ranks = () =>
+      Promise.reject(new ApiError('Log in first.', { status: 401, reachedApi: true }));
+    renderApp('/leaderboard/map-click', {
+      auth: loggedIn,
+      leaderboards: { board: boardWith(entries), ranks },
+    });
+    const main = within(screen.getByRole('main'));
+    expect(await main.findByRole('link', { name: 'Log in' })).toBeInTheDocument();
+    expect(await main.findByRole('list', { name: /Whole world/ })).toHaveTextContent('Bo');
+    expect(main.queryByText('(you)')).not.toBeInTheDocument();
+  });
+
   it('shows the board without the places when they can’t be had, and asks for none logged out', async () => {
     const ranks = vi.fn<LeaderboardsApi['ranks']>(() => Promise.reject(unreachable(0)));
     const { unmount } = renderApp('/leaderboard/map-click', {

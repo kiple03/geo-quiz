@@ -1,8 +1,9 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, type To } from 'react-router';
 import BackLine from '../../app/BackLine';
 import { useAuth } from '../../auth/authContext';
 import { authLinkState } from '../../auth/returnTo';
+import { ApiError } from '../../data/api';
 import type { Leaderboard, RegionRank } from '../../data/leaderboards';
 import type { HomeTile } from '../../game/modes/tiles';
 import Ink from '../../ui/Ink';
@@ -71,7 +72,7 @@ function GameBoards({
   play,
 }: GameBoardsProps) {
   const location = useLocation();
-  const { state } = useAuth();
+  const { state, sessionExpired } = useAuth();
   const username = state.status === 'user' ? state.user.username : null;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const phone = useNarrow();
@@ -79,6 +80,12 @@ function GameBoards({
   const { result, last, retry } = useLoad(loadBoard);
   // Without them the page is whole: a failure only leaves the places out.
   const ranks = useLoad(loadRanks).result;
+  // Only this call needs a login: it is what finds out that the session ended on the server.
+  const loggedOut =
+    ranks?.status === 'error' && ranks.error instanceof ApiError && ranks.error.status === 401;
+  useEffect(() => {
+    if (loggedOut) sessionExpired();
+  }, [loggedOut, sessionExpired]);
   const places = new Map(
     ranks?.status === 'ready'
       ? ranks.value.map((r) => [regionChoice(r.region === null ? [] : [r.region]), r.rank] as const)
