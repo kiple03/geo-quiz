@@ -68,6 +68,10 @@ describe('VoyageScreen', () => {
     await userEvent.click(norway);
     await userEvent.click(within(journal).getByRole('button', { name: 'Norway, close' }));
     expect(norway).toHaveFocus();
+    // No week after this one yet, so no corner that turns to it.
+    expect(within(journal).queryByRole('button', { name: 'Turn the page' })).toBeNull();
+    await userEvent.click(within(journal).getByRole('button', { name: 'Page back' }));
+    await userEvent.click(await within(journal).findByRole('button', { name: 'Turn the page' }));
     await userEvent.click(within(journal).getByRole('button', { name: 'January, all months' }));
     await userEvent.click(
       await within(journal).findByRole('button', { name: 'Close the journal' }),

@@ -1,4 +1,6 @@
 import type { Voyage, VoyageDay } from '../../../data/voyage';
+import curlBackUrl from './curl-back.svg?no-inline';
+import curlNextUrl from './curl-next.svg?no-inline';
 import {
   PAGE_HEIGHT,
   PAGE_WIDTH,
@@ -36,6 +38,8 @@ interface JournalPageProps {
   copy?: boolean;
   onStamp?: (day: VoyageDay) => void;
   onMonth?: (week: number) => void;
+  /** The corner that turns the page is curled; left out where there is nothing to turn to. */
+  onTurn?: () => void;
 }
 
 const place = (x: number, y: number, width?: number, turn = 0) => ({
@@ -46,12 +50,30 @@ const place = (x: number, y: number, width?: number, turn = 0) => ({
 });
 
 /** One page of the journal, on the page's own paper. */
-function JournalPage({ spread, half, ...rest }: JournalPageProps) {
+function JournalPage({ spread, half, onTurn, ...rest }: JournalPageProps) {
   return (
     <div className={`journal-page journal-page--${half}`}>
       {spread === 'months' && <Months half={half} {...rest} />}
       {typeof spread === 'number' && <Week week={spread} half={half} {...rest} />}
+      {onTurn && <Curl half={half} copy={rest.copy} onTurn={onTurn} />}
     </div>
+  );
+}
+
+/** The page's curled corner: the lower page's turns to what comes, the upper's back. */
+function Curl({ half, copy, onTurn }: { half: Half; copy?: boolean; onTurn: () => void }) {
+  const picture = <img src={half === 'low' ? curlNextUrl : curlBackUrl} alt="" draggable={false} />;
+  return copy ? (
+    <span className="journal-curl">{picture}</span>
+  ) : (
+    <button
+      type="button"
+      className="journal-curl"
+      aria-label={half === 'low' ? 'Turn the page' : 'Page back'}
+      onClick={onTurn}
+    >
+      {picture}
+    </button>
   );
 }
 
@@ -98,7 +120,7 @@ function Week({
             </div>
           );
         }
-        const picture = <img src={day.stamp.url} alt="" draggable={false} />;
+        const picture = <img src={day.stamp.url} alt="" decoding="sync" draggable={false} />;
         const style = place(stamp.x, stamp.y, day.stamp.width, stamp.turn);
         return copy || !onStamp ? (
           <div key={index} className="journal-stamp" style={style}>

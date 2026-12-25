@@ -104,6 +104,8 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>('moving');
   const [leaving, setLeaving] = useState(false);
+  /** The week last opened. */
+  const [lastRead, setLastRead] = useState(0);
   const [zoomed, setZoomed] = useState<VoyageDay | null>(null);
   const zoomedFrom = useRef<Element | null>(null);
   const stageRef = useRef<Stage | null>(null);
@@ -253,9 +255,11 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
   const goTo = async (to: Spread) => {
     const [stage, book] = [stageRef.current, bookRef.current];
     if (step !== 'reading' || to === at || !stage || !book) return;
+    const focused = book.contains(document.activeElement);
     const back = to === 'months' || (at !== 'months' && to < at);
     flushSync(() => {
       setStep('moving');
+      if (at !== 'months') setLastRead(at);
       setPages({
         top: back ? to : at,
         low: back ? at : to,
@@ -269,6 +273,12 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
       setPages(lying(to));
       setStep('reading');
     });
+    // A page in the air can't hold the focus: on to the corner that turns the same way.
+    if (focused) {
+      const curls = [...book.querySelectorAll<HTMLElement>('button.journal-curl')];
+      const same = curls.find((curl) => (curl.closest('.book-low') === null) === back);
+      (same ?? curls[0])?.focus({ preventScroll: true });
+    }
   };
   const goOn = () => {
     if (at === 'months') void goTo(weekOf(content.days.length - 1));
@@ -296,6 +306,13 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
     },
   };
 
+  /** What a page's corner does; nothing where the book ends. */
+  const turnFrom = (on: Spread | null, half: Half) => {
+    if (pressing || on === null) return undefined;
+    if (half === 'top') return on === 'months' ? undefined : goBack;
+    return on === 'months' || on < lastWeek ? goOn : undefined;
+  };
+
   const page = (half: Half, on: Spread | null, copy = false): ReactNode => (
     <JournalPage
       content={shown}
@@ -306,10 +323,12 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
       copy={copy}
       onStamp={pressing ? undefined : zoom}
       onMonth={(to) => void goTo(to)}
+      onTurn={turnFrom(on, half)}
     />
   );
-  const month = at === 'months' ? null : monthOfWeek(months, at);
-  const reading = !pressing && open && !leaving;
+  // Out while a week is open. On its way back in it still says the month it hung out for.
+  const ribbonOut = open && !leaving && at !== 'months';
+  const ribbonMonth = monthOfWeek(months, at === 'months' ? lastRead : at);
 
   return (
     <dialog
@@ -388,36 +407,25 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
             </div>
             {pressing && !leaving && <HandStamp days={content.days} />}
           </div>
-        </div>
-        {!pressing && (
-          <div className={`journal-nav${reading ? '' : ' journal-nav--away'}`} inert={!reading}>
-            <NavButton
-              label={at === 'months' ? 'Close the journal' : 'Page back'}
-              path="M5 15l7-7 7 7"
-              onClick={goBack}
-            />
-            {month && (
+          {!pressing && (
+            <div className={`journal-ribbon${ribbonOut ? ' journal-ribbon--out' : ''}`}>
               <button
                 type="button"
-                className="journal-months"
-                aria-label={`${month.name}, all months`}
+                aria-label={`${ribbonMonth.name}, all months`}
+                inert={!ribbonOut}
                 onClick={() => void goTo('months')}
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M4 6h16v14H4zM4 11h16M9.3 11v9M14.6 11v9M8 3v5M16 3v5" />
-                </svg>
-                {month.name}
+                {ribbonMonth.name.slice(0, 3)}
               </button>
-            )}
-            <NavButton
-              label="Turn the page"
-              path="M5 9l7 7 7-7"
-              disabled={at !== 'months' && at >= lastWeek}
-              onClick={goOn}
-            />
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
+      {!pressing && (
+        <button type="button" className="visually-hidden" onClick={() => void shut()}>
+          Close the journal
+        </button>
+      )}
       {step === 'ready' && (
         <button
           ref={pressRef}
@@ -442,26 +450,6 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
         </button>
       )}
     </dialog>
-  );
-}
-
-function NavButton({
-  label,
-  path,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  path: string;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button type="button" aria-label={label} disabled={disabled} onClick={onClick}>
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d={path} />
-      </svg>
-    </button>
   );
 }
 

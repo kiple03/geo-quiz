@@ -23,9 +23,13 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Room for the buttons under it. */
+/* Room for the ribbon under it. */
 .journal:not(.journal--pressing) {
-  --w: min(79.5vw, (100svh - 124px) / 1.89, 440px);
+  --w: min(79.5vw, (100svh - 36px) / 2.02, 440px);
+}
+
+.journal:not(.journal--pressing) .journal-table {
+  padding-bottom: calc(var(--w) * 0.13);
 }
 
 .journal::backdrop {
@@ -43,7 +47,6 @@
   position: absolute;
   inset: 0;
   display: grid;
-  gap: calc(var(--w) * 0.11 + 8px);
   place-content: center;
   justify-items: center;
 }
@@ -374,58 +377,80 @@ button.journal-stamp {
   border-radius: 50%;
 }
 
-/* Under the book. */
-.journal-nav {
-  z-index: 1;
-  display: flex;
-  gap: 18px;
-  transition: opacity 0.25s;
-}
-
-.journal-nav--away {
-  opacity: 0;
-}
-
-.journal-nav button {
-  display: grid;
-  grid-auto-flow: column;
-  gap: 9px;
-  box-sizing: border-box;
-  place-items: center;
-  min-width: 48px;
-  height: 48px;
-  padding: 0 10px;
-  border: 1.5px solid var(--color-ink);
-  border-radius: 24px;
-  background: var(--color-sheet);
-  color: inherit;
+/* The corners that turn the page, and the ribbon that leads back to the months. */
+.journal-curl {
+  position: absolute;
+  right: 0;
+  width: 17%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
+  transform-origin: 100% 0;
+  transition: transform 0.2s ease-out;
 }
 
-.journal-nav button:disabled {
-  opacity: 0.45;
-  cursor: default;
+.journal-page--low .journal-curl {
+  bottom: 0;
+  transform-origin: 100% 100%;
 }
 
-.journal-nav .journal-months {
-  min-width: 150px;
-  padding: 0 18px;
-  font: 600 0.95rem var(--font-letter);
+.journal-page--top .journal-curl {
+  top: 0;
 }
 
-.journal-nav svg {
-  width: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
+.journal-curl img {
+  display: block;
+  width: 100%;
 }
 
-.journal-nav .journal-months svg {
-  width: 20px;
+.journal-curl:is(:active, :focus-visible) {
+  transform: scale(1.16);
 }
 
-.journal-nav button:focus-visible {
-  outline-color: var(--color-sheet);
+@media (hover: hover) {
+  .journal-curl:hover {
+    transform: scale(1.16);
+  }
+}
+
+/* It comes out from under the leather. */
+.journal-ribbon {
+  position: absolute;
+  top: 102.1%;
+  left: 7.6%;
+  width: 17%;
+  aspect-ratio: 100 / 122;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.journal-ribbon button {
+  width: 100%;
+  height: 100%;
+  padding: 0 0 18%;
+  border: 0;
+  background: url('./ribbon.svg?no-inline') center / 100% 100% no-repeat;
+  color: #fbe9cf;
+  font: 700 calc(var(--w) * 0.05) var(--font-letter);
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transform: translateY(-101%);
+  transition: transform 0.18s ease-in;
+}
+
+.journal-ribbon--out button {
+  pointer-events: auto;
+  transform: none;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.1) 0.1s;
+}
+
+.journal-ribbon button:focus-visible {
+  outline-color: #fbe9cf;
+  outline-offset: -6px;
 }
 
 /* The hand stamp over the pages: `--x` and `--y` are the middle of its place in the book. */

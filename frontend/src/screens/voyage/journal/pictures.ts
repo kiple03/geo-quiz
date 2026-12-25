@@ -1,10 +1,13 @@
 import type { VoyageDay } from '../../../data/voyage';
 import buckle from './buckle.webp';
 import cover from './cover.webp';
+import curlBack from './curl-back.svg?no-inline';
+import curlNext from './curl-next.svg?no-inline';
 import handStamp from './hand-stamp.webp';
 import open from './open.webp';
 import pageLow from './page-low.webp';
 import pageTop from './page-top.webp';
+import ribbon from './ribbon.svg?no-inline';
 import smallBook from './small-book.svg';
 import storm from './storm.webp';
 import strapOver from './strap-over.webp';
@@ -21,6 +24,9 @@ const BOOK = [
   buckle,
   storm,
   handStamp,
+  curlBack,
+  curlNext,
+  ribbon,
 ];
 
 /** Go on without the pictures if they take longer than this. */
