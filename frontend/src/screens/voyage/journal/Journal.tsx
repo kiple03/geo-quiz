@@ -276,7 +276,7 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
     // A page in the air can't hold the focus: on to the corner that turns the same way.
     if (focused) {
       const curls = [...book.querySelectorAll<HTMLElement>('button.journal-curl')];
-      const same = curls.find((curl) => (curl.closest('.book-low') === null) === back);
+      const same = curls.find((curl) => (curl.closest('.journal-book-low') === null) === back);
       (same ?? curls[0])?.focus({ preventScroll: true });
     }
   };
@@ -362,13 +362,13 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
     >
       <div data-part="dim" className="journal-dim" />
       <div className="journal-table">
-        <div ref={bookRef} className={`book${open ? ' book--open' : ''}`}>
-          <div data-part="jolt" className="book-jolt">
-            <div data-part="inside" className="book-inside">
-              <img data-part="shell" className="book-shell" src={openUrl} alt="" />
-              <div className="book-half book-low" inert={step !== 'reading'}>
+        <div ref={bookRef} className={`journal-book${open ? ' journal-book--open' : ''}`}>
+          <div data-part="jolt" className="journal-book-jolt">
+            <div data-part="inside" className="journal-book-inside">
+              <img data-part="shell" className="journal-book-shell" src={openUrl} alt="" />
+              <div className="journal-book-half journal-book-low" inert={step !== 'reading'}>
                 {page('low', pages.low)}
-                <span data-part="low-shade" className="book-shade" />
+                <span data-part="low-shade" className="journal-book-shade" />
               </div>
               {(['two', 'one'] as const).map((name) => {
                 const leaf = pages[name];
@@ -376,7 +376,7 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
                   <div
                     key={name}
                     data-part={`leaf-${name}`}
-                    className="book-half book-leaf"
+                    className="journal-book-half journal-book-leaf"
                     aria-hidden="true"
                     inert
                   >
@@ -389,20 +389,20 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
                   </div>
                 );
               })}
-              <div data-part="flip" className="book-half book-flip">
-                <img className="book-cover" src={coverUrl} alt="" />
-                <div className="book-top" inert={step !== 'reading'}>
-                  <div className="book-top-page">
+              <div data-part="flip" className="journal-book-half journal-book-flip">
+                <img className="journal-book-cover" src={coverUrl} alt="" />
+                <div className="journal-book-top" inert={step !== 'reading'}>
+                  <div className="journal-book-top-page">
                     {page('top', pages.top)}
-                    <span data-part="top-shade" className="book-shade" />
+                    <span data-part="top-shade" className="journal-book-shade" />
                   </div>
                 </div>
               </div>
-              <div className="book-half book-straps">
+              <div className="journal-book-half journal-book-straps">
                 <img data-part="strap-under" src={strapUnderUrl} alt="" />
                 <img data-part="strap" src={strapOverUrl} alt="" />
                 <img data-part="buckle" src={buckleUrl} alt="" />
-                <img data-part="small" className="book-small" src={smallBookUrl} alt="" />
+                <img data-part="small" className="journal-book-small" src={smallBookUrl} alt="" />
               </div>
             </div>
             {pressing && !leaving && <HandStamp days={content.days} />}
@@ -460,19 +460,22 @@ function Journal({ content, button, pressing = false, onLeaving, onClosed }: Jou
 function Strip({ front, back, n = 0 }: { front: ReactNode; back: ReactNode; n?: number }) {
   if (n === STRIPS) return null;
   const piece = (content: ReactNode, at: number) => (
-    <div className="book-strip-page" style={{ top: `${-100 * at}%`, height: `${100 * STRIPS}%` }}>
+    <div
+      className="journal-book-strip-page"
+      style={{ top: `${-100 * at}%`, height: `${100 * STRIPS}%` }}
+    >
       {content}
     </div>
   );
   return (
-    <div className="book-strip">
-      <div className="book-strip-side">
+    <div className="journal-book-strip">
+      <div className="journal-book-strip-side">
         {piece(front, n)}
-        <span className="book-shade" />
+        <span className="journal-book-shade" />
       </div>
-      <div className="book-strip-side book-strip-side--back">
+      <div className="journal-book-strip-side journal-book-strip-side--back">
         {piece(back, STRIPS - 1 - n)}
-        <span className="book-shade" />
+        <span className="journal-book-shade" />
       </div>
       <Strip front={front} back={back} n={n + 1} />
     </div>
@@ -541,7 +544,7 @@ const LEAVES = 'cubic-bezier(.5, 0, .5, 1)';
 
 /** The red line sets off (or the storms roll in), and the stamp comes to hang over its place. */
 async function stampComesIn(stage: Stage, book: Element, calm: boolean) {
-  const storms = [...book.querySelectorAll('.book-inside .journal-storm--coming')];
+  const storms = [...book.querySelectorAll('.journal-book-inside .journal-storm--coming')];
   let line: Promise<unknown> = Promise.resolve();
   if (storms.length > 0) {
     // The light goes, and comes back.

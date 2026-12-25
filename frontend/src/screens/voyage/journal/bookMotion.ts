@@ -172,11 +172,13 @@ function bend(
   lift: number,
   turned: (t: number, strip: number) => number,
 ) {
-  const strips = [...(leaf?.querySelectorAll('.book-strip') ?? [])];
+  const strips = [...(leaf?.querySelectorAll('.journal-book-strip') ?? [])];
   return strips.flatMap((strip, i) => {
     const angle = (t: number, n: number) => (n < 0 ? 0 : 180 * turned(t, n));
     const raised = i === 0 ? ` translateZ(${lift}px)` : '';
-    const shades = [...strip.querySelectorAll(':scope > .book-strip-side > .book-shade')];
+    const shades = [
+      ...strip.querySelectorAll(':scope > .journal-book-strip-side > .journal-book-shade'),
+    ];
     return [
       stage.film(strip, duration, (t) => ({
         transform: `rotateX(${angle(t, i) - angle(t, i - 1)}deg)${raised}`,
