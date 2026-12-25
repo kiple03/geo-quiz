@@ -1,0 +1,53 @@
+/* The top three's hills with the game's things at their sides (HillScene). */
+.hill-scene {
+  position: relative;
+}
+
+.hill-scene > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hill-scene > .hill-scene-front {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* On the drawing's ground, 4 of its 216 from the bottom. */
+.hill-scene-hills {
+  position: absolute;
+  inset: auto 0 calc(400% / 216);
+}
+
+.hill-scene .board-peaks {
+  /* As wide as the room the drawing leaves between its things. */
+  grid-template-columns: repeat(var(--count), 16.5%);
+  margin: 0;
+  border: 0;
+}
+
+/* After the hills (BoardPeaks.css). */
+:root[data-motion='on'] .scene-beside {
+  animation: scene-rise 0.8s ease-out calc(0.9s + var(--i) * 0.15s) backwards;
+}
+
+:root[data-motion='on'] .scene-sails-in .scene-beside {
+  animation-name: scene-sail;
+  animation-duration: 1.4s;
+}
+
+@keyframes scene-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes scene-sail {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}

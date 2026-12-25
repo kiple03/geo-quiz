@@ -1,21 +1,10 @@
 import { ApiError } from '../../data/api';
-import type { AnswerMethod } from '../../game/engine/types';
 
-/** Router state from a board back to the first page: its line gets the focus back. */
+/** Router state from a game's boards back to the first page: its card gets the focus back. */
 export interface BackFromBoard {
+  /** The game's tile (`HomeTile.id`), as on the card's `data-board`. */
   board: string;
 }
-
-/**
- * A board's key on the first page, as on its line's `data-board`: by answer method, or for
- * Fill the map by its map (ADR 0054).
- */
-export const boardKey = (modeId: string, kind: AnswerMethod | 'normal' | 'hard') =>
-  `${modeId}:${kind}`;
-
-export const boardBackState = (...line: Parameters<typeof boardKey>): BackFromBoard => ({
-  board: boardKey(...line),
-});
 
 /**
  * Why a board (or the first page) couldn't be shown. A rate limit (429, ADR 0015) says how

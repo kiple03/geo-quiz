@@ -1,6 +1,7 @@
 package io.github.kiple03.geoquiz.fill;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import io.github.kiple03.geoquiz.TestcontainersConfiguration;
 import io.github.kiple03.geoquiz.auth.BrowserClient;
@@ -125,6 +126,24 @@ class FillApiTests {
     assertThat(namesOn("?region=Europe&hard=true")).containsExactly(hardEurope, name);
     assertThat(namesOn("?region=Asia")).containsExactly(name);
     assertThat(namesOn("?region=Asia&hard=true")).isEmpty();
+  }
+
+  /** ADR 0063. */
+  @Test
+  void tellsThePlayersRankOnTheWorldAndEachRegion() {
+    saveAsAnother(game("Europe", false, 20, "NOR", "FRA"));
+    browser.post("/api/fill-results", game("Europe", false, 30, "NOR"));
+    browser.post("/api/fill-results", game(null, false, 30, "NOR"));
+    browser.post("/api/fill-results", game("Asia", true, 30, "JPN"));
+
+    JsonNode normal = browser.get(BOARD + "/mine").json().get("ranks");
+    assertThat(normal.values())
+        .extracting(r -> r.get("region").asString("world"), r -> r.get("rank").asInt())
+        .containsExactlyInAnyOrder(tuple("world", 1), tuple("Europe", 2));
+    JsonNode hard = browser.get(BOARD + "/mine?hard=true").json().get("ranks");
+    assertThat(hard).hasSize(1);
+    assertThat(hard.at("/0/region").asString()).isEqualTo("Asia");
+    assertThat(new BrowserClient(port).get(BOARD + "/mine").status()).isEqualTo(401);
   }
 
   @Test

@@ -1,4 +1,5 @@
 import { apiFetch, unreachable } from './api';
+import { parseRanks, type RegionRank } from './leaderboards';
 
 /**
  * A saved game of Fill the map (ADR 0047), with times as epoch milliseconds like the rest of
@@ -89,6 +90,8 @@ export interface FillResultsApi {
   /** The player's best per region and hard setting. */
   bests(): Promise<FillBest[]>;
   board(settings: FillBoardSettings): Promise<FillBoard>;
+  /** The player's rank on the world's and each region's board they are on (ADR 0063). */
+  ranks(hard: boolean): Promise<RegionRank[]>;
   /** The rank a game that isn't saved would have on its board; null if too fast. */
   wouldRank(
     settings: FillBoardSettings,
@@ -139,6 +142,9 @@ export const fillResultsApi: FillResultsApi = {
       you: you === null || you === undefined ? null : parseEntry(you),
       players,
     };
+  },
+  async ranks(hard) {
+    return parseRanks(await apiFetch(`/leaderboards/fill-the-map/mine${hard ? '?hard=true' : ''}`));
   },
   async wouldRank(settings, { found, durationMs }) {
     const params = boardParams(settings);

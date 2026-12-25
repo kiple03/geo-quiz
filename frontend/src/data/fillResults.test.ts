@@ -36,4 +36,14 @@ describe('Fill the map’s boards (ADR 0054)', () => {
       '/api/leaderboards/fill-the-map/place?region=Europe&hard=true&found=41&durationMs=278900',
     );
   });
+
+  it('asks for the player’s rank on each board of a map (ADR 0063)', async () => {
+    const ranks = [{ region: 'Asia', rank: 3 }];
+    answer({ ranks });
+    expect(await fillResultsApi.ranks(false)).toEqual(ranks);
+    expect(asked()).toBe('/api/leaderboards/fill-the-map/mine');
+    answer({ ranks });
+    await fillResultsApi.ranks(true);
+    expect(asked()).toBe('/api/leaderboards/fill-the-map/mine?hard=true');
+  });
 });

@@ -1,0 +1,52 @@
+/* The world in two halves beside the leaderboards' title (Hemispheres). */
+.hemispheres {
+  display: block;
+  height: auto;
+}
+
+.hemispheres path,
+.hemispheres circle {
+  stroke: var(--color-ink);
+  fill: none;
+}
+
+.hemispheres .hemisphere-rim {
+  fill: var(--color-sheet);
+  stroke-width: 1.4;
+}
+
+.hemispheres .hemisphere-degrees {
+  stroke-width: 4;
+}
+
+.hemispheres .hemisphere-sea {
+  fill: var(--color-paper);
+  stroke: none;
+}
+
+.hemispheres .hemisphere-grid {
+  stroke-width: 0.45;
+  opacity: 0.55;
+}
+
+.hemispheres .hemisphere-coast {
+  stroke: color-mix(in srgb, var(--color-ink) 48%, var(--color-paper));
+  stroke-linejoin: round;
+}
+
+.hemispheres .hemisphere-coast--paper {
+  stroke: var(--color-paper);
+}
+
+.hemispheres .hemisphere-land {
+  stroke-width: 0.45;
+}
+
+.hemispheres .hemisphere-equator {
+  stroke-width: 1.6;
+  stroke-dasharray: 6 6;
+}
+
+.hemispheres .hemisphere-edge {
+  stroke-width: 1.6;
+}

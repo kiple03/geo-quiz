@@ -7,9 +7,9 @@ import { renderApp } from '../test/renderApp';
 
 const loggedIn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
 
-const first = (overrides: Partial<LeaderboardEntry> = {}): LeaderboardEntry => ({
+const entry = (overrides: Partial<LeaderboardEntry> = {}): LeaderboardEntry => ({
   rank: 1,
-  username: 'Mapmaker_22',
+  username: 'Bo',
   score: 10,
   total: 10,
   durationMs: 23_415,
@@ -20,138 +20,148 @@ const first = (overrides: Partial<LeaderboardEntry> = {}): LeaderboardEntry => (
 const summaries: BoardSummary[] = [
   {
     modeId: 'capital',
-    method: 'type',
+    method: 'pick',
     players: 7,
-    first: first({ username: 'Olle', score: 9, durationMs: 52_600 }),
-    yourRank: 2,
+    top: [
+      entry({ username: 'Olle', score: 9, durationMs: 52_600 }),
+      entry({ rank: 2, username: 'Bo', score: 8 }),
+      entry({ rank: 3, username: 'Cy', score: 7 }),
+    ],
+    you: entry({ rank: 5, username: 'Ann', score: 5 }),
   },
-  { modeId: 'map-click', method: 'click', players: 23, first: first(), yourRank: 4 },
   {
     modeId: 'map-click',
-    method: 'type',
-    players: 9,
-    first: first({ username: 'ann', durationMs: 41_800 }),
-    yourRank: 1,
+    method: 'click',
+    players: 23,
+    top: [entry({ username: 'ann' }), entry({ rank: 2, username: 'Bo', durationMs: 30_000 })],
+    you: null,
   },
+  // Another way to answer: not the board on the card.
+  { modeId: 'map-click', method: 'type', players: 1, top: [entry({ username: 'Di' })], you: null },
 ];
 
 const boardsWith = (list: BoardSummary[]) =>
   vi.fn<LeaderboardsApi['boards']>(() => Promise.resolve(list));
 
-/** Each line of a group's table, as its cells' text. */
-function lines(group: string) {
-  const table = screen.getByRole('table', { name: group });
-  return within(table)
-    .getAllByRole('row')
-    .slice(1)
-    .map((row) =>
-      within(row)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent),
-    );
+/** A game's card's rows. */
+function rows(game: string) {
+  return within(screen.getByRole('list', { name: `${game}: top 3` }))
+    .queryAllByRole('listitem')
+    .map((row) => row.textContent.replace(/\s+/g, ' ').trim());
 }
 
-describe('LeaderboardsScreen (ADR 0046)', () => {
-  it("lists every game's world board like the home page, with who is 1st and the player's place", async () => {
+/** Who is on the mountains, from the left. */
+const onTop = () =>
+  [...document.querySelectorAll('.mountain-range .island-mark')].map(
+    (mark) => mark.parentElement?.textContent,
+  );
+
+describe('LeaderboardsScreen (ADR 0063)', () => {
+  it('has a card per game in the home page’s order, with the top three and the player’s place', async () => {
     const boards = boardsWith(summaries);
     renderApp('/leaderboard', { auth: loggedIn, leaderboards: { boards } });
 
     expect(screen.getByRole('heading', { level: 1, name: 'Leaderboards' })).toBeInTheDocument();
-    await screen.findByRole('table', { name: 'Map modes' });
+    expect(screen.getByRole('heading', { level: 2, name: 'Whole world' })).toBeInTheDocument();
+    await screen.findByRole('list', { name: 'Capitals: top 3' });
     expect(boards).toHaveBeenCalledOnce();
-    expect(lines('Map modes')).toEqual([
-      ['Find the country, clicking the mapclicking the map', 'Mapmaker_220:23.4', '4thof 23'],
-      ['Find the country, typingtyping', 'ann0:41.8', '1stof 9'],
-      // Fill the map, second as on the home page (ADR 0054): nobody on it in the fake.
-      ['Fill the map, normal mapnormal map', 'nobody yet', '–'],
-      ['Fill the map, hard maphard map', 'nobody yet', '–'],
-    ]);
-    const capitals = lines('Capitals and flags');
-    expect(capitals[0]).toEqual([
-      'Name the capital, picking from fourpicking from four',
-      'nobody yet',
-      '–',
-    ]);
-    // Not a full score: the score before the time.
-    expect(capitals[1]).toEqual(['Name the capital, typingtyping', 'Olle9/10 · 0:52.6', '2ndof 7']);
-    expect(screen.getByText('1st')).toHaveClass('leaderboards-rank--first');
-  });
-
-  it('opens a board from its line', async () => {
-    renderApp('/leaderboard', { leaderboards: { boards: boardsWith(summaries) } });
-    expect(await screen.findByRole('link', { name: 'Find the country, typing' })).toHaveAttribute(
-      'href',
-      '/leaderboard/map-click?answer=type',
-    );
     expect(
-      screen.getByRole('link', { name: 'Name the capital, picking from four' }),
-    ).toHaveAttribute('href', '/leaderboard/capital');
+      screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+    ).toEqual(['Find the country', 'Fill the map', 'Capitals', 'Flags']);
+    expect(rows('Find the country')).toEqual(['1 ann (you) 0:23.4', '2 Bo 0:30.0']);
+    expect(rows('Capitals')).toEqual([
+      '1 Olle 9/10 · 0:52.6',
+      '2 Bo 8/10 · 0:23.4',
+      '3 Cy 7/10 · 0:23.4',
+      '5 Ann (you) 5/10 · 0:23.4',
+    ]);
   });
 
-  it("shows Fill the map's two boards, found as the score, and opens them (ADR 0054)", async () => {
-    const board: FillResultsApi['board'] = ({ region, hard }) => {
-      expect(region).toBeNull();
-      if (hard) {
-        const entries = [{ ...first({ username: 'Cy' }), found: 188, total: 197 }];
-        return Promise.resolve({ entries, you: null, players: 1 });
-      }
-      return Promise.resolve({
+  it('asks a player who is on no board of a game to play it', async () => {
+    renderApp('/leaderboard', { auth: loggedIn, leaderboards: { boards: boardsWith(summaries) } });
+    expect(await screen.findByRole('link', { name: 'Play Flags' })).toHaveAttribute(
+      'href',
+      '/games/flag-name',
+    );
+    expect(screen.getByRole('link', { name: 'Play Fill the map' })).toHaveAttribute(
+      'href',
+      '/games/fill-the-map',
+    );
+    expect(screen.queryByRole('link', { name: 'Play Find the country' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Play Capitals' })).not.toBeInTheDocument();
+  });
+
+  it('logged out, asks only on the boards nobody is on', async () => {
+    renderApp('/leaderboard', { leaderboards: { boards: boardsWith(summaries.slice(0, 2)) } });
+    expect(await screen.findByRole('link', { name: 'Play Flags' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Play Capitals' })).not.toBeInTheDocument();
+  });
+
+  it('puts who is 1st on each game’s mountain, hidden from screen readers', async () => {
+    renderApp('/leaderboard', { auth: loggedIn, leaderboards: { boards: boardsWith(summaries) } });
+    await screen.findByRole('list', { name: 'Capitals: top 3' });
+    await vi.waitFor(() => expect(onTop()).toEqual(['ann', 'Olle']));
+    expect(document.querySelector('.mountain-range')).toHaveAttribute('aria-hidden', 'true');
+    // Gold only behind the player, 1st.
+    expect(document.querySelectorAll('.mountain-range .ink')).toHaveLength(1);
+  });
+
+  it('opens a game’s boards from its card', async () => {
+    renderApp('/leaderboard', { leaderboards: { boards: boardsWith(summaries) } });
+    await screen.findByRole('list', { name: 'Capitals: top 3' });
+    const hrefs = ['Find the country', 'Fill the map', 'Capitals', 'Flags'].map((game) =>
+      screen.getByRole('link', { name: `${game}, all regions` }).getAttribute('href'),
+    );
+    expect(hrefs).toEqual([
+      '/leaderboard/map-click',
+      '/leaderboard/fill-the-map',
+      '/leaderboard/capital',
+      '/leaderboard/flag-name',
+    ]);
+  });
+
+  it('shows Fill the map’s normal board, countries found as the score (ADR 0054)', async () => {
+    const found = (rank: number, username: string, count: number) => ({
+      ...entry({ rank, username, durationMs: 1_200_000 }),
+      found: count,
+      total: 197,
+    });
+    const board = vi.fn<FillResultsApi['board']>(() =>
+      Promise.resolve({
         entries: [
-          { ...first({ username: 'Bo' }), found: 190, total: 197, durationMs: 1_200_000 },
-          { ...first({ rank: 2, username: 'Ann' }), found: 150, total: 197 },
+          found(1, 'Bo', 197),
+          found(2, 'Cy', 190),
+          found(3, 'Di', 180),
+          found(4, 'Eve', 170),
+          found(5, 'Ann', 150),
         ],
         you: null,
-        players: 2,
-      });
-    };
+        players: 5,
+      }),
+    );
     renderApp('/leaderboard', {
       auth: loggedIn,
       leaderboards: { boards: boardsWith([]) },
       fill: { board },
     });
 
-    expect(await screen.findByRole('link', { name: 'Fill the map, normal map' })).toHaveAttribute(
-      'href',
-      '/leaderboard/fill-the-map',
-    );
-    expect(screen.getByRole('link', { name: 'Fill the map, hard map' })).toHaveAttribute(
-      'href',
-      '/leaderboard/fill-the-map?map=hard',
-    );
-    expect(lines('Map modes')[2]).toEqual([
-      'Fill the map, normal mapnormal map',
-      'Bo190/197 · 20:00.0',
-      '2ndof 2',
-    ]);
-    expect(lines('Map modes')[3]).toEqual([
-      'Fill the map, hard maphard map',
-      'Cy188/197 · 0:23.4',
-      '–',
+    await screen.findByRole('list', { name: 'Fill the map: top 3' });
+    expect(board.mock.calls).toEqual([[{ region: null, hard: false }]]);
+    expect(rows('Fill the map')).toEqual([
+      '1 Bo 20:00.0',
+      '2 Cy 190/197 · 20:00.0',
+      '3 Di 180/197 · 20:00.0',
+      '5 Ann (you) 150/197 · 20:00.0',
     ]);
   });
 
-  it('says when only one of the Fill the map boards could not be loaded', async () => {
+  it('says when only Fill the map’s board could not be loaded', async () => {
     renderApp('/leaderboard', {
       leaderboards: { boards: boardsWith(summaries) },
-      fill: {
-        board: ({ hard }) =>
-          hard
-            ? Promise.reject(new Error('down'))
-            : Promise.resolve({ entries: [], you: null, players: 0 }),
-      },
+      fill: { board: () => Promise.reject(new Error('down')) },
     });
-    await screen.findByRole('table', { name: 'Map modes' });
-    expect(lines('Map modes').slice(2)).toEqual([
-      ['Fill the map, normal mapnormal map', 'nobody yet'],
-      ['Fill the map, hard maphard map', 'can’t be shown'],
-    ]);
-  });
-
-  it('has no column of places when logged out', async () => {
-    renderApp('/leaderboard', { leaderboards: { boards: boardsWith(summaries) } });
-    await screen.findByRole('table', { name: 'Map modes' });
-    expect(screen.queryByRole('columnheader', { name: 'You' })).not.toBeInTheDocument();
-    expect(lines('Map modes')[0]).toHaveLength(2);
+    expect(await screen.findByText('Can’t be shown right now.')).toBeInTheDocument();
+    expect(rows('Find the country')).toHaveLength(2);
   });
 
   it('offers to try again when the boards could not be loaded', async () => {
@@ -166,7 +176,7 @@ describe('LeaderboardsScreen (ADR 0046)', () => {
     );
     boards.mockResolvedValue(summaries);
     await user.click(screen.getByRole('button', { name: 'Try again' }));
-    await screen.findByRole('table', { name: 'Map modes' });
+    await screen.findByRole('list', { name: 'Capitals: top 3' });
     await act(async () => {});
     expect(boards).toHaveBeenCalledTimes(2);
   });

@@ -99,6 +99,16 @@ final class FillRequests {
    */
   record FillBoard(List<FillEntry> entries, FillEntry you, int players) {}
 
+  /**
+   * The player's rank on one board.
+   *
+   * @param region null for the whole world
+   */
+  record RegionRank(String region, int rank) {}
+
+  /** The player's rank on each board, normal or hard, they are on (ADR 0063). */
+  record FillRanks(List<RegionRank> ranks) {}
+
   /** The rank a game would have; null when too fast to be ranked. */
   record WouldBe(Integer rank) {}
 }

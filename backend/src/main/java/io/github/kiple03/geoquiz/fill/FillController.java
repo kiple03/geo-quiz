@@ -4,6 +4,7 @@ import io.github.kiple03.geoquiz.account.AccountUser;
 import io.github.kiple03.geoquiz.fill.FillRequests.FillBestsResponse;
 import io.github.kiple03.geoquiz.fill.FillRequests.FillBoard;
 import io.github.kiple03.geoquiz.fill.FillRequests.FillPage;
+import io.github.kiple03.geoquiz.fill.FillRequests.FillRanks;
 import io.github.kiple03.geoquiz.fill.FillRequests.FillSummary;
 import io.github.kiple03.geoquiz.fill.FillRequests.SaveFillRequest;
 import io.github.kiple03.geoquiz.fill.FillRequests.SavedFillResponse;
@@ -108,6 +109,19 @@ class FillController {
       HttpServletRequest request) {
     limits.leaderboards().take(ClientAddress.of(request));
     return fill.board(region, hard, user == null ? null : user.id());
+  }
+
+  /**
+   * The logged-in player's rank on the world's and every region's board, normal or {@code
+   * ?hard=true} (ADR 0063), like the rounds' boards. Needs a login.
+   */
+  @GetMapping("/leaderboards/fill-the-map/mine")
+  FillRanks ranks(
+      @AuthenticationPrincipal AccountUser user,
+      @RequestParam(defaultValue = "false") boolean hard,
+      HttpServletRequest request) {
+    limits.leaderboards().take(ClientAddress.of(request));
+    return new FillRanks(fill.ranksOf(user.id(), hard));
   }
 
   /**

@@ -1,14 +1,16 @@
 import type { CSSProperties } from 'react';
 import type { LeaderboardEntry } from '../../data/leaderboards';
+import Ink from '../../ui/Ink';
 import { IslandMark } from '../../ui/Island';
-import { formatClock } from '../format';
 import './BoardPeaks.css';
 
 /** How high the peaks stand, by place (1st, 2nd, 3rd): tied players stand as high. */
 const HEIGHTS = [1, 0.76, 0.56];
 
-/** Tints by place; the player's own peak is ochre, the colour of their things. */
-const TINTS = ['var(--tint-sage)', 'var(--tint-lilac)', 'var(--tint-rose)'];
+/** The game's darker shade, lighter by place. */
+const TINTS = [100, 72, 50].map(
+  (part) => `color-mix(in srgb, var(--rich) ${part}%, var(--color-sheet))`,
+);
 
 /** Where each of the top three stands: second, first, third, as on a podium. */
 function podium(count: number): number[] {
@@ -17,16 +19,13 @@ function podium(count: number): number[] {
   return [0];
 }
 
-/** The order they rise in: the winner first. */
-const RISE_ORDER = [0, 1, 2];
-
 /**
- * A board's top three as three hills above its table (issue #53): the highest for first
- * place, each with the player's island (ADR 0055), its spot height (the player and the
- * time) and the rank at its foot.
+ * A board's top three as three hills in the game's colour (issue #53, ADR 0063): the highest
+ * for first place, each with the player's island (ADR 0055), their name and the rank at its
+ * foot; the player's own name is on gold when they are 1st.
  * They rise when the board opens or changes (the screen gives each board its own key),
- * only with animations on. A picture of the table's first rows, so it is hidden from
- * screen readers.
+ * the winner first, only with animations on. A picture of the list's first rows, so it is
+ * hidden from screen readers.
  */
 function BoardPeaks({
   entries,
@@ -45,11 +44,11 @@ function BoardPeaks({
     >
       {podium(top.length).map((place) => {
         const entry = top[place];
-        const you = isYou(entry);
+        const gold = entry.rank === 1 && isYou(entry);
         const style = {
           '--h': HEIGHTS[Math.min(entry.rank, 3) - 1],
-          '--tint': you ? 'var(--color-you)' : TINTS[place],
-          '--delay': `${RISE_ORDER[place] * 0.15}s`,
+          '--peak': TINTS[place],
+          '--delay': `${place * 0.15}s`,
         } as CSSProperties;
         return (
           <div
@@ -58,15 +57,9 @@ function BoardPeaks({
             style={style}
           >
             <IslandMark name={entry.username} className="board-peak-island" />
-            <p className="board-peak-label">
-              <span className="board-peak-name">
-                <span className="board-peak-username">{entry.username}</span>
-                {you && <span className="board-peak-you"> (you)</span>}
-              </span>
-              <span className="board-peak-time figure">
-                {entry.score < entry.total && `${entry.score}/${entry.total} · `}
-                {formatClock(entry.durationMs, { tenths: true })}
-              </span>
+            <p className={gold ? 'board-peak-label ink-holder' : 'board-peak-label'}>
+              {gold && <Ink kind="word" seed={11} />}
+              <span className="board-peak-username">{entry.username}</span>
             </p>
             <svg className="board-peak-mark" viewBox="0 0 10 8">
               <path d="M5 0l5 8H0z" />

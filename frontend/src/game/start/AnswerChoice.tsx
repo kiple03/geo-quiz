@@ -11,7 +11,7 @@ interface AnswerChoiceProps {
 }
 
 /**
- * The "Answer by" row, on start screens and leaderboards. A game with one method says so
+ * The "Answer by" row, on start screens. A game with one method says so
  * in the same place, so the rows below don't move when the game changes (ADR 0040).
  */
 function AnswerChoice({ mode, answerMethod, onChoose }: AnswerChoiceProps) {

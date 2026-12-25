@@ -27,10 +27,10 @@ describe('FillLeaderboard (ADR 0054)', () => {
       auth: ann,
       fill: { board: () => Promise.resolve(world) },
     });
-    const table = await screen.findByRole('table', { name: 'Fill the map, normal: Whole world' });
-    const rows = within(table).getAllByRole('row');
-    expect(rows[1]).toHaveTextContent('Bo197 / 197');
-    expect(rows[2]).toHaveTextContent('Ann (you)176 / 197');
+    const list = await screen.findByRole('list', { name: 'Fill the map, normal: Whole world' });
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent(/^1 Bo 20:00\.0$/);
+    expect(rows[1]).toHaveTextContent(/^2 Ann \(you\) 176\/197 · 16:20\.0$/);
     expect(screen.getByRole('link', { name: 'All leaderboards' })).toHaveAttribute(
       'href',
       '/leaderboard',
@@ -46,25 +46,25 @@ describe('FillLeaderboard (ADR 0054)', () => {
         : new Promise((resolve) => (answer = () => resolve(europe))),
     );
     renderApp('/leaderboard/fill-the-map', { fill: { board } });
-    await screen.findByRole('table');
+    await screen.findByRole('list', { name: /Whole world/ });
 
     await user.click(screen.getByRole('radio', { name: 'Hard' }));
-    await screen.findByRole('table', { name: 'Fill the map, hard: Whole world' });
+    await screen.findByRole('list', { name: 'Fill the map, hard: Whole world' });
     expect(board).toHaveBeenLastCalledWith({ region: null, hard: true });
 
     await user.click(screen.getByRole('radio', { name: 'Europe' }));
     expect(board).toHaveBeenLastCalledWith({ region: 'Europe', hard: true });
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: /: / })).not.toBeInTheDocument();
     const last = document.querySelector('.leaderboard-last');
     expect(last).toHaveAttribute('inert');
     expect(last).toHaveTextContent('Bo');
 
     await act(async () => answer());
-    const table = screen.getByRole('table', { name: 'Fill the map, hard: Europe' });
-    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('Cy46 / 46');
+    const list = screen.getByRole('list', { name: 'Fill the map, hard: Europe' });
+    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Cy 2:31.3');
     expect(document.title).toBe('Leaderboard · Fill the map · Europe · Hard — Paper Globe');
     // The start page with the same settings.
-    expect(screen.getByRole('link', { name: 'Play this game' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Play Europe' })).toHaveAttribute(
       'href',
       '/games/fill-the-map?region=europe&map=hard',
     );
@@ -74,17 +74,31 @@ describe('FillLeaderboard (ADR 0054)', () => {
     renderApp('/leaderboard/fill-the-map?region=asia&map=hard');
     expect(screen.getByRole('radio', { name: 'Hard' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Asia' })).toBeChecked();
-    expect(await screen.findByText(/No maps ranked yet/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Play Fill the map' })).toHaveAttribute(
+    expect(await screen.findByText('Nobody is here yet.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Play Asia' })).toHaveAttribute(
       'href',
       '/games/fill-the-map?region=asia&map=hard',
     );
   });
 
-  it('goes back to the line of its map', async () => {
+  it('shows the player’s place on every region, of the chosen map', async () => {
+    const user = userEvent.setup();
+    const ranks = vi.fn<FillResultsApi['ranks']>((hard) =>
+      Promise.resolve([{ region: 'Asia', rank: hard ? 3 : 12 }]),
+    );
+    renderApp('/leaderboard/fill-the-map', { auth: ann, fill: { ranks } });
+    expect(await screen.findByText('12th')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Asia' })).toHaveAccessibleDescription('You are 12th');
+
+    await user.click(screen.getByRole('radio', { name: 'Hard' }));
+    expect(await screen.findByText('3rd')).toBeInTheDocument();
+    expect(ranks.mock.calls).toEqual([[false], [true]]);
+  });
+
+  it('goes back to its card', async () => {
     const user = userEvent.setup();
     renderApp('/leaderboard/fill-the-map?region=asia&map=hard');
     await user.click(screen.getByRole('link', { name: 'All leaderboards' }));
-    expect(await screen.findByRole('link', { name: 'Fill the map, hard map' })).toHaveFocus();
+    expect(await screen.findByRole('link', { name: 'Fill the map, all regions' })).toHaveFocus();
   });
 });

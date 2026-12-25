@@ -51,6 +51,12 @@
   --tint-amber: light-dark(#eaad78, #7a5231);
   --tint-sky: light-dark(#a9c6dc, #3d5664);
 
+  /* The tiles' tints, darker: the leaderboards' pictures and the player's own row (ADR 0063). */
+  --rich-rose: light-dark(#cf8f76, #8f5c4b);
+  --rich-ochre: light-dark(#cda94c, #8f7b41);
+  --rich-sage: light-dark(#97ae66, #6b7d47);
+  --rich-lilac: light-dark(#a78fbd, #74628a);
+
   /*
    * Type. Roboto Serif letters names and titles in wide spaced capitals, as old atlases
    * do, and its italic sets notes and hints. Archivo sets running text, forms, tables

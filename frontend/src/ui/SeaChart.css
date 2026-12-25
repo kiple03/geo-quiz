@@ -1,0 +1,106 @@
+/* Compass roses and rhumb lines behind the leaderboards (SeaChart). */
+.sea-chart {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* A point on the page: everything is drawn round it. */
+.sea-chart-centre {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+}
+
+.sea-chart-centre--1 {
+  --x: 55%;
+  --y: 7.625rem;
+  --rose: 0.58;
+}
+
+.sea-chart-centre--2 {
+  --x: 3%;
+  --y: 38rem;
+  --rose: 0.88;
+}
+
+.sea-chart-centre--3 {
+  --x: 97%;
+  --y: 55rem;
+  --rose: 0.88;
+}
+
+.sea-chart--titled .sea-chart-centre--2 {
+  --y: 58rem;
+}
+
+.sea-chart--titled .sea-chart-centre--3 {
+  --y: 82rem;
+}
+
+.sea-chart path,
+.sea-chart circle {
+  fill: none;
+  stroke: var(--color-line);
+}
+
+.sea-chart-courses {
+  stroke-width: 0.8;
+  opacity: 0.55;
+}
+
+.sea-chart-rose {
+  transform: scale(var(--rose));
+}
+
+.sea-chart-rose * {
+  stroke-width: 1.2;
+}
+
+.sea-chart .sea-chart-dark {
+  fill: var(--color-line);
+}
+
+.sea-chart .sea-chart-light {
+  fill: var(--color-paper);
+}
+
+/* Phones: smaller roses, only on the edges, clear of the title. */
+@media (max-width: 37.5rem) {
+  .sea-chart-centre--1,
+  .sea-chart-centre--2,
+  .sea-chart-centre--3 {
+    --rose: 0.5;
+  }
+
+  .sea-chart-centre--1 {
+    --x: 97%;
+    --y: 22rem;
+  }
+
+  .sea-chart-centre--2 {
+    --x: 4%;
+    --y: 40rem;
+  }
+
+  .sea-chart-centre--3 {
+    --y: 62rem;
+  }
+
+  .sea-chart--titled .sea-chart-centre--1 {
+    --y: 35rem;
+  }
+
+  .sea-chart--titled .sea-chart-centre--2 {
+    --y: 61rem;
+  }
+
+  .sea-chart--titled .sea-chart-centre--3 {
+    --y: 100rem;
+  }
+}

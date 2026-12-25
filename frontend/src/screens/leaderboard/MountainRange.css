@@ -1,0 +1,122 @@
+/* The leaderboards' landscape: a mountain per game, its 1st on top (MountainRange). */
+.mountain-range {
+  margin: var(--space-6) 0 var(--space-6);
+  font-family: var(--font-letter);
+}
+
+.mountain-range-picture {
+  position: relative;
+}
+
+.mountain-range svg {
+  overflow: visible;
+}
+
+.mountain-range-picture > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.mountain-paper {
+  fill: var(--color-paper);
+}
+
+.mountain-strokes,
+.mountain-ridge,
+.mountain-outline {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 0.95;
+  stroke-linejoin: round;
+}
+
+.mountain-outline {
+  stroke-width: 1.6;
+}
+
+.mountain-far {
+  opacity: 0.55;
+}
+
+.mountain-far path {
+  stroke: var(--color-line);
+}
+
+.mountain-paper.mountain-paper {
+  stroke: none;
+}
+
+/* On the summit: the island, then the name. */
+.mountain-leader {
+  --island-mark-width: 2.4rem;
+  --island-mark-height: 1.6rem;
+
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  max-width: calc(100% / 4 - 0.25rem);
+  padding-bottom: 0.2rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  transform: translateX(-50%);
+}
+
+.mountain-name {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0 0.5em;
+}
+
+.mountain-name.ink-drawn {
+  color: var(--color-on-you);
+}
+
+.mountain-name-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The games' names, each under its mountain. */
+.mountain-games {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin-top: var(--space-2);
+  font-size: 0.9375rem;
+  font-stretch: 120%;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+@media (max-width: 56rem) {
+  .mountain-games {
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 37.5rem) {
+  .mountain-range {
+    margin-top: 0;
+  }
+
+  .mountain-leader {
+    --island-mark-width: 1.5rem;
+    --island-mark-height: 1rem;
+
+    max-width: calc(100% / 4);
+    font-size: 0.75rem;
+  }
+
+  .mountain-games {
+    font-size: 0.625rem;
+    letter-spacing: 0.03em;
+    text-wrap: balance;
+  }
+}
