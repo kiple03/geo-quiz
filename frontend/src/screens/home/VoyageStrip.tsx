@@ -4,23 +4,27 @@ import type { Voyage } from '../../data/voyage';
 import Countdown from '../voyage/Countdown';
 import '../voyage/Journey.css';
 import { missedEdges } from '../voyage/missedEdges';
+import mistUrl from '../voyage/mist.webp';
+import Crew, { LeftBehind } from '../voyage/rides/Crew';
+import { restingAt } from '../voyage/rides/trip';
 import Storm, { Falling } from '../voyage/storm/Storm';
-import Traveller from '../voyage/Traveller';
 import './VoyageStrip.css';
 
 /** It never shows more of the painting than this, in the painting's px. */
 const SHOWN = 5800;
-/** The bare paper after the last country, before the round. */
-const PAPER = 600;
-/** The paper's rough edge wavers this far to each side. */
-const EDGE_HALF = 300;
+/** So much of the mist after the last country. */
+const MIST = 900;
+/** Less of it once there: the country is what is seen. */
+const ARRIVED = 400;
+/** And of what hides behind a Sunday's danger. */
+const DANGER = 600;
 
 const px = (properties: Record<string, number>) => properties as CSSProperties;
 
 /**
  * The way into the Daily voyage (ADR 0067): a painting in a frame of its own, after the title
- * card. Before the round it ends in bare paper, with nothing of today's country; after it,
- * in that country, with the score and the time until the next one. All of it is one link; the
+ * card. Before the round it ends in mist, with nothing of today's country; after it, in
+ * that country, with the score and the time until the next one. All of it is one link; the
  * round is started on the voyage's own page. Null: the voyage isn't here (yet), and it is
  * bare paper.
  */
@@ -63,10 +67,11 @@ function VoyageStrip({ voyage }: { voyage: Voyage | null }) {
 
 /** The right end of the journey, in the same pieces as on the voyage's page. */
 function Painting({ voyage }: { voyage: Voyage }) {
-  const { days, edge, arrival, ride } = voyage;
-  const { boat, ship } = arrival ?? voyage;
+  const { days, arrival, left } = voyage;
+  const { mist } = arrival ?? voyage;
   const danger = arrival ? null : voyage.danger;
-  const end = arrival ? arrival.end : edge + PAPER;
+  const way = arrival?.way ?? restingAt(voyage.rest);
+  const end = mist + (arrival ? ARRIVED : danger ? DANGER : MIST);
   const inSight = ({ from, width }: { from: number; width: number }) => from + width > end - SHOWN;
   const piece = (picture: { url: string; from: number; width: number }, className = '') => (
     <img
@@ -86,17 +91,13 @@ function Painting({ voyage }: { voyage: Voyage }) {
         (day, i) =>
           day.missed && day.ink && inSight(day.ink) && piece(day.ink, missedEdges(days, i)),
       )}
-      {!arrival && !danger && (
-        <>
-          <span className="journey-cover" style={px({ '--from': edge - EDGE_HALF })}>
-            <span className="journey-paper" />
-          </span>
-          <span className="voyage-strip-unknown">?</span>
-        </>
+      <LeftBehind stops={left} />
+      <Crew way={way} arrived={arrival !== null} />
+      {danger ? (
+        <Storm voyage={voyage} danger={danger} way={way} />
+      ) : (
+        <img className="journey-mist" src={mistUrl} alt="" style={px({ '--from': mist })} />
       )}
-      {ship !== null && <Traveller ride="boat" at={ship} part="ship" />}
-      <Traveller ride={ride} at={boat} />
-      {danger && <Storm voyage={voyage} danger={danger} />}
     </span>
   );
 }

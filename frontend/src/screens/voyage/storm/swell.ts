@@ -13,7 +13,7 @@ const CREST = [
 ];
 /** From the boat's calm waterline to where it lies in the wave picture's highest place. */
 const DEPTH = -13;
-const BOAT_HEIGHT = 150;
+const BOAT_HEIGHT = 139;
 
 function crestAt(x: number): number {
   const at = (((x % WAVE_WIDTH) + WAVE_WIDTH) % WAVE_WIDTH) / STEP;

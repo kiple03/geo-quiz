@@ -31,10 +31,7 @@ export interface VoyageDay {
   /** Where the country begins on the painting. */
   from: number;
   picture: JourneyPicture;
-  /**
-   * The same piece in ink lines only: for a day the player missed, and for today's country
-   * before the paint comes. Null for a day with paint only.
-   */
+  /** The same piece in ink lines only, for a day the player missed; null for the others. */
   ink: JourneyPicture | null;
   missed: boolean;
   /** Missed, but a day off was used for it: the voyage goes on. */
@@ -44,7 +41,32 @@ export interface VoyageDay {
 }
 
 /** What the player travels with. */
-export type Ride = 'boat' | 'camels' | 'horses' | 'sledge';
+export type Ride = 'boat' | 'camels' | 'car' | 'horses' | 'sledge';
+
+/** A place on the painting with a ride, or with the crew on foot (null). */
+export interface Stop {
+  ride: Ride | null;
+  /** Its middle. */
+  at: number;
+}
+
+/** A part of a day's journey with one ride, or on foot (null). */
+export interface Stretch {
+  ride: Ride | null;
+  from: number;
+  /** The same as `from` on foot: the crew walks between the rides by itself. */
+  to: number;
+  /** For a boat: where the crew stands on the dock before it steps aboard, and after. */
+  aboard?: number;
+  ashore?: number;
+}
+
+/** A dock in the painting, a little higher than the ground, with its shore on one side. */
+export interface Dock {
+  from: number;
+  to: number;
+  shore: 'left' | 'right';
+}
 
 /**
  * A Sunday's danger lies over the voyage until the round is done: a storm at sea, a sandstorm, a
@@ -73,13 +95,12 @@ export interface Voyage {
   days: VoyageDay[];
   /** Days in a row, today not counted (the arrival's `streak` does). */
   streak: number;
-  /** Where the painting ends for now: today's country begins here. */
-  edge: number;
-  /** Where the boat waits, or what the player travels with instead. */
-  boat: number;
-  ride: Ride;
-  /** A boat that waits further on, for a ride that ends at the shore. */
-  ship: number | null;
+  /** Where the crew rests: in yesterday's country, on the ride it came with. */
+  rest: Stop;
+  /** The rides it left on the way. */
+  left: Stop[];
+  /** The mist (or a Sunday's danger) begins here, before anything that tells of the next ride. */
+  mist: number;
   /** Only on a Sunday. */
   danger: VoyageDanger | null;
   /** The days off the player has: each saves the voyage when one day is missed. */
@@ -112,11 +133,12 @@ export interface AtlasFacts {
 /** What finishing the round gives. Only then may the browser know today's country. */
 export interface VoyageArrival {
   day: VoyageDay;
-  /** The painting's new right end. */
-  end: number;
-  boat: number;
-  ship: number | null;
-  /** The middle of what the player sees at the end; null: just past the boat. */
+  /** The way there, from where the crew rested. It rests again at the end of the last stretch. */
+  way: Stretch[];
+  docks: Dock[];
+  /** The mist begins here now. */
+  mist: number;
+  /** The middle of what the player sees at the end; null: the crew. */
   view: number | null;
   /** One more than before after a Sunday's round, up to two. */
   daysOff: number;

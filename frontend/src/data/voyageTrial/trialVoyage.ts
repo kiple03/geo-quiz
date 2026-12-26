@@ -1,6 +1,9 @@
 import type {
   JourneyPicture,
+  Ride,
+  Stop,
   Voyage,
+  VoyageDanger,
   VoyageStamp,
   VoyageApi,
   VoyageDay,
@@ -79,17 +82,27 @@ const canadaToKenya = [
 const SWITZERLAND = ['2027-01-05', 'CHE', 'Switzerland', at(switzerland, 8910, 2182)] as const;
 const GUATEMALA = ['2027-01-06', 'GTM', 'Guatemala', at(guatemala, 11_090, 3550)] as const;
 
+export const DAYS: readonly VoyageDay[] = [
+  ...canadaToKenya,
+  day(...SWITZERLAND, { url: stampSwitzerland, width: 46 }),
+  day(...GUATEMALA, { url: stampGuatemala, width: 46 }),
+];
+/** Where the crew rests after each of these days, where the mist begins, and what it left that day. */
+const NIGHTS: readonly { rest: Stop; mist: number; left?: Stop }[] = [
+  { rest: { ride: 'sledge', at: 430 }, mist: 1080 },
+  { rest: { ride: 'boat', at: 2600 }, mist: 3440, left: { ride: 'sledge', at: 590 } },
+  { rest: { ride: 'camels', at: 5420 }, mist: 6020, left: { ride: 'boat', at: 4162 } },
+  { rest: { ride: 'car', at: 7500 }, mist: 8560, left: { ride: 'camels', at: 6200 } },
+  { rest: { ride: 'horses', at: 9760 }, mist: 10_440, left: { ride: 'car', at: 8900 } },
+  { rest: { ride: null, at: 12_470 }, mist: 12_740, left: { ride: 'horses', at: 10_560 } },
+];
+const leftIn = (nights: typeof NIGHTS) => nights.flatMap(({ left }) => left ?? []);
+
 const voyage: Voyage = {
-  days: [
-    ...canadaToKenya,
-    day(...SWITZERLAND, { url: stampSwitzerland, width: 46 }),
-    day(...GUATEMALA, { url: stampGuatemala, width: 46 }),
-  ],
+  days: [...DAYS],
   streak: 6,
-  edge: 14_320,
-  boat: 14_220,
-  ride: 'boat',
-  ship: null,
+  ...NIGHTS[5],
+  left: leftIn(NIGHTS),
   danger: null,
   daysOff: 0,
   dayOffUsed: false,
@@ -98,6 +111,15 @@ const voyage: Voyage = {
   start: '2027-01-01',
   length: 197,
 };
+
+/** An earlier day of the week, to see its way into the next country: `/voyage?day=2` to `7`. */
+const earlierVoyage = (day: number): Voyage => ({
+  ...voyage,
+  days: DAYS.slice(0, day - 1),
+  streak: day - 1,
+  ...NIGHTS[day - 2],
+  left: leftIn(NIGHTS.slice(0, day - 1)),
+});
 
 /** The same week for a player who has been away for two days: `/voyage?missed`. */
 const awayVoyage: Voyage = {
@@ -108,17 +130,22 @@ const awayVoyage: Voyage = {
     day(...GUATEMALA, null, at(guatemalaInk, 10_830, 3970)),
   ],
   streak: 0,
+  // Nothing of theirs is in the countries they missed.
+  left: leftIn(NIGHTS.slice(0, 4)),
 };
 
 // Sundays (`/voyage?sunday=sea`), a week for each danger.
 const seaVoyage: Voyage = {
   ...voyage,
+  rest: { ride: 'boat', at: 14_220 },
+  mist: 14_320,
+  left: [],
   danger: { kind: 'sea', from: 10_560, dark: at(darkSea, 10_000, 4400), water: 13_100 },
 };
 const otherWeek = (
   first: number,
   names: readonly [id: string, name: string, picture: JourneyPicture, stamp: string][],
-  danger: Pick<Voyage, 'ride' | 'danger'> & Partial<Voyage>,
+  { ride, ...danger }: { ride: Ride; danger: VoyageDanger } & Partial<Voyage>,
 ): Voyage => ({
   ...voyage,
   days: names.map(([id, name, picture, url], i) =>
@@ -126,8 +153,9 @@ const otherWeek = (
   ),
   start: `2027-01-${String(first).padStart(2, '0')}`,
   streak: names.length,
-  edge: 3700,
-  boat: 3330,
+  rest: { ride, at: 3330 },
+  mist: 3700,
+  left: [],
   ...danger,
 });
 const snowVoyage = otherWeek(
@@ -137,10 +165,9 @@ const snowVoyage = otherWeek(
     ['CAN', 'Canada', at(snowCanada, 1910, 3882), stampCanada],
   ],
   {
-    edge: 5070,
-    boat: 4540,
     ride: 'sledge',
-    ship: 5310,
+    rest: { ride: 'sledge', at: 4357 },
+    mist: 5070,
     danger: { kind: 'snow', from: 420, dark: at(darkSnow, 0, 5210), water: null },
   },
 );
@@ -194,6 +221,8 @@ function weekFor(search: string): Voyage | null {
   // Two missed days are more than one day off can save: it is kept.
   if (params.get('dayoff') === '2') return { ...awayVoyage, daysOff: 1 };
   if (params.has('dayoff')) return savedVoyage;
+  const day = Number(params.get('day'));
+  if (day >= 2 && day <= 7) return earlierVoyage(day);
   return params.has('missed') ? awayVoyage : null;
 }
 

@@ -180,7 +180,12 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   is the player's book (a dialog over the page): `Journal` opens it to look through or, after the round, for the
   player to press today's stamp (the results show once it shuts); `bookMotion` turns it (3D CSS), `layout` says what
   lies where. Safari: every part of the book has a height of its own (`LIFT`), and new pages are drawn out of sight
-  first (`drawable`), or they flicker. `/voyage?missed` is the same week after two missed days.
+  first (`drawable`), or they flicker. `/voyage?missed` is the same week after two missed days,
+  `?day=2` to `7` an earlier day of it.
+  Rides (`voyage/rides/`): before the round the crew rests where `Voyage.rest` says, on yesterday's ride, and mist hides the
+  rest; `VoyageArrival.way` (a `Stretch` per ride, or on foot) is the way on, so the next ride is unknown until then.
+  `trip.ts` (pure) makes the timetable, `film.ts` turns it into animations of `Crew`'s pictures, `rides.ts` has a ride's sheet,
+  seats and speed: a new ride goes there. Rides that were left stay (`Voyage.left`).
   Sundays: `Voyage.danger` (`voyage/storm/`: `sea`, `sand`, `snow`, `rain`, after yesterday's country) lies over the painting,
   the page and the home strip until the round is done, all CSS moving whole pictures; `throughStorm` in `Journey` clears every
   `data-part="clearing"` in step. It earns a day off (`daysOff`), a ticket in the journal, used by itself for one missed day

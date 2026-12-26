@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import type { Voyage, VoyageDanger } from '../../../data/voyage';
+import type { Stretch, Voyage, VoyageDanger } from '../../../data/voyage';
 import { useMotion } from '../../../settings/motion';
-import Traveller from '../Traveller';
+import Crew from '../rides/Crew';
 import boltUrl from './bolt.svg';
 import { PICTURES, thunders, type DangerKind } from './dangers';
 import leafUrl from './leaf.svg';
@@ -19,11 +19,20 @@ const picture = (url: string) => ({ backgroundImage: `url("${url}")` });
  * painting's own px. Whole pictures moved by CSS, so a phone keeps it smooth. As it passes
  * (`useSailing`), its left side moves over the view with what is in it held still.
  */
-function Storm({ voyage, danger }: { voyage: Voyage; danger: VoyageDanger }) {
+function Storm({
+  voyage,
+  danger,
+  way,
+}: {
+  voyage: Voyage;
+  danger: VoyageDanger;
+  /** Today's, or the crew at rest (`restingAt`). */
+  way: readonly Stretch[];
+}) {
   const { kind, from, dark, water } = danger;
   const { back, front, haze, wall, drift } = PICTURES[kind];
-  const { edge, boat, ride } = voyage;
-  const ref = useSwell(boat - (water ?? from));
+  const { mist: edge, rest } = voyage;
+  const ref = useSwell(rest.at - (water ?? from));
   return (
     <span
       ref={ref}
@@ -71,7 +80,7 @@ function Storm({ voyage, danger }: { voyage: Voyage; danger: VoyageDanger }) {
           <span className="storm-sea" style={px({ '--water': water ?? from })}>
             <span className="storm-band storm-waves-back" style={picture(waveBackUrl)} />
             <span className="storm-swell">
-              <Traveller ride={ride} at={boat} />
+              <Crew way={way} />
             </span>
             <span
               className="storm-band storm-waves-front"
@@ -83,7 +92,7 @@ function Storm({ voyage, danger }: { voyage: Voyage; danger: VoyageDanger }) {
         {drift && (
           <>
             <span className="storm-band storm-drift-back" style={picture(drift)} />
-            <Traveller ride={ride} at={boat} />
+            <Crew way={way} />
             <span className="storm-band storm-drift-front" style={picture(drift)} />
           </>
         )}
@@ -113,7 +122,7 @@ function useSwell(at: number) {
   const motion = useMotion();
   useEffect(() => {
     const waves = ref.current?.querySelector('[data-part="waves"]');
-    const swell = ref.current?.querySelector('.storm-swell .journey-boat img');
+    const swell = ref.current?.querySelector('.storm-swell .journey-boat');
     if (!motion || !waves?.animate || !swell) return;
     const timing = { duration: WAVE_MS, iterations: Infinity };
     const animations = [

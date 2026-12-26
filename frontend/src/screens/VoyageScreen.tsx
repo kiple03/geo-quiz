@@ -13,6 +13,7 @@ import Journey, { type JourneyPhase } from './voyage/Journey';
 import Journal from './voyage/journal/Journal';
 import { journalReady, picturesReady } from './voyage/journal/pictures';
 import smallBookUrl from './voyage/journal/small-book.svg';
+import { ridePictures } from './voyage/rides/rides';
 import { StormOnPage, StormySky } from './voyage/storm/Storm';
 import VoyageBoard from './voyage/VoyageBoard';
 import { sceneUrl } from './voyage/wide';
@@ -44,6 +45,7 @@ function VoyageScreen() {
   const [light, setLight] = useState(false);
   const [failed, setFailed] = useState(false);
   const todayRef = useRef<HTMLElement>(null);
+  const startRef = useRef<HTMLButtonElement>(null);
   const bookRef = useRef<HTMLButtonElement>(null);
   const atlasRef = useRef<HTMLDialogElement>(null);
   const mounted = useRef(true);
@@ -73,6 +75,18 @@ function VoyageScreen() {
     };
   }, [api]);
 
+  // The start button was disabled in the round, which took the focus from it.
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (
+      phase === 'sailing' &&
+      !inRound &&
+      (focused === document.body || focused === startRef.current)
+    ) {
+      focusInPlace(startRef.current);
+    }
+  }, [phase, inRound]);
+
   const start = async () => {
     setFailed(false);
     setInRound(true);
@@ -80,9 +94,9 @@ function VoyageScreen() {
     void journalReady(voyage?.days ?? []);
     try {
       const [arrived] = await Promise.all([api.arrive(username), wait(ROUND_MS)]);
-      const { picture, ink, stamp } = arrived.day;
+      const { picture, stamp } = arrived.day;
       await picturesReady(
-        [picture.url, ink?.url, stamp?.url, sceneUrl(arrived.scene)].filter(
+        [picture.url, stamp?.url, sceneUrl(arrived.scene), ...ridePictures(arrived.way)].filter(
           (url) => url !== undefined,
         ),
       );
@@ -177,14 +191,15 @@ function VoyageScreen() {
             </div>
           </>
         ) : (
-          phase === 'waiting' && (
+          phase !== 'arrived' && (
             <button
+              ref={startRef}
               type="button"
               className="voyage-start"
               disabled={!voyage || inRound}
-              onClick={start}
+              onClick={phase === 'sailing' ? arrived : start}
             >
-              Start today’s voyage
+              {phase === 'sailing' ? 'Skip' : 'Start today’s voyage'}
             </button>
           )
         )}

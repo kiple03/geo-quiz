@@ -41,15 +41,22 @@
 .journey-strip {
   --px: calc(100cqh / 800);
   position: relative;
-  /* On a phone one can slide on into the mist. */
-  width: calc((var(--end) + 600) * var(--px));
+  /* One can slide on a little into the mist, and what rests in the middle always can. */
+  width: max(100cqw, (var(--mist) + 700) * var(--px), var(--middle) * var(--px) + 50cqw);
   height: 100%;
   overflow: clip;
 }
 
-/* Before the round: a little bare paper after the last country. */
-.journey-strip--waiting {
-  width: calc(var(--edge) * var(--px) + max(215 * var(--px), 30cqw));
+/* In a Sunday's danger the unknown is at the end of the view, and on a wide screen the crew is
+   in the middle. */
+.journey-strip--danger {
+  width: calc(var(--mist) * var(--px) + max(215 * var(--px), 30cqw));
+}
+
+@media (min-width: 700px) {
+  .journey-strip--danger {
+    width: calc(var(--middle) * var(--px) + 50cqw);
+  }
 }
 
 .journey-piece {
@@ -89,40 +96,7 @@
   mask-size: 100% 100%;
 }
 
-.journey-cover {
-  position: absolute;
-  inset-block: 0;
-  left: calc(var(--from) * var(--px));
-  width: calc(2100 * var(--px) + 60cqw);
-  mask:
-    url('./edge.webp') left / calc(600 * var(--px)) 100% no-repeat,
-    linear-gradient(#000 0 0) calc(599 * var(--px)) 0 / 100% 100% no-repeat;
-}
-
-.journey-cover-content {
-  position: absolute;
-  inset: 0;
-}
-
-/* The page's paper with a chart's grid, still to be painted. */
-.journey-paper {
-  position: absolute;
-  inset: 0;
-  background:
-    repeating-linear-gradient(
-      94.3deg,
-      transparent 0 calc(100 * var(--px) - 1px),
-      #8a734a4d calc(100 * var(--px) - 1px) calc(100 * var(--px))
-    ),
-    repeating-linear-gradient(
-      transparent 0 calc(100 * var(--px) - 1px),
-      #8a734a4d calc(100 * var(--px) - 1px) calc(100 * var(--px))
-    ),
-    linear-gradient(#fffaf01f 0 0),
-    url('../../app/paper/old-paper-day.webp') 0 0 / 576px;
-}
-
-/* What comes after today's country can't be seen yet. */
+/* What comes next can't be seen yet. */
 .journey-mist {
   position: absolute;
   top: 0;
@@ -130,47 +104,6 @@
   width: max(2400 * var(--px), 100% - var(--from) * var(--px));
   max-width: none;
   height: 100%;
-}
-
-.journey-unknown {
-  position: absolute;
-  top: 0;
-  left: calc(var(--from) * var(--px) + max(112 * var(--px), 15cqw));
-  margin: 0;
-  color: var(--color-red);
-  font: 800 calc(210 * var(--px)) / 1 var(--font-letter);
-  translate: -50% calc(260 * var(--px));
-}
-
-/* The folded map with its crew: its middle is 130 px in, its waterline 142 px down. */
-.journey-boat {
-  position: absolute;
-  top: calc((693 - 142) * var(--px));
-  left: calc((var(--from) - 130) * var(--px));
-  width: calc(254 * var(--px));
-}
-
-.journey-boat img {
-  display: block;
-  width: 100%;
-  height: auto;
-  transform-origin: 51% 95%;
-  animation: journey-bob 4s ease-in-out infinite alternate;
-}
-
-@keyframes journey-bob {
-  0% {
-    transform: translateY(1%) rotate(-1.6deg);
-  }
-  35% {
-    transform: translateY(-1.6%) rotate(0.4deg);
-  }
-  70% {
-    transform: translateY(1.4%) rotate(-0.3deg);
-  }
-  100% {
-    transform: translateY(-1.2%) rotate(1.6deg);
-  }
 }
 
 /* The country in view. */
@@ -199,17 +132,6 @@
   font-style: italic;
   font-weight: 400;
   letter-spacing: 0;
-}
-
-/* With room enough, the boat waits in the middle of the screen, and so does the day's country. */
-@media (min-width: 700px) {
-  .journey-strip {
-    width: calc(var(--middle) * var(--px) + 50cqw);
-  }
-
-  .journey-strip--waiting {
-    width: calc(var(--boat) * var(--px) + 50cqw);
-  }
 }
 
 @media (min-width: 900px) {

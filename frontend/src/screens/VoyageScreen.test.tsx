@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { saveMotionChoice } from '../settings/motion';
 import { renderApp } from '../test/renderApp';
 
 /** The round's stand-in takes 1.9 s; the new stamp is looked at for 2.5 s. */
@@ -29,7 +30,9 @@ describe('VoyageScreen', () => {
     expect(await screen.findByAltText('Canada, 1 Jan')).toBeInTheDocument();
     expect(screen.getByAltText('Guatemala, 6 Jan')).toBeInTheDocument();
     expect(screen.getByText(/has lasted/)).toHaveTextContent('Voyage has lasted 6 days');
-    expect(container.innerHTML).not.toMatch(/bahamas|board-sea/i);
+    expect(screen.getByText(/unknown in the mist/)).toBeInTheDocument();
+    // The boat they go on with would give away that they cross the sea.
+    expect(container.innerHTML).not.toMatch(/bahamas|board-sea|--at: 13804/i);
   });
 
   it('arrives in the country once the round is finished', async () => {
@@ -57,6 +60,27 @@ describe('VoyageScreen', () => {
     expect(within(atlas).getByText('63 metres')).toBeInTheDocument();
     await userEvent.click(within(atlas).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  }, 10_000);
+
+  it('lets the player skip the way there', async () => {
+    // jsdom animates nothing: here it never ends.
+    const animate = vi.fn(() => ({ finished: new Promise(() => {}), cancel: vi.fn() }));
+    Object.defineProperty(Element.prototype, 'animate', { value: animate, configurable: true });
+    saveMotionChoice('on');
+    try {
+      renderApp('/voyage');
+      await userEvent.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
+      const skip = await screen.findByRole('button', { name: 'Skip' }, WAIT);
+      await waitFor(() => expect(skip).toHaveFocus());
+      expect(animate).toHaveBeenCalled();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await userEvent.click(skip);
+      expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    } finally {
+      saveMotionChoice('device');
+      Reflect.deleteProperty(Element.prototype, 'animate');
+    }
   }, 10_000);
 
   it('opens the journal on the months, and a month on its stamps', async () => {

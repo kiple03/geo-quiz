@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createTrialVoyageApi } from '../../data/voyageTrial/trialVoyage';
 import { renderApp } from '../../test/renderApp';
@@ -10,8 +10,9 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
     const { container } = renderApp('/');
     await waitFor(() => expect(strip()).toHaveAccessibleName(/^Daily voyage 6 days/));
     expect(strip()).toHaveAttribute('href', '/voyage');
-    expect(within(strip()).getByText('?')).toBeInTheDocument();
-    expect(container.innerHTML).not.toMatch(/bahamas/i);
+    // Nor of the ride that waits further on.
+    expect(container.innerHTML).not.toMatch(/bahamas|--at: 13804/i);
+    expect(container.querySelector('.journey-mist')).toBeInTheDocument();
   });
 
   it('shows the score and the time left once the round is finished', async () => {
@@ -21,7 +22,6 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
     await waitFor(() =>
       expect(strip()).toHaveAccessibleName(/^Daily voyage 8\/10 Next voyage in \d\d:\d\d$/),
     );
-    expect(within(strip()).queryByText('?')).toBeNull();
     // Its own page shows the result as well, and no second round.
     await userEvent.click(strip());
     expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();

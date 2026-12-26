@@ -55,15 +55,6 @@
   overflow: clip;
 }
 
-.voyage-strip-unknown {
-  position: absolute;
-  top: calc(270 * var(--px));
-  right: calc(300 * var(--px));
-  color: var(--color-red);
-  font: 800 calc(270 * var(--px)) / 1 var(--font-letter);
-  translate: 50% 0;
-}
-
 .voyage-strip-foot {
   display: flex;
   gap: 12px;
@@ -156,7 +147,7 @@
   }
 }
 
-/* It ends in the danger: its question mark stands where the paper's does. */
+/* It ends in the danger, with its question mark. */
 .voyage-strip .storm-unknown {
   left: calc((var(--from) + 300) * var(--px));
 }

@@ -17,7 +17,7 @@ would go.
 
 - **A painting in a frame of its own stands between the title card and the region book**, in a double
   frame like the card's. All of it is one link to `/voyage`; the round is started there.
-  - Before the round: the last countries, then bare paper with a "?". Its foot is red, with "Daily
+  - Before the round: the last countries, then mist (or a Sunday's danger). Its foot is red, with "Daily
     voyage", the days in a row and an arrow. Nothing of today's country is loaded.
   - After it: today's country, and a paper foot with the score and the hours and minutes left.
   - Days in a row are left out at none. If the voyage can't be had, it is bare paper and still leads
