@@ -45,6 +45,17 @@
   background: #e6d9ba;
 }
 
+/* The painting appears whole, once all of it is loaded. */
+.voyage-strip-whole {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.5s;
+}
+
+.voyage-strip-whole--waiting {
+  opacity: 0;
+}
+
 .voyage-strip-painting {
   --px: calc(100cqh / 800);
 

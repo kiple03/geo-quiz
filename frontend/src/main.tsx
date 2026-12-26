@@ -19,6 +19,23 @@ import { startMotionSetting } from './settings/motion.ts';
 import { startSpeedrunSetting } from './settings/speedrun.ts';
 import { startThemeSetting } from './settings/theme.ts';
 
+/**
+ * The page's own letters (index.html loads them early), so that it doesn't begin with others and
+ * then change. Not for long: with a slow connection it begins without them.
+ */
+const FONTS_MS = 800;
+const lettersReady = () =>
+  Promise.race([
+    Promise.allSettled(
+      [
+        '1em "Archivo Variable"',
+        '1em "Roboto Serif Variable"',
+        'italic 1em "Roboto Serif Variable"',
+      ].map((font) => document.fonts.load(font)),
+    ),
+    new Promise((resolve) => setTimeout(resolve, FONTS_MS)),
+  ]);
+
 startThemeSetting();
 startMotionSetting();
 startSpeedrunSetting();
@@ -44,5 +61,5 @@ const render = (voyage: VoyageApi) =>
     </StrictMode>,
   );
 
-if (import.meta.env.DEV) void voyageForAddress().then(render);
-else render(voyageApi);
+await lettersReady();
+render(import.meta.env.DEV ? await voyageForAddress() : voyageApi);

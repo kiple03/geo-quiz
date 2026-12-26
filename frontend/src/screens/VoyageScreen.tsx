@@ -18,8 +18,9 @@ import Countdown from './voyage/Countdown';
 import Journey, { type JourneyPhase } from './voyage/Journey';
 import LoginNote from './voyage/LoginNote';
 import Journal from './voyage/journal/Journal';
-import { journalReady, picturesReady } from './voyage/journal/pictures';
+import { journalReady } from './voyage/journal/pictures';
 import smallBookUrl from './voyage/journal/small-book.webp';
+import { picturesReady } from './voyage/picturesReady';
 import { ridePictures } from './voyage/rides/rides';
 import { middleOf } from './voyage/rides/trip';
 import { StormOnPage, StormySky } from './voyage/storm/Storm';
@@ -85,6 +86,8 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   const [inRound, setInRound] = useState(false);
   /** A Sunday's danger is leaving: the title is in the light again. */
   const [light, setLight] = useState(false);
+  /** The painting is there: what comes after it on the page may follow. */
+  const [painted, setPainted] = useState(false);
   const [failed, setFailed] = useState(false);
   const [unfinished] = useState(() => playingVoyage(username) !== undefined);
   /** Right after the round the way there is still to be seen; later they are there. */
@@ -123,7 +126,8 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
     if (!voyage) return;
     const missed = voyage.days.at(-1);
     if (voyage.arrival) {
-      if (!setsOff) return;
+      // From the painting they were on.
+      if (!setsOff || !painted) return;
       clearArriving();
       void journalReady(voyage.days);
       void sail(voyage.arrival);
@@ -135,7 +139,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
       }, 900);
       return () => clearTimeout(later);
     }
-  }, [api, voyage, setsOff, sail]);
+  }, [api, voyage, setsOff, painted, sail]);
 
   // The page comes on screen with the way there: "Skip" is what there is to press.
   useEffect(() => {
@@ -162,6 +166,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
     setPhase('arrived');
     setJournal('pressing');
   }, []);
+  const nowPainted = useCallback(() => setPainted(true), []);
   const toLight = useCallback(() => setLight(true), []);
   const journalShut = () => {
     // The storms are seen once; from the next time the missed days are grey.
@@ -176,7 +181,8 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   };
 
   const startButton = () => {
-    if (phase === 'arrived' || loaded.status === 'none') return null;
+    // Until it is known what it says.
+    if (phase === 'arrived' || loaded.status === 'loading' || loaded.status === 'none') return null;
     if (phase === 'sailing') {
       return (
         <button ref={skipRef} type="button" className="voyage-start" onClick={arrived}>
@@ -216,12 +222,12 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   const results = stamped ? arrival : null;
   const stamp = results?.day.stamp;
   const loginNote = results && state.status === 'anonymous' && <LoginNote until={results.nextAt} />;
-  const danger = phase === 'arrived' ? null : (voyage?.danger ?? null);
+  const danger = phase === 'arrived' || !painted ? null : (voyage?.danger ?? null);
   // Before the first round of a streak it is already its first day.
   const streak = results?.streak ?? (voyage && Math.max(1, voyage.streak));
   return (
     <div
-      className={`voyage day-colours${danger && !light ? ' voyage--stormy' : ''}${results ? ' voyage--arrived' : ''}`}
+      className={`voyage day-colours${danger && !light ? ' voyage--stormy' : ''}${results ? ' voyage--arrived' : ''}${loaded.status === 'loading' ? ' voyage--loading' : ''}`}
     >
       <PageTitle title={pageTitle('Daily voyage')} />
       {danger && <StormOnPage kind={danger.kind} />}
@@ -254,6 +260,8 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
           voyage={voyage}
           arrival={arrival}
           phase={phase}
+          painted={painted}
+          onPainted={nowPainted}
           onArrived={arrived}
           onLight={toLight}
         />
@@ -307,6 +315,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
         <VoyageBoard
           entries={results?.board ?? voyage.board.slice(0, 10)}
           scene={results?.scene ?? null}
+          waits={!painted}
         />
       )}
       {inRound && (

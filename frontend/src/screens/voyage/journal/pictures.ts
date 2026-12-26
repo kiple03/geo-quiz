@@ -1,4 +1,5 @@
 import type { VoyageDay } from '../../../data/voyage';
+import { picturesReady } from '../picturesReady';
 import askRed from './ask-red.svg?no-inline';
 import ask from './ask.svg?no-inline';
 import buckle from './buckle.webp';
@@ -37,30 +38,6 @@ const BOOK = [
   askRed,
   letter,
 ];
-
-/** Go on without the pictures if they take longer than this. */
-const PATIENCE_MS = 8000;
-
-/** Kept, so the browser keeps them ready to draw. */
-const ready = new Map<string, Promise<HTMLImageElement>>();
-
-function load(url: string) {
-  let promise = ready.get(url);
-  if (!promise) {
-    const image = new Image();
-    image.src = url;
-    promise = Promise.resolve(image.decode?.()).then(() => image);
-    promise.catch(() => ready.delete(url));
-    ready.set(url, promise);
-  }
-  return promise;
-}
-
-/** Resolves once the pictures can be drawn without a pause; a missing one doesn't matter. */
-export function picturesReady(urls: readonly string[]): Promise<unknown> {
-  const patience = new Promise((resolve) => setTimeout(resolve, PATIENCE_MS));
-  return Promise.race([Promise.allSettled(urls.map(load)), patience]);
-}
 
 /** The ticket for a day off, whole and torn. */
 export const ticketReady = () => picturesReady([ticket, ticketRest, ticketStub]);

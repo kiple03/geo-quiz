@@ -82,7 +82,7 @@ describe('VoyageScreen', () => {
 
     // Asking for them would give the country away.
     expect(loadFacts).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Start today’s voyage' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
 
     const press = await screen.findByRole('button', { name: 'Press the stamp' }, WAIT);
     expect(screen.queryByAltText('Stamp: The Bahamas')).not.toBeInTheDocument();

@@ -73,6 +73,24 @@
   opacity: 0;
 }
 
+/* Only its edges show, beside the ink lines over it: after them. */
+.journey-piece--under {
+  transition-delay: 0.4s;
+}
+
+/* The painting appears whole, with the crew on it. */
+.journey-strip {
+  transition: opacity 0.5s;
+}
+
+.journey-view--unpainted .journey-strip {
+  opacity: 0;
+}
+
+.journey-view--unpainted .journey-piece {
+  transition: none;
+}
+
 /* A missed day: ink lines on paper, with a rough edge (600 × 800 of the painting) each side. */
 .journey-missed {
   --edge-width: calc(600 * var(--px));

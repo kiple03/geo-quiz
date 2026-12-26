@@ -1,8 +1,12 @@
 import type { BoardScene, VoyageEntry } from '../../data/voyage';
 import { IslandMark } from '../../ui/Island';
 import { formatClock } from '../format';
+import bannerUrl from './board-banner.webp';
+import sealUrl from './board-seal.webp';
+import slipUrl from './board-slip.webp';
+import { usePicturesReady } from './picturesReady';
 import './VoyageBoard.css';
-import { LEADERS, paintingOf } from './scenes';
+import { LEADERS, paintingOf, paintingUrl } from './scenes';
 import { WIDE } from './wide';
 
 /**
@@ -11,10 +15,24 @@ import { WIDE } from './wide';
  * the round (`scene` null) the three are on foot, which gives nothing away.
  * A place nobody has taken yet is a pen drawing with an empty slip.
  */
-function VoyageBoard({ entries, scene }: { entries: VoyageEntry[]; scene: BoardScene | null }) {
-  const painting = paintingOf(scene, Math.min(entries.length, LEADERS));
+function VoyageBoard({
+  entries,
+  scene,
+  waits = false,
+}: {
+  entries: VoyageEntry[];
+  scene: BoardScene | null;
+  /** For what is above it on the page. */
+  waits?: boolean;
+}) {
+  const players = Math.min(entries.length, LEADERS);
+  const painting = paintingOf(scene, players);
+  const ready = usePicturesReady([paintingUrl(scene, players), bannerUrl, sealUrl, slipUrl]);
   return (
-    <section className="voyage-board" aria-labelledby="voyage-board-title">
+    <section
+      className={`voyage-board${ready && !waits ? '' : ' voyage-board--waiting'}`}
+      aria-labelledby="voyage-board-title"
+    >
       <h2 id="voyage-board-title">Daily leaderboard</h2>
       <div className="voyage-leaders" aria-hidden="true">
         <picture key={scene ?? 'foot'}>

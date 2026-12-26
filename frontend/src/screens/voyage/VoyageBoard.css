@@ -2,6 +2,14 @@
   padding-bottom: 34px;
 }
 
+.voyage-board {
+  transition: opacity 0.5s;
+}
+
+.voyage-board--waiting {
+  opacity: 0;
+}
+
 .voyage-board h2 {
   margin: 0;
   padding: 4px var(--voyage-side) 8px;

@@ -1,17 +1,19 @@
-import type { CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import type { Voyage } from '../../data/voyage';
+import { useBoxSize } from '../../ui/useBoxSize';
 import Countdown from '../voyage/Countdown';
 import '../voyage/Journey.css';
-import { missedEdges } from '../voyage/missedEdges';
+import { missedEdges, underInk } from '../voyage/missedEdges';
 import mistUrl from '../voyage/mist.webp';
+import { usePicturesReady } from '../voyage/picturesReady';
 import Crew, { LeftBehind } from '../voyage/rides/Crew';
+import { ridePictures } from '../voyage/rides/rides';
 import { restingAt } from '../voyage/rides/trip';
+import { dangerPictures } from '../voyage/storm/dangers';
 import Storm, { Falling } from '../voyage/storm/Storm';
 import './VoyageStrip.css';
 
-/** It never shows more of the painting than this, in the painting's px. */
-const SHOWN = 5800;
 /** So much of the mist after the last country. */
 const MIST = 900;
 /** Less of it once there: the country is what is seen. */
@@ -30,15 +32,18 @@ const px = (properties: Record<string, number>) => properties as CSSProperties;
  */
 function VoyageStrip({ voyage }: { voyage: Voyage | null }) {
   const arrival = voyage?.arrival;
+  const pictureRef = useRef<HTMLSpanElement>(null);
+  const size = useBoxSize(pictureRef);
+  // How much of the painting it shows, in the painting's px (jsdom: all of it).
+  const shown = size?.height ? (size.width / size.height) * 800 : Infinity;
   return (
     <div className="home-voyage">
       <Link
         to="/voyage"
         className={`voyage-strip day-colours${arrival ? ' voyage-strip--done' : ''}`}
       >
-        <span className="voyage-strip-picture" aria-hidden="true">
-          {voyage && <Painting voyage={voyage} />}
-          {voyage?.danger && !arrival && <Falling kind={voyage.danger.kind} on="painting" />}
+        <span ref={pictureRef} className="voyage-strip-picture" aria-hidden="true">
+          {voyage && size && <Painting voyage={voyage} shown={shown} />}
         </span>
         <span className="voyage-strip-foot">
           <span className="lettering">Daily voyage</span>{' '}
@@ -66,13 +71,27 @@ function VoyageStrip({ voyage }: { voyage: Voyage | null }) {
 }
 
 /** The right end of the journey, in the same pieces as on the voyage's page. */
-function Painting({ voyage }: { voyage: Voyage }) {
+function Painting({ voyage, shown }: { voyage: Voyage; shown: number }) {
   const { before, days, arrival, left } = voyage;
   const { mist } = arrival ?? voyage;
   const danger = arrival ? null : voyage.danger;
   const way = arrival?.way ?? restingAt(voyage.rest);
   const end = mist + (arrival ? ARRIVED : danger ? DANGER : MIST);
-  const inSight = ({ from, width }: { from: number; width: number }) => from + width > end - SHOWN;
+  const inSight = ({ from, width }: { from: number; width: number }) => from + width > end - shown;
+  const pictures = [
+    ...before,
+    ...days.filter((_, i) => !underInk(days, i)).map(({ picture }) => picture),
+    ...(arrival ? [arrival.day.picture] : []),
+  ].filter(inSight);
+  const inks = days.flatMap((day, i) =>
+    day.missed && day.ink && inSight(day.ink) ? [[day.ink, missedEdges(days, i)] as const] : [],
+  );
+  const ready = usePicturesReady([
+    ...pictures.map(({ url }) => url),
+    ...inks.map(([{ url }]) => url),
+    ...ridePictures([...way, ...left]),
+    ...(danger ? dangerPictures(danger) : [mistUrl]),
+  ]);
   const piece = (picture: { url: string; from: number; width: number }, className = '') => (
     <img
       key={picture.url}
@@ -84,21 +103,19 @@ function Painting({ voyage }: { voyage: Voyage }) {
     />
   );
   return (
-    <span className="voyage-strip-painting" style={px({ '--width': end })}>
-      {before.map((picture) => inSight(picture) && piece(picture))}
-      {days.map(({ picture }) => inSight(picture) && piece(picture))}
-      {arrival && piece(arrival.day.picture)}
-      {days.map(
-        (day, i) =>
-          day.missed && day.ink && inSight(day.ink) && piece(day.ink, missedEdges(days, i)),
-      )}
-      <LeftBehind stops={left} />
-      <Crew way={way} arrived={arrival !== null} />
-      {danger ? (
-        <Storm voyage={voyage} danger={danger} way={way} />
-      ) : (
-        <img className="journey-mist" src={mistUrl} alt="" style={px({ '--from': mist })} />
-      )}
+    <span className={`voyage-strip-whole${ready ? '' : ' voyage-strip-whole--waiting'}`}>
+      <span className="voyage-strip-painting" style={px({ '--width': end })}>
+        {pictures.map((picture) => piece(picture))}
+        {inks.map(([picture, edges]) => piece(picture, edges))}
+        <LeftBehind stops={left} />
+        <Crew way={way} arrived={arrival !== null} />
+        {danger ? (
+          <Storm voyage={voyage} danger={danger} way={way} />
+        ) : (
+          <img className="journey-mist" src={mistUrl} alt="" style={px({ '--from': mist })} />
+        )}
+      </span>
+      {danger && <Falling kind={danger.kind} on="painting" />}
     </span>
   );
 }

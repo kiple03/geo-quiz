@@ -19,6 +19,8 @@ import snowFront from './snow-front.webp';
 import snowHaze from './snow-haze.webp';
 import snowNear from './snow-near.svg';
 import snowWall from './snow-wall.webp';
+import waveBack from './wave-back.webp';
+import waveFront from './wave-front.webp';
 
 export type DangerKind = VoyageDanger['kind'];
 
@@ -61,6 +63,13 @@ export const PICTURES: Record<DangerKind, Pictures> = {
     light: [snowFar, snowNear],
     dark: [snowFar, snowNear],
   },
+};
+
+/** Everything of it on the painting and behind the title. */
+export const dangerPictures = ({ kind, dark }: VoyageDanger): string[] => {
+  const { back, front, haze, wall, drift, light } = PICTURES[kind];
+  const waves = kind === 'sea' ? [waveBack, waveFront] : [];
+  return [dark.url, back, front, haze, ...light, ...waves, wall ?? [], drift ?? []].flat();
 };
 
 /** Thunder comes with rain only. */

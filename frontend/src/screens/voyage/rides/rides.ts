@@ -151,8 +151,8 @@ export function teamPicture(ride: Ride, aboard: readonly boolean[], step: number
 /** The boat in two pictures: the crew stands between them. */
 export const BOAT = [boatBackUrl, boatFrontUrl] as const;
 
-/** What has to be loaded before the crew sets off. */
-export const ridePictures = (way: readonly Stretch[]): string[] => [
+/** The crew and these rides: loaded before they are shown. */
+export const ridePictures = (way: readonly Pick<Stretch, 'ride'>[]): string[] => [
   crewUrl,
   ...way.flatMap(({ ride }) => (ride ? (RIDES[ride].sheet?.url ?? BOAT) : [])),
 ];

@@ -12,12 +12,15 @@ import { flushSync } from 'react-dom';
 import type { JourneyPicture, Voyage, VoyageArrival, VoyageDay } from '../../data/voyage';
 import { motionEnabled } from '../../settings/motion';
 import './Journey.css';
-import { missedEdges } from './missedEdges';
+import dayRibbonUrl from './day-ribbon.webp';
+import { missedEdges, underInk } from './missedEdges';
 import mistUrl from './mist.webp';
+import { DRAWS, PATIENCE_MS, picturesReady } from './picturesReady';
 import Crew, { LeftBehind } from './rides/Crew';
 import { filmTrip, filmer } from './rides/film';
+import { ridePictures } from './rides/rides';
 import { gently, middleOf, planTrip, restingAt, type Trip } from './rides/trip';
-import { unknownBehind } from './storm/dangers';
+import { dangerPictures, unknownBehind } from './storm/dangers';
 import Storm, { Falling } from './storm/Storm';
 import { WAVE_MS, onWaves } from './storm/swell';
 
@@ -39,6 +42,9 @@ interface JourneyProps {
   /** Today's country, known once the round is finished. */
   arrival: VoyageArrival | null;
   phase: JourneyPhase;
+  /** All that is in view at first can be drawn: until then it is bare paper. */
+  painted: boolean;
+  onPainted: () => void;
   onArrived: () => void;
   /** A Sunday's danger is leaving: light comes from the left. */
   onLight?: () => void;
@@ -51,7 +57,7 @@ const px = (properties: Record<string, number>) => properties as CSSProperties;
  * that scrolls, and sailing on moves whole layers with the Web Animations API, so nothing is
  * drawn by script and a phone keeps it smooth.
  */
-function Journey({ voyage, arrival, phase, onArrived, onLight }: JourneyProps) {
+function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLight }: JourneyProps) {
   const viewRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const mistRef = useRef<HTMLImageElement>(null);
@@ -64,6 +70,7 @@ function Journey({ voyage, arrival, phase, onArrived, onLight }: JourneyProps) {
   const resting = phase !== 'sailing' && danger ? 'end' : middle;
 
   useKeptPlace(viewRef, resting, phase === 'arrived');
+  const check = usePainting(viewRef, voyage, painted, onPainted);
   const shown = useDayInView(viewRef, days, phase, danger ? null : mist);
   const drag = useMouseDrag(viewRef, phase !== 'sailing');
 
@@ -74,11 +81,12 @@ function Journey({ voyage, arrival, phase, onArrived, onLight }: JourneyProps) {
   });
 
   const way = now?.way ?? restingAt(voyage.rest);
+  const pieces = { view: viewRef, painted, onLoaded: check };
   return (
     <div className="journey">
       <div
         ref={viewRef}
-        className={`journey-view journey-view--${phase}`}
+        className={`journey-view journey-view--${phase}${painted ? '' : ' journey-view--unpainted'}`}
         role="region"
         aria-label="The journey so far"
         tabIndex={0}
@@ -90,14 +98,23 @@ function Journey({ voyage, arrival, phase, onArrived, onLight }: JourneyProps) {
           style={px({ '--mist': mist, '--middle': middle })}
         >
           {voyage.before.map((picture) => (
-            <Piece key={picture.url} view={viewRef} picture={picture} alt="" />
+            <Piece key={picture.url} {...pieces} picture={picture} alt="" />
           ))}
-          {voyage.days.map((day) => (
-            <Piece key={day.date} view={viewRef} picture={day.picture} alt={altOf(day)} />
-          ))}
+          {voyage.days.map(
+            (day, i) =>
+              !underInk(voyage.days, i) && (
+                <Piece
+                  key={day.date}
+                  {...pieces}
+                  picture={day.picture}
+                  under={day.missed ? day.ink?.url : undefined}
+                  alt={altOf(day)}
+                />
+              ),
+          )}
           {arrival && (
             <Piece
-              view={viewRef}
+              {...pieces}
               picture={arrival.day.picture}
               alt={phase === 'arrived' ? altOf(arrival.day) : ''}
               now
@@ -109,8 +126,9 @@ function Journey({ voyage, arrival, phase, onArrived, onLight }: JourneyProps) {
               day.ink && (
                 <Piece
                   key={day.date}
-                  view={viewRef}
+                  {...pieces}
                   picture={day.ink}
+                  alt={underInk(voyage.days, i) ? altOf(day) : ''}
                   className={missedEdges(voyage.days, i)}
                 />
               ),
@@ -135,12 +153,15 @@ function Journey({ voyage, arrival, phase, onArrived, onLight }: JourneyProps) {
           {danger && <Storm voyage={voyage} danger={danger} way={way} />}
         </div>
       </div>
-      {danger && (
+      {danger && painted && (
         <div className="storm-page">
           <Falling kind={danger.kind} on="painting" />
         </div>
       )}
-      <p className={`journey-day${shown ? ' journey-day--shown' : ''}`} aria-hidden="true">
+      <p
+        className={`journey-day${shown && painted ? ' journey-day--shown' : ''}`}
+        aria-hidden="true"
+      >
         {shown && (
           <>
             <span>{shown.name}</span> <em>{shortDate(shown.date)}</em>
@@ -162,43 +183,113 @@ const altOf = (day: VoyageDay) =>
 /** A piece of the painting, loaded when the player comes near it. */
 function Piece({
   view,
+  painted,
+  onLoaded,
   picture,
+  under,
   alt = '',
   className = '',
   now = false,
 }: {
   view: RefObject<HTMLDivElement | null>;
+  painted: boolean;
+  onLoaded: () => void;
   picture: JourneyPicture;
+  /** The ink lines that lie over it: it isn't seen before them. */
+  under?: string;
   alt?: string;
   className?: string;
   now?: boolean;
 }) {
   const ref = useRef<HTMLImageElement>(null);
-  const [near, setNear] = useState(now || typeof IntersectionObserver === 'undefined');
+  const [near, setNear] = useState(now || !DRAWS);
   const [loaded, setLoaded] = useState(false);
+  const [covered, setCovered] = useState(under === undefined);
   useEffect(() => {
     if (near || !ref.current) return;
-    // Half a screen ahead on each side.
+    // What is in view first, then half a screen ahead on each side.
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) setNear(true);
       },
-      { root: view.current, rootMargin: '0px 50%' },
+      { root: view.current, rootMargin: painted ? '0px 50%' : '0px' },
     );
     observer.observe(ref.current);
     return () => observer.disconnect();
-  }, [near, view]);
+  }, [near, view, painted]);
+  useEffect(() => {
+    if (!near || under === undefined) return;
+    let current = true;
+    void picturesReady([under]).then(() => current && setCovered(true));
+    return () => {
+      current = false;
+    };
+  }, [near, under]);
   return (
     <img
       ref={ref}
-      className={`journey-piece ${className}${loaded || now ? '' : ' journey-piece--waiting'}`}
+      className={`journey-piece ${className}${under ? ' journey-piece--under' : ''}${
+        (loaded && covered) || now ? '' : ' journey-piece--waiting'
+      }`}
       src={near ? picture.url : undefined}
       alt={alt}
       draggable={false}
-      onLoad={() => setLoaded(true)}
+      fetchPriority={painted ? undefined : 'high'}
+      onLoad={() => {
+        setLoaded(true);
+        onLoaded();
+      }}
       style={px({ '--from': picture.from, '--width': picture.width })}
     />
   );
+}
+
+/**
+ * Says once when all in view at first can be drawn: the pieces of the painting, the crew, the mist
+ * and a Sunday's danger. The function it gives is to be called when a piece has loaded.
+ */
+function usePainting(
+  viewRef: RefObject<HTMLDivElement | null>,
+  voyage: Voyage,
+  painted: boolean,
+  onPainted: () => void,
+): () => void {
+  const others = useRef(false);
+  const check = useCallback(() => {
+    const view = viewRef.current;
+    if (painted || !view || !others.current) return;
+    const { left, right } = view.getBoundingClientRect();
+    const missing = [...view.querySelectorAll<HTMLImageElement>('.journey-piece')].some((piece) => {
+      const box = piece.getBoundingClientRect();
+      return box.right > left && box.left < right && !(piece.complete && piece.naturalWidth);
+    });
+    if (!missing) onPainted();
+  }, [viewRef, painted, onPainted]);
+  useEffect(() => {
+    if (painted) return;
+    if (!DRAWS) {
+      onPainted();
+      return;
+    }
+    let current = true;
+    const pictures = [
+      dayRibbonUrl,
+      ...ridePictures([voyage.rest, ...voyage.left]),
+      ...(voyage.danger ? dangerPictures(voyage.danger) : [mistUrl]),
+    ];
+    void picturesReady(pictures).then(() => {
+      if (!current) return;
+      others.current = true;
+      check();
+    });
+    // A picture that never comes doesn't keep the rest away.
+    const patience = setTimeout(onPainted, PATIENCE_MS);
+    return () => {
+      current = false;
+      clearTimeout(patience);
+    };
+  }, [voyage, painted, onPainted, check]);
+  return check;
 }
 
 /** Where the view rests: with a place on the painting in the middle, or at the end. */

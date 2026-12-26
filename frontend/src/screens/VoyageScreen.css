@@ -10,6 +10,26 @@
   color: var(--color-ink);
 }
 
+/* The footer doesn't show where the leaderboard will be. */
+.voyage--loading {
+  min-height: 100svh;
+}
+
+/* What is known only with the voyage: it fades in at its place. */
+:is(.voyage-streak strong, .voyage-journal:not(:disabled), .voyage-start) {
+  animation: voyage-appear 0.3s backwards;
+}
+
+.voyage--loading .voyage-journal {
+  opacity: 0;
+}
+
+@keyframes voyage-appear {
+  from {
+    opacity: 0;
+  }
+}
+
 /* A Sunday's danger dims the page under the painting. */
 .voyage > :is(.voyage-top, .journey) {
   position: relative;
