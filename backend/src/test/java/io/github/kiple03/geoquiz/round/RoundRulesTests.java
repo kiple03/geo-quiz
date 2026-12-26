@@ -2,7 +2,6 @@ package io.github.kiple03.geoquiz.round;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.kiple03.geoquiz.round.RoundRequests.AnswerRequest;
 import io.github.kiple03.geoquiz.round.RoundRequests.SaveRoundRequest;
 import java.time.Clock;
 import java.time.Duration;
@@ -21,10 +20,13 @@ class RoundRulesTests {
   private static final Instant START = NOW.minus(Duration.ofMinutes(5));
 
   private final RoundRules rules =
-      new RoundRules(
+      rulesFor(
           new CountryData(
-              Map.of("FRA", "Europe", "DEU", "Europe", "KEN", "Africa", "BRA", "Americas")),
-          Clock.fixed(NOW, ZoneOffset.UTC));
+              Map.of("FRA", "Europe", "DEU", "Europe", "KEN", "Africa", "BRA", "Americas")));
+
+  private static RoundRules rulesFor(CountryData countries) {
+    return new RoundRules(countries, new AnswerChecks(countries, Clock.fixed(NOW, ZoneOffset.UTC)));
+  }
 
   /** An answer at {@code second}, to a question asked a second before. */
   private static AnswerRequest answer(String target, String answer, int second) {
@@ -75,10 +77,9 @@ class RoundRulesTests {
   @Test
   void aRoundAsksAboutTerritoriesOnlyWhenItSaysSo() {
     RoundRules withGreenland =
-        new RoundRules(
+        rulesFor(
             new CountryData(
-                Map.of("FRA", "Europe", "GRL", "Americas", "BRA", "Americas"), Set.of("GRL")),
-            Clock.fixed(NOW, ZoneOffset.UTC));
+                Map.of("FRA", "Europe", "GRL", "Americas", "BRA", "Americas"), Set.of("GRL")));
     SaveRoundRequest countriesOnly =
         round(List.of(), List.of(answer("FRA", "GRL", 10), answer("GRL", "BRA", 20)));
     SaveRoundRequest withTerritories =
@@ -100,10 +101,10 @@ class RoundRulesTests {
 
   @Test
   void anAnswerIsRightExactlyWhenItIsTheCountryAsked() {
-    assertThat(RoundRules.isCorrect(answer("FRA", "FRA", 1))).isTrue();
-    assertThat(RoundRules.isCorrect(answer("FRA", "DEU", 1))).isFalse();
+    assertThat(answer("FRA", "FRA", 1).isCorrect()).isTrue();
+    assertThat(answer("FRA", "DEU", 1).isCorrect()).isFalse();
     // Typed text that named no country.
-    assertThat(RoundRules.isCorrect(typed("FRA", null, "Frnace", 1))).isFalse();
+    assertThat(typed("FRA", null, "Frnace", 1).isCorrect()).isFalse();
   }
 
   @Test
@@ -235,7 +236,7 @@ class RoundRulesTests {
             List.of(),
             false,
             START,
-            START.plus(RoundRules.MAX_LENGTH).plusSeconds(1),
+            START.plus(AnswerChecks.MAX_LENGTH).plusSeconds(1),
             answers);
     assertThat(rules.problems(tooLong)).containsOnlyKeys("finishedAt");
 

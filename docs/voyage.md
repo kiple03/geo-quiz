@@ -1,0 +1,35 @@
+# The Daily voyage's folder
+
+How the days of the Daily voyage get to the server ([ADR 0068](decisions/0068-the-daily-voyage.md)).
+
+**Never put the real voyage in this repository, an issue or a pull request**: it is public, and the days to
+come are a secret. Only the made-up week in `backend/dev-voyage` belongs here. It has no `start`, so its last
+day is always today.
+
+## What is in it
+
+The server reads the folder in `geoquiz.voyage.dir` (`/voyage` in the container on the hosted site):
+
+- `voyage.json`: the days. `VoyagePack.java` has every field with what it means, and checks them.
+  - `start`: the first day, `YYYY-MM-DD`. `length`: the days of the whole voyage, also those not in it yet.
+  - `departure`: what the first day sets out from.
+  - `days`: a country each, with pictures, stamp, rides, scene, the danger on a Sunday, and questions.
+- `pictures/`: the pictures, `.webp`.
+
+Places are in px of the painting (800 high), counted **from the left edge of that day's own country**. The
+server adds up the widths. So a place on the way from the country before is negative.
+
+**Names of pictures** must not be possible to guess, nor say what is on them: `[a-z0-9-]`, with at least 16
+random characters or a hash of the picture. A picture that changes gets a new name, as browsers keep it for
+good.
+
+## Adding days
+
+1. Add the days to `voyage.json`, without `questions`, and their pictures.
+2. Pick the questions, from `frontend/`: `node voyage-rounds.mjs <the folder>`. Days that have them keep them.
+3. Try it: start the backend with `GEOQUIZ_VOYAGE_DIR=<the folder>`. A mistake is in its log, naming the day by
+   number.
+4. Put the pictures on the server, **then** `voyage.json`. It is read within a minute. If it can't be used, the
+   server keeps the one it has and says why in the log.
+
+Never change a day that has been, nor the order of the days: players' journals are made from them.

@@ -1,10 +1,6 @@
 package io.github.kiple03.geoquiz.round;
 
-import io.github.kiple03.geoquiz.round.RoundRequests.AnswerRequest;
 import io.github.kiple03.geoquiz.round.RoundRequests.SaveRoundRequest;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,23 +18,12 @@ import org.springframework.stereotype.Component;
 @Component
 class RoundRules {
 
-  /** No honest round lasts longer, even with the tab left open for days. */
-  static final Duration MAX_LENGTH = Duration.ofDays(7);
-
   private final CountryData countries;
-  private final Clock clock;
+  private final AnswerChecks checks;
 
-  RoundRules(CountryData countries, Clock clock) {
+  RoundRules(CountryData countries, AnswerChecks checks) {
     this.countries = countries;
-    this.clock = clock;
-  }
-
-  /**
-   * The rule of every mode in {@link GameModes}: right exactly when it is the country asked. A
-   * typed answer that named no country (null) is wrong (ADR 0022).
-   */
-  static boolean isCorrect(AnswerRequest answer) {
-    return answer.targetId().equals(answer.answer());
+    this.checks = checks;
   }
 
   /**
@@ -70,7 +55,7 @@ class RoundRules {
             ? GameModes.TYPE.equals(round.method())
             : null;
     checkAnswers(round.answers(), typing, regions, round.territories(), problems);
-    checkTimes(round, problems);
+    checks.checkTimes(round.startedAt(), round.finishedAt(), round.answers(), problems);
     return problems;
   }
 
@@ -101,47 +86,7 @@ class RoundRules {
       } else if (!territories && countries.isTerritory(target)) {
         problems.put(field + "targetId", "is a territory, not asked in this round");
       }
-      if (answer.answer() == null) {
-        // Typed text that named no country; any other method always answers with a country.
-        if (Boolean.FALSE.equals(typing)) problems.put(field + "answer", "is required");
-      } else if (!countries.exists(answer.answer())) {
-        problems.put(field + "answer", "is not a country");
-      }
-      if (Boolean.TRUE.equals(typing) && answer.typed() == null) {
-        problems.put(field + "typed", "is required when typing");
-      } else if (Boolean.FALSE.equals(typing) && answer.typed() != null) {
-        problems.put(field + "typed", "is only for typed answers");
-      } else if (answer.typed() != null && answer.typed().indexOf('\0') >= 0) {
-        // PostgreSQL can't store it in a text.
-        problems.put(field + "typed", "has a character that can't be saved");
-      }
+      checks.checkAnswer(i, answer, typing, problems);
     }
-  }
-
-  private void checkTimes(SaveRoundRequest round, Map<String, String> problems) {
-    // Each question is asked after the one before was answered (the first after the start),
-    // and answered after it was asked (ADR 0026).
-    Instant previous = round.startedAt();
-    for (int i = 0; i < round.answers().size(); i++) {
-      AnswerRequest answer = round.answers().get(i);
-      String field = "answers[" + i + "].";
-      if (answer.askedAt().isBefore(previous)) {
-        problems.put(
-            field + "askedAt",
-            i == 0 ? "is before the round started" : "is before the previous answer");
-      }
-      if (answer.answeredAt().isBefore(answer.askedAt())) {
-        problems.put(field + "answeredAt", "is before the question was asked");
-      }
-      previous = answer.answeredAt();
-    }
-
-    Instant finished = round.finishedAt();
-    if (finished.isBefore(previous)) {
-      problems.put("finishedAt", "is before the last answer");
-    } else if (Duration.between(round.startedAt(), finished).compareTo(MAX_LENGTH) > 0) {
-      problems.put("finishedAt", "is more than 7 days after the start");
-    }
-    GameDates.check(round.startedAt(), finished, clock.instant(), problems);
   }
 }

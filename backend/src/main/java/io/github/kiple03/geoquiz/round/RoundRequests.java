@@ -19,9 +19,6 @@ final class RoundRequests {
   /** More than there are countries, so any honest round fits. */
   static final int MAX_ANSWERS = 300;
 
-  /** The longest typed answer kept; longer than any country or capital name. */
-  static final int MAX_TYPED = 100;
-
   /**
    * A finished round. No score and no right/wrong per answer: the server works those out.
    *
@@ -39,21 +36,6 @@ final class RoundRequests {
       @NotNull Instant startedAt,
       @NotNull Instant finishedAt,
       @NotNull @Size(min = 1, max = MAX_ANSWERS) List<@NotNull @Valid AnswerRequest> answers) {}
-
-  /**
-   * One answer.
-   *
-   * @param answer a country id; in a type round null when the text named no country (ADR 0022)
-   * @param typed the text as typed: required in a type round, refused in the others
-   * @param askedAt when the question was shown (ADR 0026): its time runs from here to {@code
-   *     answeredAt}
-   */
-  record AnswerRequest(
-      @NotNull @Size(max = 20) String targetId,
-      @Size(max = 20) String answer,
-      @Size(max = MAX_TYPED) String typed,
-      @NotNull Instant askedAt,
-      @NotNull Instant answeredAt) {}
 
   /**
    * A saved round without its answers. {@code id} is the client's id.
