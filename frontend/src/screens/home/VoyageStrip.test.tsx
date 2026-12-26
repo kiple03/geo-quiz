@@ -5,16 +5,6 @@ import { renderApp } from '../../test/renderApp';
 
 const strip = () => screen.getByRole('link', { name: /^Daily voyage/ });
 
-beforeEach(() => {
-  // jsdom has no dialogs to open.
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-  };
-});
-
 describe('the Daily voyage on the home page (ADR 0067)', () => {
   it('leads to the voyage, and says nothing of today’s country before the round', async () => {
     const { container } = renderApp('/');
@@ -24,18 +14,14 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
     expect(container.innerHTML).not.toMatch(/bahamas/i);
   });
 
-  it('shows the score, the time left and today’s stamp once the round is finished', async () => {
+  it('shows the score and the time left once the round is finished', async () => {
     const voyage = createTrialVoyageApi();
     await voyage.arrive('Ann');
-    const { container } = renderApp('/', { voyage });
+    renderApp('/', { voyage });
     await waitFor(() =>
       expect(strip()).toHaveAccessibleName(/^Daily voyage 8\/10 Next voyage in \d\d:\d\d$/),
     );
     expect(within(strip()).queryByText('?')).toBeNull();
-    expect(container.querySelector('.home-journal-stamp')).toHaveAttribute(
-      'src',
-      expect.stringContaining('stamp-bahamas'),
-    );
     // Its own page shows the result as well, and no second round.
     await userEvent.click(strip());
     expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();
@@ -46,13 +32,15 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
     renderApp('/', { voyage: { voyage: () => Promise.reject(new Error('boom')) } });
     await screen.findByRole('link', { name: 'Log in' });
     expect(strip()).toHaveAttribute('href', '/voyage');
-    expect(screen.queryByRole('button', { name: 'Your journal' })).toBeNull();
   });
 
-  it('opens the journal', async () => {
+  it('comes between the title and the book', async () => {
     renderApp('/');
-    await userEvent.click(await screen.findByRole('button', { name: 'Your journal' }));
-    const journal = await screen.findByRole('dialog', { name: 'Your journal' });
-    expect(await within(journal).findByRole('button', { name: 'January' })).toBeInTheDocument();
+    const book = screen.getByRole('radio', { name: 'Whole world' });
+    const title = screen.getByRole('heading', { level: 1 });
+    const { DOCUMENT_POSITION_FOLLOWING: after } = Node;
+    expect(title.compareDocumentPosition(strip()) & after).toBeTruthy();
+    expect(strip().compareDocumentPosition(book) & after).toBeTruthy();
+    await screen.findByRole('link', { name: 'Log in' });
   });
 });

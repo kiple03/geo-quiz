@@ -16,7 +16,6 @@ import FillHomeTile from './home/FillHomeTile';
 import Intro from './home/Intro';
 import { introAsked } from './home/introState';
 import RegionBook from './home/RegionBook';
-import HomeJournal from './home/HomeJournal';
 import TilePicture from './home/TilePicture';
 import VoyageStrip from './home/VoyageStrip';
 import './MainMenu.css';
@@ -54,7 +53,8 @@ function tileBest(
  * The region lives in the URL
  * (`/?region=europe`), like the game's own settings (ADR 0006), so "Back" from a game
  * keeps it. After the player deleted their account, a note says so and takes the focus,
- * so screen readers read it. Under the book is the way into the Daily voyage (ADR 0067). The first visit starts with a short intro (ADR 0051).
+ * so screen readers read it. After the title card comes the way into the Daily voyage
+ * (ADR 0067). The first visit starts with a short intro (ADR 0051).
  */
 function MainMenu() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -111,7 +111,7 @@ function MainMenu() {
       replace: true,
     });
 
-  // The Daily voyage (ADR 0067). Without it the strip still leads to its page.
+  // The Daily voyage (ADR 0067). Without it the picture still leads to its page.
   const voyageApi = useVoyageApi();
   const [voyage, setVoyage] = useState<Voyage | null>(null);
   useEffect(() => {
@@ -171,14 +171,13 @@ function MainMenu() {
             <span className="note">Scale 1 : 50 000 000</span>
           </div>
         </div>
+        <VoyageStrip voyage={voyage} />
         <RegionBook
           checked={checked}
           regions={regions}
           territories={territories}
           onChoose={choose}
         />
-        <VoyageStrip voyage={voyage} />
-        {voyage && <HomeJournal voyage={voyage} />}
       </div>
       <div
         className="home-groups"

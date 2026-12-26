@@ -174,7 +174,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
 - Daily voyage, a trial (issue #109): `VoyageScreen` at `/voyage`, on a made-up week
   (`data/voyageTrial/`, behind `useVoyageApi()`; tests `renderApp(path, { voyage })`; it starts again when the page is
   loaded anew); the round is a stand-in. `Voyage.arrival` is today's result, null until the round is finished. The way in is on the home
-  page (ADR 0067): `home/VoyageStrip`, and `home/HomeJournal` beside it from 68rem. `voyage/Journey` is plain pictures in a
+  page (ADR 0067): `home/VoyageStrip`, in a frame of its own between the title card and the book. `voyage/Journey` is plain pictures in a
   scrolling box, placed in the painting's px (800 high), moved with the Web Animations API: no canvas. Today's
   country may only come with `arrive()`, after the round: never its name or a picture before. `voyage/journal/`
   is the player's book (a dialog over the page): `Journal` opens it to look through or, after the round, for the

@@ -11,9 +11,7 @@
 .home-hero {
   display: grid;
   grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
-  /* The voyage's strip comes out from under the book: no gap between the rows. */
   gap: 0 clamp(var(--space-6), 3vw, 3rem);
-  /* The card and the book are as tall as each other: their edges line up. */
   align-items: stretch;
 }
 
@@ -430,35 +428,38 @@
 }
 
 /*
- * Beside the book, which is as tall as the card: room for the button without stretching
- * the book, and never so low that it looks pressed flat (ADR 0040).
+ * The card and the voyage's picture beside the book, which is as tall as both together: their
+ * outer edges line up.
  */
 @media (min-width: 68.01rem) {
-  .home-hero > .home-journal {
-    grid-area: 2 / 1;
+  .home-hero {
+    grid-template-rows: 1fr auto;
+    row-gap: 1rem;
   }
 
-  .home-hero > .voyage-strip {
-    grid-area: 2 / 2;
+  .home-hero > .region-book {
+    grid-area: 1 / 2 / 3 / 3;
   }
 
   .home-card {
-    min-height: 29.85rem;
-    padding-block: 1.5rem;
+    padding-block: 1.2rem;
   }
 
   .home-over {
-    font-size: 1.15rem;
+    font-size: 1.02rem;
   }
 
   .home-intro {
-    margin-top: var(--space-3);
-    font-size: 1.3rem;
+    margin-top: 0.6rem;
+    font-size: 1.15rem;
   }
 
-  .home-to-games,
+  .home-to-games {
+    margin-top: 0.8rem;
+  }
+
   .home-scale {
-    margin-top: var(--space-4);
+    display: none;
   }
 }
 
@@ -473,8 +474,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .home-card {
-    margin-bottom: calc(6px + clamp(var(--space-6), 3vw, 3rem));
+  .home-hero {
+    row-gap: clamp(1rem, 2.5vw, 1.75rem);
   }
 
   .home-title {

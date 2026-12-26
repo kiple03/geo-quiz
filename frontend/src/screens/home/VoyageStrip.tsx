@@ -8,7 +8,7 @@ import Storm, { Falling } from '../voyage/storm/Storm';
 import Traveller from '../voyage/Traveller';
 import './VoyageStrip.css';
 
-/** No strip shows more of the painting than this, in the painting's px. */
+/** It never shows more of the painting than this, in the painting's px. */
 const SHOWN = 5800;
 /** The bare paper after the last country, before the round. */
 const PAPER = 600;
@@ -18,44 +18,46 @@ const EDGE_HALF = 300;
 const px = (properties: Record<string, number>) => properties as CSSProperties;
 
 /**
- * The way into the Daily voyage (ADR 0067): a painted strip folded out from under the region
- * book. Before the round it ends in bare paper, with nothing of today's country; after it,
+ * The way into the Daily voyage (ADR 0067): a painting in a frame of its own, after the title
+ * card. Before the round it ends in bare paper, with nothing of today's country; after it,
  * in that country, with the score and the time until the next one. All of it is one link; the
- * round is started on the voyage's own page. Null: the voyage isn't here (yet), and the strip
- * is paper.
+ * round is started on the voyage's own page. Null: the voyage isn't here (yet), and it is
+ * bare paper.
  */
 function VoyageStrip({ voyage }: { voyage: Voyage | null }) {
   const arrival = voyage?.arrival;
   return (
-    <Link
-      to="/voyage"
-      className={`voyage-strip day-colours${arrival ? ' voyage-strip--done' : ''}`}
-    >
-      <span className="voyage-strip-picture" aria-hidden="true">
-        {voyage && <Painting voyage={voyage} />}
-        {voyage?.danger && !arrival && <Falling kind={voyage.danger.kind} on="painting" />}
-        <span className="voyage-strip-folds" />
-      </span>
-      <span className="voyage-strip-foot">
-        <span className="lettering">Daily voyage</span>{' '}
-        {arrival ? (
-          <>
-            <b className="figure">{arrival.score}/10</b> <Countdown until={arrival.nextAt} short />
-          </>
-        ) : (
-          <>
-            {voyage !== null && voyage.streak > 0 && (
-              <span>
-                <b className="figure">{voyage.streak}</b> {voyage.streak === 1 ? 'day' : 'days'}
+    <div className="home-voyage">
+      <Link
+        to="/voyage"
+        className={`voyage-strip day-colours${arrival ? ' voyage-strip--done' : ''}`}
+      >
+        <span className="voyage-strip-picture" aria-hidden="true">
+          {voyage && <Painting voyage={voyage} />}
+          {voyage?.danger && !arrival && <Falling kind={voyage.danger.kind} on="painting" />}
+        </span>
+        <span className="voyage-strip-foot">
+          <span className="lettering">Daily voyage</span>{' '}
+          {arrival ? (
+            <>
+              <b className="figure">{arrival.score}/10</b>{' '}
+              <Countdown until={arrival.nextAt} short />
+            </>
+          ) : (
+            <>
+              {voyage !== null && voyage.streak > 0 && (
+                <span>
+                  <b className="figure">{voyage.streak}</b> {voyage.streak === 1 ? 'day' : 'days'}
+                </span>
+              )}
+              <span className="voyage-strip-arrow" aria-hidden="true">
+                →
               </span>
-            )}
-            <span className="voyage-strip-arrow" aria-hidden="true">
-              →
-            </span>
-          </>
-        )}
-      </span>
-    </Link>
+            </>
+          )}
+        </span>
+      </Link>
+    </div>
   );
 }
 

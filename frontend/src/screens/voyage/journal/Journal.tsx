@@ -73,8 +73,6 @@ interface JournalProps {
    * day, when the book opens by itself, the ticket is torn there, and the player takes over.
    */
   dayOff?: 'earned' | 'used' | null;
-  /** The button is the shut book itself, not a small drawing that turns into it. */
-  fromCover?: boolean;
   /** The book is on its way back to its button. */
   onLeaving?: () => void;
   onClosed: () => void;
@@ -119,7 +117,6 @@ function Journal({
   button,
   pressing = false,
   dayOff = null,
-  fromCover = false,
   onLeaving,
   onClosed,
 }: JournalProps) {
@@ -503,9 +500,7 @@ function Journal({
                 <img data-part="strap-under" src={strapUnderUrl} alt="" decoding="sync" />
                 <img data-part="strap" src={strapOverUrl} alt="" decoding="sync" />
                 <img data-part="buckle" src={buckleUrl} alt="" decoding="sync" />
-                {!fromCover && (
-                  <img data-part="small" className="journal-book-small" src={smallBookUrl} alt="" />
-                )}
+                <img data-part="small" className="journal-book-small" src={smallBookUrl} alt="" />
               </div>
             </div>
             {pressing && !leaving && ticket === 'away' && <HandStamp days={content.days} />}
