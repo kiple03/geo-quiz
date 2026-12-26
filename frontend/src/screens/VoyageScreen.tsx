@@ -134,15 +134,13 @@ function VoyageScreen() {
       {danger && <StormOnPage kind={danger.kind} />}
       <div className="voyage-top">
         {danger && <StormySky kind={danger.kind} />}
-        {/* The title and the streak read as one sentence. */}
         <h1>
           <span>Daily</span> <span>voyage</span>
         </h1>
         <p className="voyage-streak">
           {streak !== undefined && (
             <>
-              <span className="visually-hidden">Voyage </span>
-              has lasted <strong>{streak}</strong> {streak === 1 ? 'day' : 'days'}
+              Day <strong>{streak}</strong>
             </>
           )}
         </p>

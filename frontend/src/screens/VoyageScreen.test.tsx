@@ -46,7 +46,7 @@ describe('VoyageScreen', () => {
 
     expect(await screen.findByAltText('Canada, 1 Jan')).toBeInTheDocument();
     expect(screen.getByAltText('Guatemala, 6 Jan')).toBeInTheDocument();
-    expect(screen.getByText(/has lasted/)).toHaveTextContent('Voyage has lasted 6 days');
+    expect(screen.getByText(/^Day/)).toHaveTextContent('Day 6');
     expect(screen.getByText(/unknown in the mist/)).toBeInTheDocument();
     // The boat they go on with would give away that they cross the sea.
     expect(container.innerHTML).not.toMatch(/bahamas|board-sea|--at: 13804/i);
@@ -69,7 +69,7 @@ describe('VoyageScreen', () => {
     expect(await screen.findByAltText('Stamp: The Bahamas', undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByAltText('The Bahamas, 7 Jan')).toBeInTheDocument();
-    expect(screen.getByText(/has lasted/)).toHaveTextContent('Voyage has lasted 7 days');
+    expect(screen.getByText(/^Day/)).toHaveTextContent('Day 7');
     const board = screen.getByRole('region', { name: 'Daily leaderboard' });
     expect(within(board).getAllByRole('listitem')[3]).toHaveTextContent('4Ann8/10 · 1:04.3');
     expect(screen.queryByRole('button', { name: /Start/ })).not.toBeInTheDocument();
@@ -123,14 +123,23 @@ describe('VoyageScreen', () => {
     await press(journal, 'Canada, 1 Jan');
     await press(journal, 'Canada, close');
     expect(canada).toHaveFocus();
-    // No week after this one yet, so no corner that turns to it.
-    expect(within(journal).queryByRole('button', { name: 'Turn the page' })).toBeNull();
+    // To the end of January, whose last page has the days left over; February stays sealed.
+    for (let page = 0; page < 4; page++) await press(journal, 'Turn the page');
+    expect(await within(journal).findByText('31 Jan')).toBeInTheDocument();
     await press(journal, 'Page back');
     await press(journal, 'Turn the page');
+    await waitFor(() => {
+      const back = within(journal).getByRole('button', { name: 'Page back' });
+      expect(back.closest('[inert]')).toBeNull();
+    });
+    expect(within(journal).queryByRole('button', { name: 'Turn the page' })).toBeNull();
     await press(journal, 'January, all months');
+    expect(
+      await within(journal).findByRole('button', { name: 'February' }, { timeout: 5000 }),
+    ).toBeDisabled();
     await press(journal, 'Close the journal');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  });
+  }, 15_000);
 
   describe('on other weeks', () => {
     // The made-up weeks are chosen in the address.
@@ -165,7 +174,7 @@ describe('VoyageScreen', () => {
       expect(
         await within(journal).findByAltText('6 Jan, missed, saved by a day off', undefined, WAIT),
       ).toBeInTheDocument();
-      expect(screen.getByText(/has lasted/)).toHaveTextContent('Voyage has lasted 5 days');
+      expect(screen.getByText(/^Day/)).toHaveTextContent('Day 5');
       await userEvent.click(within(journal).getByRole('button', { name: 'Close the journal' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     }, 10_000);
@@ -174,7 +183,7 @@ describe('VoyageScreen', () => {
       window.history.replaceState(null, '', '/voyage?dayoff=2');
       renderApp('/voyage');
       await screen.findByAltText('Switzerland, 5 Jan, missed');
-      expect(screen.getByText(/has lasted/)).toHaveTextContent('Voyage has lasted 0 days');
+      expect(screen.getByText(/^Day/)).toHaveTextContent('Day 0');
       await userEvent.click(screen.getByRole('button', { name: 'Your journal' }));
       expect(await screen.findByRole('button', { name: 'Your day off' })).toBeInTheDocument();
       const journal = screen.getByRole('dialog', { name: 'Your journal' });
