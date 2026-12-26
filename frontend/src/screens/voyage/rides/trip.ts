@@ -32,7 +32,7 @@ const STEP_S = 0.42;
 /** They go to the end of the boat first, this far from its middle, so that step is short. */
 const BOW = 70;
 const FLOOR = SEA - 38;
-const WALK_SPEED = 200;
+const WALK_SPEED = 250;
 const ABOARD_SPEED = 170;
 /** One after the other. */
 const APART_S = 0.42;
