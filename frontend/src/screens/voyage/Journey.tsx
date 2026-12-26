@@ -140,7 +140,7 @@ function Journey({ voyage, arrival, phase, onArrived, onLight }: JourneyProps) {
       <p className={`journey-day${shown ? ' journey-day--shown' : ''}`} aria-hidden="true">
         {shown && (
           <>
-            {shown.name} <span>{shortDate(shown.date)}</span>
+            <span>{shown.name}</span> <em>{shortDate(shown.date)}</em>
           </>
         )}
       </p>

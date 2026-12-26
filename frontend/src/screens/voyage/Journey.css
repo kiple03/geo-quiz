@@ -106,20 +106,36 @@
   height: 100%;
 }
 
-/* The country in view. */
+/* The country in view: a ribbon out of the painting's left edge, cut like a flag at its end. */
 .journey-day {
   position: absolute;
   top: 10px;
-  left: 10px;
+  left: 0;
+  max-width: min(74%, 30rem);
   margin: 0;
-  padding: 3px 10px;
-  border: 1.5px solid var(--color-ink);
-  background: var(--color-sheet);
-  font: 700 0.95rem var(--font-letter);
-  letter-spacing: 0.04em;
-  white-space: nowrap;
+  padding: 8px 32px 9px 14px;
+  text-wrap: balance;
   opacity: 0;
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 27%));
   pointer-events: none;
+}
+
+.journey-day::before,
+.journey-day::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--color-ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%);
+  content: '';
+}
+
+.journey-day::after {
+  inset: 1.5px 3.5px 1.5px 0;
+  background:
+    linear-gradient(var(--color-red) 0 0) 0 3px / 100% 1.5px no-repeat,
+    linear-gradient(var(--color-red) 0 0) 0 calc(100% - 3px) / 100% 1.5px no-repeat,
+    linear-gradient(90deg, #d9c89f, #f3ecd9 22px);
 }
 
 .journey-day--shown {
@@ -128,10 +144,16 @@
 }
 
 .journey-day span {
-  margin-left: 8px;
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: 0;
+  font: 800 1.02rem/1.15 var(--font-letter);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.journey-day em {
+  margin-left: 6px;
+  color: var(--color-red);
+  font: italic 650 1rem var(--font-letter);
+  white-space: nowrap;
 }
 
 @media (min-width: 900px) {
@@ -145,6 +167,14 @@
 
   .journey-day {
     top: 14px;
-    left: 14px;
+    padding: 11px 36px 12px 18px;
+  }
+
+  .journey-day span {
+    font-size: 1.2rem;
+  }
+
+  .journey-day em {
+    font-size: 1.12rem;
   }
 }
