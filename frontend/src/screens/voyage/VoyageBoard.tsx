@@ -1,21 +1,26 @@
-import type { VoyageEntry } from '../../data/voyage';
+import type { BoardScene, VoyageEntry } from '../../data/voyage';
 import { IslandMark } from '../../ui/Island';
 import { formatClock } from '../format';
+import footWideUrl from './board-foot-wide.webp';
 import footUrl from './board-foot.webp';
 import './VoyageBoard.css';
+import { WIDE } from './wide';
 
 /**
  * Today's leaderboard: the first three in a painting on the page's own paper, the leader large
  * in the middle, then everyone in a list. The painting follows the kind of country, so before
  * the round (`scene` null) the three are on foot, which gives nothing away.
  */
-function VoyageBoard({ entries, scene }: { entries: VoyageEntry[]; scene: string | null }) {
+function VoyageBoard({ entries, scene }: { entries: VoyageEntry[]; scene: BoardScene | null }) {
   const [first, second, third] = entries;
   return (
     <section className="voyage-board" aria-labelledby="voyage-board-title">
       <h2 id="voyage-board-title">Daily leaderboard</h2>
       <div className="voyage-leaders" aria-hidden="true">
-        <img key={scene} src={scene ?? footUrl} alt="" width={1600} height={800} />
+        <picture key={scene?.narrow}>
+          <source media={WIDE} srcSet={scene?.wide ?? footWideUrl} width={2800} height={560} />
+          <img src={scene?.narrow ?? footUrl} alt="" width={1600} height={800} />
+        </picture>
         {[second, third, first].map(
           (entry) =>
             entry && (

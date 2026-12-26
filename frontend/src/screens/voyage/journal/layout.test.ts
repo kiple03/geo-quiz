@@ -41,4 +41,13 @@ describe('the journal’s layout', () => {
     expect(lineTo(days([5]), 6, 'low')).toBeUndefined();
     expect(lineTo(days([6]), 6, 'low')).toBeUndefined();
   });
+
+  it('draws the line past a day off, also to the day to come', () => {
+    const days = [0, 1, 2, 3, 4, 5].map((i) => ({ missed: i === 5, dayOff: i === 5 }) as VoyageDay);
+    expect(lineTo(days, 5, 'low')).toBeUndefined();
+    expect(lineTo(days, 6, 'low')).toBeDefined();
+    // Not from a storm before it.
+    days[4] = { ...days[4], missed: true };
+    expect(lineTo(days, 6, 'low')).toBeUndefined();
+  });
 });

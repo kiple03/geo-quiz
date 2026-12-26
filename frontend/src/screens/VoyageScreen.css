@@ -6,7 +6,26 @@
 
 .voyage {
   --voyage-side: 16px;
+  position: relative;
   color: var(--color-ink);
+}
+
+/* A Sunday's danger dims the page under the painting. */
+.voyage > :is(.voyage-top, .journey) {
+  position: relative;
+  z-index: 1;
+}
+
+.voyage-top :is(h1, .voyage-streak, .voyage-journal) {
+  position: relative;
+}
+
+:is(.voyage-top h1, .voyage-streak, .voyage-top h1 span:first-child, .voyage-streak strong) {
+  transition: color 0.6s;
+}
+
+.voyage--stormy .voyage-top :is(h1, h1 span:first-child, .voyage-streak, strong) {
+  color: #fbf5e4;
 }
 
 .voyage-top {
@@ -230,9 +249,15 @@
   }
 }
 
+/*
+ * Wide screens: everything keeps to one width, the painting in a frame. After the round the
+ * results stand beside the leaderboard, and the stamp is a postmark over the frame's corner.
+ */
 @media (min-width: 900px) {
   .voyage {
-    --voyage-side: max(24px, 50vw - 576px);
+    --voyage-width: min(1320px, 100vw - 96px);
+    --voyage-side: calc(50vw - var(--voyage-width) / 2);
+    overflow-x: clip;
   }
 
   .voyage-top h1 {
@@ -248,17 +273,53 @@
     height: 62px;
   }
 
+  .voyage--arrived {
+    display: grid;
+    grid-template-columns: var(--voyage-side) 270px minmax(0, 1fr) var(--voyage-side);
+  }
+
+  .voyage--arrived > :is(.voyage-top, .journey, .voyage-failed) {
+    grid-column: 1 / 5;
+  }
+
   .voyage-today--arrived {
-    grid-template-columns: 300px 300px;
-    gap: 40px;
-    justify-content: center;
-    height: 250px;
-    padding-block: 26px;
-    /* Focus comes here after the round: its empty edge alone needn't move the page. */
-    scroll-margin-bottom: -26px;
+    display: block;
+    grid-column: 2;
+    height: auto;
+    padding: clamp(64px, 8vw, 130px) 30px 40px 0;
+    overflow: visible;
+    align-self: start;
+    /* Focus comes here after the round: the painting and its stamp stay in view. */
+    scroll-margin-bottom: -400px;
+  }
+
+  .voyage--arrived .voyage-board {
+    grid-column: 3;
+    margin: 18px 0 34px;
+    padding: 0 0 0 32px;
+    border-left: 3px double var(--color-frame);
+  }
+
+  .voyage-results {
+    gap: 20px;
+    justify-items: center;
   }
 
   .voyage-stamp {
-    height: 198px;
+    --width: clamp(170px, 19vw, 290px);
+
+    position: absolute;
+    bottom: 100%;
+    left: calc(var(--voyage-width) - var(--width) + 34px);
+    width: var(--width);
+    height: auto;
+    translate: 0 46%;
+    pointer-events: none;
+  }
+
+  .voyage-stamp img {
+    display: block;
+    height: auto;
+    rotate: -9deg;
   }
 }

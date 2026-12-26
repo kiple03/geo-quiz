@@ -1,0 +1,187 @@
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import type { Voyage, VoyageDanger } from '../../../data/voyage';
+import { useMotion } from '../../../settings/motion';
+import Traveller from '../Traveller';
+import boltUrl from './bolt.svg';
+import { PICTURES, thunders, type DangerKind } from './dangers';
+import leafUrl from './leaf.svg';
+import splashUrl from './splash.svg';
+import './Storm.css';
+import { WAVE_MS, roundOf } from './swell';
+import waveBackUrl from './wave-back.webp';
+import waveFrontUrl from './wave-front.webp';
+
+const px = (properties: Record<string, number>) => properties as CSSProperties;
+const picture = (url: string) => ({ backgroundImage: `url("${url}")` });
+
+/**
+ * The danger on the painting, on the strip the painting is on: everything is placed in the
+ * painting's own px. Whole pictures moved by CSS, so a phone keeps it smooth. As it passes
+ * (`useSailing`), its left side moves over the view with what is in it held still.
+ */
+function Storm({ voyage, danger }: { voyage: Voyage; danger: VoyageDanger }) {
+  const { kind, from, dark, water } = danger;
+  const { back, front, haze, wall, drift } = PICTURES[kind];
+  const { edge, boat, ride } = voyage;
+  const ref = useSwell(boat - (water ?? from));
+  return (
+    <span
+      ref={ref}
+      className={`storm storm--${kind}`}
+      data-part="storm"
+      style={px({ '--storm': from })}
+      aria-hidden="true"
+    >
+      <span className="storm-content">
+        <img
+          className="journey-piece"
+          src={dark.url}
+          alt=""
+          draggable={false}
+          style={px({ '--from': dark.from, '--width': dark.width })}
+        />
+        <img
+          className="storm-haze"
+          src={haze}
+          alt=""
+          draggable={false}
+          style={px({ '--from': edge - 560 })}
+        />
+        {wall && (
+          <img
+            className="storm-wall"
+            src={wall}
+            alt=""
+            draggable={false}
+            style={px({ '--from': edge - 520 })}
+          />
+        )}
+        <span className="storm-band storm-clouds-back" style={picture(back)} />
+        {thunders(kind) && (
+          <>
+            <img className="storm-bolt" src={boltUrl} alt="" style={px({ '--from': edge - 210 })} />
+            <img className="storm-bolt" src={boltUrl} alt="" style={px({ '--from': edge + 170 })} />
+          </>
+        )}
+        <span className="storm-unknown" data-part="unknown" style={px({ '--from': edge })}>
+          ?
+        </span>
+        <span className="storm-band storm-clouds-front" style={picture(front)} />
+        {kind === 'sea' && (
+          <span className="storm-sea" style={px({ '--water': water ?? from })}>
+            <span className="storm-band storm-waves-back" style={picture(waveBackUrl)} />
+            <span className="storm-swell">
+              <Traveller ride={ride} at={boat} />
+            </span>
+            <span
+              className="storm-band storm-waves-front"
+              data-part="waves"
+              style={picture(waveFrontUrl)}
+            />
+          </span>
+        )}
+        {drift && (
+          <>
+            <span className="storm-band storm-drift-back" style={picture(drift)} />
+            <Traveller ride={ride} at={boat} />
+            <span className="storm-band storm-drift-front" style={picture(drift)} />
+          </>
+        )}
+        {kind === 'rain' && (
+          <>
+            <span className="storm-band storm-splash" style={picture(splashUrl)} />
+            <span className="storm-band storm-splash" style={picture(splashUrl)} />
+            {[0, 1, 2, 3].map((n) => (
+              <img
+                key={n}
+                className="storm-leaf"
+                src={leafUrl}
+                alt=""
+                style={px({ '--from': edge - 700 + n * 260, '--n': n })}
+              />
+            ))}
+          </>
+        )}
+      </span>
+    </span>
+  );
+}
+
+/** The boat goes up and down with the waves, in step with their picture, which begins `at` before it. */
+function useSwell(at: number) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const motion = useMotion();
+  useEffect(() => {
+    const waves = ref.current?.querySelector('[data-part="waves"]');
+    const swell = ref.current?.querySelector('.storm-swell .journey-boat img');
+    if (!motion || !waves?.animate || !swell) return;
+    const timing = { duration: WAVE_MS, iterations: Infinity };
+    const animations = [
+      waves.animate(
+        [{ transform: 'translateX(0)' }, { transform: `translateX(${-WAVES_SHARE}%)` }],
+        timing,
+      ),
+      swell.animate(roundOf(at), timing),
+    ];
+    // On the same clock, whenever each is first drawn.
+    const now = document.timeline.currentTime;
+    for (const animation of animations) animation.startTime = now;
+    return () => animations.forEach((animation) => animation.cancel());
+  }, [at, motion]);
+  return ref;
+}
+
+/** The front waves are four rounds of their picture wide. */
+const WAVES_SHARE = 25;
+
+/** What falls, in front of a box that stays where it is on the screen. */
+export function Falling({ kind, on }: { kind: DangerKind; on: 'painting' | 'paper' }) {
+  return (
+    <Clearing>
+      {PICTURES[kind][on === 'painting' ? 'light' : 'dark'].map((url) => (
+        <span
+          key={url}
+          className={`storm-fall storm-fall--${kind} storm-fall--${on}`}
+          style={picture(url)}
+        />
+      ))}
+      {thunders(kind) && <span className="storm-flash" />}
+    </Clearing>
+  );
+}
+
+/** Over the page's paper: less light, and what falls. */
+export function StormOnPage({ kind }: { kind: DangerKind }) {
+  return (
+    <div className="storm-page" aria-hidden="true">
+      <Clearing>
+        <span className={`storm-dim storm-dim--${kind}`} />
+      </Clearing>
+      <Falling kind={kind} on="paper" />
+    </div>
+  );
+}
+
+/** Clouds behind the page's title. */
+export function StormySky({ kind }: { kind: DangerKind }) {
+  const { back, front } = PICTURES[kind];
+  return (
+    <div className="storm-page" aria-hidden="true">
+      <Clearing>
+        <span className={`storm-sky storm-sky--${kind}`}>
+          <span className="storm-sky-back" style={picture(back)} />
+          <span className="storm-sky-front" style={picture(front)} />
+        </span>
+      </Clearing>
+    </div>
+  );
+}
+
+/** Its left side moves over the box as the danger passes, in step on the whole page. */
+const Clearing = ({ children }: { children: ReactNode }) => (
+  <span className="storm-clearing" data-part="clearing">
+    <span>{children}</span>
+  </span>
+);
+
+export default Storm;

@@ -78,4 +78,52 @@ describe('VoyageScreen', () => {
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
+
+  describe('on other weeks', () => {
+    // The made-up weeks are chosen in the address.
+    afterEach(() => window.history.replaceState(null, '', '/'));
+
+    it('lies under a danger on a Sunday, and earns a day off', async () => {
+      window.history.replaceState(null, '', '/voyage?sunday=sand');
+      const { container } = renderApp('/voyage');
+
+      expect(await screen.findByText(/unknown behind a sandstorm/)).toBeInTheDocument();
+      expect(container.innerHTML).not.toMatch(/libya|board-desert/i);
+      await userEvent.click(screen.getByRole('button', { name: 'Start today’s voyage' }));
+      expect(screen.getByText('Ten questions, all typed')).toBeInTheDocument();
+      await userEvent.click(await screen.findByRole('button', { name: 'Press the stamp' }, WAIT));
+
+      expect(await screen.findByText(/You earned a day off/, undefined, WAIT)).toBeInTheDocument();
+      expect(await screen.findByAltText('Stamp: Libya', undefined, WAIT)).toBeInTheDocument();
+      expect(screen.queryByText(/sandstorm/)).not.toBeInTheDocument();
+      // It is kept in the journal.
+      await userEvent.click(screen.getByRole('button', { name: 'Your journal' }));
+      expect(await screen.findByRole('button', { name: 'Your day off' })).toBeInTheDocument();
+    }, 15_000);
+
+    it('shows the day off that saved the voyage, once', async () => {
+      window.history.replaceState(null, '', '/voyage?dayoff');
+      renderApp('/voyage');
+
+      const journal = await screen.findByRole('dialog', { name: 'Your journal' }, WAIT);
+      expect(
+        await within(journal).findByText(/Your day off saved the voyage/, undefined, WAIT),
+      ).toBeInTheDocument();
+      expect(
+        await within(journal).findByAltText('6 Jan, missed, saved by a day off', undefined, WAIT),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/has lasted/)).toHaveTextContent('Voyage has lasted 2 days');
+      await userEvent.click(within(journal).getByRole('button', { name: 'Close the journal' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    }, 10_000);
+
+    it('keeps the day off when two days are missed', async () => {
+      window.history.replaceState(null, '', '/voyage?dayoff=2');
+      renderApp('/voyage');
+      await screen.findByAltText('Canada, 5 Jan, missed');
+      expect(screen.getByText(/has lasted/)).toHaveTextContent('Voyage has lasted 0 days');
+      await userEvent.click(screen.getByRole('button', { name: 'Your journal' }));
+      expect(await screen.findByRole('button', { name: 'Your day off' })).toBeInTheDocument();
+    });
+  });
 });

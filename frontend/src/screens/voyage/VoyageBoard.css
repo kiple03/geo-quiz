@@ -17,7 +17,7 @@
   overflow: hidden;
 }
 
-.voyage-leaders > img {
+.voyage-leaders img {
   position: absolute;
   left: 50%;
   width: auto;
@@ -161,17 +161,19 @@
 
 @media (min-width: 900px) {
   .voyage-board h2 {
-    padding-inline: max(var(--voyage-side), 50vw - 23rem);
+    padding: 12px var(--voyage-side) 4px;
+    font-size: 1.5rem;
   }
 
   .voyage-leaders {
-    --h: 380px;
-    width: min(46rem, 100%);
+    --h: calc(var(--voyage-width) / 3.3);
+    width: var(--voyage-width);
     margin: auto;
+    mask: linear-gradient(90deg, transparent, #000 7% 93%, transparent);
   }
 
   .voyage-leader {
-    font-size: 1rem;
+    font-size: 1.1rem;
   }
 
   .voyage-leader span:last-child {
@@ -179,6 +181,34 @@
   }
 
   .voyage-leader--1 {
-    font-size: 1.2rem;
+    font-size: 1.35rem;
+  }
+
+  .voyage-list {
+    max-width: none;
+    padding: 16px var(--voyage-side) 0;
+    columns: 2;
+    column-gap: 56px;
+    font-size: 1.1rem;
+  }
+
+  .voyage-list li {
+    min-height: 50px;
+    break-inside: avoid;
+  }
+
+  /* After the round it stands beside the results (VoyageScreen.css). */
+  .voyage--arrived .voyage-board h2 {
+    padding: 8px 0 0;
+  }
+
+  .voyage--arrived .voyage-leaders {
+    --h: max(300px, (var(--voyage-width) - 302px) / 2.7);
+    width: 100%;
+  }
+
+  .voyage--arrived .voyage-list {
+    padding: 12px 0 0;
+    columns: 1;
   }
 }

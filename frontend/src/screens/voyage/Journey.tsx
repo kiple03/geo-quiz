@@ -11,10 +11,14 @@ import {
 } from 'react';
 import type { JourneyPicture, Voyage, VoyageArrival, VoyageDay } from '../../data/voyage';
 import { motionEnabled } from '../../settings/motion';
-import boatUrl from './boat.webp';
 import './Journey.css';
 import { missedEdges } from './missedEdges';
 import mistUrl from './mist.webp';
+import { walk } from './rides';
+import { unknownBehind } from './storm/dangers';
+import Storm, { Falling } from './storm/Storm';
+import { WAVE_MS, onWaves } from './storm/swell';
+import Traveller from './Traveller';
 
 /** `waiting` before the round, `sailing` to today's country, `arrived` after. */
 export type JourneyPhase = 'waiting' | 'sailing' | 'arrived';
@@ -35,6 +39,8 @@ interface JourneyProps {
   arrival: VoyageArrival | null;
   phase: JourneyPhase;
   onArrived: () => void;
+  /** A Sunday's danger is leaving: light comes from the left. */
+  onLight?: () => void;
 }
 
 const px = (properties: Record<string, number>) => properties as CSSProperties;
@@ -44,10 +50,9 @@ const px = (properties: Record<string, number>) => properties as CSSProperties;
  * that scrolls, and sailing on moves whole layers with the Web Animations API, so nothing is
  * drawn by script and a phone keeps it smooth.
  */
-function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
+function Journey({ voyage, arrival, phase, onArrived, onLight }: JourneyProps) {
   const viewRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
-  const boatRef = useRef<HTMLDivElement>(null);
   const paperRef = useRef<HTMLDivElement>(null);
   const inkRef = useRef<HTMLDivElement>(null);
   const days = arrival && phase === 'arrived' ? [...voyage.days, arrival.day] : voyage.days;
@@ -56,15 +61,15 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
   const shown = useDayInView(viewRef, days, phase);
   const drag = useMouseDrag(viewRef, phase !== 'sailing');
 
-  useSailing(phase === 'sailing' ? arrival : null, voyage, onArrived, {
+  useSailing(phase === 'sailing' ? arrival : null, voyage, onArrived, onLight, {
     view: viewRef,
     strip: stripRef,
-    boat: boatRef,
     paper: paperRef,
     ink: inkRef,
   });
 
-  const boat = arrival && phase === 'arrived' ? arrival.boat : voyage.boat;
+  const { boat, ship } = arrival && phase === 'arrived' ? arrival : voyage;
+  const danger = phase === 'arrived' ? null : voyage.danger;
   return (
     <div className="journey">
       <div
@@ -81,7 +86,7 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
           style={px(
             phase === 'waiting' || !arrival
               ? { '--edge': voyage.edge, '--boat': voyage.boat }
-              : { '--end': arrival.end, '--middle': arrival.boat + 200 },
+              : { '--end': arrival.end, '--middle': arrival.view ?? arrival.boat + 200 },
           )}
         >
           {voyage.days.map((day) => (
@@ -107,7 +112,7 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
                 />
               ),
           )}
-          {arrival?.day.ink && phase !== 'arrived' && (
+          {arrival?.day.ink && phase !== 'arrived' && !danger && (
             <Cover ref={inkRef} edge={voyage.edge}>
               <img
                 className="journey-piece"
@@ -130,22 +135,29 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
               style={px({ '--from': arrival.end - MIST })}
             />
           )}
-          {phase !== 'arrived' && (
+          {phase !== 'arrived' && !danger && (
             <Cover ref={paperRef} edge={voyage.edge}>
               <div className="journey-paper" />
             </Cover>
           )}
           {phase === 'waiting' && (
             <p className="journey-unknown" style={px({ '--from': voyage.edge })}>
-              <span aria-hidden="true">?</span>
-              <span className="visually-hidden">Today’s country, still unknown</span>
+              {!danger && <span aria-hidden="true">?</span>}
+              <span className="visually-hidden">
+                {danger ? unknownBehind(danger.kind) : 'Today’s country, still unknown'}
+              </span>
             </p>
           )}
-          <div ref={boatRef} className="journey-boat" style={px({ '--from': boat })}>
-            <img src={boatUrl} alt="" width={254} height={150} draggable={false} />
-          </div>
+          {ship !== null && <Traveller ride="boat" at={ship} part="ship" />}
+          <Traveller ride={voyage.ride} at={boat} />
+          {danger && <Storm voyage={voyage} danger={danger} />}
         </div>
       </div>
+      {danger && (
+        <div className="storm-page">
+          <Falling kind={danger.kind} on="painting" />
+        </div>
+      )}
       <p className={`journey-day${shown ? ' journey-day--shown' : ''}`} aria-hidden="true">
         {shown && (
           <>
@@ -224,6 +236,15 @@ function Cover({
   );
 }
 
+/** Where it rests before the round: the end of `.journey-strip--waiting`, worked out as there. */
+function waitingRest(view: HTMLElement, { edge, boat }: Voyage): number {
+  const unit = view.clientHeight / 800;
+  const width = view.clientWidth;
+  return window.matchMedia?.('(min-width: 700px)').matches
+    ? boat * unit - width / 2
+    : edge * unit + Math.max(215 * unit, 0.3 * width) - width;
+}
+
 /**
  * Where the journey rests: at its end before the round. After it the landmark is in the middle,
  * or the end is in view, which has the whole country in the middle on a wide screen.
@@ -231,7 +252,7 @@ function Cover({
 function restOf(view: HTMLElement, width: number, arrival: VoyageArrival | null): number {
   const end = Math.max(0, width - view.clientWidth);
   if (!arrival) return end;
-  const landmark = ((arrival.boat + 390) / 800) * view.clientHeight;
+  const landmark = ((arrival.view ?? arrival.boat + 390) / 800) * view.clientHeight;
   return Math.min(end, Math.max(0, landmark - view.clientWidth / 2));
 }
 
@@ -330,7 +351,7 @@ function useMouseDrag(viewRef: RefObject<HTMLDivElement | null>, enabled: boolea
   };
 }
 
-type Layers = Record<'view' | 'strip' | 'boat' | 'paper' | 'ink', RefObject<HTMLDivElement | null>>;
+type Layers = Record<'view' | 'strip' | 'paper' | 'ink', RefObject<HTMLDivElement | null>>;
 
 /**
  * Sails to today's country: the boat and the view move on while the paper draws back, first
@@ -341,31 +362,39 @@ function useSailing(
   arrival: VoyageArrival | null,
   voyage: Voyage,
   onArrived: () => void,
+  onLight: (() => void) | undefined,
   layers: Layers,
 ) {
-  const done = useRef(onArrived);
+  const callbacks = useRef({ onArrived, onLight });
   useEffect(() => {
-    done.current = onArrived;
+    callbacks.current = { onArrived, onLight };
   });
-  const { view: viewRef, strip, boat, paper, ink } = layers;
+  const { view: viewRef, strip, paper, ink } = layers;
   useLayoutEffect(() => {
     const view = viewRef.current;
     if (!arrival || !view) return;
     const unit = view.clientHeight / 800;
+    // The danger is where the journey rests: it sets off from there.
+    if (voyage.danger) view.scrollLeft = waitingRest(view, voyage);
     const from = view.scrollLeft;
     const to = restOf(view, strip.current?.offsetWidth ?? 0, arrival);
     // The paper goes all the way out of the view.
     const reveal = to + view.clientWidth - (voyage.edge - EDGE_HALF) * unit;
     const animations: Animation[] = [];
     let current = true;
+    let light: ReturnType<typeof setTimeout> | undefined;
     const finish = () => {
       if (!current) return;
       for (const animation of animations) animation.cancel();
       view.scrollLeft = to;
-      done.current();
+      callbacks.current.onArrived();
     };
     if (!motionEnabled() || typeof view.animate !== 'function') {
       queueMicrotask(finish);
+    } else if (voyage.danger && strip.current) {
+      animations.push(...throughStorm(view, strip.current, voyage, arrival, to - from));
+      light = setTimeout(() => callbacks.current.onLight?.(), STORM_MS * LIGHT_AT);
+      Promise.all(animations.map((animation) => animation.finished)).then(finish, () => {});
     } else {
       const move = (element: Element | null, by: number, duration: number, delay = 0) => {
         if (!element) return;
@@ -383,16 +412,114 @@ function useSailing(
         move(cover?.firstElementChild ?? null, -reveal, duration, delay);
       };
       move(strip.current, from - to, SAIL_MS);
-      move(boat.current, (arrival.boat - voyage.boat) * unit, SAIL_MS / 1.05);
+      move(part(strip.current, 'ride'), (arrival.boat - voyage.boat) * unit, SAIL_MS / 1.05);
       drawBack(paper.current, SAIL_MS * 0.62);
       drawBack(ink.current, SAIL_MS * 0.8, SAIL_MS * 0.2);
       Promise.all(animations.map((animation) => animation.finished)).then(finish, () => {});
     }
     return () => {
       current = false;
+      clearTimeout(light);
       for (const animation of animations) animation.cancel();
     };
-  }, [arrival, voyage, viewRef, strip, boat, paper, ink]);
+  }, [arrival, voyage, viewRef, strip, paper, ink]);
+}
+
+const part = (box: Element | null, name: string) =>
+  box?.querySelector<HTMLElement>(`[data-part="${name}"]`) ?? null;
+
+/** Through a Sunday's danger takes longer. */
+const STORM_MS = 9000;
+/** When it begins to leave, and when the title is in the light, as shares of the time. */
+const LEAVES_AT = 0.36;
+const LIGHT_AT = 0.6;
+/** How wide its soft left side is (`--soft` in Storm.css). */
+const SOFT = 400;
+/** Moves are worked out for so many moments, and straight between them. */
+const MOMENTS = 90;
+
+const gently = (t: number) => {
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * (3 - 2 * x);
+};
+
+/**
+ * Into the danger, then it leaves: its left side goes over the view, and today's country is
+ * there. On the page around the painting it leaves in step (`[data-part="clearing"]`).
+ */
+function throughStorm(
+  view: HTMLElement,
+  strip: HTMLElement,
+  voyage: Voyage,
+  arrival: VoyageArrival,
+  /** How far the view goes, in screen px. */
+  way: number,
+): Animation[] {
+  const unit = view.clientHeight / 800;
+  const start = view.scrollLeft;
+  const { danger, boat, ride } = voyage;
+  if (!danger) return [];
+  const animations: Animation[] = [];
+  const film = (element: Element | null, frame: (t: number) => Keyframe) => {
+    if (!element) return;
+    const moments = Array.from({ length: MOMENTS + 1 }, (_, i) => i / MOMENTS);
+    animations.push(
+      element.animate(
+        moments.map((t) => ({ ...frame(t), offset: t })),
+        { duration: STORM_MS, fill: 'both' },
+      ),
+    );
+  };
+  const shift = (x: number) => ({ transform: `translateX(${x}px)` });
+
+  const viewAt = (t: number) => way * gently(t * 1.02);
+  film(strip, (t) => shift(-viewAt(t)));
+
+  // A ride over land may end early, at a shore where the boat takes over.
+  const pace = arrival.ship === null ? 1.02 : 2.4;
+  const rideAt = (t: number) => (arrival.boat - boat) * gently(t * pace);
+  for (const element of strip.querySelectorAll<HTMLElement>('[data-part="ride"]')) {
+    film(element, (t) => shift(rideAt(t) * unit));
+    const steps = walk(element, STORM_MS / pace);
+    if (steps) animations.push(steps);
+  }
+  const { ship } = voyage;
+  if (ship !== null && arrival.ship !== null) {
+    const by = arrival.ship - ship;
+    for (const element of strip.querySelectorAll('[data-part="ship"]')) {
+      film(element, (t) => shift(by * unit * gently((t - LEAVES_AT) / 0.6)));
+    }
+  }
+  if (ride === 'boat') {
+    const waves = part(strip, 'waves')?.getAnimations()[0]?.currentTime;
+    const phase = typeof waves === 'number' ? waves / WAVE_MS : 0;
+    const shore = danger.water ?? danger.from;
+    film(strip.querySelector('.storm-swell .journey-boat img'), (t) =>
+      onWaves(boat - shore + rideAt(t), phase + (t * STORM_MS) / WAVE_MS),
+    );
+  }
+
+  film(part(strip, 'unknown'), (t) => ({ opacity: gently((LEAVES_AT - t) / 0.08) }));
+
+  // The page's width is crossed, of which the painting may be a part.
+  const page = view.closest('.voyage') ?? view;
+  const beside = view.getBoundingClientRect().x - page.getBoundingClientRect().x;
+  const leaving = (t: number) =>
+    t < LEAVES_AT ? 0 : (page.clientWidth + SOFT) * ((t - LEAVES_AT) / (1 - LEAVES_AT)) ** 1.25;
+  const clear = (box: Element | null, by: (t: number) => number) => {
+    film(box, (t) => shift(by(t)));
+    film(box?.firstElementChild ?? null, (t) => shift(-by(t)));
+  };
+  // From where it began, off the view, it comes to the view's left side first.
+  const left = danger.from * unit - SOFT / 2 - start;
+  clear(part(strip, 'storm'), (t) =>
+    t < LEAVES_AT ? 0 : leaving(t) - beside - SOFT + viewAt(t) - left,
+  );
+  for (const box of page.querySelectorAll('[data-part="clearing"]')) {
+    const off = box.closest('.journey') ? beside : 0;
+    clear(box, (t) => Math.max(0, leaving(t) - off));
+  }
+  return animations;
 }
 
 export default Journey;

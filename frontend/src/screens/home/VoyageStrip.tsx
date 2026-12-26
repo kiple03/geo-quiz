@@ -1,10 +1,11 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import type { Voyage } from '../../data/voyage';
-import boatUrl from '../voyage/boat.webp';
 import Countdown from '../voyage/Countdown';
 import '../voyage/Journey.css';
 import { missedEdges } from '../voyage/missedEdges';
+import Storm, { Falling } from '../voyage/storm/Storm';
+import Traveller from '../voyage/Traveller';
 import './VoyageStrip.css';
 
 /** No strip shows more of the painting than this, in the painting's px. */
@@ -32,6 +33,7 @@ function VoyageStrip({ voyage }: { voyage: Voyage | null }) {
     >
       <span className="voyage-strip-picture" aria-hidden="true">
         {voyage && <Painting voyage={voyage} />}
+        {voyage?.danger && !arrival && <Falling kind={voyage.danger.kind} on="painting" />}
         <span className="voyage-strip-folds" />
       </span>
       <span className="voyage-strip-foot">
@@ -58,7 +60,10 @@ function VoyageStrip({ voyage }: { voyage: Voyage | null }) {
 }
 
 /** The right end of the journey, in the same pieces as on the voyage's page. */
-function Painting({ voyage: { days, edge, boat, arrival } }: { voyage: Voyage }) {
+function Painting({ voyage }: { voyage: Voyage }) {
+  const { days, edge, arrival, ride } = voyage;
+  const { boat, ship } = arrival ?? voyage;
+  const danger = arrival ? null : voyage.danger;
   const end = arrival ? arrival.end : edge + PAPER;
   const inSight = ({ from, width }: { from: number; width: number }) => from + width > end - SHOWN;
   const piece = (picture: { url: string; from: number; width: number }, className = '') => (
@@ -79,7 +84,7 @@ function Painting({ voyage: { days, edge, boat, arrival } }: { voyage: Voyage })
         (day, i) =>
           day.missed && day.ink && inSight(day.ink) && piece(day.ink, missedEdges(days, i)),
       )}
-      {!arrival && (
+      {!arrival && !danger && (
         <>
           <span className="journey-cover" style={px({ '--from': edge - EDGE_HALF })}>
             <span className="journey-paper" />
@@ -87,9 +92,9 @@ function Painting({ voyage: { days, edge, boat, arrival } }: { voyage: Voyage })
           <span className="voyage-strip-unknown">?</span>
         </>
       )}
-      <span className="journey-boat" style={px({ '--from': arrival ? arrival.boat : boat })}>
-        <img src={boatUrl} alt="" width={254} height={150} />
-      </span>
+      {ship !== null && <Traveller ride="boat" at={ship} part="ship" />}
+      <Traveller ride={ride} at={boat} />
+      {danger && <Storm voyage={voyage} danger={danger} />}
     </span>
   );
 }

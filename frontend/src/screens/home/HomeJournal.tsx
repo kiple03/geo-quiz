@@ -33,6 +33,7 @@ function HomeJournal({ voyage }: { voyage: Voyage }) {
           content={{
             voyage,
             days,
+            daysOff: (voyage.arrival ?? voyage).daysOff,
             owner: state.status === 'user' ? state.user.username : null,
           }}
           button={coverRef}

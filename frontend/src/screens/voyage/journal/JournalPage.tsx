@@ -11,10 +11,13 @@ import {
   monthsOf,
   slotOf,
   weekLabel,
+  weekOf,
   type Half,
   type Spread,
 } from './layout';
 import stormUrl from './storm.webp';
+import ticketUrl from './ticket-ship.webp';
+import stubUrl from './ticket-stub.webp';
 
 /** What the journal's pages are made from. */
 export interface JournalContent {
@@ -23,6 +26,8 @@ export interface JournalContent {
   days: VoyageDay[];
   /** Whose journal it is; null for a player without an account. */
   owner: string | null;
+  /** The days off in its corners. */
+  daysOff: number;
 }
 
 interface JournalPageProps {
@@ -34,10 +39,15 @@ interface JournalPageProps {
   next?: boolean;
   /** Storms from this day on are still to roll in. */
   stormsFrom?: number;
+  /** The last day's ticket is still to be torn, and the red line to go past that day. */
+  tearing?: boolean;
+  /** It has just been torn: the red line comes. */
+  torn?: boolean;
   /** A copy on a page in the air: nothing to press. */
   copy?: boolean;
   onStamp?: (day: VoyageDay) => void;
   onMonth?: (week: number) => void;
+  onTicket?: () => void;
   /** The corner that turns the page is curled; left out where there is nothing to turn to. */
   onTurn?: () => void;
 }
@@ -83,6 +93,8 @@ function Week({
   half,
   next = true,
   stormsFrom = Infinity,
+  tearing = false,
+  torn = false,
   copy,
   onStamp,
 }: Omit<JournalPageProps, 'spread'> & { week: number }) {
@@ -94,12 +106,36 @@ function Week({
   const ring = daysOn(week, half, toCome + 1).includes(toCome) ? slotOf(toCome).storm : null;
   // A new page begins with the line that leads on to it.
   if (ring && toCome % 7 === 0 && !days.at(-1)?.missed) lines.push('M-4 330C30 300 44 262 66 232');
+  // Past a day off, on to the day to come.
+  const past =
+    next && !tearing && days.at(-1)?.dayOff && weekOf(days.length) === week
+      ? lineTo(days, days.length, half)
+      : undefined;
   return (
     <>
       <Lines paths={lines} />
+      {past && <Lines paths={[past]} coming={torn} />}
       {shown.map((index) => {
         const day = days[index];
         const { stamp, storm } = slotOf(index);
+        if (day.dayOff) {
+          const coming = tearing && index === days.length - 1;
+          return (
+            <div
+              key={index}
+              className={`journal-stub${coming ? ' journal-stub--coming' : ''}`}
+              style={place(storm.x, storm.y)}
+            >
+              <img
+                data-part={copy ? undefined : `stub-${index}`}
+                src={stubUrl}
+                alt={`${dayLabel(voyage.start, index)}, missed, saved by a day off`}
+                draggable={false}
+              />
+              <span aria-hidden="true">{dayLabel(voyage.start, index)}</span>
+            </div>
+          );
+        }
         if (!day.stamp) {
           return (
             <div key={index} className={index >= stormsFrom ? 'journal-storm--coming' : ''}>
@@ -149,9 +185,17 @@ function Week({
   );
 }
 
-const Lines = ({ paths, faint = false }: { paths: string[]; faint?: boolean }) => (
+const Lines = ({
+  paths,
+  faint = false,
+  coming = false,
+}: {
+  paths: string[];
+  faint?: boolean;
+  coming?: boolean;
+}) => (
   <svg
-    className={`journal-line${faint ? ' journal-line--faint' : ''}`}
+    className={`journal-line${faint ? ' journal-line--faint' : ''}${coming ? ' journal-line--coming' : ''}`}
     viewBox={`0 0 ${PAGE_WIDTH} ${PAGE_HEIGHT}`}
     aria-hidden="true"
     focusable="false"
@@ -187,10 +231,11 @@ const HEAP = [
 ];
 
 function Months({
-  content: { voyage, days, owner },
+  content: { voyage, days, owner, daysOff },
   half,
   copy,
   onMonth,
+  onTicket,
 }: Omit<JournalPageProps, 'spread'>) {
   const months = monthsOf(voyage).slice(0, MONTHS.length);
   const now = months.findLastIndex(({ from }) => from < days.length);
@@ -235,7 +280,32 @@ function Months({
           </button>
         );
       })}
+      {half === 'low' && <Ticket count={daysOff} copy={copy} onClick={onTicket} />}
     </>
+  );
+}
+
+/** The days off, tucked into four corners on the page of the months. Without one, only its place. */
+function Ticket({ count, copy, onClick }: { count: number; copy?: boolean; onClick?: () => void }) {
+  if (count === 0) {
+    return <span className="journal-kept" data-part={copy ? undefined : 'corners'} />;
+  }
+  return (
+    <button
+      type="button"
+      className="journal-kept journal-kept--full"
+      data-part={copy ? undefined : 'corners'}
+      aria-label={count === 1 ? 'Your day off' : `Your ${count} days off`}
+      disabled={copy}
+      onClick={onClick}
+    >
+      {count > 1 && <img src={ticketUrl} alt="" draggable={false} />}
+      <img src={ticketUrl} alt="" draggable={false} />
+      <i />
+      <i />
+      <i />
+      <i />
+    </button>
   );
 }
 

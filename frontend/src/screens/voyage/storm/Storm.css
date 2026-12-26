@@ -1,0 +1,378 @@
+/*
+ * A Sunday's danger (issue #109): over the painting (`--px`, as in Journey.css), and over the
+ * page. It is gone once the round is done.
+ */
+.storm {
+  --soft: 400px;
+
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--storm) * var(--px) - var(--soft) / 2);
+  right: 0;
+  mask: linear-gradient(90deg, transparent, #000 var(--soft));
+  pointer-events: none;
+}
+
+/* Placed as the painting is, whatever the storm's own left side. */
+.storm-content {
+  position: absolute;
+  inset: 0 0 0 calc(var(--soft) / 2 - var(--storm) * var(--px));
+}
+
+.storm-haze {
+  position: absolute;
+  top: 0;
+  left: calc(var(--from) * var(--px));
+  width: max(2400 * var(--px), 100% - var(--from) * var(--px));
+  max-width: none;
+  height: 100%;
+}
+
+.storm-wall {
+  position: absolute;
+  top: calc(-40 * var(--px));
+  left: calc(var(--from) * var(--px));
+  width: calc(1600 * var(--px));
+  max-width: none;
+  animation: storm-wall 13s ease-in-out infinite alternate;
+}
+
+.storm--snow .storm-wall {
+  opacity: 0.5;
+}
+
+@keyframes storm-wall {
+  from {
+    transform: translate(-3.5%, -1%);
+  }
+  to {
+    transform: translate(3.5%, 1%);
+  }
+}
+
+/* A picture that goes round: moved on by its own width (`--round`), without end. */
+.storm-band {
+  position: absolute;
+  top: calc(var(--top) * var(--px));
+  left: calc(var(--storm) * var(--px) - 200px);
+  right: calc(-1 * var(--round) * var(--px));
+  height: calc(var(--height) * var(--px));
+  background-repeat: repeat-x;
+  background-size: calc(var(--round) * var(--px)) 100%;
+  animation: storm-round linear infinite;
+}
+
+@keyframes storm-round {
+  to {
+    transform: translateX(calc(-1 * var(--round) * var(--px)));
+  }
+}
+
+.storm-clouds-back {
+  --round: 4000;
+  --top: -10;
+  --height: 430;
+
+  animation-duration: 250s;
+}
+
+.storm-clouds-front {
+  --round: 4000;
+  --top: -24;
+  --height: 300;
+
+  animation-duration: 118s;
+}
+
+.storm-drift-back,
+.storm-drift-front {
+  --round: 2400;
+  --top: 430;
+  --height: 300;
+
+  animation-duration: 8s;
+}
+
+.storm-drift-front {
+  --top: 560;
+  --height: 330;
+
+  opacity: 0.62;
+  animation-duration: 4.7s;
+  animation-delay: -1.8s;
+}
+
+.storm--sand .storm-drift-back {
+  animation-duration: 5.7s;
+}
+
+.storm--sand .storm-drift-front {
+  animation-duration: 3.4s;
+}
+
+.storm--rain .storm-drift-back {
+  opacity: 0.5;
+  animation-duration: 16s;
+}
+
+.storm--rain .storm-drift-front {
+  opacity: 0.4;
+  animation-duration: 9.4s;
+}
+
+/* The waves come up over the shore. */
+.storm-sea {
+  position: absolute;
+  inset: 0;
+  mask: linear-gradient(
+    90deg,
+    transparent calc(var(--water) * var(--px)),
+    #000 calc((var(--water) + 400) * var(--px))
+  );
+}
+
+.storm-waves-back {
+  --round: 2400;
+  --top: 572;
+  --height: 300;
+
+  animation-duration: 50s;
+}
+
+/* Four rounds wide, moved by script with the boat on it (`useSwell`). */
+.storm-waves-front {
+  --round: 2400;
+  --top: 654;
+  --height: 260;
+
+  left: calc(var(--water) * var(--px));
+  right: auto;
+  width: calc(9600 * var(--px));
+  animation: none;
+}
+
+.storm-swell .journey-boat img {
+  animation: none;
+}
+
+.storm-unknown {
+  position: absolute;
+  top: calc(260 * var(--px));
+  left: calc(var(--from) * var(--px) + max(112 * var(--px), 15cqw));
+  color: #f3ecd9;
+  font: 800 calc(210 * var(--px)) / 1 var(--font-letter);
+  -webkit-text-stroke: calc(18 * var(--px)) #1c262b;
+  paint-order: stroke fill;
+  translate: -50% 0;
+}
+
+/* Lightning: two flashes a round, 7 and 10 s apart, the first with one bolt, the next with the other. */
+.storm-bolt {
+  position: absolute;
+  top: calc(150 * var(--px));
+  left: calc(var(--from) * var(--px));
+  width: calc(200 * var(--px));
+  opacity: 0;
+  animation: storm-bolt 17s 3.5s infinite;
+}
+
+.storm-bolt + .storm-bolt {
+  scale: -1 1;
+  animation-delay: 10.5s;
+}
+
+@keyframes storm-bolt {
+  0%,
+  4%,
+  100% {
+    opacity: 0;
+  }
+  0.2% {
+    opacity: 1;
+  }
+}
+
+.storm-flash {
+  position: absolute;
+  inset: 0;
+  background: #e8efe0;
+  opacity: 0;
+  animation: storm-flash 17s 3.5s infinite;
+}
+
+@keyframes storm-flash {
+  0%,
+  4%,
+  41%,
+  45%,
+  100% {
+    opacity: 0;
+  }
+  0.3%,
+  41.3% {
+    opacity: 0.18;
+  }
+}
+
+/* Rain that hits the ground, and leaves that the wind takes. */
+.storm-splash {
+  --round: 600;
+  --top: 625;
+  --height: 180;
+
+  opacity: 0;
+  animation: storm-splash 0.62s linear infinite;
+}
+
+.storm-splash + .storm-splash {
+  background-position-x: calc(270 * var(--px));
+  animation-delay: -0.31s;
+}
+
+@keyframes storm-splash {
+  from {
+    opacity: 0.9;
+  }
+  60%,
+  to {
+    opacity: 0;
+  }
+}
+
+.storm-leaf {
+  position: absolute;
+  top: calc((360 + var(--n) * 85) * var(--px));
+  left: calc(var(--from) * var(--px));
+  width: calc(24 * var(--px));
+  animation: storm-leaf calc(4.6s + var(--n) * 0.7s) calc(var(--n) * -1.9s) linear infinite;
+}
+
+@keyframes storm-leaf {
+  from {
+    transform: translate(calc(900 * var(--px)), 0) rotate(0);
+  }
+  35% {
+    transform: translate(calc(300 * var(--px)), calc(60 * var(--px))) rotate(300deg) scaleY(0.4);
+  }
+  70% {
+    transform: translate(calc(-350 * var(--px)), calc(-20 * var(--px))) rotate(640deg);
+  }
+  to {
+    transform: translate(calc(-900 * var(--px)), calc(50 * var(--px))) rotate(900deg) scaleY(0.5);
+  }
+}
+
+/* Over a box that stays on the screen. */
+.storm-page {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.storm-clearing {
+  position: absolute;
+  inset: 0 0 0 -400px;
+  mask: linear-gradient(90deg, transparent, #000 400px);
+  pointer-events: none;
+}
+
+.storm-clearing > span {
+  position: absolute;
+  inset: 0 0 0 400px;
+}
+
+/* A tile that repeats along the way it moves (`--x`, `--y`), without a jump. */
+.storm-fall {
+  position: absolute;
+  inset: calc(-1 * var(--y)) calc(-1 * var(--x)) 0 0;
+  animation: storm-fall linear infinite;
+}
+
+@keyframes storm-fall {
+  to {
+    transform: translate(calc(-1 * var(--x)), var(--y));
+  }
+}
+
+.storm-fall--sea,
+.storm-fall--rain {
+  --x: 80px;
+  --y: 320px;
+
+  animation-duration: 0.8s;
+}
+
+.storm-fall--sea.storm-fall--paper,
+.storm-fall--rain.storm-fall--paper {
+  animation-duration: 0.52s;
+}
+
+.storm-fall--sand {
+  --x: 500px;
+  --y: 0px;
+
+  animation-duration: 1.1s;
+}
+
+.storm-fall--snow {
+  --x: 150px;
+  --y: 300px;
+
+  animation-duration: 4.6s;
+}
+
+.storm-fall--snow + .storm-fall--snow {
+  animation-duration: 3.1s;
+}
+
+.storm-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(47 71 71 / 45%);
+}
+
+.storm-dim--sand {
+  background: rgb(157 84 0 / 45%);
+}
+
+.storm-dim--snow {
+  background: rgb(71 95 113 / 45%);
+}
+
+.storm-sky {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  background: #4c5a60;
+}
+
+.storm-sky--sand {
+  background: #5a3b22;
+}
+
+.storm-sky--snow {
+  background: #46566a;
+}
+
+.storm-sky > span {
+  --round: 1300px;
+
+  position: absolute;
+  inset: -4px calc(-1 * var(--round)) auto 0;
+  height: 122%;
+  background-repeat: repeat-x;
+  background-size: var(--round) 100%;
+  animation: storm-sky 140s linear infinite;
+}
+
+.storm-sky > .storm-sky-front {
+  height: 92%;
+  animation-duration: 86s;
+}
+
+@keyframes storm-sky {
+  to {
+    transform: translateX(calc(-1 * var(--round)));
+  }
+}

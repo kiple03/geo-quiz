@@ -40,13 +40,18 @@ import {
   type Spread,
 } from './layout';
 import openUrl from './open.webp';
-import { journalReady } from './pictures';
+import { journalReady, ticketReady } from './pictures';
 import smallBookUrl from './small-book.svg';
 import strapOverUrl from './strap-over.webp';
 import strapUnderUrl from './strap-under.webp';
+import restUrl from './ticket-rest.webp';
+import ticketUrl from './ticket-ship.webp';
+import stubUrl from './ticket-stub.webp';
 
 /** How long a new stamp is looked at before the book shuts. */
 const LOOK_MS = 2500;
+/** With a day off to come after it, and that ticket itself. */
+const SHORT_LOOK_MS = 1500;
 /** A finger that moved less than this pressed, and didn't swipe (px). */
 const SWIPE = 40;
 
@@ -59,6 +64,11 @@ interface JournalProps {
    * and it shuts by itself. Otherwise it opens on the months, to look through.
    */
   pressing?: boolean;
+  /**
+   * A day off to be seen: `earned`, put into the book after the stamp, or `used` for the last
+   * day, when the book opens by itself, the ticket is torn there, and the player takes over.
+   */
+  dayOff?: 'earned' | 'used' | null;
   /** The button is the shut book itself, not a small drawing that turns into it. */
   fromCover?: boolean;
   /** The book is on its way back to its button. */
@@ -102,6 +112,7 @@ function Journal({
   content,
   button,
   pressing = false,
+  dayOff = null,
   fromCover = false,
   onLeaving,
   onClosed,
@@ -118,7 +129,9 @@ function Journal({
   const [leaving, setLeaving] = useState(false);
   /** The week last opened. */
   const [lastRead, setLastRead] = useState(0);
-  const [zoomed, setZoomed] = useState<VoyageDay | null>(null);
+  const [zoomed, setZoomed] = useState<{ name: string; url: string } | null>(null);
+  /** The ticket over the pages, on its way into the book or out of it. */
+  const [ticket, setTicket] = useState<'away' | 'out' | 'landed'>('away');
   const zoomedFrom = useRef<Element | null>(null);
   const stageRef = useRef<Stage | null>(null);
   const pressed = useRef<(() => void) | null>(null);
@@ -133,11 +146,20 @@ function Journal({
   /** Before today's stamp is pressed the pages don't have it. */
   const inked = !pressing || step === 'pressed';
   const shown = useMemo(
-    () => (inked ? content : { ...content, days: content.days.slice(0, -1) }),
-    [content, inked],
+    () => ({
+      ...content,
+      days: inked ? content.days : content.days.slice(0, -1),
+      daysOff:
+        content.daysOff +
+        (dayOff === 'earned' && ticket !== 'landed' ? -1 : 0) +
+        (dayOff === 'used' && ticket === 'away' ? 1 : 0),
+    }),
+    [content, inked, dayOff, ticket],
   );
   // The days missed just before today roll in as storms.
-  const lastTravelled = content.days.findLastIndex((day, i) => i < today && !day.missed);
+  const lastTravelled = content.days.findLastIndex(
+    (day, i) => i < today && (!day.missed || day.dayOff),
+  );
   const stormsFrom = pressing ? lastTravelled + 1 : undefined;
 
   const shut = async () => {
@@ -190,15 +212,33 @@ function Journal({
     callbacks.current.onClosed();
   };
 
-  const zoom = (day: VoyageDay) => {
+  const zoom = (name: string, url: string | undefined) => {
+    if (!url) return;
     zoomedFrom.current = document.activeElement;
-    setZoomed(day);
+    setZoomed({ name, url });
   };
   const unzoom = () => {
     setZoomed(null);
     if (zoomedFrom.current instanceof HTMLElement) {
       zoomedFrom.current.focus({ preventScroll: true });
     }
+  };
+
+  /** Turns from one spread to another; the visit waits for the page to lie. */
+  const turnTo = async (stage: Stage, book: Element, now: Spread, to: Spread) => {
+    const back = to === 'months' || (now !== 'months' && to < now);
+    flushSync(() => {
+      if (now !== 'months') setLastRead(now);
+      setPages({
+        top: back ? to : now,
+        low: back ? now : to,
+        one: null,
+        two: back ? { front: to, back: now } : { front: now, back: to },
+      });
+    });
+    await turnPage(stage, book, back);
+    if (stage.stopped || shutting.current) return;
+    flushSync(() => setPages(lying(to)));
   };
 
   // The whole visit, up to where the player takes over.
@@ -213,7 +253,10 @@ function Journal({
     book.style.visibility = 'hidden';
 
     const visit = async () => {
-      await journalReady(content.days);
+      await Promise.all([
+        journalReady(content.days),
+        (dayOff !== null || content.daysOff > 0) && ticketReady(),
+      ]);
       if (stage.stopped) return;
       book.style.visibility = '';
       from.style.visibility = 'hidden';
@@ -225,6 +268,17 @@ function Journal({
       await turnBook(stage, book, false);
       if (stage.stopped) return;
       flushSync(() => setPages(lying(first)));
+      if (dayOff === 'used') {
+        await stage.wait(calm ? 0 : 600);
+        if (stage.stopped || shutting.current) return;
+        await tearTicket(stage, book, today, {
+          lift: () => flushSync(() => setTicket('out')),
+          turn: () => turnTo(stage, book, 'months', weekOf(today)),
+          land: () => flushSync(() => setTicket('landed')),
+          over: () => stage.stopped || shutting.current,
+        });
+        if (stage.stopped || shutting.current) return;
+      }
       if (!pressing) {
         flushSync(() => setStep('reading'));
         return;
@@ -250,7 +304,14 @@ function Journal({
       navigator.vibrate?.(18);
       flushSync(() => setStep('pressed'));
       void stampGoesUp(stage, book);
-      await stage.wait(LOOK_MS);
+      await stage.wait(dayOff ? SHORT_LOOK_MS : LOOK_MS);
+      if (dayOff && !stage.stopped) {
+        flushSync(() => setTicket('out'));
+        await keepTicket(stage, book, () => turnTo(stage, book, first, 'months'));
+        if (stage.stopped) return;
+        flushSync(() => setTicket('landed'));
+        await stage.wait(SHORT_LOOK_MS);
+      }
       if (!stage.stopped) void shut();
     };
     void visit();
@@ -269,22 +330,10 @@ function Journal({
     if (step !== 'reading' || to === at || !stage || !book) return;
     const focused = book.contains(document.activeElement);
     const back = to === 'months' || (at !== 'months' && to < at);
-    flushSync(() => {
-      setStep('moving');
-      if (at !== 'months') setLastRead(at);
-      setPages({
-        top: back ? to : at,
-        low: back ? at : to,
-        one: null,
-        two: back ? { front: to, back: at } : { front: at, back: to },
-      });
-    });
-    await turnPage(stage, book, back);
+    flushSync(() => setStep('moving'));
+    await turnTo(stage, book, at, to);
     if (stage.stopped || shutting.current) return;
-    flushSync(() => {
-      setPages(lying(to));
-      setStep('reading');
-    });
+    flushSync(() => setStep('reading'));
     // A page in the air can't hold the focus: on to the corner that turns the same way.
     if (focused) {
       const curls = [...book.querySelectorAll<HTMLElement>('button.journal-curl')];
@@ -333,7 +382,10 @@ function Journal({
       next={!pressing}
       stormsFrom={step === 'pressed' ? undefined : stormsFrom}
       copy={copy}
-      onStamp={pressing ? undefined : zoom}
+      tearing={dayOff === 'used' && ticket !== 'landed'}
+      torn={dayOff === 'used'}
+      onStamp={pressing ? undefined : (day) => zoom(day.name, day.stamp?.url)}
+      onTicket={() => zoom('Day off', ticketUrl)}
       onMonth={(to) => void goTo(to)}
       onTurn={turnFrom(on, half)}
     />
@@ -431,7 +483,13 @@ function Journal({
                 )}
               </div>
             </div>
-            {pressing && !leaving && <HandStamp days={content.days} />}
+            {pressing && !leaving && ticket === 'away' && <HandStamp days={content.days} />}
+            {ticket === 'out' && (
+              <div data-part="ticket" className="journal-ticket" aria-hidden="true">
+                <img data-part="ticket-rest" src={restUrl} alt="" decoding="sync" />
+                <img data-part="ticket-stub" src={stubUrl} alt="" decoding="sync" />
+              </div>
+            )}
           </div>
           {!pressing && (
             <div className={`journal-ribbon${ribbonOut ? ' journal-ribbon--out' : ''}`}>
@@ -452,6 +510,14 @@ function Journal({
           Close the journal
         </button>
       )}
+      {dayOff && (
+        <p role="status" className="visually-hidden">
+          {ticket !== 'away' &&
+            (dayOff === 'earned'
+              ? 'You earned a day off: it saves your voyage when you miss a day.'
+              : 'You missed a day. Your day off saved the voyage.')}
+        </p>
+      )}
       {step === 'ready' && (
         <button
           ref={pressRef}
@@ -461,10 +527,10 @@ function Journal({
           onClick={() => pressed.current?.()}
         />
       )}
-      {zoomed?.stamp && (
+      {zoomed && (
         <button
           type="button"
-          className="journal-zoom"
+          className={`journal-zoom${zoomed.url === ticketUrl ? ' journal-zoom--ticket' : ''}`}
           aria-label={`${zoomed.name}, close`}
           ref={(element) => element?.focus({ preventScroll: true })}
           onClick={(event) => {
@@ -472,7 +538,7 @@ function Journal({
             unzoom();
           }}
         >
-          <img src={zoomed.stamp.url} alt="" />
+          <img src={zoomed.url} alt="" />
         </button>
       )}
     </dialog>
@@ -715,5 +781,92 @@ async function stampGoesUp(stage: Stage, book: Element) {
   );
   await wet;
 }
+
+/** Where the ticket is: over the middle of the book, or put down on a place in it. */
+const HELD: Keyframe = { transform: 'rotate(-4deg)' };
+const SETTLES = 'cubic-bezier(.5, 0, .3, 1)';
+
+/**
+ * The ticket's place on a page. `share` is how much of the ticket's width the place holds, and
+ * `middle` where along the ticket that part's middle is.
+ */
+function putDown(book: Element, place: Element | null, turn: number, share = 1, middle = 0.5) {
+  const ticket = part(book, 'ticket') as HTMLElement | null;
+  if (!ticket || !(place instanceof HTMLElement)) return HELD;
+  const [on, box] = [place.getBoundingClientRect(), book.getBoundingClientRect()];
+  const scale = place.offsetWidth / share / ticket.offsetWidth;
+  const angle = (turn * Math.PI) / 180;
+  const beside = (middle - 0.5) * ticket.offsetWidth * scale;
+  const x = on.x + on.width / 2 - (box.x + box.width / 2) - beside * Math.cos(angle);
+  const y = on.y + on.height / 2 - (box.y + box.height / 2) - beside * Math.sin(angle);
+  return { transform: `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${scale})` };
+}
+
+/** A day off is earned: it is shown large, and goes into its corners on the page of the months. */
+async function keepTicket(stage: Stage, book: Element, turn: () => Promise<void>) {
+  const ticket = part(book, 'ticket');
+  await stage.play(
+    ticket,
+    [
+      { transform: 'translateY(50%) rotate(-12deg) scale(.7)', opacity: 0 },
+      { transform: 'rotate(-3deg) scale(1.04)', opacity: 1, offset: 0.7 },
+      { ...HELD, opacity: 1 },
+    ],
+    550,
+    'ease-out',
+  );
+  await stage.wait(1300);
+  if (stage.stopped) return;
+  await turn();
+  if (stage.stopped) return;
+  await stage.play(ticket, [HELD, putDown(book, part(book, 'corners'), -5)], 850, SETTLES);
+}
+
+/**
+ * A day off is used: the ticket leaves its corners, the page turns to the missed day, and the
+ * end of the ticket is torn off and stays there.
+ */
+async function tearTicket(
+  stage: Stage,
+  book: Element,
+  day: number,
+  on: { lift: () => void; turn: () => Promise<void>; land: () => void; over: () => boolean },
+) {
+  on.lift();
+  const ticket = part(book, 'ticket');
+  await stage.play(ticket, [putDown(book, part(book, 'corners'), -5), HELD], 750, SETTLES);
+  if (on.over()) return;
+  await on.turn();
+  if (on.over()) return;
+  await stage.wait(250);
+  if (on.over()) return;
+  stage.play(
+    part(book, 'ticket-stub'),
+    [{}, { transform: 'translate(2%, -2%) rotate(3deg)' }],
+    300,
+  );
+  await stage.play(
+    part(book, 'ticket-rest'),
+    [
+      { opacity: 1 },
+      { transform: 'translate(-4%, 3%) rotate(-3deg)', opacity: 1, offset: 0.35 },
+      { transform: 'translate(-12%, 120%) rotate(-16deg)', opacity: 0 },
+    ],
+    900,
+    'ease-in',
+  );
+  if (on.over()) return;
+  const place = part(book, `stub-${day}`);
+  await stage.play(
+    ticket,
+    [HELD, putDown(book, place, -6, STUB_SHARE, 1 - STUB_SHARE / 2)],
+    750,
+    SETTLES,
+  );
+  if (!on.over()) on.land();
+}
+
+/** The end that is torn off, as a share of the ticket's width. */
+const STUB_SHARE = 0.27;
 
 export default Journal;

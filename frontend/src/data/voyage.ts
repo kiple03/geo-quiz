@@ -37,8 +37,27 @@ export interface VoyageDay {
    */
   ink: JourneyPicture | null;
   missed: boolean;
+  /** Missed, but a day off was used for it: the voyage goes on. */
+  dayOff: boolean;
   /** Pressed into the journal that day; null for a missed one. */
   stamp: VoyageStamp | null;
+}
+
+/** What the player travels with. */
+export type Ride = 'boat' | 'camels' | 'horses' | 'sledge';
+
+/**
+ * A Sunday's danger lies over the voyage until the round is done: a storm at sea, a sandstorm, a
+ * snowstorm, or rain over any other land. It follows yesterday's country, never today's.
+ */
+export interface VoyageDanger {
+  kind: 'sea' | 'sand' | 'snow' | 'rain';
+  /** Where it begins on the painting; the days before are clear. */
+  from: number;
+  /** The painting under it, as far as the player knows it. */
+  dark: JourneyPicture;
+  /** Where its waves begin, coming up over the shore; only at sea. */
+  water: number | null;
 }
 
 export interface VoyageEntry {
@@ -56,8 +75,17 @@ export interface Voyage {
   streak: number;
   /** Where the painting ends for now: today's country begins here. */
   edge: number;
-  /** Where the boat waits. */
+  /** Where the boat waits, or what the player travels with instead. */
   boat: number;
+  ride: Ride;
+  /** A boat that waits further on, for a ride that ends at the shore. */
+  ship: number | null;
+  /** Only on a Sunday. */
+  danger: VoyageDanger | null;
+  /** The days off the player has: each saves the voyage when one day is missed. */
+  daysOff: number;
+  /** The last day behind the player was saved by a day off, and they haven't seen it yet. */
+  dayOffUsed: boolean;
   board: VoyageEntry[];
   /** Today's country and result, once the round is finished. */
   arrival: VoyageArrival | null;
@@ -87,6 +115,11 @@ export interface VoyageArrival {
   /** The painting's new right end. */
   end: number;
   boat: number;
+  ship: number | null;
+  /** The middle of what the player sees at the end; null: just past the boat. */
+  view: number | null;
+  /** One more than before after a Sunday's round, up to two. */
+  daysOff: number;
   score: number;
   durationMs: number;
   streak: number;
@@ -94,12 +127,21 @@ export interface VoyageArrival {
   nextAt: number;
   board: VoyageEntry[];
   /** The leaderboard's painting, by the kind of country. */
-  scene: string;
-  atlas: AtlasFacts;
+  scene: BoardScene;
+  /** Null for a country without a page yet. */
+  atlas: AtlasFacts | null;
+}
+
+/** A painting for the leaderboard: twice as wide as high for a phone, five times for a wide screen. */
+export interface BoardScene {
+  narrow: string;
+  wide: string;
 }
 
 export interface VoyageApi {
   voyage(): Promise<Voyage>;
   /** Finishes today's round. */
   arrive(username: string | null): Promise<VoyageArrival>;
+  /** The player has seen the day off that was used. */
+  dayOffSeen(): Promise<void>;
 }

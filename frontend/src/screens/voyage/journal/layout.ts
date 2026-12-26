@@ -44,12 +44,33 @@ const LINES: Partial<Record<number, Partial<Record<Half, string>>>> = {
   6: { low: 'M517 372C566 372 600 318 590 268C586 246 578 230 566 214' },
 };
 
+/** The same past a day in between that a day off was used for, by that day's place in the week. */
+const PAST: Partial<Record<number, Partial<Record<Half, string>>>> = {
+  0: { top: 'M-4 246C80 222 230 246 322 196' },
+  1: { top: 'M104 204C82 230 82 262 102 288' },
+  2: { top: 'M470 222C496 246 498 268 480 296' },
+  3: { top: 'M130 432C124 460 130 482 134 504', low: 'M134 -4C138 24 142 60 150 92' },
+  4: {
+    top: 'M448 452C452 474 448 490 440 504',
+    low: 'M440 -4C400 60 306 80 304 180C302 240 318 262 330 288',
+  },
+  5: { low: 'M262 160C290 184 322 176 350 152' },
+  6: { top: 'M-4 262C8 250 14 240 24 226' },
+};
+
 export const weekOf = (index: number) => Math.floor(index / WEEK);
 export const slotOf = (index: number) => SLOTS[index % WEEK];
 
-/** The line to a day, on one of the pages: only when the day before was travelled too. */
+/**
+ * The line to a day, or to the day to come, on one of the pages: only when the day before was
+ * travelled too, or saved by a day off.
+ */
 export function lineTo(days: readonly VoyageDay[], index: number, half: Half): string | undefined {
-  if (days[index].missed || days[index - 1]?.missed) return undefined;
+  if (days[index]?.missed) return undefined;
+  if (days[index - 1]?.dayOff) {
+    return days[index - 2]?.missed === false ? PAST[(index - 1) % WEEK]?.[half] : undefined;
+  }
+  if (days[index - 1]?.missed) return undefined;
   return LINES[index % WEEK]?.[half];
 }
 

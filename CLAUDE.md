@@ -180,6 +180,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   is the player's book (a dialog over the page): `Journal` opens it to look through or, after the round, for the
   player to press today's stamp (the results show once it shuts); `bookMotion` turns it (3D CSS), `layout` says what
   lies where. `/voyage?missed` is the same week after two missed days.
+  Sundays: `Voyage.danger` (`voyage/storm/`: `sea`, `sand`, `snow`, `rain`, after yesterday's country) lies over the painting,
+  the page and the home strip until the round is done, all CSS moving whole pictures; `throughStorm` in `Journey` clears every
+  `data-part="clearing"` in step. It earns a day off (`daysOff`), a ticket in the journal, used by itself for one missed day
+  (`dayOffUsed`). Try them with `?sunday=<kind>`, `?dayoff`, `?dayoff=2`. From 900px the page has its wide layout (`WIDE`).
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Ink` (ADR 0063:

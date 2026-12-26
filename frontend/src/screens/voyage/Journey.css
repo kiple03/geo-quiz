@@ -215,10 +215,14 @@
 @media (min-width: 900px) {
   .journey {
     height: clamp(240px, 42svh, 420px);
+    margin: 0 var(--voyage-side) 6px;
+    border: 3px double var(--color-frame);
+    outline: 1.5px solid var(--color-frame);
+    outline-offset: 4px;
   }
 
   .journey-day {
     top: 14px;
-    left: calc(14px + var(--voyage-side));
+    left: 14px;
   }
 }

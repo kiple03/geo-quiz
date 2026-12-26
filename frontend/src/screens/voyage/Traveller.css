@@ -1,0 +1,9 @@
+/* A ride over land; the boat is in Journey.css. */
+.journey-ride {
+  position: absolute;
+  top: calc(var(--top) * var(--px));
+  left: calc(var(--from) * var(--px));
+  width: calc(var(--width) * var(--px));
+  height: calc(var(--height) * var(--px));
+  background-repeat: no-repeat;
+}

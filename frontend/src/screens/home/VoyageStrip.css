@@ -207,3 +207,8 @@
     font-size: 0.86rem;
   }
 }
+
+/* The strip ends in the danger: its question mark stands where the paper's does. */
+.voyage-strip .storm-unknown {
+  left: calc((var(--from) + 300) * var(--px));
+}

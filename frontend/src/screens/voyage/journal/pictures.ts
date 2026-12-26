@@ -12,6 +12,9 @@ import smallBook from './small-book.svg';
 import storm from './storm.webp';
 import strapOver from './strap-over.webp';
 import strapUnder from './strap-under.webp';
+import ticketRest from './ticket-rest.webp';
+import ticket from './ticket-ship.webp';
+import ticketStub from './ticket-stub.webp';
 
 const BOOK = [
   smallBook,
@@ -52,6 +55,9 @@ export function picturesReady(urls: readonly string[]): Promise<unknown> {
   const patience = new Promise((resolve) => setTimeout(resolve, PATIENCE_MS));
   return Promise.race([Promise.allSettled(urls.map(load)), patience]);
 }
+
+/** The ticket for a day off, whole and torn. */
+export const ticketReady = () => picturesReady([ticket, ticketRest, ticketStub]);
 
 /** The journal's pictures, with the stamps of the days given. */
 export const journalReady = (days: readonly VoyageDay[]) =>

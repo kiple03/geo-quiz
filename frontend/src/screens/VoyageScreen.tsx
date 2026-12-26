@@ -13,7 +13,9 @@ import Journey, { type JourneyPhase } from './voyage/Journey';
 import Journal from './voyage/journal/Journal';
 import { journalReady, picturesReady } from './voyage/journal/pictures';
 import smallBookUrl from './voyage/journal/small-book.svg';
+import { StormOnPage, StormySky } from './voyage/storm/Storm';
 import VoyageBoard from './voyage/VoyageBoard';
+import { sceneUrl } from './voyage/wide';
 import './VoyageScreen.css';
 
 /** How long the stand-in for the day's round shows. */
@@ -34,10 +36,12 @@ function VoyageScreen() {
   const [voyage, setVoyage] = useState<Voyage | null>(null);
   const [arrival, setArrival] = useState<VoyageArrival | null>(null);
   const [phase, setPhase] = useState<JourneyPhase>('waiting');
-  /** The journal: shut, open to look through, or open for today's stamp. */
-  const [journal, setJournal] = useState<'shut' | 'reading' | 'pressing'>('shut');
+  /** The journal: shut, open to look through, for today's stamp, or for a day off that was used. */
+  const [journal, setJournal] = useState<'shut' | 'reading' | 'pressing' | 'dayOff'>('shut');
   const [stamped, setStamped] = useState(false);
   const [inRound, setInRound] = useState(false);
+  /** A Sunday's danger is leaving: the title is in the light again. */
+  const [light, setLight] = useState(false);
   const [failed, setFailed] = useState(false);
   const todayRef = useRef<HTMLElement>(null);
   const bookRef = useRef<HTMLButtonElement>(null);
@@ -46,10 +50,16 @@ function VoyageScreen() {
 
   useEffect(() => {
     mounted.current = true;
+    let later: ReturnType<typeof setTimeout> | undefined;
     api.voyage().then(
       (loaded) => {
         if (!mounted.current) return;
         setVoyage(loaded);
+        if (loaded.dayOffUsed) {
+          // Once the page has been seen.
+          later = setTimeout(() => setJournal((now) => (now === 'shut' ? 'dayOff' : now)), 900);
+          void api.dayOffSeen();
+        }
         if (!loaded.arrival) return;
         setArrival(loaded.arrival);
         setPhase('arrived');
@@ -58,6 +68,7 @@ function VoyageScreen() {
       () => mounted.current && setFailed(true),
     );
     return () => {
+      clearTimeout(later);
       mounted.current = false;
     };
   }, [api]);
@@ -71,7 +82,9 @@ function VoyageScreen() {
       const [arrived] = await Promise.all([api.arrive(username), wait(ROUND_MS)]);
       const { picture, ink, stamp } = arrived.day;
       await picturesReady(
-        [picture.url, ink?.url, stamp?.url, arrived.scene].filter((url) => url !== undefined),
+        [picture.url, ink?.url, stamp?.url, sceneUrl(arrived.scene)].filter(
+          (url) => url !== undefined,
+        ),
       );
       if (!mounted.current) return;
       window.scrollTo?.({ top: 0 });
@@ -87,6 +100,7 @@ function VoyageScreen() {
     setPhase('arrived');
     setJournal('pressing');
   }, []);
+  const toLight = useCallback(() => setLight(true), []);
   const journalShut = () => {
     // The start button is gone.
     if (journal === 'pressing') focusInPlace(todayRef.current);
@@ -95,11 +109,16 @@ function VoyageScreen() {
 
   const results = stamped ? arrival : null;
   const stamp = results?.day.stamp;
+  const danger = phase === 'arrived' ? null : (voyage?.danger ?? null);
   const streak = (results ?? voyage)?.streak;
   return (
-    <div className="voyage day-colours">
+    <div
+      className={`voyage day-colours${danger && !light ? ' voyage--stormy' : ''}${results ? ' voyage--arrived' : ''}`}
+    >
       <PageTitle title={pageTitle('Daily voyage')} />
+      {danger && <StormOnPage kind={danger.kind} />}
       <div className="voyage-top">
+        {danger && <StormySky kind={danger.kind} />}
         {/* The title and the streak read as one sentence. */}
         <h1>
           <span>Daily</span> <span>voyage</span>
@@ -125,7 +144,13 @@ function VoyageScreen() {
         </button>
       </div>
       {voyage ? (
-        <Journey voyage={voyage} arrival={arrival} phase={phase} onArrived={arrived} />
+        <Journey
+          voyage={voyage}
+          arrival={arrival}
+          phase={phase}
+          onArrived={arrived}
+          onLight={toLight}
+        />
       ) : (
         <div className="journey" />
       )}
@@ -145,7 +170,9 @@ function VoyageScreen() {
                 <strong className="figure">{results.score}/10</strong>{' '}
                 {formatClock(results.durationMs, { tenths: true })}
               </p>
-              <AboutTag day={results.day} onClick={() => atlasRef.current?.showModal()} />
+              {results.atlas && (
+                <AboutTag day={results.day} onClick={() => atlasRef.current?.showModal()} />
+              )}
               <Countdown until={results.nextAt} />
             </div>
           </>
@@ -176,7 +203,7 @@ function VoyageScreen() {
       {inRound && (
         <div className="voyage-round" role="status">
           <div>
-            <p className="lettering">Ten questions</p>
+            <p className="lettering">Ten questions{voyage?.danger && ', all typed'}</p>
             <div className="voyage-round-bar" aria-hidden="true" />
           </div>
         </div>
@@ -187,14 +214,22 @@ function VoyageScreen() {
             voyage,
             days: arrival ? [...voyage.days, arrival.day] : voyage.days,
             owner: username,
+            daysOff: (arrival ?? voyage).daysOff,
           }}
           button={bookRef}
           pressing={journal === 'pressing'}
+          dayOff={
+            journal === 'dayOff'
+              ? 'used'
+              : journal === 'pressing' && arrival && arrival.daysOff > voyage.daysOff
+                ? 'earned'
+                : null
+          }
           onLeaving={() => setStamped(arrival !== null)}
           onClosed={journalShut}
         />
       )}
-      {results && <AtlasPage ref={atlasRef} day={results.day} atlas={results.atlas} />}
+      {results?.atlas && <AtlasPage ref={atlasRef} day={results.day} atlas={results.atlas} />}
     </div>
   );
 }
