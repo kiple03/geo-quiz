@@ -88,6 +88,8 @@ describe('VoyageScreen', () => {
 
     const press = await screen.findByRole('button', { name: 'Press the stamp' }, WAIT);
     expect(screen.queryByAltText('Stamp: The Bahamas')).not.toBeInTheDocument();
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
     await userEvent.click(press);
     expect(await screen.findByAltText('Stamp: The Bahamas', undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -106,6 +108,9 @@ describe('VoyageScreen', () => {
     expect(within(board).getAllByRole('listitem')[3]).toHaveTextContent('4Ann8/10 · 1:04.3');
     expect(screen.queryByRole('button', { name: /Start/ })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'You have arrived: The Bahamas' })).toHaveFocus();
+    // The page stays at the painting.
+    expect(scrolled).not.toHaveBeenCalled();
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
 
     await userEvent.click(screen.getByRole('button', { name: 'About the Bahamas' }));
     const page = screen.getByRole('dialog', { name: 'The Bahamas' });

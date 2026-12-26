@@ -375,8 +375,6 @@ a.voyage-start {
     height: auto;
     padding: 26px 28px 34px 0;
     align-self: start;
-    /* Focus comes here after the round: the painting and its stamp stay in view. */
-    scroll-margin-bottom: -400px;
   }
 
   .voyage--arrived .voyage-board {

@@ -175,8 +175,9 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
       api.stormsSeen(last.date);
       setStormsOver(true);
     }
-    // The start button is gone.
-    if (journal === 'pressing') focusInPlace(todayRef.current);
+    // The start button is gone. The results are taller than the screen, so bringing all of them
+    // into view would scroll the painting and its stamp away.
+    if (journal === 'pressing') todayRef.current?.focus({ preventScroll: true });
     setJournal('shut');
   };
 
