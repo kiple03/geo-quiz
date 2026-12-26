@@ -7,31 +7,33 @@ import type {
   VoyageEntry,
 } from '../voyage';
 import algeria from './algeria.webp';
-import canadaInk from './canada-ink.webp';
 import canada from './canada.webp';
 import darkRain from './dark-rain.webp';
 import darkSand from './dark-sand.webp';
 import darkSea from './dark-sea.webp';
 import darkSnow from './dark-snow.webp';
-import iceland from './iceland.webp';
-import irelandInk from './ireland-ink.webp';
-import ireland from './ireland.webp';
+import guatemala from './guatemala.webp';
+import guatemalaInk from './guatemala-ink.webp';
+import kenya from './kenya.webp';
 import monaco from './monaco.webp';
-import norway from './norway.webp';
+import morocco from './morocco.webp';
+import rainSwitzerland from './rain-switzerland.webp';
+import snowCanada from './snow-canada.webp';
+import snowIceland from './snow-iceland.webp';
 import stampAlgeria from './stamp-algeria.webp';
 import stampCanada from './stamp-canada.webp';
+import stampGuatemala from './stamp-guatemala.webp';
 import stampIceland from './stamp-iceland.webp';
+import stampKenya from './stamp-kenya.webp';
 import stampMonaco from './stamp-monaco.webp';
-import stampNorway from './stamp-norway.webp';
+import stampMorocco from './stamp-morocco.webp';
 import stampSwitzerland from './stamp-switzerland.webp';
 import stampTunisia from './stamp-tunisia.webp';
 import stampUk from './stamp-uk.webp';
-import stampUsa from './stamp-usa.webp';
 import switzerland from './switzerland.webp';
+import switzerlandInk from './switzerland-ink.webp';
 import tunisia from './tunisia.webp';
 import uk from './uk.webp';
-import usaInk from './usa-ink.webp';
-import usa from './usa.webp';
 
 /**
  * A made-up voyage to try the page with: no server, no round, and it starts again when the
@@ -66,26 +68,26 @@ export const TRIAL_PLAYERS: readonly VoyageEntry[] = [
   { username: 'Signe', score: 8, durationMs: 80_100, you: false },
 ];
 
-// A picture is 2 px wider than its day, under the next one, so no seam shows. The last one
-// ends in its own scene, so it shows nothing of today's country.
-const norwayToIceland = [
-  day('2027-01-01', 'NOR', 'Norway', at(norway, 0, 1812), { url: stampNorway, width: 45 }),
-  day('2027-01-02', 'GBR', 'United Kingdom', at(uk, 1810, 1942), { url: stampUk, width: 28 }),
-  day('2027-01-03', 'IRL', 'Ireland', at(ireland, 3750, 1942), null, at(irelandInk, 3490, 2530)),
-  day('2027-01-04', 'ISL', 'Iceland', at(iceland, 5690, 1912), { url: stampIceland, width: 46 }),
+// One country of each kind of landscape. A picture is 2 px wider than its day, under the next
+// one, so no seam shows. The last one ends in its own scene, so it shows nothing of today's country.
+const canadaToKenya = [
+  day('2027-01-01', 'CAN', 'Canada', at(canada, 0, 1812), { url: stampCanada, width: 52 }),
+  day('2027-01-02', 'GBR', 'United Kingdom', at(uk, 1810, 2442), { url: stampUk, width: 28 }),
+  day('2027-01-03', 'MAR', 'Morocco', at(morocco, 4250, 2482), { url: stampMorocco, width: 46 }),
+  day('2027-01-04', 'KEN', 'Kenya', at(kenya, 6730, 2182), { url: stampKenya, width: 46 }),
 ];
-const CANADA = ['2027-01-05', 'CAN', 'Canada', at(canada, 7600, 3882)] as const;
-const USA = ['2027-01-06', 'USA', 'United States', at(usa, 11_480, 2060)] as const;
+const SWITZERLAND = ['2027-01-05', 'CHE', 'Switzerland', at(switzerland, 8910, 2182)] as const;
+const GUATEMALA = ['2027-01-06', 'GTM', 'Guatemala', at(guatemala, 11_090, 3550)] as const;
 
 const voyage: Voyage = {
   days: [
-    ...norwayToIceland,
-    day(...CANADA, { url: stampCanada, width: 52 }),
-    day(...USA, { url: stampUsa, width: 52 }),
+    ...canadaToKenya,
+    day(...SWITZERLAND, { url: stampSwitzerland, width: 46 }),
+    day(...GUATEMALA, { url: stampGuatemala, width: 46 }),
   ],
-  streak: 3,
-  edge: 13_220,
-  boat: 13_120,
+  streak: 6,
+  edge: 14_320,
+  boat: 14_220,
   ride: 'boat',
   ship: null,
   danger: null,
@@ -101,9 +103,9 @@ const voyage: Voyage = {
 const awayVoyage: Voyage = {
   ...voyage,
   days: [
-    ...norwayToIceland,
-    day(...CANADA, null, at(canadaInk, 7340, 4470)),
-    day(...USA, null, at(usaInk, 11_220, 2320)),
+    ...canadaToKenya,
+    day(...SWITZERLAND, null, at(switzerlandInk, 8650, 2770)),
+    day(...GUATEMALA, null, at(guatemalaInk, 10_830, 3970)),
   ],
   streak: 0,
 };
@@ -111,35 +113,39 @@ const awayVoyage: Voyage = {
 // Sundays (`/voyage?sunday=sea`), a week for each danger.
 const seaVoyage: Voyage = {
   ...voyage,
-  danger: { kind: 'sea', from: 9460, dark: at(darkSea, 8900, 4400), water: 10_900 },
+  danger: { kind: 'sea', from: 10_560, dark: at(darkSea, 10_000, 4400), water: 13_100 },
 };
-const snowVoyage: Voyage = {
-  ...voyage,
-  days: voyage.days.slice(0, -1),
-  streak: 2,
-  edge: 10_760,
-  boat: 10_230,
-  ride: 'sledge',
-  ship: 11_000,
-  danger: { kind: 'snow', from: 6110, dark: at(darkSnow, 5550, 5350), water: null },
-};
-const overLand = (
+const otherWeek = (
   first: number,
   names: readonly [id: string, name: string, picture: JourneyPicture, stamp: string][],
-  danger: Pick<Voyage, 'ride' | 'danger'>,
+  danger: Pick<Voyage, 'ride' | 'danger'> & Partial<Voyage>,
 ): Voyage => ({
   ...voyage,
   days: names.map(([id, name, picture, url], i) =>
-    day(`2027-01-${first + i}`, id, name, picture, { url, width: 46 }),
+    day(`2027-01-${String(first + i).padStart(2, '0')}`, id, name, picture, { url, width: 46 }),
   ),
-  start: `2027-01-${first}`,
+  start: `2027-01-${String(first).padStart(2, '0')}`,
   streak: names.length,
   edge: 3700,
   boat: 3330,
   ...danger,
 });
-const sandVoyage = overLand(
-  15,
+const snowVoyage = otherWeek(
+  4,
+  [
+    ['ISL', 'Iceland', at(snowIceland, 0, 1912), stampIceland],
+    ['CAN', 'Canada', at(snowCanada, 1910, 3882), stampCanada],
+  ],
+  {
+    edge: 5070,
+    boat: 4540,
+    ride: 'sledge',
+    ship: 5310,
+    danger: { kind: 'snow', from: 420, dark: at(darkSnow, 0, 5210), water: null },
+  },
+);
+const sandVoyage = otherWeek(
+  13,
   [
     ['DZA', 'Algeria', at(algeria, 0, 2502), stampAlgeria],
     ['TUN', 'Tunisia', at(tunisia, 2500, 1102), stampTunisia],
@@ -149,11 +155,11 @@ const sandVoyage = overLand(
     danger: { kind: 'sand', from: -1400, dark: at(darkSand, 0, 3620), water: null },
   },
 );
-const rainVoyage = overLand(
-  22,
+const rainVoyage = otherWeek(
+  16,
   [
     ['MCO', 'Monaco', at(monaco, 0, 2452), stampMonaco],
-    ['CHE', 'Switzerland', at(switzerland, 2450, 1152), stampSwitzerland],
+    ['CHE', 'Switzerland', at(rainSwitzerland, 2450, 1152), stampSwitzerland],
   ],
   {
     ride: 'horses',
@@ -166,9 +172,9 @@ const savedVoyage: Voyage = {
   ...voyage,
   days: [
     ...voyage.days.slice(0, -1),
-    { ...day(...USA, null, at(usaInk, 11_220, 2320)), dayOff: true },
+    { ...day(...GUATEMALA, null, at(guatemalaInk, 10_830, 3970)), dayOff: true },
   ],
-  streak: 2,
+  streak: 5,
   dayOffUsed: true,
 };
 

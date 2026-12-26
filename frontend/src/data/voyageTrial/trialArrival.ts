@@ -17,7 +17,7 @@ import stampLibya from './stamp-libya.webp';
 import stampLiechtenstein from './stamp-liechtenstein.webp';
 import stampUsa from './stamp-usa.webp';
 import { TRIAL_PLAYERS } from './trialVoyage';
-import usa from './usa.webp';
+import usa from './snow-usa.webp';
 
 const at = (url: string, from: number, width: number): JourneyPicture => ({ url, from, width });
 const DAY_MS = 86_400_000;
@@ -63,20 +63,20 @@ function countryOf({ ride }: Voyage): Country {
       return bahamasDay();
     case 'sledge':
       return {
-        day: day('2027-01-06', 'USA', 'United States', 11_480, at(usa, 11_480, 2060), {
+        day: day('2027-01-06', 'USA', 'United States', 5790, at(usa, 5790, 2060), {
           url: stampUsa,
           width: 52,
         }),
-        end: 13_540,
-        boat: 10_355,
-        ship: 11_850,
-        view: 12_500,
+        end: 7850,
+        boat: 4665,
+        ship: 6160,
+        view: 6810,
         scene: { narrow: cityNarrow, wide: cityWide },
         atlas: null,
       };
     case 'camels':
       return {
-        day: day('2027-01-17', 'LBY', 'Libya', 3600, at(libya, 3600, 1600), {
+        day: day('2027-01-15', 'LBY', 'Libya', 3600, at(libya, 3600, 1600), {
           url: stampLibya,
           width: 46,
         }),
@@ -89,7 +89,7 @@ function countryOf({ ride }: Voyage): Country {
       };
     case 'horses':
       return {
-        day: day('2027-01-24', 'LIE', 'Liechtenstein', 3600, at(liechtenstein, 3600, 1600), {
+        day: day('2027-01-18', 'LIE', 'Liechtenstein', 3600, at(liechtenstein, 3600, 1600), {
           url: stampLiechtenstein,
           width: 46,
         }),
@@ -108,16 +108,16 @@ const bahamasDay = (): Country => ({
     date: '2027-01-07',
     countryId: 'BHS',
     name: 'The Bahamas',
-    from: 13_220,
+    from: 14_320,
     // From where its colours begin in the sea.
-    picture: { url: bahamas, from: 13_040, width: 2320 },
-    ink: { url: ink, from: 12_960, width: 2400 },
+    picture: { url: bahamas, from: 13_740, width: 2320 },
+    ink: { url: ink, from: 13_660, width: 2400 },
     missed: false,
     dayOff: false,
     stamp: { url: stampBahamas, width: 46 },
   },
-  end: 15_360,
-  boat: 14_290,
+  end: 16_060,
+  boat: 14_990,
   ship: null,
   view: null,
   scene: { narrow: seaNarrow, wide: seaWide },

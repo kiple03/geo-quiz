@@ -18,7 +18,7 @@ beforeEach(() => {
 describe('the Daily voyage on the home page (ADR 0067)', () => {
   it('leads to the voyage, and says nothing of today’s country before the round', async () => {
     const { container } = renderApp('/');
-    await waitFor(() => expect(strip()).toHaveAccessibleName(/^Daily voyage 3 days/));
+    await waitFor(() => expect(strip()).toHaveAccessibleName(/^Daily voyage 6 days/));
     expect(strip()).toHaveAttribute('href', '/voyage');
     expect(within(strip()).getByText('?')).toBeInTheDocument();
     expect(container.innerHTML).not.toMatch(/bahamas/i);
