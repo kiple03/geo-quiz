@@ -155,6 +155,11 @@
   animation: none;
 }
 
+/* A ride waiting ashore isn't on these waves: it is there once the storm has passed. */
+.storm-swell .journey-ride:not(.journey-ride--boat) {
+  visibility: hidden;
+}
+
 .storm-unknown {
   position: absolute;
   top: calc(260 * var(--px));
