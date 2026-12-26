@@ -10,7 +10,6 @@ import {
   type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import type { VoyageDay } from '../../../data/voyage';
 import { motionEnabled } from '../../../settings/motion';
 import {
   SHUT_LANDS_MS,
@@ -24,21 +23,12 @@ import {
   turnPage,
 } from './bookMotion';
 import buckleUrl from './buckle.webp';
+import { courseTo } from './course';
 import coverUrl from './cover.webp';
 import handStampUrl from './hand-stamp.webp';
 import './Journal.css';
-import JournalPage, { type JournalContent } from './JournalPage';
-import {
-  PAGE_HEIGHT,
-  PAGE_WIDTH,
-  lineTo,
-  monthOfWeek,
-  monthsOf,
-  slotOf,
-  weekOf,
-  type Half,
-  type Spread,
-} from './layout';
+import JournalPage, { Place, type JournalContent } from './JournalPage';
+import { PAGE_HEIGHT, PAGE_WIDTH, SLOTS, weekOf, weeksOf, type Half, type Spread } from './layout';
 import openUrl from './open.webp';
 import { drawable, journalReady, ticketReady } from './pictures';
 import smallBookUrl from './small-book.webp';
@@ -124,12 +114,14 @@ function Journal({
   const bookRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<HTMLButtonElement>(null);
   const today = content.days.length - 1;
-  const months = useMemo(() => monthsOf(content.voyage), [content.voyage]);
-  const first = pressing ? weekOf(today) : 'months';
+  const weeks = useMemo(() => weeksOf(content.voyage), [content.voyage]);
+  const first = pressing ? weekOf(weeks, today) : 'months';
   const [pages, setPages] = useState<Pages>(() => inTheAir(first));
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>('moving');
   const [leaving, setLeaving] = useState(false);
+  /** Today's place lights up, as its stamp comes. */
+  const [lit, setLit] = useState(false);
   /** The week last opened. */
   const [lastRead, setLastRead] = useState(0);
   const [zoomed, setZoomed] = useState<{ name: string; url: string } | null>(null);
@@ -295,7 +287,7 @@ function Journal({
         if (stage.stopped || shutting.current) return;
         await tearTicket(stage, book, today, {
           lift: () => flushSync(() => setTicket('out')),
-          turn: () => turnTo(stage, book, 'months', weekOf(today)),
+          turn: () => turnTo(stage, book, 'months', weekOf(weeks, today)),
           land: () => flushSync(() => setTicket('landed')),
           over: () => stage.stopped || shutting.current,
         });
@@ -307,7 +299,7 @@ function Journal({
       }
       await stage.wait(calm ? 0 : 180);
       if (stage.stopped) return;
-      await stampComesIn(stage, book, calm);
+      await stampComesIn(stage, book, calm, () => flushSync(() => setLit(true)));
       if (stage.stopped) return;
       flushSync(() => setStep('ready'));
       pressRef.current?.focus({ preventScroll: true });
@@ -345,7 +337,9 @@ function Journal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const lastWeek = weekOf(Math.min(content.days.length, content.voyage.length - 1));
+  // To the end of this month: the months to come stay sealed.
+  const thisWeek = weekOf(weeks, today);
+  const lastWeek = weeks.findLastIndex(({ month }) => month === weeks[thisWeek].month);
   const at = pages.low;
   const goTo = async (to: Spread) => {
     const [stage, book] = [stageRef.current, bookRef.current];
@@ -364,7 +358,7 @@ function Journal({
     }
   };
   const goOn = () => {
-    if (at === 'months') void goTo(weekOf(content.days.length - 1));
+    if (at === 'months') void goTo(thisWeek);
     else if (at < lastWeek) void goTo(at + 1);
   };
   const goBack = () => {
@@ -402,6 +396,7 @@ function Journal({
       spread={on}
       half={half}
       next={!pressing}
+      taken={lit ? today : undefined}
       stormsFrom={step === 'pressed' ? undefined : stormsFrom}
       copy={copy}
       tearing={dayOff === 'used' && ticket !== 'landed'}
@@ -414,7 +409,7 @@ function Journal({
   );
   // Out while a week is open. On its way back in it still says the month it hung out for.
   const ribbonOut = open && !leaving && at !== 'months';
-  const ribbonMonth = monthOfWeek(months, at === 'months' ? lastRead : at);
+  const ribbonMonth = weeks[at === 'months' ? lastRead : at].month;
 
   return (
     <dialog
@@ -481,18 +476,20 @@ function Journal({
                   </div>
                 );
               })}
-              <div data-part="flip" className="journal-book-half journal-book-flip">
-                <img
-                  data-part="cover"
-                  className="journal-book-cover"
-                  src={coverUrl}
-                  alt=""
-                  decoding="sync"
-                />
-                <div data-part="top" className="journal-book-top" inert={step !== 'reading'}>
-                  <div className="journal-book-top-page">
-                    {page('top', pages.top)}
-                    <span data-part="top-shade" className="journal-book-shade" />
+              <div data-part="cover-plane" className="journal-book-half journal-book-cover-plane">
+                <div data-part="flip" className="journal-book-flip">
+                  <img
+                    data-part="cover"
+                    className="journal-book-cover"
+                    src={coverUrl}
+                    alt=""
+                    decoding="sync"
+                  />
+                  <div data-part="top" className="journal-book-top" inert={step !== 'reading'}>
+                    <div className="journal-book-top-page">
+                      {page('top', pages.top)}
+                      <span data-part="top-shade" className="journal-book-shade" />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -503,7 +500,9 @@ function Journal({
                 <img data-part="small" className="journal-book-small" src={smallBookUrl} alt="" />
               </div>
             </div>
-            {pressing && !leaving && ticket === 'away' && <HandStamp days={content.days} />}
+            {pressing && !leaving && ticket === 'away' && (
+              <HandStamp content={content} lit={lit} pressed={step === 'pressed'} />
+            )}
             {ticket === 'out' && (
               <div data-part="ticket" className="journal-ticket" aria-hidden="true">
                 <img data-part="ticket-rest" src={restUrl} alt="" decoding="sync" />
@@ -515,11 +514,11 @@ function Journal({
             <div className={`journal-ribbon${ribbonOut ? ' journal-ribbon--out' : ''}`}>
               <button
                 type="button"
-                aria-label={`${ribbonMonth.name}, all months`}
+                aria-label={`${ribbonMonth}, all months`}
                 inert={!ribbonOut}
                 onClick={() => void goTo('months')}
               >
-                {ribbonMonth.name.slice(0, 3)}
+                {ribbonMonth.slice(0, 3)}
               </button>
             </div>
           )}
@@ -594,47 +593,58 @@ function Strip({ front, back, n = 0 }: { front: ReactNode; back: ReactNode; n?: 
   );
 }
 
-/** What comes over the open pages for the last day: its red line, its wet ink and the stamp. */
-function HandStamp({ days }: { days: VoyageDay[] }) {
+/**
+ * What comes over the open pages for the last day: its red line, its place that lights up, its wet
+ * ink and the stamp.
+ */
+function HandStamp({
+  content: { days, voyage },
+  lit,
+  pressed,
+}: {
+  content: JournalContent;
+  lit: boolean;
+  pressed: boolean;
+}) {
   const today = days.length - 1;
-  const { half, stamp } = slotOf(today);
+  const weeks = weeksOf(voyage);
+  const at = weekOf(weeks, today);
+  const { half, stamp } = SLOTS[today - weeks[at].from];
   const middle = {
     '--x': `${stamp.x}%`,
     '--y': `${stamp.y / 2 + (half === 'low' ? 50 : 0)}%`,
   } as CSSProperties;
   const ink = days[today].stamp;
+  const line = courseTo(days.slice(0, -1), weeks, today, at);
   return (
     <div className="hand-stamp" style={middle} aria-hidden="true">
-      {(['top', 'low'] as const).map((side) => {
-        const line = lineTo(days, today, side);
-        return (
-          line && (
-            <svg
-              key={side}
-              className={`journal-line hand-stamp-line--${side}`}
-              viewBox={`0 0 ${PAGE_WIDTH} ${PAGE_HEIGHT}`}
-              focusable="false"
-            >
-              <mask
-                id={`pen-${side}`}
-                maskUnits="userSpaceOnUse"
-                x="-20"
-                y="-20"
-                width="640"
-                height="540"
-              >
-                <path
-                  data-part={`pen-${side}`}
-                  className="hand-stamp-pen"
-                  d={line}
-                  pathLength={1}
-                />
-              </mask>
-              <path d={line} mask={`url(#pen-${side})`} />
-            </svg>
-          )
-        );
-      })}
+      {line && !pressed && (
+        <svg
+          className="journal-line journal-line--course"
+          viewBox={`0 0 ${PAGE_WIDTH} ${2 * PAGE_HEIGHT}`}
+          focusable="false"
+        >
+          <mask
+            id="pen"
+            maskUnits="userSpaceOnUse"
+            x="-20"
+            y="-20"
+            width={PAGE_WIDTH + 40}
+            height={2 * PAGE_HEIGHT + 40}
+          >
+            <path data-part="pen" className="hand-stamp-pen" d={line} pathLength={1} />
+          </mask>
+          <path d={line} mask="url(#pen)" />
+        </svg>
+      )}
+      <div className={`hand-stamp-page hand-stamp-page--${half}`}>
+        <Place
+          week={weeks[at]}
+          index={today}
+          start={voyage.start}
+          state={pressed ? 'goes' : lit ? 'lights' : 'hidden'}
+        />
+      </div>
       {ink && (
         <img
           data-part="wet"
@@ -656,9 +666,8 @@ const FALLS = 'cubic-bezier(.7, 0, 1, .6)';
 const LEAVES = 'cubic-bezier(.5, 0, .5, 1)';
 
 /** The red line sets off (or the storms roll in), and the stamp comes to hang over its place. */
-async function stampComesIn(stage: Stage, book: Element, calm: boolean) {
+async function stampComesIn(stage: Stage, book: Element, calm: boolean, light: () => void) {
   const storms = [...book.querySelectorAll('.journal-book-inside .journal-storm--coming')];
-  let line: Promise<unknown> = Promise.resolve();
   if (storms.length > 0) {
     // The light goes, and comes back.
     stage.play(
@@ -687,22 +696,16 @@ async function stampComesIn(stage: Stage, book: Element, calm: boolean) {
       ),
     );
     if (stage.stopped) return;
-  } else {
-    const pens = [part(book, 'pen-top'), part(book, 'pen-low')].filter((pen) => pen !== null);
-    const each = 1050 / Math.max(1, pens.length);
-    line = Promise.all(
-      pens.map((pen, i) =>
-        stage.play(
-          pen,
-          [{ strokeDashoffset: 1.02 }, { strokeDashoffset: 0 }],
-          each,
-          'cubic-bezier(.4, .1, .4, 1)',
-          each * i,
-        ),
-      ),
-    );
   }
-  const wait = calm ? 0 : 560;
+  light();
+  const line = stage.play(
+    part(book, 'pen'),
+    [{ strokeDashoffset: 1.02 }, { strokeDashoffset: 0 }],
+    1050,
+    'cubic-bezier(.4, .1, .4, 1)',
+  );
+  // First the line, then the question mark wonders, then the stamp.
+  const wait = calm ? 0 : 1250;
   stage.play(
     part(book, 'shadow'),
     [

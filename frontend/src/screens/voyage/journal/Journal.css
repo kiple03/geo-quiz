@@ -112,6 +112,17 @@
 }
 
 .journal-book-flip {
+  position: absolute;
+  inset: 0;
+}
+
+/*
+ * The cover is a flat picture of its own too: swinging through the many strips of the pages, it
+ * went under them for a moment in Safari. It is seen from its hinge, so on edge it is just a line.
+ */
+.journal-book-cover-plane {
+  perspective: calc(var(--w) * 4.6);
+  perspective-origin: 50% 0;
   transform: translateZ(2.4px);
 }
 
@@ -244,6 +255,13 @@
   pointer-events: none;
 }
 
+/* The red line from stamp to stamp. */
+.journal-line--course {
+  overflow: hidden;
+  stroke-width: 4.4;
+  stroke-dasharray: 11 9;
+}
+
 .journal-line--faint {
   opacity: 0.22;
 }
@@ -287,19 +305,54 @@ button.journal-stamp {
   mask: linear-gradient(#000 40%, transparent 60%) 0 100% / 100% 300% no-repeat;
 }
 
-/* The day to come. */
-.journal-next {
+/* A day to come waits for its stamp: sepia, and the next one red. */
+.journal-place {
   position: absolute;
   display: grid;
-  box-sizing: border-box;
-  place-items: center;
-  aspect-ratio: 1;
-  border: 3px dashed var(--color-red);
-  border-radius: 50%;
-  color: var(--color-red);
-  font-size: calc(var(--w) * 0.052);
-  font-weight: 600;
+  aspect-ratio: 220 / 180;
+  color: #7d5f38;
+  opacity: 0.66;
   translate: -50% -50%;
+  pointer-events: none;
+}
+
+.journal-place--red {
+  color: var(--color-red);
+  opacity: 1;
+}
+
+.journal-place--hidden {
+  opacity: 0;
+}
+
+.journal-place > * {
+  grid-area: 1 / 1;
+}
+
+.journal-place-mark {
+  position: relative;
+  transform-origin: 50% 70%;
+}
+
+.journal-place-mark img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.journal-place--red img:first-child,
+.journal-place:not(.journal-place--red) img:last-child {
+  opacity: 0;
+}
+
+.journal-place-day {
+  align-self: end;
+  justify-self: center;
+  margin-bottom: 9%;
+  font: 700 calc(var(--w) * 0.05) / 1 var(--font-letter);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .journal-week {
@@ -380,20 +433,10 @@ button.journal-stamp {
   height: auto;
 }
 
-.journal-heap:empty::before {
-  content: '';
-  position: absolute;
-  inset: 18% 20%;
-  border: 2px dotted #8a7a5c77;
-  border-radius: 8px;
-}
-
-.journal-month--now .journal-heap::after {
-  content: '';
-  position: absolute;
-  inset: -6% -5%;
-  border: 2.5px dashed var(--color-red);
-  border-radius: 50%;
+.journal-heap .journal-letter {
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 /* The corners that turn the page, and the ribbon that leads back to the months. */
@@ -479,17 +522,97 @@ button.journal-stamp {
   pointer-events: none;
 }
 
-.hand-stamp .journal-line {
-  height: 50%;
+/* The page today's stamp comes on. */
+.hand-stamp-page {
+  position: absolute;
+  inset: 0 0 50%;
 }
 
-.hand-stamp .hand-stamp-line--low {
-  top: 50%;
+.hand-stamp-page--low {
+  inset: 50% 0 0;
+}
+
+/* The line comes, and the question mark takes its colour and wonders. */
+.journal-place--lights,
+.journal-place--lights img {
+  animation: journal-place-lights 0.8s 0.55s ease-out backwards;
+}
+
+.journal-place--lights img:first-child {
+  animation-name: journal-place-sepia;
+}
+
+.journal-place--lights img:last-child {
+  animation-name: journal-place-red;
+}
+
+.journal-place--lights .journal-place-mark {
+  animation: journal-place-wonders 1.15s 0.6s ease-in-out;
+}
+
+@keyframes journal-place-lights {
+  from {
+    color: #7d5f38;
+    opacity: 0.66;
+  }
+}
+
+@keyframes journal-place-sepia {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes journal-place-red {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes journal-place-wonders {
+  20% {
+    transform: rotate(-11deg) scale(1.05);
+  }
+
+  45% {
+    transform: rotate(9deg) scale(1.08);
+  }
+
+  70% {
+    transform: rotate(-4deg) scale(1.03);
+  }
+}
+
+/* The stamp lands, and what was there gives way under it. */
+.journal-place--goes {
+  opacity: 0;
+  animation: journal-place-goes 0.5s ease-out;
+}
+
+.journal-place--goes .journal-place-mark {
+  transform-origin: 50% 39%;
+  animation: journal-place-spreads 0.5s cubic-bezier(0.1, 0.7, 0.3, 1);
+}
+
+.journal-place--goes .journal-place-day {
+  opacity: 0;
+}
+
+@keyframes journal-place-goes {
+  from {
+    opacity: 0.55;
+  }
+}
+
+@keyframes journal-place-spreads {
+  to {
+    transform: scale(1.35);
+  }
 }
 
 .hand-stamp-pen {
   stroke: #fff;
-  stroke-width: 16;
+  stroke-width: 26;
   stroke-dasharray: 1 1.1;
   stroke-dashoffset: 1.02;
 }

@@ -1,4 +1,8 @@
-import type { Voyage, VoyageDay } from '../../../data/voyage';
+import { useMemo } from 'react';
+import type { Voyage, VoyageDay, VoyageStamp } from '../../../data/voyage';
+import askRedUrl from './ask-red.svg?no-inline';
+import askUrl from './ask.svg?no-inline';
+import { courseTo, courses } from './course';
 import curlBackUrl from './curl-back.svg?no-inline';
 import curlNextUrl from './curl-next.svg?no-inline';
 import {
@@ -6,15 +10,16 @@ import {
   PAGE_WIDTH,
   dayLabel,
   daysOn,
-  firstWeek,
-  lineTo,
   monthsOf,
-  slotOf,
+  SLOTS,
   weekLabel,
   weekOf,
+  weeksOf,
   type Half,
   type Spread,
+  type Week as WeekDays,
 } from './layout';
+import letterUrl from './letter.svg?no-inline';
 import stormUrl from './storm.webp';
 import ticketUrl from './ticket-ship.webp';
 import stubUrl from './ticket-stub.webp';
@@ -35,8 +40,10 @@ interface JournalPageProps {
   /** Null: an empty page. */
   spread: Spread | null;
   half: Half;
-  /** The ring for the day to come; left out while today's stamp is being pressed. */
+  /** The day to come is marked; not while today's stamp is being pressed. */
   next?: boolean;
+  /** The day whose place is drawn over the pages, as its stamp comes. */
+  taken?: number;
   /** Storms from this day on are still to roll in. */
   stormsFrom?: number;
   /** The last day's ticket is still to be torn, and the red line to go past that day. */
@@ -99,32 +106,27 @@ function Week({
   week,
   half,
   next = true,
+  taken,
   stormsFrom = Infinity,
   tearing = false,
   torn = false,
   copy,
   onStamp,
 }: Omit<JournalPageProps, 'spread'> & { week: number }) {
-  const shown = daysOn(week, half, days.length);
-  const lines = daysOn(week, 'top', days.length)
-    .concat(daysOn(week, 'low', days.length))
-    .flatMap((index) => lineTo(days, index, half) ?? []);
+  const weeks = useMemo(() => weeksOf(voyage), [voyage]);
+  const spread = weeks[week];
+  const shown = daysOn(spread, half, days.length);
   const toCome = next && days.length < voyage.length ? days.length : -1;
-  const ring = daysOn(week, half, toCome + 1).includes(toCome) ? slotOf(toCome).storm : null;
-  // A new page begins with the line that leads on to it.
-  if (ring && toCome % 7 === 0 && !days.at(-1)?.missed) lines.push('M-4 330C30 300 44 262 66 232');
-  // Past a day off, on to the day to come.
-  const past =
-    next && !tearing && days.at(-1)?.dayOff && weekOf(days.length) === week
-      ? lineTo(days, days.length, half)
-      : undefined;
+  // A new page begins with the line that leads on to it; past a day off it goes on too.
+  const leads = weeks.some(({ from }) => from === toCome) || (days.at(-1)?.dayOff && !tearing);
+  const ahead = toCome >= 0 && leads ? courseTo(days, weeks, toCome, week) : null;
   return (
     <>
-      <Lines paths={lines} />
-      {past && <Lines paths={[past]} coming={torn} />}
+      <Course paths={courses(days, weeks, week)} half={half} />
+      {ahead && <Course paths={[ahead]} half={half} coming={torn} />}
       {shown.map((index) => {
         const day = days[index];
-        const { stamp, storm } = slotOf(index);
+        const { stamp, storm } = SLOTS[index - spread.from];
         if (day.dayOff) {
           const coming = tearing && index === days.length - 1;
           return (
@@ -184,27 +186,83 @@ function Week({
           </button>
         );
       })}
-      {ring && (
-        <span className="journal-next" style={place(ring.x, ring.y, 33)}>
-          {dayLabel(voyage.start, toCome)}
-        </span>
-      )}
-      {half === 'low' && <span className="journal-week">{weekLabel(voyage.start, week)}</span>}
+      {daysOn(spread, half, voyage.length)
+        .filter((index) => index >= days.length)
+        .map((index) => (
+          <Place
+            key={index}
+            week={spread}
+            index={index}
+            start={voyage.start}
+            state={index === taken ? 'hidden' : index === toCome ? 'red' : undefined}
+          />
+        ))}
+      {half === 'low' && <span className="journal-week">{weekLabel(voyage.start, spread)}</span>}
     </>
   );
 }
 
-const Lines = ({
+const LOOKS = {
+  waits: '',
+  red: ' journal-place--red',
+  lights: ' journal-place--red journal-place--lights',
+  goes: ' journal-place--red journal-place--goes',
+  hidden: ' journal-place--hidden',
+};
+
+/** The place that waits for a day's stamp: a question mark, sepia and red, and the date. */
+export function Place({
+  week,
+  index,
+  start,
+  state = 'waits',
+}: {
+  week: WeekDays;
+  index: number;
+  start: string;
+  /** `lights`: turns red as the red line comes; `goes`: the stamp lands on it. */
+  state?: 'waits' | 'red' | 'lights' | 'goes' | 'hidden';
+}) {
+  const { stamp } = SLOTS[index - week.from];
+  return (
+    <span
+      className={`journal-place${LOOKS[state]}`}
+      style={place(stamp.x, stamp.y, 40, stamp.turn)}
+    >
+      <span className="journal-place-mark">
+        <img src={askUrl} alt="" decoding="sync" draggable={false} />
+        <img src={askRedUrl} alt="" decoding="sync" draggable={false} />
+      </span>
+      <span className="journal-place-day">{dayLabel(start, index)}</span>
+    </span>
+  );
+}
+
+/** The red line, one page's part of it. */
+const Course = ({
   paths,
-  faint = false,
+  half,
   coming = false,
 }: {
   paths: string[];
-  faint?: boolean;
+  half: Half;
   coming?: boolean;
 }) => (
   <svg
-    className={`journal-line${faint ? ' journal-line--faint' : ''}${coming ? ' journal-line--coming' : ''}`}
+    className={`journal-line journal-line--course${coming ? ' journal-line--coming' : ''}`}
+    viewBox={`0 ${half === 'low' ? PAGE_HEIGHT : 0} ${PAGE_WIDTH} ${PAGE_HEIGHT}`}
+    aria-hidden="true"
+    focusable="false"
+  >
+    {paths.map((d) => (
+      <path key={d} d={d} />
+    ))}
+  </svg>
+);
+
+const Lines = ({ paths, faint = false }: { paths: string[]; faint?: boolean }) => (
+  <svg
+    className={`journal-line${faint ? ' journal-line--faint' : ''}`}
     viewBox={`0 0 ${PAGE_WIDTH} ${PAGE_HEIGHT}`}
     aria-hidden="true"
     focusable="false"
@@ -219,7 +277,7 @@ const Lines = ({
 const MONTHS: readonly { half: Half; x: number; y: number; ways: Partial<Record<Half, string>> }[] =
   [
     { half: 'top', x: 22, y: 33, ways: {} },
-    { half: 'top', x: 73, y: 29, ways: { top: 'M246 158C272 138 300 178 326 148' } },
+    { half: 'top', x: 73, y: 30.5, ways: { top: 'M246 158C272 138 300 178 326 148' } },
     { half: 'top', x: 74, y: 74, ways: { top: 'M530 214C566 236 568 262 540 288' } },
     { half: 'top', x: 25, y: 77, ways: { top: 'M336 372C314 392 296 352 262 378' } },
     {
@@ -232,12 +290,31 @@ const MONTHS: readonly { half: Half; x: number; y: number; ways: Partial<Record<
     { half: 'low', x: 46, y: 72, ways: { low: 'M470 232C474 280 440 320 392 344' } },
   ];
 
+/** How each month's letter lies, until its first stamp. */
+const TILTS = [-4, 3, -2, 5, -5, 2, 4];
+
 /** Three of a month's stamps in a heap: percent of the heap. */
 const HEAP = [
-  { left: '2%', top: '30%', width: '62%', rotate: '-8deg' },
-  { left: '38%', top: '2%', width: '58%', rotate: '7deg' },
-  { left: '36%', top: '48%', width: '60%', rotate: '-4deg' },
+  { left: 2, top: 30, width: 62, turn: -8 },
+  { left: 38, top: 2, width: 58, turn: 7 },
+  { left: 36, top: 48, width: 60, turn: -4 },
 ];
+/** Taller stamps, for their width, are made smaller: they would lie over the month's name. */
+const TALLEST = 0.8;
+
+function inHeap({ outline }: VoyageStamp, at: number, alone: boolean) {
+  const { left, top, width, turn } = HEAP[at];
+  const heights = outline.map(([, y]) => y);
+  const tall = Math.max(...heights) - Math.min(...heights);
+  const size = width * Math.min(1, TALLEST / tall);
+  return {
+    ...(alone
+      ? { left: '19%', top: '12%' }
+      : { left: `${left + (width - size) / 2}%`, top: `${top}%` }),
+    width: `${size}%`,
+    rotate: `${turn}deg`,
+  };
+}
 
 function Months({
   content: { voyage, days, owner, daysOff },
@@ -277,9 +354,19 @@ function Months({
             aria-current={i === now ? 'date' : undefined}
             disabled={copy || i > now}
             style={{ left: `${MONTHS[i].x}%`, top: `${MONTHS[i].y}%` }}
-            onClick={() => onMonth?.(firstWeek(month))}
+            onClick={() => onMonth?.(weekOf(weeksOf(voyage), month.from))}
           >
             <span className="journal-heap">
+              {collected.length === 0 && (
+                <img
+                  decoding="sync"
+                  className="journal-letter"
+                  src={letterUrl}
+                  alt=""
+                  draggable={false}
+                  style={{ rotate: `${TILTS[i]}deg` }}
+                />
+              )}
               {collected.length > 0 &&
                 [...heap].map((n, at) => (
                   <img
@@ -288,7 +375,7 @@ function Months({
                     src={collected[n].url}
                     alt=""
                     draggable={false}
-                    style={HEAP[at]}
+                    style={inHeap(collected[n], at, heap.size === 1)}
                   />
                 ))}
             </span>

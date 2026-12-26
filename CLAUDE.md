@@ -180,7 +180,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   is the player's book (a dialog over the page): `Journal` opens it to look through or, after the round, for the
   player to press today's stamp (the results show once it shuts); `bookMotion` turns it (3D CSS), `layout` says what
   lies where. Safari: every part of the book has a height of its own (`LIFT`), and new pages are drawn out of sight
-  first (`drawable`), or they flicker. `/voyage?missed` is the same week after two missed days,
+  first (`drawable`), or they flicker. The cover (`cover-plane`) and straps are flat pictures of their own: never let them cross the pages' strips in 3D.
+  A month starts on a new page (`weeksOf`), coming days are question marks, and `course.ts` draws the red line from stamp
+  edge to stamp edge (`VoyageStamp.outline`). `/voyage?missed` is the same week after two missed days,
   `?day=2` to `7` an earlier day of it.
   "About Kenya", the luggage tag after the round, opens `voyage/about/AboutPage`: facts from `data/countryFacts.ts` (a file
   per country, hand-kept in `data/facts.json`, sorted by id: never in the voyage's order; loaded only after the round), a map

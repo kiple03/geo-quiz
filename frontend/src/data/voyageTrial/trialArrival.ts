@@ -1,4 +1,11 @@
-import type { CountryPlaces, JourneyPicture, Voyage, VoyageArrival, VoyageDay } from '../voyage';
+import type {
+  CountryPlaces,
+  JourneyPicture,
+  Voyage,
+  VoyageArrival,
+  VoyageDay,
+  VoyageStamp,
+} from '../voyage';
 import bahamasPicture from './bahamas.webp';
 import cityWide from './board-city-wide.webp';
 import cityNarrow from './board-city.webp';
@@ -14,7 +21,7 @@ import stampBahamas from './stamp-bahamas.webp';
 import stampLibya from './stamp-libya.webp';
 import stampLiechtenstein from './stamp-liechtenstein.webp';
 import stampUsa from './stamp-usa.webp';
-import { DAYS, TRIAL_PLAYERS } from './trialVoyage';
+import { DAYS, TRIAL_PLAYERS, stamp } from './trialVoyage';
 import usa from './snow-usa.webp';
 
 const at = (url: string, from: number, width: number): JourneyPicture => ({ url, from, width });
@@ -41,7 +48,7 @@ const day = (
   name: string,
   from: number,
   picture: JourneyPicture,
-  stamp: { url: string; width: number },
+  pressed: VoyageStamp,
 ): VoyageDay => ({
   date,
   countryId,
@@ -51,7 +58,7 @@ const day = (
   ink: null,
   missed: false,
   dayOff: false,
-  stamp,
+  stamp: pressed,
 });
 
 const onFoot = (at: number) => ({ ride: null, from: at, to: at });
@@ -142,10 +149,14 @@ function countryOf({ days, danger, rest }: Voyage): Country {
       };
     case 'snow':
       return {
-        day: day('2027-01-06', 'USA', 'United States', 5790, at(usa, 5790, 2060), {
-          url: stampUsa,
-          width: 52,
-        }),
+        day: day(
+          '2027-01-06',
+          'USA',
+          'United States',
+          5790,
+          at(usa, 5790, 2060),
+          stamp(stampUsa, 'usa', 45),
+        ),
         way: [
           { ride: 'sledge', from: rest.at, to: 4517 },
           { ride: 'boat', from: 5321, to: 6160, aboard: 5181 },
@@ -158,10 +169,14 @@ function countryOf({ days, danger, rest }: Voyage): Country {
       };
     case 'sand':
       return {
-        day: day('2027-01-15', 'LBY', 'Libya', 3600, at(libya, 3600, 1600), {
-          url: stampLibya,
-          width: 46,
-        }),
+        day: day(
+          '2027-01-15',
+          'LBY',
+          'Libya',
+          3600,
+          at(libya, 3600, 1600),
+          stamp(stampLibya, 'libya'),
+        ),
         way: [{ ride: 'camels', from: rest.at, to: 4180 }],
         docks: [],
         mist: 4800,
@@ -171,10 +186,14 @@ function countryOf({ days, danger, rest }: Voyage): Country {
       };
     case 'rain':
       return {
-        day: day('2027-01-18', 'LIE', 'Liechtenstein', 3600, at(liechtenstein, 3600, 1600), {
-          url: stampLiechtenstein,
-          width: 46,
-        }),
+        day: day(
+          '2027-01-18',
+          'LIE',
+          'Liechtenstein',
+          3600,
+          at(liechtenstein, 3600, 1600),
+          stamp(stampLiechtenstein, 'liechtenstein'),
+        ),
         way: [{ ride: 'horses', from: rest.at, to: 4180 }],
         docks: [],
         mist: 4800,
@@ -196,7 +215,7 @@ const bahamas: Pick<Country, 'day' | 'places'> = {
     ink: null,
     missed: false,
     dayOff: false,
-    stamp: { url: stampBahamas, width: 46 },
+    stamp: stamp(stampBahamas, 'bahamas'),
   },
   places: {
     landmark: { name: 'Pig Beach', at: [-76.46, 24.18] },

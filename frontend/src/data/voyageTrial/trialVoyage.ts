@@ -33,6 +33,7 @@ import stampMorocco from './stamp-morocco.webp';
 import stampSwitzerland from './stamp-switzerland.webp';
 import stampTunisia from './stamp-tunisia.webp';
 import stampUk from './stamp-uk.webp';
+import stampOutlines from './stampOutlines.json';
 import switzerland from './switzerland.webp';
 import switzerlandInk from './switzerland-ink.webp';
 import tunisia from './tunisia.webp';
@@ -45,12 +46,19 @@ import uk from './uk.webp';
  */
 const at = (url: string, from: number, width: number): JourneyPicture => ({ url, from, width });
 
+/** `width` as in `VoyageStamp`: a wide one is larger, a tall one narrower. */
+export const stamp = (
+  url: string,
+  country: keyof typeof stampOutlines,
+  width = 40,
+): VoyageStamp => ({ url, width, outline: stampOutlines[country] });
+
 const day = (
   date: string,
   countryId: string,
   name: string,
   picture: JourneyPicture,
-  stamp: VoyageStamp | null,
+  pressed: VoyageStamp | null,
   ink: JourneyPicture | null = null,
 ): VoyageDay => ({
   date,
@@ -59,9 +67,9 @@ const day = (
   from: picture.from,
   picture,
   ink,
-  missed: stamp === null,
+  missed: pressed === null,
   dayOff: false,
-  stamp,
+  stamp: pressed,
 });
 
 export const TRIAL_PLAYERS: readonly VoyageEntry[] = [
@@ -74,18 +82,18 @@ export const TRIAL_PLAYERS: readonly VoyageEntry[] = [
 // One country of each kind of landscape. A picture is 2 px wider than its day, under the next
 // one, so no seam shows. The last one ends in its own scene, so it shows nothing of today's country.
 const canadaToKenya = [
-  day('2027-01-01', 'CAN', 'Canada', at(canada, 0, 1812), { url: stampCanada, width: 52 }),
-  day('2027-01-02', 'GBR', 'United Kingdom', at(uk, 1810, 2442), { url: stampUk, width: 28 }),
-  day('2027-01-03', 'MAR', 'Morocco', at(morocco, 4250, 2482), { url: stampMorocco, width: 46 }),
-  day('2027-01-04', 'KEN', 'Kenya', at(kenya, 6730, 2182), { url: stampKenya, width: 46 }),
+  day('2027-01-01', 'CAN', 'Canada', at(canada, 0, 1812), stamp(stampCanada, 'canada', 45)),
+  day('2027-01-02', 'GBR', 'United Kingdom', at(uk, 1810, 2442), stamp(stampUk, 'uk', 24.5)),
+  day('2027-01-03', 'MAR', 'Morocco', at(morocco, 4250, 2482), stamp(stampMorocco, 'morocco')),
+  day('2027-01-04', 'KEN', 'Kenya', at(kenya, 6730, 2182), stamp(stampKenya, 'kenya')),
 ];
 const SWITZERLAND = ['2027-01-05', 'CHE', 'Switzerland', at(switzerland, 8910, 2182)] as const;
 const GUATEMALA = ['2027-01-06', 'GTM', 'Guatemala', at(guatemala, 11_090, 3550)] as const;
 
 export const DAYS: readonly VoyageDay[] = [
   ...canadaToKenya,
-  day(...SWITZERLAND, { url: stampSwitzerland, width: 46 }),
-  day(...GUATEMALA, { url: stampGuatemala, width: 46 }),
+  day(...SWITZERLAND, stamp(stampSwitzerland, 'switzerland')),
+  day(...GUATEMALA, stamp(stampGuatemala, 'guatemala')),
 ];
 /** Where the crew rests after each of these days, where the mist begins, and what it left that day. */
 const NIGHTS: readonly { rest: Stop; mist: number; left?: Stop }[] = [
@@ -144,12 +152,12 @@ const seaVoyage: Voyage = {
 };
 const otherWeek = (
   first: number,
-  names: readonly [id: string, name: string, picture: JourneyPicture, stamp: string][],
+  names: readonly [id: string, name: string, picture: JourneyPicture, stamp: VoyageStamp][],
   { ride, ...danger }: { ride: Ride; danger: VoyageDanger } & Partial<Voyage>,
 ): Voyage => ({
   ...voyage,
-  days: names.map(([id, name, picture, url], i) =>
-    day(`2027-01-${String(first + i).padStart(2, '0')}`, id, name, picture, { url, width: 46 }),
+  days: names.map(([id, name, picture, stamped], i) =>
+    day(`2027-01-${String(first + i).padStart(2, '0')}`, id, name, picture, stamped),
   ),
   start: `2027-01-${String(first).padStart(2, '0')}`,
   streak: names.length,
@@ -161,8 +169,8 @@ const otherWeek = (
 const snowVoyage = otherWeek(
   4,
   [
-    ['ISL', 'Iceland', at(snowIceland, 0, 1912), stampIceland],
-    ['CAN', 'Canada', at(snowCanada, 1910, 3882), stampCanada],
+    ['ISL', 'Iceland', at(snowIceland, 0, 1912), stamp(stampIceland, 'iceland')],
+    ['CAN', 'Canada', at(snowCanada, 1910, 3882), stamp(stampCanada, 'canada')],
   ],
   {
     ride: 'sledge',
@@ -174,8 +182,8 @@ const snowVoyage = otherWeek(
 const sandVoyage = otherWeek(
   13,
   [
-    ['DZA', 'Algeria', at(algeria, 0, 2502), stampAlgeria],
-    ['TUN', 'Tunisia', at(tunisia, 2500, 1102), stampTunisia],
+    ['DZA', 'Algeria', at(algeria, 0, 2502), stamp(stampAlgeria, 'algeria')],
+    ['TUN', 'Tunisia', at(tunisia, 2500, 1102), stamp(stampTunisia, 'tunisia')],
   ],
   {
     ride: 'camels',
@@ -185,8 +193,8 @@ const sandVoyage = otherWeek(
 const rainVoyage = otherWeek(
   16,
   [
-    ['MCO', 'Monaco', at(monaco, 0, 2452), stampMonaco],
-    ['CHE', 'Switzerland', at(rainSwitzerland, 2450, 1152), stampSwitzerland],
+    ['MCO', 'Monaco', at(monaco, 0, 2452), stamp(stampMonaco, 'monaco')],
+    ['CHE', 'Switzerland', at(rainSwitzerland, 2450, 1152), stamp(stampSwitzerland, 'switzerland')],
   ],
   {
     ride: 'horses',

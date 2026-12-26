@@ -1,9 +1,9 @@
-import type { Voyage, VoyageDay } from '../../../data/voyage';
+import type { Voyage } from '../../../data/voyage';
 
 /**
  * The journal's pages (issue #109). It opens upwards: a spread is an upper and a lower page.
  * The first has the voyage's months, then comes one for every week: four days above, three
- * below. Places are in percent of a page, whose shape is `PAGE_WIDTH` × `PAGE_HEIGHT`.
+ * below. A month begins on a new spread, so its last one has the days left over. Places are in percent of a page, whose shape is `PAGE_WIDTH` × `PAGE_HEIGHT`.
  */
 export const PAGE_WIDTH = 600;
 export const PAGE_HEIGHT = 500;
@@ -12,14 +12,14 @@ const DAY_MS = 86_400_000;
 
 export type Half = 'top' | 'low';
 
-/** A spread: the months, or a week of the voyage counted from 0. */
+/** A spread: the months, or one of the voyage's `weeksOf`. */
 export type Spread = 'months' | number;
 
 interface Slot {
   half: Half;
-  /** The middle of the day's stamp, and how it was put down. */
+  /** The middle of the day's stamp and of the place that waits for it, and how it was put down. */
   stamp: { x: number; y: number; turn: number };
-  /** The middle of a storm (a missed day), or of the ring for the day to come. */
+  /** The middle of a storm (a missed day). */
   storm: { x: number; y: number; turn: number };
 }
 
@@ -34,52 +34,34 @@ export const SLOTS: readonly Slot[] = [
   { half: 'low', stamp: { x: 75, y: 27, turn: -5 }, storm: { x: 75, y: 27, turn: 2 } },
 ];
 
-/**
- * The red line that leads to a day from the one before, by its place in the week. It is
- * drawn only between the stamps; where two lie close together there is none.
- */
-const LINES: Partial<Record<number, Partial<Record<Half, string>>>> = {
-  0: { top: 'M-4 262C8 250 14 240 24 226' },
-  4: { top: 'M428 488L420 504', low: 'M420 -4C408 30 372 46 318 74' },
-  6: { low: 'M517 372C566 372 600 318 590 268C586 246 578 230 566 214' },
-};
-
-/** The same past a day in between that a day off was used for, by that day's place in the week. */
-const PAST: Partial<Record<number, Partial<Record<Half, string>>>> = {
-  0: { top: 'M-4 246C80 222 230 246 322 196' },
-  1: { top: 'M104 204C82 230 82 262 102 288' },
-  2: { top: 'M470 222C496 246 498 268 480 296' },
-  3: { top: 'M130 432C124 460 130 482 134 504', low: 'M134 -4C138 24 142 60 150 92' },
-  4: {
-    top: 'M448 452C452 474 448 490 440 504',
-    low: 'M440 -4C400 60 306 80 304 180C302 240 318 262 330 288',
-  },
-  5: { low: 'M262 160C290 184 322 176 350 152' },
-  6: { top: 'M-4 262C8 250 14 240 24 226' },
-};
-
-export const weekOf = (index: number) => Math.floor(index / WEEK);
-export const slotOf = (index: number) => SLOTS[index % WEEK];
-
-/**
- * The line to a day, or to the day to come, on one of the pages: only when the day before was
- * travelled too, or saved by a day off.
- */
-export function lineTo(days: readonly VoyageDay[], index: number, half: Half): string | undefined {
-  if (days[index]?.missed) return undefined;
-  if (days[index - 1]?.dayOff) {
-    return days[index - 2]?.missed === false ? PAST[(index - 1) % WEEK]?.[half] : undefined;
-  }
-  if (days[index - 1]?.missed) return undefined;
-  return LINES[index % WEEK]?.[half];
+/** The days on a spread, counted from the voyage's first: from, and up to but not with. */
+export interface Week {
+  from: number;
+  to: number;
+  month: string;
 }
+
+/** The voyage's spreads: seven days each, counted anew from the first of every month. */
+export const weeksOf = (voyage: Pick<Voyage, 'start' | 'length'>): Week[] =>
+  monthsOf(voyage).flatMap(({ name, from, to }) =>
+    Array.from({ length: Math.ceil((to - from) / WEEK) }, (_, i) => ({
+      from: from + i * WEEK,
+      to: Math.min(to, from + (i + 1) * WEEK),
+      month: name,
+    })),
+  );
+
+export const weekOf = (weeks: readonly Week[], index: number) =>
+  Math.max(
+    0,
+    weeks.findIndex(({ to }) => index < to),
+  );
 
 /** The days of a week that lie on one of its pages. */
-export function daysOn(week: number, half: Half, count: number): number[] {
-  return SLOTS.map((_, slot) => week * WEEK + slot).filter(
-    (index) => index < count && slotOf(index).half === half,
+export const daysOn = ({ from, to }: Week, half: Half, count: number): number[] =>
+  SLOTS.flatMap((slot, i) =>
+    slot.half === half && from + i < Math.min(to, count) ? [from + i] : [],
   );
-}
 
 const date = (start: string, index: number) => new Date(Date.parse(start) + index * DAY_MS);
 
@@ -93,10 +75,8 @@ const monthName = format({ month: 'long' });
 export const dayLabel = (start: string, index: number) => dayAndMonth.format(date(start, index));
 
 /** "1–7 Jan 2027" */
-export const weekLabel = (start: string, week: number) =>
-  wholeDate
-    .formatRange(date(start, week * WEEK), date(start, week * WEEK + WEEK - 1))
-    .replace(/\s*–\s*/, '–');
+export const weekLabel = (start: string, { from, to }: Week) =>
+  wholeDate.formatRange(date(start, from), date(start, to - 1)).replace(/\s*–\s*/, '–');
 
 export interface VoyageMonth {
   name: string;
@@ -116,10 +96,3 @@ export function monthsOf({ start, length }: Pick<Voyage, 'start' | 'length'>): V
   }
   return months;
 }
-
-/** The month a week's spread belongs to: the one it begins in. */
-export const monthOfWeek = (months: readonly VoyageMonth[], week: number) =>
-  months.find(({ from, to }) => week * WEEK >= from && week * WEEK < to) ?? months[0];
-
-/** The first spread with a day of the month on it. */
-export const firstWeek = (month: VoyageMonth) => weekOf(month.from);

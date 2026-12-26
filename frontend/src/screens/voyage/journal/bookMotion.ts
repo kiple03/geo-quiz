@@ -21,7 +21,7 @@ const upright = (x: number) => Math.sin(Math.PI * x);
 type Span = readonly [from: number, to: number];
 const within = (t: number, [from, to]: Span) => clamp((t - from) / (to - from));
 
-/** When each part moves, in ms. */
+/** When each part moves, in ms. The pages move only while the cover is under them. */
 const OPEN = {
   all: 1720,
   buckle: [0, 300],
@@ -29,7 +29,7 @@ const OPEN = {
   cover: [330, 1060],
   shift: [330, 1130],
   leaves: [
-    [640, 1380],
+    [710, 1400],
     [820, 1720],
   ],
 } as const;
@@ -40,8 +40,8 @@ const SHUT = {
   cover: [330, 900],
   shift: [330, 960],
   leaves: [
-    [130, 770],
-    [0, 640],
+    [110, 690],
+    [0, 600],
   ],
 } as const;
 /** When the shut cover meets the pages. */
@@ -224,8 +224,10 @@ export function turnBook(stage: Stage, book: Element, shut: boolean) {
         },
       ),
     ),
-    film('flip', (t) => ({
-      transform: `rotateX(${180 * cover(t)}deg) translateZ(${LIFT.cover}px)`,
+    film('flip', (t) => ({ transform: `rotateX(${180 * cover(t)}deg)` })),
+    // Over the pages until the cover stands on edge, then under them.
+    film('cover-plane', (t) => ({
+      transform: `translateZ(${cover(t) < 0.5 ? LIFT.cover : -LIFT.cover}px)`,
     })),
     film('cover', (t) => ({ opacity: cover(t) < 0.5 ? 1 : 0 })),
     film('top', (t) => ({ opacity: cover(t) < 0.5 ? 0 : 1 })),

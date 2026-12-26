@@ -19,6 +19,8 @@ export interface VoyageStamp {
   url: string;
   /** In percent of a page's width: a tall stamp is narrower. */
   width: number;
+  /** Its shape, for the red line to end at: points in widths of the picture, from its middle. */
+  outline: readonly (readonly number[])[];
 }
 
 export interface VoyageDay {
