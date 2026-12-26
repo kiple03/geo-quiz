@@ -71,6 +71,7 @@ describe('VoyageScreen', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByAltText('The Bahamas, 7 Jan')).toBeInTheDocument();
     expect(screen.getByText(/^Day/)).toHaveTextContent('Day 7');
+    expect(screen.queryByText('Log in today to keep your stamp')).not.toBeInTheDocument();
     const board = screen.getByRole('region', { name: 'Daily leaderboard' });
     const answers = within(screen.getByRole('list', { name: 'Your answers' })).getAllByRole(
       'listitem',
@@ -94,6 +95,22 @@ describe('VoyageScreen', () => {
     expect(within(page).queryByText('Religion')).not.toBeInTheDocument();
     await userEvent.click(within(page).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  }, 25_000);
+
+  it('asks a player who isn’t logged in to log in today, until the day is over', async () => {
+    renderApp('/voyage');
+    expect(screen.queryByText('Log in today to keep your stamp')).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Press the stamp' }, WAIT));
+
+    const note = (await screen.findByText('Log in today to keep your stamp', undefined, WAIT))
+      .parentElement!;
+    expect(within(note).getByRole('link', { name: 'Register' })).toHaveAttribute(
+      'href',
+      '/register',
+    );
+    await userEvent.click(within(note).getByRole('link', { name: 'Log in' }));
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   }, 25_000);
 
   it('lets the player skip the way there', async () => {

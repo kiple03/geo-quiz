@@ -1,0 +1,58 @@
+/* On torn paper, under the stamp and the results. */
+.voyage-login {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  border: solid transparent;
+  border-width: 12px 18px;
+  border-image: url('./board-slip.webp') 30 42 30 42 fill / 16px 22px round stretch;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 28%));
+  rotate: -0.5deg;
+}
+
+.voyage-login p {
+  margin: 0;
+  font: 750 1.02rem/1.25 var(--font-letter);
+  text-wrap: balance;
+}
+
+.voyage-login div {
+  display: flex;
+  flex: none;
+  gap: 14px;
+  align-items: center;
+}
+
+.voyage-login a {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  color: var(--color-red);
+  font-size: 0.98rem;
+  font-weight: 750;
+}
+
+.voyage-login .voyage-login-main {
+  padding: 0 16px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 3px;
+  background: var(--color-red);
+  color: #fffaf0;
+  text-decoration: none;
+}
+
+.voyage-login .voyage-login-main:hover {
+  background: #8f2816;
+}
+
+/* In the results' column, between the score and the signpost. */
+@media (min-width: 900px) {
+  .voyage-login {
+    display: grid;
+    justify-items: center;
+    margin: 0 -8px;
+    text-align: center;
+  }
+}

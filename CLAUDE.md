@@ -195,6 +195,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   `?day=2` to `7` an earlier day of it.
   After the round: the leather `AboutTag` hanging from the painting, the score, and from 900px `AnswerSign`, the ten answers
   (`VoyageArrival.answers`) as boards of a signpost.
+  A logged-out player gets `LoginNote`: their round is saved if they log in the same day. `VoyageBoard`'s painting
+  (`scenes.ts`) has the places nobody has taken as pen drawings, a picture per number of players (`sea-1.webp`).
   "About Kenya", the tag, opens `voyage/about/AboutPage`: facts from `data/countryFacts.ts` (a file
   per country, hand-kept in `data/facts.json`, sorted by id: never in the voyage's order; loaded only after the round), a map
   and a size drawing made from the map's shapes (`countryView.ts`, pure). A fact a country lacks is left out.

@@ -9,12 +9,14 @@ import { VOYAGE_ID } from '../game/voyage/voyageId';
 import { focusInPlace } from '../ui/focusInPlace';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
+import { useNarrow } from '../ui/useNarrow';
 import { formatClock } from './format';
 import AboutTag from './voyage/AboutTag';
 import AnswerSign from './voyage/AnswerSign';
 import AboutPage from './voyage/about/AboutPage';
 import Countdown from './voyage/Countdown';
 import Journey, { type JourneyPhase } from './voyage/Journey';
+import LoginNote from './voyage/LoginNote';
 import Journal from './voyage/journal/Journal';
 import { journalReady, picturesReady } from './voyage/journal/pictures';
 import smallBookUrl from './voyage/journal/small-book.webp';
@@ -22,7 +24,8 @@ import { ridePictures } from './voyage/rides/rides';
 import { middleOf } from './voyage/rides/trip';
 import { StormOnPage, StormySky } from './voyage/storm/Storm';
 import VoyageBoard from './voyage/VoyageBoard';
-import { sceneUrl } from './voyage/scenes';
+import { paintingUrl } from './voyage/scenes';
+import { NOT_WIDE } from './voyage/wide';
 import './VoyageScreen.css';
 
 /** How long the stand-in for the round shows in the made-up weeks. */
@@ -30,11 +33,14 @@ const ROUND_MS = 1900;
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** What the way there shows: ready before it starts. */
-const wayReady = ({ day, scene, way }: VoyageArrival) =>
+const wayReady = ({ day, scene, way, board }: VoyageArrival) =>
   picturesReady(
-    [day.picture.url, day.stamp?.url, sceneUrl(scene), ...ridePictures(way)].filter(
-      (url) => url !== undefined,
-    ),
+    [
+      day.picture.url,
+      day.stamp?.url,
+      paintingUrl(scene, board.length),
+      ...ridePictures(way),
+    ].filter((url) => url !== undefined),
   );
 
 /**
@@ -65,6 +71,8 @@ interface VoyagePageProps {
 
 function VoyagePage({ username, onAgain }: VoyagePageProps) {
   const api = useVoyageApi();
+  const { state } = useAuth();
+  const narrow = useNarrow(NOT_WIDE);
   const loaded = useVoyage();
   const voyage = loaded.status === 'ready' ? loaded.voyage : null;
   const [arrival, setArrival] = useState<VoyageArrival | null>(null);
@@ -202,6 +210,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   const behind = (voyage?.days ?? []).map((day) => (stormsOver ? { ...day, storm: false } : day));
   const results = stamped ? arrival : null;
   const stamp = results?.day.stamp;
+  const loginNote = results && state.status === 'anonymous' && <LoginNote until={results.nextAt} />;
   const danger = phase === 'arrived' ? null : (voyage?.danger ?? null);
   const streak = (results ?? voyage)?.streak;
   return (
@@ -262,6 +271,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
                 <strong className="figure">{results.score}/10</strong>{' '}
                 {formatClock(results.durationMs, { tenths: true })}
               </p>
+              {!narrow && loginNote}
               <AnswerSign answers={results.answers} day={results.day} />
               <Countdown
                 until={results.nextAt}
@@ -272,6 +282,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
                 }
               />
             </div>
+            {narrow && loginNote}
           </>
         ) : (
           startButton()

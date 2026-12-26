@@ -110,6 +110,28 @@
   --y: 0.66;
 }
 
+/* A place nobody has taken: a greyed seal and a dotted line for the name, also for the first. */
+.voyage-leader--free {
+  border-image: url('./board-slip.webp') 30 42 30 42 fill / 10px 14px round stretch;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 18%));
+  opacity: 0.8;
+}
+
+.voyage-leader--1.voyage-leader--free {
+  border-image-width: 14px 20px;
+}
+
+.voyage-leader--free b {
+  filter: grayscale(0.85) brightness(1.15);
+}
+
+.voyage-leader--free span {
+  width: 3.1em;
+  height: 0;
+  border-bottom: 2px dotted #7a6a52;
+  translate: 0 5px;
+}
+
 .voyage-list {
   max-width: 46rem;
   margin: 0 auto;
