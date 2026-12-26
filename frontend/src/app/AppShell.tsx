@@ -58,9 +58,7 @@ function AppShell() {
             {!inGame && !oldPaper && !voyage && !seaChart && (
               <ContourPaper name={location.pathname} water={location.pathname === '/'} />
             )}
-            {(oldPaper || voyage) && (
-              <div className={`old-paper${voyage ? ' old-paper--day' : ''}`} aria-hidden="true" />
-            )}
+            {(oldPaper || voyage) && <div className="old-paper" aria-hidden="true" />}
             {seaChart && <SeaChart titled={allBoards} />}
             <main className="app-main">
               {/* location.key changes on every navigation (also to the same path, e.g. "Back

@@ -9,7 +9,7 @@ import mistUrl from '../voyage/mist.webp';
 import { usePicturesReady } from '../voyage/picturesReady';
 import Crew, { LeftBehind } from '../voyage/rides/Crew';
 import { ridePictures } from '../voyage/rides/rides';
-import { restingAt } from '../voyage/rides/trip';
+import { joinsToday, restingAt } from '../voyage/rides/trip';
 import { dangerPictures } from '../voyage/storm/dangers';
 import Storm, { Falling } from '../voyage/storm/Storm';
 import './VoyageStrip.css';
@@ -40,7 +40,7 @@ function VoyageStrip({ voyage }: { voyage: Voyage | null }) {
     <div className="home-voyage">
       <Link
         to="/voyage"
-        className={`voyage-strip day-colours${arrival ? ' voyage-strip--done' : ''}`}
+        className={`voyage-strip ${arrival ? 'voyage-strip--done' : 'day-colours'}`}
       >
         <span ref={pictureRef} className="voyage-strip-picture" aria-hidden="true">
           {voyage && size && <Painting voyage={voyage} shown={shown} />}
@@ -75,7 +75,7 @@ function Painting({ voyage, shown }: { voyage: Voyage; shown: number }) {
   const { before, days, arrival, left } = voyage;
   const { mist } = arrival ?? voyage;
   const danger = arrival ? null : voyage.danger;
-  const way = arrival?.way ?? restingAt(voyage.rest);
+  const way = arrival?.way ?? (joinsToday(voyage) ? [] : restingAt(voyage.rest));
   const end = mist + (arrival ? ARRIVED : danger ? DANGER : MIST);
   const inSight = ({ from, width }: { from: number; width: number }) => from + width > end - shown;
   const pictures = [
@@ -108,7 +108,7 @@ function Painting({ voyage, shown }: { voyage: Voyage; shown: number }) {
         {pictures.map((picture) => piece(picture))}
         {inks.map(([picture, edges]) => piece(picture, edges))}
         <LeftBehind stops={left} />
-        <Crew way={way} arrived={arrival !== null} />
+        {way.length > 0 && <Crew way={way} arrived={arrival !== null} />}
         {danger ? (
           <Storm voyage={voyage} danger={danger} way={way} />
         ) : (

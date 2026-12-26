@@ -204,7 +204,9 @@ function Journal({
     if (stage.stopped) return;
     flushSync(() => setOpen(false));
     callbacks.current.onLeaving?.();
-    stage.play(part(dialog, 'dim'), [{ opacity: 1 }, { opacity: 0 }], 520);
+    for (const name of ['dim', 'night']) {
+      stage.play(part(dialog, name), [{ opacity: 1 }, { opacity: 0 }], 520);
+    }
     stage.play(part(book, 'small'), [{ opacity: 0 }, { opacity: 1 }], FADE_MS, 'linear', 430);
     await fly(stage, book, from, true);
     if (stage.stopped) return;
@@ -271,7 +273,9 @@ function Journal({
       if (stage.stopped) return;
       book.style.visibility = '';
       from.style.visibility = 'hidden';
-      stage.play(part(dialog, 'dim'), [{ opacity: 0 }, { opacity: 1 }], 520);
+      for (const name of ['dim', 'night']) {
+        stage.play(part(dialog, name), [{ opacity: 0 }, { opacity: 1 }], 520);
+      }
       stage.play(part(book, 'small'), [{ opacity: 1 }, { opacity: 0 }], FADE_MS, 'linear');
       await fly(stage, book, from, false);
       if (stage.stopped) return;
@@ -558,6 +562,7 @@ function Journal({
           <img src={zoomed.url} alt="" decoding="sync" />
         </button>
       )}
+      <div data-part="night" className="journal-night" />
     </dialog>
   );
 }

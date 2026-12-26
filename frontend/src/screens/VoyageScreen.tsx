@@ -47,8 +47,8 @@ const wayReady = ({ day, scene, way, board }: VoyageArrival) =>
 /**
  * The Daily voyage at `/voyage` (issue #109, ADR 0068): the journey so far, the way to today's
  * round, and after it the country the player arrives in, its stamp, which they press into their
- * journal, and the day's leaderboard. The small book opens the journal at any time. Always in the
- * day's colours, as the paintings are (Marius: no night versions).
+ * journal, and the day's leaderboard. The small book opens the journal at any time. At night the
+ * painting keeps its colours, and paper things the day's ink (`day-colours`), a little dimmed.
  */
 function VoyageScreen() {
   const { state } = useAuth();
@@ -227,7 +227,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   const streak = results?.streak ?? (voyage && Math.max(1, voyage.streak));
   return (
     <div
-      className={`voyage day-colours${danger && !light ? ' voyage--stormy' : ''}${results ? ' voyage--arrived' : ''}${loaded.status === 'loading' ? ' voyage--loading' : ''}`}
+      className={`voyage${danger && !light ? ' voyage--stormy' : ''}${results ? ' voyage--arrived' : ''}${loaded.status === 'loading' ? ' voyage--loading' : ''}`}
     >
       <PageTitle title={pageTitle('Daily voyage')} />
       {danger && <StormOnPage kind={danger.kind} />}

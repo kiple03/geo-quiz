@@ -1,6 +1,6 @@
 import type { Dock, Stretch } from '../../../data/voyage';
 import { CREW, SEA } from './rides';
-import { planTrip } from './trip';
+import { lastPart, planTrip } from './trip';
 
 const dock: Dock = { from: 790, to: 1278, shore: 'left' };
 const trips: [string, Stretch[], Dock[]][] = [
@@ -76,5 +76,29 @@ describe.each(trips)('the trip %s', (_, way, docks) => {
         before = now;
       }
     }
+  });
+});
+
+describe('the last part of a trip, for a player who was not there yesterday', () => {
+  it('begins at sea when the ride there is long', () => {
+    const way = lastPart([
+      { ride: null, from: 12_470, to: 12_470 },
+      { ride: 'boat', from: 13_804, to: 14_990, aboard: 13_664 },
+    ]);
+    expect(way).toEqual([{ ride: 'boat', from: 13_890, to: 14_990, aboard: 13_664 }]);
+  });
+
+  it('begins on foot between two rides', () => {
+    const way = lastPart([
+      { ride: 'sledge', from: 430, to: 590 },
+      { ride: 'boat', from: 2000, to: 2600, aboard: 1860 },
+    ]);
+    expect(way[0]).toEqual({ ride: null, from: 1500, to: 1500 });
+    expect(way[1].ride).toBe('boat');
+  });
+
+  it('is all of a short trip', () => {
+    const way: Stretch[] = [{ ride: 'camels', from: 400, to: 900 }];
+    expect(lastPart(way)).toEqual(way);
   });
 });

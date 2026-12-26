@@ -1,4 +1,5 @@
 .about-page {
+  --about-line: light-dark(#2e2218, #8d8063);
   max-width: none;
   max-height: none;
   padding: 0;
@@ -35,10 +36,20 @@
   padding: 16px;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  border: 1.5px solid var(--color-ink);
-  outline: 1.5px solid var(--color-ink);
+  border: 1.5px solid var(--about-line);
+  outline: 1.5px solid var(--about-line);
   outline-offset: -7px;
   background: var(--color-sheet) url('../../../app/paper/old-paper-day.webp') 0 0 / 500px;
+}
+
+[data-theme='night'] .about-page-sheet {
+  background-image: url('../../../app/paper/old-paper-night.webp');
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='device'] .about-page-sheet {
+    background-image: url('../../../app/paper/old-paper-night.webp');
+  }
 }
 
 .about-page-sheet:focus-visible {
@@ -48,11 +59,11 @@
 .about-page-frame {
   margin: 6px;
   overflow: hidden;
-  border: 1.5px solid var(--color-ink);
-  background-color: #cfd9c8;
+  border: 1.5px solid var(--about-line);
+  background-color: light-dark(#cfd9c8, var(--color-water));
   box-shadow:
     0 0 0 4px var(--color-sheet),
-    0 0 0 5.5px var(--color-ink);
+    0 0 0 5.5px var(--about-line);
 }
 
 .about-page-painting {
@@ -83,19 +94,17 @@
 }
 
 .about-map-shallow {
-  stroke: #93b5b0;
+  stroke: light-dark(#93b5b08c, #4d7a884d);
   stroke-width: 26;
-  stroke-opacity: 0.55;
 }
 
 .about-map-shore {
-  stroke: #7fa6a4;
+  stroke: light-dark(#7fa6a4b3, #4d7a888c);
   stroke-width: 9;
-  stroke-opacity: 0.7;
 }
 
 .about-page-map .about-map-land {
-  fill: #e6d9b8;
+  fill: light-dark(#e6d9b8, #4a4232);
 }
 
 .about-map-border {
@@ -104,7 +113,7 @@
 }
 
 .about-page-map .about-map-country {
-  fill: #dd9a4a;
+  fill: light-dark(#dd9a4a, #b06f2c);
 }
 
 .about-map-outline {
@@ -146,7 +155,7 @@
 }
 
 .about-page-map .about-map-sea {
-  fill: #38686b;
+  fill: light-dark(#38686b, #7fa3ad);
   stroke: none;
   font: italic 500 22px var(--font-letter);
   text-anchor: middle;
@@ -185,7 +194,7 @@
 
 .about-page-facts section {
   padding: 18px 6px;
-  border-top: 1.5px solid var(--color-ink);
+  border-top: 1.5px solid var(--about-line);
 }
 
 .about-page-facts h3 {
@@ -239,24 +248,27 @@
 }
 
 .about-row svg .about-size-back {
-  fill: #c4bda9;
+  fill: light-dark(#c4bda9, #544c3c);
   stroke-width: 1.3;
   stroke-dasharray: 5 3;
 }
 
 .about-size-front {
-  fill: #d9822bd8;
+  fill: light-dark(#d9822bd8, #c4742ad8);
 }
 
 .about-peak {
-  fill: #dd9a4a;
+  fill: light-dark(#dd9a4a, #b06f2c);
 }
 
 .about-peak-other {
-  fill: #d0c39e;
+  fill: light-dark(#d0c39e, #5d5239);
 }
 
-.about-peak-snow,
+.about-peak-snow {
+  fill: light-dark(var(--color-sheet), var(--color-ink));
+}
+
 .about-clock {
   fill: var(--color-sheet);
 }

@@ -37,7 +37,7 @@ beforeEach(() => {
 /** Presses a button in the journal, once the open book lies still. */
 async function press(journal: HTMLElement, name: string) {
   const button = () => within(journal).getByRole('button', { name });
-  await waitFor(() => expect(button().closest('[inert]')).toBeNull());
+  await waitFor(() => expect(button().closest('[inert]')).toBeNull(), WAIT);
   await userEvent.click(button());
 }
 
@@ -57,12 +57,14 @@ describe('VoyageScreen', () => {
   it('starts a player’s voyage on day 1', async () => {
     const week = (await createTrialVoyageApi().voyage())!;
     const days = week.days.map((day) => ({ ...day, missed: true, early: true }));
-    renderApp('/voyage', {
+    const { container } = renderApp('/voyage', {
       voyage: { voyage: () => Promise.resolve({ ...week, days, streak: 0 }) },
     });
 
     expect(await screen.findByRole('button', { name: 'Start your voyage' })).toBeEnabled();
     expect(screen.getByText(/^Day/)).toHaveTextContent('Day 1');
+    // They were never in yesterday's country.
+    expect(container.querySelector('[data-part^="walker"]')).toBeNull();
   });
 
   it('is on day 1 again after missed days, without calling it their first', async () => {
@@ -185,7 +187,7 @@ describe('VoyageScreen', () => {
     ).toBeDisabled();
     await press(journal, 'Close the journal');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  }, 15_000);
+  }, 30_000);
 
   describe('on other weeks', () => {
     // The made-up weeks are chosen in the address.

@@ -1,7 +1,6 @@
 /*
  * The way into the Daily voyage (VoyageStrip.tsx; ADR 0067): a painting in a double frame like
- * the title card's. The frame has the page's colours, what is in it always the day's, like the
- * voyage's page: the paintings have no night yet.
+ * the title card's. The painting is the same at night; after the round the foot is dark then.
  */
 .home-voyage {
   position: relative;
@@ -18,7 +17,7 @@
 }
 
 .voyage-strip {
-  --paper: #f0e4c6;
+  --paper: light-dark(#f0e4c6, var(--color-sheet));
 
   position: relative;
   display: block;
@@ -42,13 +41,14 @@
   container-type: size;
   height: clamp(118px, 17svh, 170px);
   overflow: hidden;
-  background: #e6d9ba;
+  background: light-dark(#e6d9ba, var(--color-sheet));
 }
 
 /* The painting appears whole, once all of it is loaded. */
 .voyage-strip-whole {
   position: absolute;
   inset: 0;
+  background: #e6d9ba;
   transition: opacity 0.5s;
 }
 

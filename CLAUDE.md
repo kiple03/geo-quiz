@@ -200,6 +200,10 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   "About Kenya", the tag, opens `voyage/about/AboutPage`: facts from `data/countryFacts.ts` (a file
   per country, hand-kept in `data/facts.json`, sorted by id: never in the voyage's order; loaded only after the round), a map
   and a size drawing made from the map's shapes (`countryView.ts`, pure). A fact a country lacks is left out.
+  At night only the painting stays as it is: the page is dark, a lantern shines behind the leaderboard's figures, and paper things
+  (`day-colours`) are dimmed by the variables at the top of `VoyageScreen.css`. Loading: a painting shows once all of it in view can be
+  drawn (`picturesReady`, `Journey`'s `painted`), never piece by piece, and what is under it follows; new pictures go in that list.
+  A player without yesterday (`joinsToday`) sees no crew before the round; after it `lastPart` of the way is shown, out of the mist.
   Rides (`voyage/rides/`): before the round the crew rests where `Voyage.rest` says, on yesterday's ride, and mist hides the
   rest; `VoyageArrival.way` (a `Stretch` per ride, or on foot) is the way on, so the next ride is unknown until then.
   `trip.ts` (pure) makes the timetable, `film.ts` turns it into animations of `Crew`'s pictures, `rides.ts` has a ride's sheet,
@@ -555,7 +559,7 @@ result)` → `{ round, place, globe }`, the player's `BoardPlace` on the round's
 - Theme setting (ADR 0020): day by default; `settings/theme.ts`, `day` / `night` /
   `device` in `localStorage` (like the animation setting), chosen on the settings page
   (ADR 0026; each setting is a `settings/storedChoice`). `data-theme` on `<html>` sets `color-scheme` in `index.css`, so
-  the `light-dark()` tokens follow it (a part always in the day's colours, like the voyage, takes the class `day-colours`: `color-scheme` alone doesn't work in the built CSS); an inline script in `index.html` sets it before
+  the `light-dark()` tokens follow it (a part always in the day's colours, like the voyage's paper things, takes the class `day-colours`: `color-scheme` alone doesn't work in the built CSS); an inline script in `index.html` sets it before
   the first paint (same key and values). Night-only CSS goes under
   `[data-theme='night']` and under `[data-theme='device']` in
   `@media (prefers-color-scheme: dark)`; never read `prefers-color-scheme` alone.

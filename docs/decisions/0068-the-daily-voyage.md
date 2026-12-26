@@ -33,6 +33,10 @@ everything the browser loads.
 - **Everyone has the same journal**, from the voyage's first day. A day the player missed, or that was before
   they joined, has its stamp in pale grey, and the painting in ink lines. A day missed after joining is a storm
   the first time the journal is opened, noted in the browser.
+- **Without yesterday** (new, or back after missed days) the crew isn't seen before the round, only mist: they
+  never stood in yesterday's country. After it they come out of the mist on the last part of the way.
+- **At night** only the painting keeps its colours. The page is dark, with a lantern behind the leaderboard's figures;
+  slips, ribbon and journal stay paper, a little dimmed.
 - **Logged out** one can play: the server answers with the arrival and saves nothing. The browser keeps the
   round for the day, so it is saved if they log in before the next.
 - Answers count for the player's globe. The rounds are not in My scores, nor on the other leaderboards.

@@ -43,13 +43,16 @@ function VoyageBoard({
         {[2, 3, 1].map((place) => {
           const entry = entries.at(place - 1);
           return entry ? (
-            <p key={place} className={`voyage-leader voyage-leader--${place}`}>
+            <p key={place} className={`voyage-leader day-colours voyage-leader--${place}`}>
               <b>{entry.rank ?? place}</b>
               <IslandMark name={entry.username} />
               <span>{entry.username}</span>
             </p>
           ) : (
-            <p key={place} className={`voyage-leader voyage-leader--${place} voyage-leader--free`}>
+            <p
+              key={place}
+              className={`voyage-leader day-colours voyage-leader--${place} voyage-leader--free`}
+            >
               <b>{place}</b>
               <span />
             </p>

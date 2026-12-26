@@ -1,4 +1,4 @@
-import type { Dock, Stop, Stretch, VoyageArrival } from '../../../data/voyage';
+import type { Dock, Stop, Stretch, Voyage, VoyageArrival } from '../../../data/voyage';
 import { CREW, DOCK, LAND, ON_FOOT, RIDES, SEA, SNOW, STRIDE, stepAt } from './rides';
 
 /**
@@ -76,6 +76,27 @@ function groundWith(docks: readonly Dock[], base: number) {
 
 /** No journey yet: the crew rests. */
 export const restingAt = ({ ride, at }: Stop): Stretch[] => [{ ride, from: at, to: at }];
+
+/**
+ * Yesterday was missed, or the player has just joined: the crew never stood there. It isn't seen
+ * before the round, and comes out of the mist after it.
+ */
+export const joinsToday = ({ days, danger }: Pick<Voyage, 'days' | 'danger'>) =>
+  !danger && days.at(-1)?.missed === true;
+
+/** So much of the way (px) a player sees who wasn't there yesterday. */
+const LAST_PART = 1100;
+
+/** The last part of the way there: the crew is already at sea or on the road. */
+export function lastPart(way: readonly Stretch[]): Stretch[] {
+  const from = way[way.length - 1].to - LAST_PART;
+  const next = way.findIndex((stretch) => stretch.to > from);
+  const rest = way.slice(next);
+  // Between two rides they walk.
+  return rest[0].from > from && next > 0
+    ? [{ ride: null, from, to: from }, ...rest]
+    : [{ ...rest[0], from: Math.max(from, rest[0].from) }, ...rest.slice(1)];
+}
 
 /** The middle of what is seen after the round. */
 export const middleOf = ({ view, way }: Pick<VoyageArrival, 'view' | 'way'>) =>

@@ -19,7 +19,15 @@ import { DRAWS, PATIENCE_MS, picturesReady } from './picturesReady';
 import Crew, { LeftBehind } from './rides/Crew';
 import { filmTrip, filmer } from './rides/film';
 import { ridePictures } from './rides/rides';
-import { gently, middleOf, planTrip, restingAt, type Trip } from './rides/trip';
+import {
+  gently,
+  joinsToday,
+  lastPart,
+  middleOf,
+  planTrip,
+  restingAt,
+  type Trip,
+} from './rides/trip';
 import { dangerPictures, unknownBehind } from './storm/dangers';
 import Storm, { Falling } from './storm/Storm';
 import { WAVE_MS, onWaves } from './storm/swell';
@@ -27,8 +35,11 @@ import { WAVE_MS, onWaves } from './storm/swell';
 /** `waiting` before the round, `sailing` to today's country, `arrived` after. */
 export type JourneyPhase = 'waiting' | 'sailing' | 'arrived';
 
-/** How long the mist takes to lift. */
+/** The mist rolls away until this share of the view is clear, and stays ahead of the crew. */
+const CLEAR = 0.86;
 const LIFT_S = 3.2;
+/** For a player who wasn't there yesterday the view rests this far (px) into the mist. */
+const IN_MIST = 500;
 /** The view turns from where it rests to the crew, and at the end to the day's landmark. */
 const FOLLOW_S = 1.5;
 const LOOK_S = 2.5;
@@ -50,6 +61,9 @@ interface JourneyProps {
   onLight?: () => void;
 }
 
+/** What rests in the middle of the view before the round. */
+const restsAt = (voyage: Voyage) => (joinsToday(voyage) ? voyage.mist + IN_MIST : voyage.rest.at);
+
 const px = (properties: Record<string, number>) => properties as CSSProperties;
 
 /**
@@ -65,7 +79,8 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
 
   const danger = phase === 'arrived' ? null : voyage.danger;
   const now = phase === 'waiting' || !arrival ? null : arrival;
-  const middle = now ? middleOf(now) : voyage.rest.at;
+  const joins = joinsToday(voyage);
+  const middle = now ? middleOf(now) : restsAt(voyage);
   const { mist } = now ?? voyage;
   const resting = phase !== 'sailing' && danger ? 'end' : middle;
 
@@ -80,7 +95,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
     mist: mistRef,
   });
 
-  const way = now?.way ?? restingAt(voyage.rest);
+  const way = now ? (joins ? lastPart(now.way) : now.way) : joins ? null : restingAt(voyage.rest);
   const pieces = { view: viewRef, painted, onLoaded: check };
   return (
     <div className="journey">
@@ -134,7 +149,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
               ),
           )}
           <LeftBehind stops={voyage.left} />
-          <Crew way={way} arrived={phase === 'arrived'} />
+          {way && <Crew way={way} arrived={phase === 'arrived'} />}
           {(!danger || now) && (
             <img
               ref={mistRef}
@@ -150,7 +165,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
               {danger ? unknownBehind(danger.kind) : 'Today’s country, still unknown in the mist'}
             </p>
           )}
-          {danger && <Storm voyage={voyage} danger={danger} way={way} />}
+          {danger && way && <Storm voyage={voyage} danger={danger} way={way} />}
         </div>
       </div>
       {danger && painted && (
@@ -159,7 +174,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
         </div>
       )}
       <p
-        className={`journey-day${shown && painted ? ' journey-day--shown' : ''}`}
+        className={`journey-day day-colours${shown && painted ? ' journey-day--shown' : ''}`}
         aria-hidden="true"
       >
         {shown && (
@@ -445,14 +460,15 @@ function useSailing(
       queueMicrotask(finish);
     } else {
       const { danger } = voyage;
-      const trip = planTrip(arrival.way, arrival.docks);
+      const way = joinsToday(voyage) ? lastPart(arrival.way) : arrival.way;
+      const trip = planTrip(way, arrival.docks);
       const duration = Math.max(danger ? STORM_MS : 0, trip.length * 1000);
       const film = filmer(duration);
       const unit = view.clientHeight / 800;
       const seconds = (t: number) => (t * duration) / 1000;
 
       // It sets off from where the journey rests.
-      const start = danger ? Math.max(0, dangerRest(view, voyage)) : restOf(view, voyage.rest.at);
+      const start = danger ? Math.max(0, dangerRest(view, voyage)) : restOf(view, restsAt(voyage));
       view.scrollLeft = start;
       const to = restOf(view, middleOf(arrival));
       const crewAt = (t: number) =>
@@ -463,13 +479,22 @@ function useSailing(
         first * (1 - gently(seconds(t) / FOLLOW_S)) +
         last * gently(1 - (duration / 1000 - seconds(t)) / LOOK_S);
       film.move(strip, (t) => shift(start - viewAt(t)));
-      filmTrip(film, strip, arrival.way, trip, unit);
+      filmTrip(film, strip, way, trip, unit);
       if (danger) {
         throughStorm(film, view, strip, voyage, trip, (t) => viewAt(t) - start, duration);
         light = setTimeout(() => callbacks.current.onLight?.(), duration * LIGHT_AT);
       } else {
-        const by = (arrival.mist - voyage.mist) * unit;
-        film.move(mistRef.current, (t) => shift(-by * (1 - gently(seconds(t) / LIFT_S))));
+        // It rolls away in view, and at the end lies where today's country ends.
+        const width = view.clientWidth;
+        const clearFrom = (voyage.mist * unit - start) / width;
+        const clearTo = (arrival.mist * unit - to) / width;
+        const clear = (t: number) =>
+          clearFrom +
+          (CLEAR - clearFrom) * gently(seconds(t) / LIFT_S) +
+          (clearTo - CLEAR) * gently(1 - (duration / 1000 - seconds(t)) / LOOK_S);
+        film.move(mistRef.current, (t) =>
+          shift(Math.min(0, viewAt(t) + clear(t) * width - arrival.mist * unit)),
+        );
       }
       animations = film.animations;
       Promise.all(animations.map((animation) => animation.finished)).then(finish, () => {});

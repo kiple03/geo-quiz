@@ -43,6 +43,15 @@
   opacity: 0;
 }
 
+/* At night the book is a little dimmed. A layer over it: a filter on it could cost its 3D frames. */
+.journal-night {
+  position: absolute;
+  inset: 0;
+  background: var(--journal-dimmed, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
 .journal-table {
   position: absolute;
   inset: 0;

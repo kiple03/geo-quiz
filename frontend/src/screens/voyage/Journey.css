@@ -7,7 +7,7 @@
   container-type: size;
   height: clamp(200px, 33svh, 340px);
   border-block: 3px double var(--color-frame);
-  background: #e6d9ba;
+  background: light-dark(#e6d9ba, var(--color-sheet));
 }
 
 .journey-view {
@@ -45,6 +45,8 @@
   width: max(100cqw, (var(--mist) + 700) * var(--px), var(--middle) * var(--px) + 50cqw);
   height: 100%;
   overflow: clip;
+  /* The paper it is painted on, seen through the mist. */
+  background: #e6d9ba;
 }
 
 /* In a Sunday's danger the unknown is at the end of the view, and on a wide screen the crew is
@@ -119,7 +121,7 @@
   position: absolute;
   top: 0;
   left: calc(var(--from) * var(--px));
-  width: max(2400 * var(--px), 100% - var(--from) * var(--px));
+  width: max(2400 * var(--px), 65cqw, 100% - var(--from) * var(--px));
   max-width: none;
   height: 100%;
 }
@@ -138,7 +140,7 @@
   line-height: 1.2;
   text-wrap: balance;
   opacity: 0;
-  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 33%));
+  filter: brightness(var(--dimmed, 1)) drop-shadow(0 3px 2px rgb(0 0 0 / 33%));
   pointer-events: none;
 }
 

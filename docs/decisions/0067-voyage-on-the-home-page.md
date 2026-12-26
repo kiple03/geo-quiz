@@ -27,7 +27,7 @@ would go.
   left out when the API can't be reached.
 - **Where the title card stands beside the book** (from 68rem) the painting is under the card, and the two
   together are as tall as the book. The card gives up its scale bar.
-- The painting keeps the day's colours at night, as the voyage's page does.
+- The painting keeps its colours at night, as on the voyage's page; after the round the foot is dark then.
 
 Rejected: a strip folded out from under the book, with the journal and the latest stamp beside it (built and
 tried first: the voyage should stand by itself); the same frame below the book; a part of its own with a

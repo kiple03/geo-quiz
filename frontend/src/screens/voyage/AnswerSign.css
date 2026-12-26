@@ -41,6 +41,7 @@
   .voyage-sign::after {
     bottom: 0;
     height: var(--foot);
+    filter: var(--sign-light, none);
     background-position-y: calc(-1 * var(--top) - 10 * var(--board));
   }
 
