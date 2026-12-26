@@ -81,12 +81,20 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
           style={px(
             phase === 'waiting' || !arrival
               ? { '--edge': voyage.edge, '--boat': voyage.boat }
-              : { '--end': arrival.end, '--middle': (voyage.edge + arrival.end) / 2 },
+              : { '--end': arrival.end, '--middle': arrival.boat + 200 },
           )}
         >
           {voyage.days.map((day) => (
             <Piece key={day.date} view={viewRef} picture={day.picture} alt={altOf(day)} />
           ))}
+          {arrival && (
+            <Piece
+              view={viewRef}
+              picture={arrival.day.picture}
+              alt={phase === 'arrived' ? altOf(arrival.day) : ''}
+              now
+            />
+          )}
           {voyage.days.map(
             (day, i) =>
               day.missed &&
@@ -98,14 +106,6 @@ function Journey({ voyage, arrival, phase, onArrived }: JourneyProps) {
                   className={missedEdges(voyage.days, i)}
                 />
               ),
-          )}
-          {arrival && (
-            <Piece
-              view={viewRef}
-              picture={arrival.day.picture}
-              alt={phase === 'arrived' ? altOf(arrival.day) : ''}
-              now
-            />
           )}
           {arrival?.day.ink && phase !== 'arrived' && (
             <Cover ref={inkRef} edge={voyage.edge}>

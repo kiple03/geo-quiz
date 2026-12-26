@@ -74,13 +74,12 @@ function Painting({ voyage: { days, edge, boat, arrival } }: { voyage: Voyage })
   return (
     <span className="voyage-strip-painting" style={px({ '--width': end })}>
       {days.map(({ picture }) => inSight(picture) && piece(picture))}
+      {arrival && piece(arrival.day.picture)}
       {days.map(
         (day, i) =>
           day.missed && day.ink && inSight(day.ink) && piece(day.ink, missedEdges(days, i)),
       )}
-      {arrival ? (
-        piece(arrival.day.picture)
-      ) : (
+      {!arrival && (
         <>
           <span className="journey-cover" style={px({ '--from': edge - EDGE_HALF })}>
             <span className="journey-paper" />

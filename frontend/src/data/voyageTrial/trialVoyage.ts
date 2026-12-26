@@ -56,13 +56,13 @@ export const TRIAL_PLAYERS: readonly VoyageEntry[] = [
 // A picture is 2 px wider than its day, under the next one, so no seam shows. The last one
 // ends in its own scene, so it shows nothing of today's country.
 const norwayToIceland = [
-  day('2027-01-01', 'NOR', 'Norway', at(norway, 0, 1502), { url: stampNorway, width: 45 }),
-  day('2027-01-02', 'GBR', 'United Kingdom', at(uk, 1500, 1302), { url: stampUk, width: 28 }),
-  day('2027-01-03', 'IRL', 'Ireland', at(ireland, 2800, 1262), null, at(irelandInk, 2540, 1850)),
-  day('2027-01-04', 'ISL', 'Iceland', at(iceland, 4060, 1692), { url: stampIceland, width: 46 }),
+  day('2027-01-01', 'NOR', 'Norway', at(norway, 0, 1812), { url: stampNorway, width: 45 }),
+  day('2027-01-02', 'GBR', 'United Kingdom', at(uk, 1810, 1942), { url: stampUk, width: 28 }),
+  day('2027-01-03', 'IRL', 'Ireland', at(ireland, 3750, 1942), null, at(irelandInk, 3490, 2530)),
+  day('2027-01-04', 'ISL', 'Iceland', at(iceland, 5690, 1912), { url: stampIceland, width: 46 }),
 ];
-const CANADA = ['2027-01-05', 'CAN', 'Canada', at(canada, 5750, 2812)] as const;
-const USA = ['2027-01-06', 'USA', 'United States', at(usa, 8560, 1540)] as const;
+const CANADA = ['2027-01-05', 'CAN', 'Canada', at(canada, 7600, 3882)] as const;
+const USA = ['2027-01-06', 'USA', 'United States', at(usa, 11_480, 2060)] as const;
 
 const voyage: Voyage = {
   days: [
@@ -71,8 +71,8 @@ const voyage: Voyage = {
     day(...USA, { url: stampUsa, width: 52 }),
   ],
   streak: 3,
-  edge: 9660,
-  boat: 9560,
+  edge: 13_220,
+  boat: 13_120,
   board: [...TRIAL_PLAYERS],
   arrival: null,
   start: '2027-01-01',
@@ -84,8 +84,8 @@ const awayVoyage: Voyage = {
   ...voyage,
   days: [
     ...norwayToIceland,
-    day(...CANADA, null, at(canadaInk, 5490, 3330)),
-    day(...USA, null, at(usaInk, 8300, 1660)),
+    day(...CANADA, null, at(canadaInk, 7340, 4470)),
+    day(...USA, null, at(usaInk, 11_220, 2320)),
   ],
   streak: 0,
 };
