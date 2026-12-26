@@ -89,6 +89,9 @@ function Journey({ voyage, arrival, phase, onArrived, onLight }: JourneyProps) {
           className={`journey-strip${danger && !now ? ' journey-strip--danger' : ''}`}
           style={px({ '--mist': mist, '--middle': middle })}
         >
+          {voyage.before.map((picture) => (
+            <Piece key={picture.url} view={viewRef} picture={picture} alt="" />
+          ))}
           {voyage.days.map((day) => (
             <Piece key={day.date} view={viewRef} picture={day.picture} alt={altOf(day)} />
           ))}

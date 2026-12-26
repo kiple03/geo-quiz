@@ -40,8 +40,8 @@ import tunisia from './tunisia.webp';
 import uk from './uk.webp';
 
 /**
- * A made-up voyage to try the page with: no server, no round, and it starts again when the
- * page is loaded anew. The arrival is a chunk of its own, loaded once the round is finished, as the real one
+ * Made-up weeks to look at the page with, in development only (main.tsx) and in tests: no
+ * server, no round, and they start again when the page is loaded anew. The arrival is a chunk of its own, loaded once the round is finished, as the real one
  * will be an answer from the server.
  */
 const at = (url: string, from: number, width: number): JourneyPicture => ({ url, from, width });
@@ -107,6 +107,8 @@ const NIGHTS: readonly { rest: Stop; mist: number; left?: Stop }[] = [
 const leftIn = (nights: typeof NIGHTS) => nights.flatMap(({ left }) => left ?? []);
 
 const voyage: Voyage = {
+  date: '2027-01-07',
+  before: [],
   days: [...DAYS],
   streak: 6,
   ...NIGHTS[5],
@@ -234,7 +236,10 @@ function weekFor(search: string): Voyage | null {
   return params.has('missed') ? awayVoyage : null;
 }
 
-export function createTrialVoyageApi(): VoyageApi {
+/** Whether the address asks for one of the made-up weeks. */
+export const asksForTrial = (search: string) => weekFor(search) !== null;
+
+export function createTrialVoyageApi(): VoyageApi & Required<Pick<VoyageApi, 'arrive'>> {
   let week = voyage;
   let asked = '';
   return {
@@ -249,8 +254,9 @@ export function createTrialVoyageApi(): VoyageApi {
     },
     dayOffSeen: () => {
       week = { ...week, dayOffUsed: false };
-      return Promise.resolve();
     },
+    round: () => Promise.reject(new Error('A made-up week has no round')),
+    finish: () => Promise.reject(new Error('A made-up week has no round')),
     arrive: async (username) => {
       const { trialArrival } = await import('./trialArrival');
       const arrival = trialArrival(username, week);

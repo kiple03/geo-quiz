@@ -237,7 +237,7 @@ function parseSlot(stored: string): Slot | undefined {
 }
 
 /** A round being played, checked to be one the engine could have made. */
-function parseRoundState(value: unknown): RoundState | undefined {
+export function parseRoundState(value: unknown): RoundState | undefined {
   if (!isObject(value)) return undefined;
   const { config, questions, current, answers, phase, startedAt, askedAt, finishedAt } = value;
   if (
@@ -311,7 +311,7 @@ function isQuestion(value: unknown): value is Question {
   );
 }
 
-function isAnswerRecord(value: unknown): value is AnswerRecord {
+export function isAnswerRecord(value: unknown): value is AnswerRecord {
   if (!isObject(value)) return false;
   return (
     isQuestion(value.question) &&

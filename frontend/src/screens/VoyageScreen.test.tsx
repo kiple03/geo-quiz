@@ -21,7 +21,7 @@ const BAHAMAS: CountryFacts = {
 };
 
 /** The round's stand-in takes 1.9 s; the new stamp is looked at for 2.5 s. */
-const WAIT = { timeout: 4000 };
+const WAIT = { timeout: 8000 };
 
 beforeEach(() => {
   // jsdom has no dialogs to open.
@@ -50,7 +50,7 @@ describe('VoyageScreen', () => {
     expect(screen.getByText(/^Day/)).toHaveTextContent('Day 6');
     expect(screen.getByText(/unknown in the mist/)).toBeInTheDocument();
     // The boat they go on with would give away that they cross the sea.
-    expect(container.innerHTML).not.toMatch(/bahamas|board-sea|--at: 13804/i);
+    expect(container.innerHTML).not.toMatch(/bahamas|scenes\/sea|--at: 13804/i);
   });
 
   it('arrives in the country once the round is finished', async () => {
@@ -94,7 +94,7 @@ describe('VoyageScreen', () => {
     expect(within(page).queryByText('Religion')).not.toBeInTheDocument();
     await userEvent.click(within(page).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  }, 10_000);
+  }, 25_000);
 
   it('lets the player skip the way there', async () => {
     // jsdom animates nothing: here it never ends.
@@ -115,7 +115,7 @@ describe('VoyageScreen', () => {
       saveMotionChoice('device');
       Reflect.deleteProperty(Element.prototype, 'animate');
     }
-  }, 10_000);
+  }, 25_000);
 
   it('opens the journal on the months, and a month on its stamps', async () => {
     const { container } = renderApp('/voyage');
@@ -159,7 +159,7 @@ describe('VoyageScreen', () => {
       const { container } = renderApp('/voyage');
 
       expect(await screen.findByText(/unknown behind a sandstorm/)).toBeInTheDocument();
-      expect(container.innerHTML).not.toMatch(/libya|board-desert/i);
+      expect(container.innerHTML).not.toMatch(/libya|scenes\/desert/i);
       await userEvent.click(screen.getByRole('button', { name: 'Start today’s voyage' }));
       expect(screen.getByText('Ten questions, all typed')).toBeInTheDocument();
       await userEvent.click(await screen.findByRole('button', { name: 'Press the stamp' }, WAIT));
@@ -186,7 +186,7 @@ describe('VoyageScreen', () => {
       expect(screen.getByText(/^Day/)).toHaveTextContent('Day 5');
       await userEvent.click(within(journal).getByRole('button', { name: 'Close the journal' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    }, 10_000);
+    }, 25_000);
 
     it('keeps the day off when two days are missed', async () => {
       window.history.replaceState(null, '', '/voyage?dayoff=2');

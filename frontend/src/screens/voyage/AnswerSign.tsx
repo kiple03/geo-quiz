@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react';
-import type { VoyageAnswer } from '../../data/voyage';
+import { useGameData } from '../../data/gameDataContext';
+import { countryName } from '../../data/load';
+import type { VoyageArrival } from '../../data/voyage';
 import { FlagImage } from '../../flags/CountryFlag';
 import './AnswerSign.css';
 
@@ -14,10 +16,15 @@ function sizeOf(name: string): string | undefined {
  * The day's ten answers as the boards of a signpost, the day's country last. A miss has a broken
  * board. Only on wide screens: a phone has no room for it beside the leaderboard.
  */
-function AnswerSign({ answers }: { answers: readonly VoyageAnswer[] }) {
+function AnswerSign({ answers, day }: Pick<VoyageArrival, 'answers' | 'day'>) {
+  const game = useGameData();
+  const nameOf = (id: string) => {
+    if (id === day.countryId) return day.name;
+    return game.status === 'ready' ? countryName(game.data, id) : '';
+  };
   return (
     <ol className="voyage-sign" aria-label="Your answers">
-      {answers.map(({ countryId, name, right }, i) => (
+      {answers.map(({ countryId, right }, i) => (
         <li
           key={countryId}
           className={right ? undefined : 'voyage-sign-miss'}
@@ -27,7 +34,7 @@ function AnswerSign({ answers }: { answers: readonly VoyageAnswer[] }) {
             {right ? '✓' : '✗'}
           </b>
           <FlagImage id={countryId} />
-          <span className={sizeOf(name)}>{name}</span>
+          <span className={sizeOf(nameOf(countryId))}>{nameOf(countryId)}</span>
         </li>
       ))}
     </ol>

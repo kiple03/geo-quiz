@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import './Countdown.css';
 
 interface CountdownProps {
@@ -6,16 +6,19 @@ interface CountdownProps {
   until: number;
   /** Hours and minutes only. */
   short?: boolean;
+  /** In its place once it has run out. */
+  over?: ReactNode;
 }
 
 /** An hourglass and the time until the next voyage: "05:44:50", or `short` "05:44". */
-function Countdown({ until, short = false }: CountdownProps) {
+function Countdown({ until, short = false, over }: CountdownProps) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
   const left = Math.max(0, Math.round((until - now) / 1000));
+  if (left === 0 && over) return over;
   const parts = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60];
   return (
     <span className="voyage-next">

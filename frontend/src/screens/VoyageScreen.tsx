@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '../auth/authContext';
-import type { Voyage, VoyageArrival } from '../data/voyage';
+import type { VoyageArrival } from '../data/voyage';
 import { useVoyageApi } from '../data/voyageContext';
+import { playingVoyage, clearArriving, isArriving } from '../game/voyage/keptVoyage';
+import { useVoyage } from '../game/voyage/useVoyage';
+import { VOYAGE_ID } from '../game/voyage/voyageId';
 import { focusInPlace } from '../ui/focusInPlace';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
@@ -18,25 +22,51 @@ import { ridePictures } from './voyage/rides/rides';
 import { middleOf } from './voyage/rides/trip';
 import { StormOnPage, StormySky } from './voyage/storm/Storm';
 import VoyageBoard from './voyage/VoyageBoard';
-import { sceneUrl } from './voyage/wide';
+import { sceneUrl } from './voyage/scenes';
 import './VoyageScreen.css';
 
-/** How long the stand-in for the day's round shows. */
+/** How long the stand-in for the round shows in the made-up weeks. */
 const ROUND_MS = 1900;
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** What the way there shows: ready before it starts. */
+const wayReady = ({ day, scene, way }: VoyageArrival) =>
+  picturesReady(
+    [day.picture.url, day.stamp?.url, sceneUrl(scene), ...ridePictures(way)].filter(
+      (url) => url !== undefined,
+    ),
+  );
+
 /**
- * The Daily voyage at `/voyage`, a trial (issue #109): the journey so far, the start of today's
+ * The Daily voyage at `/voyage` (issue #109, ADR 0068): the journey so far, the way to today's
  * round, and after it the country the player arrives in, its stamp, which they press into their
- * journal, and the day's leaderboard. The small book opens the journal at any time.
- * The voyage is made up and the round is a stand-in, until the server has them. Always in the
- * day's colours: the paintings have no night yet.
+ * journal, and the day's leaderboard. The small book opens the journal at any time. Always in the
+ * day's colours, as the paintings are (Marius: no night versions).
  */
 function VoyageScreen() {
-  const api = useVoyageApi();
   const { state } = useAuth();
-  const username = state.status === 'user' ? state.user.username : null;
-  const [voyage, setVoyage] = useState<Voyage | null>(null);
+  const username = state.status === 'user' ? state.user.username : undefined;
+  const [visit, setVisit] = useState(0);
+  // Another player, another day or another try: a page of its own.
+  return (
+    <VoyagePage
+      key={`${username ?? ''}#${visit}`}
+      username={username}
+      onAgain={() => setVisit((n) => n + 1)}
+    />
+  );
+}
+
+interface VoyagePageProps {
+  username: string | undefined;
+  /** Asks for the voyage anew. */
+  onAgain: () => void;
+}
+
+function VoyagePage({ username, onAgain }: VoyagePageProps) {
+  const api = useVoyageApi();
+  const loaded = useVoyage();
+  const voyage = loaded.status === 'ready' ? loaded.voyage : null;
   const [arrival, setArrival] = useState<VoyageArrival | null>(null);
   const [phase, setPhase] = useState<JourneyPhase>('waiting');
   /** The journal: shut, open to look through, for today's stamp, or for a day off that was used. */
@@ -46,66 +76,72 @@ function VoyageScreen() {
   /** A Sunday's danger is leaving: the title is in the light again. */
   const [light, setLight] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [unfinished] = useState(() => playingVoyage(username) !== undefined);
+  /** Right after the round the way there is still to be seen; later they are there. */
+  const [setsOff, setSetsOff] = useState<boolean>();
+  if (voyage && setsOff === undefined) {
+    const today = voyage.arrival;
+    setSetsOff(today !== null && isArriving(voyage.date));
+    if (today && !isArriving(voyage.date)) {
+      setArrival(today);
+      setPhase('arrived');
+      setStamped(true);
+    }
+  }
   const todayRef = useRef<HTMLElement>(null);
-  const startRef = useRef<HTMLButtonElement>(null);
+  const skipRef = useRef<HTMLButtonElement>(null);
   const bookRef = useRef<HTMLButtonElement>(null);
   const aboutRef = useRef<HTMLDialogElement>(null);
   const mounted = useRef(true);
-
   useEffect(() => {
     mounted.current = true;
-    let later: ReturnType<typeof setTimeout> | undefined;
-    api.voyage().then(
-      (loaded) => {
-        if (!mounted.current) return;
-        setVoyage(loaded);
-        if (loaded.dayOffUsed) {
-          // Once the page has been seen.
-          later = setTimeout(() => setJournal((now) => (now === 'shut' ? 'dayOff' : now)), 900);
-          void api.dayOffSeen();
-        }
-        if (!loaded.arrival) return;
-        setArrival(loaded.arrival);
-        setPhase('arrived');
-        setStamped(true);
-      },
-      () => mounted.current && setFailed(true),
-    );
     return () => {
-      clearTimeout(later);
       mounted.current = false;
     };
-  }, [api]);
+  }, []);
 
-  // The start button was disabled in the round, which took the focus from it.
+  /** Off to the day's country, once its pictures are there. */
+  const sail = useCallback(async (to: VoyageArrival) => {
+    await wayReady(to);
+    if (!mounted.current) return;
+    window.scrollTo?.({ top: 0 });
+    setArrival(to);
+    setPhase('sailing');
+  }, []);
+
   useEffect(() => {
-    const focused = document.activeElement;
-    if (
-      phase === 'sailing' &&
-      !inRound &&
-      (focused === document.body || focused === startRef.current)
-    ) {
-      focusInPlace(startRef.current);
+    if (!voyage) return;
+    const missed = voyage.days.at(-1);
+    if (voyage.arrival) {
+      if (!setsOff) return;
+      clearArriving();
+      void journalReady(voyage.days);
+      void sail(voyage.arrival);
+    } else if (voyage.dayOffUsed && missed) {
+      // Once the page has been seen.
+      const later = setTimeout(() => {
+        setJournal((now) => (now === 'shut' ? 'dayOff' : now));
+        api.dayOffSeen(missed.date);
+      }, 900);
+      return () => clearTimeout(later);
     }
-  }, [phase, inRound]);
+  }, [api, voyage, setsOff, sail]);
 
-  const start = async () => {
+  // The page comes on screen with the way there: "Skip" is what there is to press.
+  useEffect(() => {
+    if (phase === 'sailing' && document.activeElement === document.body) {
+      focusInPlace(skipRef.current);
+    }
+  }, [phase]);
+
+  /** The made-up weeks have no round: they arrive by themselves. */
+  const pretend = async (arrive: NonNullable<typeof api.arrive>) => {
     setFailed(false);
     setInRound(true);
-    // The journal is loaded while the player plays.
     void journalReady(voyage?.days ?? []);
     try {
-      const [arrived] = await Promise.all([api.arrive(username), wait(ROUND_MS)]);
-      const { picture, stamp } = arrived.day;
-      await picturesReady(
-        [picture.url, stamp?.url, sceneUrl(arrived.scene), ...ridePictures(arrived.way)].filter(
-          (url) => url !== undefined,
-        ),
-      );
-      if (!mounted.current) return;
-      window.scrollTo?.({ top: 0 });
-      setArrival(arrived);
-      setPhase('sailing');
+      const [to] = await Promise.all([arrive(username ?? null), wait(ROUND_MS)]);
+      await sail(to);
     } catch {
       if (mounted.current) setFailed(true);
     }
@@ -121,6 +157,38 @@ function VoyageScreen() {
     // The start button is gone.
     if (journal === 'pressing') focusInPlace(todayRef.current);
     setJournal('shut');
+  };
+
+  const startButton = () => {
+    if (phase === 'arrived' || loaded.status === 'none') return null;
+    if (phase === 'sailing') {
+      return (
+        <button ref={skipRef} type="button" className="voyage-start" onClick={arrived}>
+          Skip
+        </button>
+      );
+    }
+    const { arrive } = api;
+    // Finished, and about to set off.
+    if (voyage?.arrival && !arrive) return null;
+    const label = unfinished ? 'Go on with the round' : 'Start today’s voyage';
+    if (voyage && !arrive) {
+      return (
+        <Link to={`/play/${VOYAGE_ID}`} className="voyage-start">
+          {label}
+        </Link>
+      );
+    }
+    return (
+      <button
+        type="button"
+        className="voyage-start"
+        disabled={!voyage || inRound}
+        onClick={() => arrive && void pretend(arrive)}
+      >
+        {label}
+      </button>
+    );
   };
 
   const results = stamped ? arrival : null;
@@ -185,28 +253,29 @@ function VoyageScreen() {
                 <strong className="figure">{results.score}/10</strong>{' '}
                 {formatClock(results.durationMs, { tenths: true })}
               </p>
-              <AnswerSign answers={results.answers} />
-              <Countdown until={results.nextAt} />
+              <AnswerSign answers={results.answers} day={results.day} />
+              <Countdown
+                until={results.nextAt}
+                over={
+                  <button type="button" className="button" onClick={onAgain}>
+                    Today’s voyage
+                  </button>
+                }
+              />
             </div>
           </>
         ) : (
-          phase !== 'arrived' && (
-            <button
-              ref={startRef}
-              type="button"
-              className="voyage-start"
-              disabled={!voyage || inRound}
-              onClick={phase === 'sailing' ? arrived : start}
-            >
-              {phase === 'sailing' ? 'Skip' : 'Start today’s voyage'}
-            </button>
-          )
+          startButton()
         )}
       </section>
-      {failed && (
-        <p role="alert" className="voyage-failed">
-          The voyage can’t be shown right now. Try again in a moment.
-        </p>
+      {loaded.status === 'none' && <p className="voyage-failed">There is no voyage today.</p>}
+      {(failed || loaded.status === 'error') && (
+        <div role="alert" className="voyage-failed">
+          <p>The voyage can’t be shown right now.</p>
+          <button type="button" className="button" onClick={onAgain}>
+            Try again
+          </button>
+        </div>
       )}
       {voyage && (
         <VoyageBoard
@@ -227,7 +296,7 @@ function VoyageScreen() {
           content={{
             voyage,
             days: arrival ? [...voyage.days, arrival.day] : voyage.days,
-            owner: username,
+            owner: username ?? null,
             daysOff: (arrival ?? voyage).daysOff,
           }}
           button={bookRef}

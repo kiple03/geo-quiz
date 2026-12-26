@@ -126,6 +126,12 @@
   outline: none;
 }
 
+a.voyage-start {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+}
+
 .voyage-start {
   width: min(100%, 290px);
   min-height: 52px;

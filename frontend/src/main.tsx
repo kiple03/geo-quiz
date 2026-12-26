@@ -12,6 +12,9 @@ import './index.css';
 import App from './app/App.tsx';
 import { AuthProvider } from './auth/AuthProvider.tsx';
 import { GameDataProvider } from './data/GameDataProvider.tsx';
+import type { VoyageApi } from './data/voyage.ts';
+import { voyageApi } from './data/voyageApi.ts';
+import { VoyageApiContext } from './data/voyageContext.ts';
 import { startMotionSetting } from './settings/motion.ts';
 import { startSpeedrunSetting } from './settings/speedrun.ts';
 import { startThemeSetting } from './settings/theme.ts';
@@ -20,14 +23,26 @@ startThemeSetting();
 startMotionSetting();
 startSpeedrunSetting();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <GameDataProvider>
-      <AuthProvider>
-        <BrowserRouter basename={import.meta.env.BASE_URL}>
-          <App />
-        </BrowserRouter>
-      </AuthProvider>
-    </GameDataProvider>
-  </StrictMode>,
-);
+/** Development only: a made-up week, if the address asks for one (`/voyage?sunday=sea`). */
+async function voyageForAddress() {
+  const { asksForTrial, createTrialVoyageApi } = await import('./data/voyageTrial/trialVoyage.ts');
+  return asksForTrial(window.location.search) ? createTrialVoyageApi() : voyageApi;
+}
+
+const render = (voyage: VoyageApi) =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <GameDataProvider>
+        <AuthProvider>
+          <VoyageApiContext value={voyage}>
+            <BrowserRouter basename={import.meta.env.BASE_URL}>
+              <App />
+            </BrowserRouter>
+          </VoyageApiContext>
+        </AuthProvider>
+      </GameDataProvider>
+    </StrictMode>,
+  );
+
+if (import.meta.env.DEV) void voyageForAddress().then(render);
+else render(voyageApi);

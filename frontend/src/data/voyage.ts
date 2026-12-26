@@ -1,3 +1,5 @@
+import type { AnswerMethod, AnswerRecord, Question } from '../game/engine/types';
+
 /**
  * The Daily voyage: everyone travels the same route round the world, a country a day, and the
  * day's round ends in the country they arrive in. The journey is one long painting seen from
@@ -85,22 +87,29 @@ export interface VoyageDanger {
 }
 
 export interface VoyageEntry {
+  /** Shared with as good a round; left out: its place in the list. */
+  rank?: number;
   username: string;
   score: number;
   durationMs: number;
   you: boolean;
+  /** A logged-out player, who just finished: the round isn't saved. */
+  guest?: boolean;
 }
 
 /** One of the ten questions of the day's round, by the country that was asked. */
 export interface VoyageAnswer {
   /** A `Country.id`. */
   countryId: string;
-  name: string;
   right: boolean;
 }
 
 /** The voyage. Until today's round is finished it says nothing about today's country. */
 export interface Voyage {
+  /** The day it is about, YYYY-MM-DD: today, or yesterday right after a round past midnight. */
+  date: string;
+  /** The end of the painting before the player's first day, which isn't in their journal. */
+  before: JourneyPicture[];
   /** The days behind the player, oldest first. */
   days: VoyageDay[];
   /** Days in a row, today not counted (the arrival's `streak` does). */
@@ -120,7 +129,7 @@ export interface Voyage {
   board: VoyageEntry[];
   /** Today's country and result, once the round is finished. */
   arrival: VoyageArrival | null;
-  /** The whole voyage: its first day (YYYY-MM-DD) and how many days it has. */
+  /** The player's first day (YYYY-MM-DD), and how many days the voyage has from then on. */
   start: string;
   length: number;
 }
@@ -158,16 +167,47 @@ export interface VoyageArrival {
   places: CountryPlaces;
 }
 
-/** A painting for the leaderboard: twice as wide as high for a phone, five times for a wide screen. */
-export interface BoardScene {
-  narrow: string;
-  wide: string;
+/** The leaderboard's painting, by the kind of country (`screens/voyage/scenes.ts`). */
+export type BoardScene = 'city' | 'desert' | 'grass' | 'jungle' | 'mountains' | 'sea' | 'snow';
+
+/** A question of the day's round: each has a game and an answer method of its own. */
+export interface VoyageQuestion extends Question {
+  modeId: string;
+  method: AnswerMethod;
 }
 
+/** The day's round, the same for everyone. */
+export interface VoyageRound {
+  /** YYYY-MM-DD */
+  date: string;
+  /** When it can be finished at the latest, in ms: an hour after the day. */
+  until: number;
+  questions: VoyageQuestion[];
+}
+
+/** A finished round to send: the server works out the score. */
+export interface FinishedVoyageRound {
+  date: string;
+  startedAt: number;
+  finishedAt: number;
+  answers: readonly AnswerRecord[];
+}
+
+/**
+ * The Daily voyage's endpoints (ADR 0068). An interface so tests can pass their own; the app
+ * uses `voyageApi`. Errors are `ApiError`s.
+ */
 export interface VoyageApi {
-  voyage(): Promise<Voyage>;
-  /** Finishes today's round. */
-  arrive(username: string | null): Promise<VoyageArrival>;
-  /** The player has seen the day off that was used. */
-  dayOffSeen(): Promise<void>;
+  /** The voyage today; null when there is none. */
+  voyage(): Promise<Voyage | null>;
+  round(): Promise<VoyageRound>;
+  /**
+   * Finishes a day's round: that day's voyage, with the arrival. It is saved for a logged-in
+   * player; for one who finished that day before, the first round counts.
+   */
+  finish(round: FinishedVoyageRound): Promise<Voyage>;
+  /** The player has seen the day off that was used for this day (YYYY-MM-DD). */
+  dayOffSeen(date: string): void;
+  /** Only the made-up weeks have it: arrives without a round. */
+  arrive?(username: string | null): Promise<VoyageArrival>;
 }

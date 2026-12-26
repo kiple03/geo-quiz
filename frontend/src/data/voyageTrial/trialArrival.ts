@@ -8,14 +8,6 @@ import type {
   VoyageStamp,
 } from '../voyage';
 import bahamasPicture from './bahamas.webp';
-import cityWide from './board-city-wide.webp';
-import cityNarrow from './board-city.webp';
-import desertWide from './board-desert-wide.webp';
-import desertNarrow from './board-desert.webp';
-import grassWide from './board-grass-wide.webp';
-import grassNarrow from './board-grass.webp';
-import seaWide from './board-sea-wide.webp';
-import seaNarrow from './board-sea.webp';
 import libya from './libya.webp';
 import liechtenstein from './liechtenstein.webp';
 import stampBahamas from './stamp-bahamas.webp';
@@ -74,7 +66,7 @@ const WAYS: readonly Omit<Country, 'day' | 'places'>[] = [
     docks: [{ from: 790, to: 1278, shore: 'left' }],
     mist: 3440,
     view: null,
-    scene: { narrow: cityNarrow, wide: cityWide },
+    scene: 'city',
   },
   {
     way: [
@@ -84,7 +76,7 @@ const WAYS: readonly Omit<Country, 'day' | 'places'>[] = [
     docks: [{ from: 4286, to: 4774, shore: 'right' }],
     mist: 6020,
     view: null,
-    scene: { narrow: desertNarrow, wide: desertWide },
+    scene: 'desert',
   },
   {
     way: [
@@ -94,7 +86,7 @@ const WAYS: readonly Omit<Country, 'day' | 'places'>[] = [
     docks: [],
     mist: 8560,
     view: null,
-    scene: { narrow: grassNarrow, wide: grassWide },
+    scene: 'grass',
   },
   {
     way: [
@@ -104,14 +96,14 @@ const WAYS: readonly Omit<Country, 'day' | 'places'>[] = [
     docks: [],
     mist: 10_440,
     view: null,
-    scene: { narrow: grassNarrow, wide: grassWide },
+    scene: 'grass',
   },
   {
     way: [{ ride: 'horses', from: 9760, to: 10_560 }, onFoot(12_470)],
     docks: [],
     mist: 12_740,
     view: null,
-    scene: { narrow: grassNarrow, wide: grassWide },
+    scene: 'grass',
   },
   {
     way: [onFoot(12_470), { ride: 'boat', from: 13_804, to: 14_990, aboard: 13_664 }],
@@ -119,7 +111,7 @@ const WAYS: readonly Omit<Country, 'day' | 'places'>[] = [
     mist: 15_660,
     // The boat and Pig Beach.
     view: 15_240,
-    scene: { narrow: seaNarrow, wide: seaWide },
+    scene: 'sea',
   },
 ];
 
@@ -165,7 +157,7 @@ function countryOf({ days, danger, rest }: Voyage): Country {
         docks: [{ from: 4717, to: 5205, shore: 'left' }],
         mist: 7450,
         view: 6810,
-        scene: { narrow: cityNarrow, wide: cityWide },
+        scene: 'city',
         places: {},
       };
     case 'sand':
@@ -182,7 +174,7 @@ function countryOf({ days, danger, rest }: Voyage): Country {
         docks: [],
         mist: 4800,
         view: 4560,
-        scene: { narrow: desertNarrow, wide: desertWide },
+        scene: 'desert',
         places: {},
       };
     case 'rain':
@@ -199,7 +191,7 @@ function countryOf({ days, danger, rest }: Voyage): Country {
         docks: [],
         mist: 4800,
         view: 4600,
-        scene: { narrow: grassNarrow, wide: grassWide },
+        scene: 'grass',
         places: {},
       };
   }
@@ -226,21 +218,21 @@ const bahamas: Pick<Country, 'day' | 'places'> = {
 
 /** The stand-in round's answers before the day's country. */
 const ANSWERS: readonly VoyageAnswer[] = [
-  { countryId: 'NOR', name: 'Norway', right: true },
-  { countryId: 'PER', name: 'Peru', right: true },
-  { countryId: 'MNG', name: 'Mongolia', right: true },
-  { countryId: 'GHA', name: 'Ghana', right: false },
-  { countryId: 'NPL', name: 'Nepal', right: true },
-  { countryId: 'CUB', name: 'Cuba', right: true },
-  { countryId: 'PRT', name: 'Portugal', right: true },
-  { countryId: 'TCD', name: 'Chad', right: false },
-  { countryId: 'JPN', name: 'Japan', right: true },
+  { countryId: 'NOR', right: true },
+  { countryId: 'PER', right: true },
+  { countryId: 'MNG', right: true },
+  { countryId: 'GHA', right: false },
+  { countryId: 'NPL', right: true },
+  { countryId: 'CUB', right: true },
+  { countryId: 'PRT', right: true },
+  { countryId: 'TCD', right: false },
+  { countryId: 'JPN', right: true },
 ];
 
 export function trialArrival(username: string | null, voyage: Voyage): VoyageArrival {
   const country = countryOf(voyage);
-  const { countryId, name } = country.day;
-  const answers = [...ANSWERS, { countryId, name, right: true }];
+  const { countryId } = country.day;
+  const answers = [...ANSWERS, { countryId, right: true }];
   const score = answers.filter(({ right }) => right).length;
   const you = { username: username ?? 'You', score, durationMs: 64_300, you: true };
   return {

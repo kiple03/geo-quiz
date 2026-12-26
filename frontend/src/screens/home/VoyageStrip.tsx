@@ -67,7 +67,7 @@ function VoyageStrip({ voyage }: { voyage: Voyage | null }) {
 
 /** The right end of the journey, in the same pieces as on the voyage's page. */
 function Painting({ voyage }: { voyage: Voyage }) {
-  const { days, arrival, left } = voyage;
+  const { before, days, arrival, left } = voyage;
   const { mist } = arrival ?? voyage;
   const danger = arrival ? null : voyage.danger;
   const way = arrival?.way ?? restingAt(voyage.rest);
@@ -85,6 +85,7 @@ function Painting({ voyage }: { voyage: Voyage }) {
   );
   return (
     <span className="voyage-strip-painting" style={px({ '--width': end })}>
+      {before.map((picture) => inSight(picture) && piece(picture))}
       {days.map(({ picture }) => inSight(picture) && piece(picture))}
       {arrival && piece(arrival.day.picture)}
       {days.map(

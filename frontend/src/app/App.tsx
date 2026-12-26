@@ -3,6 +3,7 @@ import FillScreen from '../game/fill/FillScreen';
 import FillStartScreen from '../game/fill/FillStartScreen';
 import GameScreen from '../game/GameScreen';
 import StartScreen from '../game/start/StartScreen';
+import VoyageRoundScreen from '../game/voyage/VoyageRoundScreen';
 import AccountScreen from '../screens/AccountScreen';
 import ConfirmEmailScreen from '../screens/ConfirmEmailScreen';
 import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
@@ -35,8 +36,9 @@ function App() {
         <Route index element={<MainMenu />} />
         <Route path="games/fill-the-map" element={<FillStartScreen />} />
         <Route path="games/:modeId" element={<StartScreen />} />
-        {/* Fill the map is a game of its own, not a mode (ADR 0047). */}
+        {/* Games of their own, not modes (ADRs 0047, 0068). */}
         <Route path="play/fill-the-map" element={<FillScreen />} />
+        <Route path="play/voyage" element={<VoyageRoundScreen />} />
         <Route path="play/:modeId" element={<GameScreen />} />
         <Route path="login" element={<LoginScreen />} />
         <Route path="register" element={<RegisterScreen />} />

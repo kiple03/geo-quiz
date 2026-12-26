@@ -1,12 +1,11 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import type { Voyage } from '../data/voyage';
-import { useVoyageApi } from '../data/voyageContext';
 import { bestAmong, type SettingsBest } from '../data/rounds';
 import { homeTiles, isFillTile, tileGroups, type GameTile } from '../game/modes/tiles';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import { usePlayerBests } from '../game/usePlayerBests';
 import { roundProgress, useWaitingRound } from '../game/useWaitingRound';
+import { useVoyage } from '../game/voyage/useVoyage';
 import { introSeen, markIntroSeen } from '../settings/intro';
 import { motionEnabled } from '../settings/motion';
 import RoughBorder from '../ui/RoughBorder';
@@ -111,19 +110,8 @@ function MainMenu() {
       replace: true,
     });
 
-  // The Daily voyage (ADR 0067). Without it the picture still leads to its page.
-  const voyageApi = useVoyageApi();
-  const [voyage, setVoyage] = useState<Voyage | null>(null);
-  useEffect(() => {
-    let current = true;
-    voyageApi.voyage().then(
-      (loaded) => current && setVoyage(loaded),
-      () => {},
-    );
-    return () => {
-      current = false;
-    };
-  }, [voyageApi]);
+  // The Daily voyage (ADR 0067). If it can't be had, the picture still leads to its page.
+  const voyage = useVoyage();
 
   // The games are below the book on most screens: the title card has a way down to them
   // (ADR 0040). The focus goes along, so Tab goes on to the first game.
@@ -171,7 +159,9 @@ function MainMenu() {
             <span className="note">Scale 1 : 50 000 000</span>
           </div>
         </div>
-        <VoyageStrip voyage={voyage} />
+        {voyage.status !== 'none' && (
+          <VoyageStrip voyage={voyage.status === 'ready' ? voyage.voyage : null} />
+        )}
         <RegionBook
           checked={checked}
           regions={regions}

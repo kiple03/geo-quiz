@@ -15,6 +15,7 @@ personal learning project. Repo: `github.com/kiple03/geo-quiz`, default branch `
 | `backend/`        | Spring Boot 4.1, Java 25, Maven wrapper (ADR 0010). Phase 4: accounts, scores       |
 | `deploy/`         | Images, compose file, server setup, deploy and backup scripts (ADR 0033)            |
 | `docs/hosting.md` | How the site is hosted: setup, deploys, restore                                     |
+| `docs/voyage.md`  | The Daily voyage's folder: format, adding days (never the real one here)            |
 | `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it              |
 | `docs/backlog.md` | Deferred design items for planned features (zoom, regions, subdivisions)            |
 | `docs/previews/`  | Agreed mock-ups of planned screens, one folder per feature (with its ADR)           |
@@ -171,12 +172,18 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   (`players/playerLink.ts`; not from the hills, which are `aria-hidden`): `progress/PlayerHead` (shared with
   `/scores`), `players/BestPlaces`, `PlayerGlobe` with "Ida has discovered 27 countries you haven't." The player's own name goes to
   `/me`. `data/players.ts` has `PlayersApi` (`usePlayersApi()`; tests `renderApp(path, { players })`, default no player).
-- Daily voyage, a trial (issue #109): `VoyageScreen` at `/voyage`, on a made-up week
-  (`data/voyageTrial/`, behind `useVoyageApi()`; tests `renderApp(path, { voyage })`; it starts again when the page is
-  loaded anew); the round is a stand-in. `Voyage.arrival` is today's result, null until the round is finished. The way in is on the home
+- Daily voyage (ADR 0068; issue #109): `VoyageScreen` at `/voyage`. `data/voyage.ts` has the types and
+  `VoyageApi` (`useVoyageApi()`, the server's in `data/voyageApi.ts`). Tests get a made-up week (`data/voyageTrial/`,
+  whose `arrive()` stands in for the round; `renderApp(path, { voyage })`, with `arrive: undefined` for the real way),
+  and so does `npm run dev` with the test addresses below. `game/voyage/`: `VoyageRoundScreen` at `/play/voyage` (ten
+  questions of different games, drawn by `game/RoundQuestion`, shared with `RoundView`; its clock never stops),
+  `keptVoyage` (the round in `localStorage`, played or finished), `loadVoyage` (sends a finished one first, else
+  reads the voyage), `useVoyage` (for the home page too), `pickRound` (only for `voyage-rounds.mjs`, docs/voyage.md).
+  `Voyage.arrival` is today's result, null until the round is finished; right after it (`isArriving`) the way there
+  is shown once. The way in is on the home
   page (ADR 0067): `home/VoyageStrip`, in a frame of its own between the title card and the book. `voyage/Journey` is plain pictures in a
   scrolling box, placed in the painting's px (800 high), moved with the Web Animations API: no canvas. Today's
-  country may only come with `arrive()`, after the round: never its name or a picture before. `voyage/journal/`
+  country may only come with the arrival, after the round: never its name or a picture before. `voyage/journal/`
   is the player's book (a dialog over the page): `Journal` opens it to look through or, after the round, for the
   player to press today's stamp (the results show once it shuts); `bookMotion` turns it (3D CSS), `layout` says what
   lies where. Safari: every part of the book has a height of its own (`LIFT`), and new pages are drawn out of sight
@@ -693,6 +700,12 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   so a country never goes back), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
   the save's `globe` (what the round changed; null for a repeat over the limit). Both take from
   `RateLimits.progress()`, by account. `ProgressService` takes an account id.
+- Daily voyage (ADR 0068): `voyage/`. `VoyagePacks` reads the voyage's folder (`docs/voyage.md`; never the real one in
+  this public repository; `dev-voyage` is a made-up week) and opens days by date in Oslo; `VoyagePack` is its format
+  and checks. `GET /api/voyage`, `GET` and `POST /api/voyage/round`, `GET /api/voyage/pictures/{name}`: public, one address
+  limit. Nothing about today's country before its round is done, nor about a day to come, ever (`VoyageApiTests`).
+  `Streaks` (pure) works out days in a row and days off from `voyage_rounds` (V12). Answers are checked by `round/AnswerChecks`,
+  shared with `RoundRules`, and count for the globe.
 - Players' pages (ADR 0060): `player/`, `GET /api/players/{username}` (public, its own address limit). `PlayerService.PlayerPage`
   is all that anyone may know of a player; `PlayerApiTests` lists its fields, and the privacy page says them.
   A hidden player gets the same 404 as an unknown one. Places come from `LeaderboardService.placesOf` and `FillService.placesOf`.

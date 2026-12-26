@@ -4,6 +4,7 @@ import { formatClock } from '../format';
 import footWideUrl from './board-foot-wide.webp';
 import footUrl from './board-foot.webp';
 import './VoyageBoard.css';
+import { SCENES } from './scenes';
 import { WIDE } from './wide';
 
 /**
@@ -13,13 +14,14 @@ import { WIDE } from './wide';
  */
 function VoyageBoard({ entries, scene }: { entries: VoyageEntry[]; scene: BoardScene | null }) {
   const [first, second, third] = entries;
+  const painting = scene && SCENES[scene];
   return (
     <section className="voyage-board" aria-labelledby="voyage-board-title">
       <h2 id="voyage-board-title">Daily leaderboard</h2>
       <div className="voyage-leaders" aria-hidden="true">
-        <picture key={scene?.narrow}>
-          <source media={WIDE} srcSet={scene?.wide ?? footWideUrl} width={2800} height={560} />
-          <img src={scene?.narrow ?? footUrl} alt="" width={1600} height={800} />
+        <picture key={scene ?? 'foot'}>
+          <source media={WIDE} srcSet={painting?.wide ?? footWideUrl} width={2800} height={560} />
+          <img src={painting?.narrow ?? footUrl} alt="" width={1600} height={800} />
         </picture>
         {[second, third, first].map(
           (entry) =>
@@ -28,7 +30,7 @@ function VoyageBoard({ entries, scene }: { entries: VoyageEntry[]; scene: BoardS
                 key={entry.username}
                 className={`voyage-leader voyage-leader--${entries.indexOf(entry) + 1}`}
               >
-                <b>{entries.indexOf(entry) + 1}</b>
+                <b>{entry.rank ?? entries.indexOf(entry) + 1}</b>
                 <IslandMark name={entry.username} />
                 <span>{entry.username}</span>
               </p>
@@ -36,9 +38,9 @@ function VoyageBoard({ entries, scene }: { entries: VoyageEntry[]; scene: BoardS
         )}
       </div>
       <ol className="voyage-list">
-        {entries.map(({ username, score, durationMs, you }, i) => (
+        {entries.map(({ rank, username, score, durationMs, you }, i) => (
           <li key={username} className={you ? 'voyage-list-you' : undefined}>
-            <b>{i + 1}</b>
+            <b>{rank ?? i + 1}</b>
             <IslandMark name={username} />
             <span className="voyage-list-name">{username}</span>
             <span className="voyage-list-result">

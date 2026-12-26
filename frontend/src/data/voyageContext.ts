@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react';
 import type { VoyageApi } from './voyage';
-import { createTrialVoyageApi } from './voyageTrial/trialVoyage';
+import { voyageApi } from './voyageApi';
 
-/** The voyage for the screens below it: a made-up week for now, until the server has one. */
-export const VoyageApiContext = createContext<VoyageApi>(createTrialVoyageApi());
+/** The voyage for the screens below it: the server's, unless a provider says otherwise. */
+export const VoyageApiContext = createContext<VoyageApi>(voyageApi);
 
 export const useVoyageApi = (): VoyageApi => useContext(VoyageApiContext);
