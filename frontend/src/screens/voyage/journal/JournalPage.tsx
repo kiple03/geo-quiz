@@ -72,7 +72,14 @@ function JournalPage({ spread, half, onTurn, ...rest }: JournalPageProps) {
 
 /** The page's curled corner: the lower page's turns to what comes, the upper's back. */
 function Curl({ half, copy, onTurn }: { half: Half; copy?: boolean; onTurn: () => void }) {
-  const picture = <img src={half === 'low' ? curlNextUrl : curlBackUrl} alt="" draggable={false} />;
+  const picture = (
+    <img
+      decoding="sync"
+      src={half === 'low' ? curlNextUrl : curlBackUrl}
+      alt=""
+      draggable={false}
+    />
+  );
   return copy ? (
     <span className="journal-curl">{picture}</span>
   ) : (
@@ -127,6 +134,7 @@ function Week({
               style={place(storm.x, storm.y)}
             >
               <img
+                decoding="sync"
                 data-part={copy ? undefined : `stub-${index}`}
                 src={stubUrl}
                 alt={`${dayLabel(voyage.start, index)}, missed, saved by a day off`}
@@ -140,6 +148,7 @@ function Week({
           return (
             <div key={index} className={index >= stormsFrom ? 'journal-storm--coming' : ''}>
               <img
+                decoding="sync"
                 className="journal-stamp"
                 src={stormUrl}
                 alt={`${dayLabel(voyage.start, index)}, missed`}
@@ -273,7 +282,14 @@ function Months({
             <span className="journal-heap">
               {collected.length > 0 &&
                 [...heap].map((n, at) => (
-                  <img key={n} src={collected[n].url} alt="" draggable={false} style={HEAP[at]} />
+                  <img
+                    decoding="sync"
+                    key={n}
+                    src={collected[n].url}
+                    alt=""
+                    draggable={false}
+                    style={HEAP[at]}
+                  />
                 ))}
             </span>
             {month.name.slice(0, 3)}
@@ -299,8 +315,8 @@ function Ticket({ count, copy, onClick }: { count: number; copy?: boolean; onCli
       disabled={copy}
       onClick={onClick}
     >
-      {count > 1 && <img src={ticketUrl} alt="" draggable={false} />}
-      <img src={ticketUrl} alt="" draggable={false} />
+      {count > 1 && <img decoding="sync" src={ticketUrl} alt="" draggable={false} />}
+      <img decoding="sync" src={ticketUrl} alt="" draggable={false} />
       <i />
       <i />
       <i />

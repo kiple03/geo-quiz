@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { flushSync } from 'react-dom';
 import type { JourneyPicture, Voyage, VoyageArrival, VoyageDay } from '../../data/voyage';
 import { motionEnabled } from '../../settings/motion';
 import './Journey.css';
@@ -387,7 +388,8 @@ function useSailing(
       if (!current) return;
       for (const animation of animations) animation.cancel();
       view.scrollLeft = to;
-      callbacks.current.onArrived();
+      // At once, or the paper lies over the painting again until React takes it away.
+      flushSync(() => callbacks.current.onArrived());
     };
     if (!motionEnabled() || typeof view.animate !== 'function') {
       queueMicrotask(finish);

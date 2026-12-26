@@ -54,6 +54,12 @@ const LAG = 0.45;
 const bent = (t: number, span: Span, strip: number) =>
   gently(within(t, span) * (1 + LAG) - (LAG * strip) / (STRIPS - 1));
 
+/**
+ * How high each part lies over the lower page (px); turned over, as far below it. Two parts at
+ * one height take turns to be on top in Safari, so all differ; the open leather is under them all.
+ */
+const LIFT = { two: 0.8, one: 1.6, cover: 2.4, straps: 3.4, shell: -4.5 } as const;
+
 /** Runs animations one can finish early (a tap) or stop (the journal goes away). */
 export class Stage {
   private live = new Set<Animation>();
@@ -207,12 +213,20 @@ export function turnBook(stage: Stage, book: Element, shut: boolean) {
   };
   return Promise.all([
     ...times.leaves.flatMap((span, n) =>
-      bend(stage, part(book, n ? 'leaf-two' : 'leaf-one'), times.all, n ? 0.5 : 0.9, (t, strip) => {
-        const turned = bent(t, span, strip);
-        return shut ? 1 - turned : turned;
-      }),
+      bend(
+        stage,
+        part(book, n ? 'leaf-two' : 'leaf-one'),
+        times.all,
+        n ? LIFT.two : LIFT.one,
+        (t, strip) => {
+          const turned = bent(t, span, strip);
+          return shut ? 1 - turned : turned;
+        },
+      ),
     ),
-    film('flip', (t) => ({ transform: `rotateX(${180 * cover(t)}deg) translateZ(1.4px)` })),
+    film('flip', (t) => ({
+      transform: `rotateX(${180 * cover(t)}deg) translateZ(${LIFT.cover}px)`,
+    })),
     film('cover', (t) => ({ opacity: cover(t) < 0.5 ? 1 : 0 })),
     film('top', (t) => ({ opacity: cover(t) < 0.5 ? 0 : 1 })),
     film('top-shade', (t) => ({ opacity: 0.5 * upright(cover(t)) })),
@@ -224,13 +238,15 @@ export function turnBook(stage: Stage, book: Element, shut: boolean) {
     // Shut, nothing of it may show beside the cover, or it pops up as the book lands.
     film('shell', (t) => {
       const grown = gently(cover(t) * 1.6);
-      return { transform: `scale(${0.91 + 0.09 * grown}, ${0.94 + 0.06 * grown})` };
+      return {
+        transform: `translateZ(${LIFT.shell}px) scale(${0.91 + 0.09 * grown}, ${0.94 + 0.06 * grown})`,
+      };
     }),
     film('inside', (t) => ({ transform: `translateY(${-25 * (1 - open(t, times.shift))}%)` })),
     // On the cover until the strap has swung past the book's edge, then behind it: the cover opens
     // over it.
     film('straps', (t) => ({
-      transform: `translateZ(${open(t, times.strap) < 0.5 ? 2.2 : -2.2}px)`,
+      transform: `translateZ(${open(t, times.strap) < 0.5 ? LIFT.straps : -LIFT.straps}px)`,
     })),
     film('strap', (t) => {
       const loose = open(t, times.strap);
@@ -247,7 +263,7 @@ export function turnBook(stage: Stage, book: Element, shut: boolean) {
 /** Turns one page of the open book, on (up) or back (down). */
 export function turnPage(stage: Stage, book: Element, back: boolean) {
   return Promise.all(
-    bend(stage, part(book, 'leaf-two'), TURN_MS, 0.9, (t, strip) => {
+    bend(stage, part(book, 'leaf-two'), TURN_MS, LIFT.two, (t, strip) => {
       const turned = bent(t, [0, TURN_MS], strip);
       return back ? 1 - turned : turned;
     }),

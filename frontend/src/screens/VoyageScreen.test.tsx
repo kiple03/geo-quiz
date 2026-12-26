@@ -15,6 +15,13 @@ beforeEach(() => {
   };
 });
 
+/** Presses a button in the journal, once the open book lies still. */
+async function press(journal: HTMLElement, name: string) {
+  const button = () => within(journal).getByRole('button', { name });
+  await waitFor(() => expect(button().closest('[inert]')).toBeNull());
+  await userEvent.click(button());
+}
+
 describe('VoyageScreen', () => {
   it('shows the days so far, and nothing of today’s country before the round', async () => {
     const { container } = renderApp('/voyage');
@@ -59,22 +66,20 @@ describe('VoyageScreen', () => {
     await userEvent.click(smallBook);
 
     const journal = await screen.findByRole('dialog', { name: 'Your journal' });
-    await userEvent.click(await within(journal).findByRole('button', { name: 'January' }));
+    await press(journal, 'January');
     const canada = await within(journal).findByRole('button', { name: 'Canada, 1 Jan' });
     expect(within(journal).getByText('7 Jan')).toBeInTheDocument();
     expect(container.innerHTML).not.toMatch(/bahamas/i);
 
-    await userEvent.click(canada);
-    await userEvent.click(within(journal).getByRole('button', { name: 'Canada, close' }));
+    await press(journal, 'Canada, 1 Jan');
+    await press(journal, 'Canada, close');
     expect(canada).toHaveFocus();
     // No week after this one yet, so no corner that turns to it.
     expect(within(journal).queryByRole('button', { name: 'Turn the page' })).toBeNull();
-    await userEvent.click(within(journal).getByRole('button', { name: 'Page back' }));
-    await userEvent.click(await within(journal).findByRole('button', { name: 'Turn the page' }));
-    await userEvent.click(within(journal).getByRole('button', { name: 'January, all months' }));
-    await userEvent.click(
-      await within(journal).findByRole('button', { name: 'Close the journal' }),
-    );
+    await press(journal, 'Page back');
+    await press(journal, 'Turn the page');
+    await press(journal, 'January, all months');
+    await press(journal, 'Close the journal');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
@@ -124,7 +129,7 @@ describe('VoyageScreen', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Your journal' }));
       expect(await screen.findByRole('button', { name: 'Your day off' })).toBeInTheDocument();
       const journal = screen.getByRole('dialog', { name: 'Your journal' });
-      await userEvent.click(within(journal).getByRole('button', { name: 'January' }));
+      await press(journal, 'January');
       expect(await within(journal).findByAltText('5 Jan, missed')).toBeInTheDocument();
     });
   });

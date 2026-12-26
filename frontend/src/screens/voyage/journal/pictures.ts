@@ -62,3 +62,23 @@ export const ticketReady = () => picturesReady([ticket, ticketRest, ticketStub])
 /** The journal's pictures, with the stamps of the days given. */
 export const journalReady = (days: readonly VoyageDay[]) =>
   picturesReady([...BOOK, ...days.flatMap((day) => day.stamp?.url ?? [])]);
+
+/** Longest wait for `drawable`, e.g. in a tab in the background, which draws nothing. */
+const DRAW_MS = 600;
+
+/**
+ * Resolves once every picture inside can be drawn, and the browser has had `spare` ms to draw it.
+ * A new `<img>` is empty at first in Safari, also when its picture is loaded and `decoding` is
+ * `sync`: on an iPhone the stamps were gone from a new page for up to 0.2 s.
+ */
+export function drawable(inside: Element, spare: number): Promise<unknown> {
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  const after = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const pictures = [...inside.querySelectorAll('img')].map((image) => image.decode?.());
+  return Promise.race([
+    Promise.allSettled(pictures)
+      .then(() => after(spare))
+      .then(frame),
+    after(DRAW_MS),
+  ]);
+}

@@ -179,7 +179,8 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   country may only come with `arrive()`, after the round: never its name or a picture before. `voyage/journal/`
   is the player's book (a dialog over the page): `Journal` opens it to look through or, after the round, for the
   player to press today's stamp (the results show once it shuts); `bookMotion` turns it (3D CSS), `layout` says what
-  lies where. `/voyage?missed` is the same week after two missed days.
+  lies where. Safari: every part of the book has a height of its own (`LIFT`), and new pages are drawn out of sight
+  first (`drawable`), or they flicker. `/voyage?missed` is the same week after two missed days.
   Sundays: `Voyage.danger` (`voyage/storm/`: `sea`, `sand`, `snow`, `rain`, after yesterday's country) lies over the painting,
   the page and the home strip until the round is done, all CSS moving whole pictures; `throughStorm` in `Journey` clears every
   `data-part="clearing"` in step. It earns a day off (`daysOff`), a ticket in the journal, used by itself for one missed day

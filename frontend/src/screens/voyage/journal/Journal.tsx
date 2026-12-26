@@ -40,7 +40,7 @@ import {
   type Spread,
 } from './layout';
 import openUrl from './open.webp';
-import { journalReady, ticketReady } from './pictures';
+import { drawable, journalReady, ticketReady } from './pictures';
 import smallBookUrl from './small-book.svg';
 import strapOverUrl from './strap-over.webp';
 import strapUnderUrl from './strap-under.webp';
@@ -52,6 +52,10 @@ import stubUrl from './ticket-stub.webp';
 const LOOK_MS = 2500;
 /** With a day off to come after it, and that ticket itself. */
 const SHORT_LOOK_MS = 1500;
+/** New pages get this long to be drawn out of sight, when nobody waits for them. */
+const SETTLE_MS = 250;
+/** The same before a page that the player turns. */
+const TAP_MS = 80;
 /** A finger that moved less than this pressed, and didn't swipe (px). */
 const SWIPE = 40;
 
@@ -88,6 +92,8 @@ interface Pages {
   low: Spread;
   one: Leaf | null;
   two: Leaf | null;
+  /** The leaves are made, but still out of sight under the book. */
+  waiting?: boolean;
 }
 
 /** Between the cover and the pages it opens on, two leaves bend over. */
@@ -162,6 +168,24 @@ function Journal({
   );
   const stormsFrom = pressing ? lastTravelled + 1 : undefined;
 
+  /** Brings leaves into the air; the pages change when the leaves can be seen. */
+  const raise = async (book: Element, next: (now: Pages) => Pages, toShut = false) => {
+    flushSync(() =>
+      setPages((now) => {
+        const { one, two } = next(now);
+        return { ...now, one, two, waiting: true };
+      }),
+    );
+    await drawable(book, toShut ? SETTLE_MS : TAP_MS);
+    if (toShut || !shutting.current) flushSync(() => setPages(next));
+  };
+  /** The leaves have landed: the pages under them take over. */
+  const lay = async (book: Element, spread: Spread) => {
+    flushSync(() => setPages((now) => ({ ...now, top: spread, low: spread })));
+    await drawable(book, SETTLE_MS);
+    if (!shutting.current) flushSync(() => setPages(lying(spread)));
+  };
+
   const shut = async () => {
     const [stage, book, dialog, from] = [
       stageRef.current,
@@ -175,8 +199,9 @@ function Journal({
       setZoomed(null);
       setLeaving(true);
       setStep((now) => (now === 'pressed' ? now : 'moving'));
-      setPages(({ low }) => inTheAir(low));
     });
+    await raise(book, ({ low }) => inTheAir(low), true);
+    if (stage.stopped) return;
     stage.play(
       part(book, 'jolt'),
       [
@@ -227,18 +252,17 @@ function Journal({
   /** Turns from one spread to another; the visit waits for the page to lie. */
   const turnTo = async (stage: Stage, book: Element, now: Spread, to: Spread) => {
     const back = to === 'months' || (now !== 'months' && to < now);
-    flushSync(() => {
-      if (now !== 'months') setLastRead(now);
-      setPages({
-        top: back ? to : now,
-        low: back ? now : to,
-        one: null,
-        two: back ? { front: to, back: now } : { front: now, back: to },
-      });
-    });
+    if (now !== 'months') setLastRead(now);
+    await raise(book, () => ({
+      top: back ? to : now,
+      low: back ? now : to,
+      one: null,
+      two: back ? { front: to, back: now } : { front: now, back: to },
+    }));
+    if (stage.stopped || shutting.current) return;
     await turnPage(stage, book, back);
     if (stage.stopped || shutting.current) return;
-    flushSync(() => setPages(lying(to)));
+    await lay(book, to);
   };
 
   // The whole visit, up to where the player takes over.
@@ -267,7 +291,8 @@ function Journal({
       flushSync(() => setOpen(true));
       await turnBook(stage, book, false);
       if (stage.stopped) return;
-      flushSync(() => setPages(lying(first)));
+      await lay(book, first);
+      if (stage.stopped || shutting.current) return;
       if (dayOff === 'used') {
         await stage.wait(calm ? 0 : 600);
         if (stage.stopped || shutting.current) return;
@@ -446,7 +471,7 @@ function Journal({
                   <div
                     key={name}
                     data-part={`leaf-${name}`}
-                    className="journal-book-half journal-book-leaf"
+                    className={`journal-book-half journal-book-leaf${pages.waiting ? ' journal-book-leaf--waiting' : ''}`}
                     aria-hidden="true"
                     inert
                   >
@@ -538,7 +563,7 @@ function Journal({
             unzoom();
           }}
         >
-          <img src={zoomed.url} alt="" />
+          <img src={zoomed.url} alt="" decoding="sync" />
         </button>
       )}
     </dialog>
@@ -621,11 +646,12 @@ function HandStamp({ days }: { days: VoyageDay[] }) {
           className="hand-stamp-ink"
           src={ink.url}
           alt=""
+          decoding="sync"
           style={{ width: `${ink.width}%`, rotate: `${stamp.turn}deg` }}
         />
       )}
       <div data-part="shadow" className="hand-stamp-shadow" />
-      <img data-part="tool" className="hand-stamp-tool" src={handStampUrl} alt="" />
+      <img data-part="tool" className="hand-stamp-tool" src={handStampUrl} alt="" decoding="sync" />
     </div>
   );
 }
