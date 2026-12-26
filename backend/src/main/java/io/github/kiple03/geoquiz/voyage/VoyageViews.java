@@ -32,7 +32,7 @@ final class VoyageViews {
    *
    * @param ink only for a missed day
    * @param dayOff missed, but saved by a day off
-   * @param stamp null for a missed day
+   * @param early missed, but the player hadn't joined yet
    */
   record DayView(
       LocalDate date,
@@ -43,6 +43,7 @@ final class VoyageViews {
       PictureView ink,
       boolean missed,
       boolean dayOff,
+      boolean early,
       StampView stamp) {}
 
   record DangerView(String kind, int from, PictureView dark, Integer water) {}
@@ -75,10 +76,10 @@ final class VoyageViews {
    * The voyage on one day, as one player sees it.
    *
    * @param date the day it is about: today, or yesterday right after a round finished past midnight
-   * @param start the player's first day, where their journal begins
-   * @param length the days from {@code start} to the end of the voyage
-   * @param before the end of the painting before {@code start}, which isn't in the journal
-   * @param days the days behind the player, from {@code start} on
+   * @param start the voyage's first day
+   * @param length how many days it has
+   * @param before what the first day sets out from
+   * @param days the days behind the player, from {@code start} on, also those before they joined
    * @param streak days in a row, this one not counted
    * @param dayOffUsed whether a day off saved the day before this one
    * @param nextAt when the next day begins

@@ -198,6 +198,16 @@ describe('VoyageScreen', () => {
       const journal = screen.getByRole('dialog', { name: 'Your journal' });
       await press(journal, 'January');
       expect(await within(journal).findByAltText('5 Jan, missed')).toBeInTheDocument();
-    });
+
+      // The storms are over the next time: the stamps lie there in grey.
+      await press(journal, 'Close the journal');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), WAIT);
+      await userEvent.click(screen.getByRole('button', { name: 'Your journal' }));
+      const again = await screen.findByRole('dialog', { name: 'Your journal' });
+      await press(again, 'January');
+      const grey = { name: 'Switzerland, 5 Jan, missed' };
+      expect(await within(again).findByRole('img', grey)).toBeInTheDocument();
+      expect(within(again).queryByAltText('5 Jan, missed')).toBeNull();
+    }, 25_000);
   });
 });

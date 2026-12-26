@@ -72,6 +72,8 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   /** The journal: shut, open to look through, for today's stamp, or for a day off that was used. */
   const [journal, setJournal] = useState<'shut' | 'reading' | 'pressing' | 'dayOff'>('shut');
   const [stamped, setStamped] = useState(false);
+  /** The storms in the journal have been seen. */
+  const [stormsOver, setStormsOver] = useState(false);
   const [inRound, setInRound] = useState(false);
   /** A Sunday's danger is leaving: the title is in the light again. */
   const [light, setLight] = useState(false);
@@ -154,6 +156,12 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   }, []);
   const toLight = useCallback(() => setLight(true), []);
   const journalShut = () => {
+    // The storms are seen once; from the next time the missed days are grey.
+    const last = voyage?.days.at(-1);
+    if (last && voyage?.days.some(({ storm }) => storm)) {
+      api.stormsSeen(last.date);
+      setStormsOver(true);
+    }
     // The start button is gone.
     if (journal === 'pressing') focusInPlace(todayRef.current);
     setJournal('shut');
@@ -191,6 +199,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
     );
   };
 
+  const behind = (voyage?.days ?? []).map((day) => (stormsOver ? { ...day, storm: false } : day));
   const results = stamped ? arrival : null;
   const stamp = results?.day.stamp;
   const danger = phase === 'arrived' ? null : (voyage?.danger ?? null);
@@ -295,7 +304,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
         <Journal
           content={{
             voyage,
-            days: arrival ? [...voyage.days, arrival.day] : voyage.days,
+            days: arrival ? [...behind, arrival.day] : behind,
             owner: username ?? null,
             daysOff: (arrival ?? voyage).daysOff,
           }}

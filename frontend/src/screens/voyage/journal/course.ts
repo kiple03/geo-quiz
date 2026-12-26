@@ -221,8 +221,9 @@ function freeOn(days: readonly VoyageDay[], { from, to }: Week): Free {
     if (index >= days.length) {
       return ([px, py]) => Math.hypot((px - x) / WAITING.x, (py - y) / WAITING.y) > 1;
     }
+    // No line goes by a missed day.
+    if (days[index].missed) return () => true;
     const pressed = days[index].stamp;
-    if (!pressed) return () => true;
     const size = (pressed.width / 100) * PAGE_WIDTH;
     const turn = (stamp.turn * Math.PI) / 180;
     const outline = pressed.outline.map(([a, b]): Point => [

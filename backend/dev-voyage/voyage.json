@@ -21,7 +21,11 @@
         "from": 0,
         "width": 1812
       },
-      "ink": null,
+      "ink": {
+        "file": "canada-ink.webp",
+        "from": 0,
+        "width": 2140
+      },
       "stamp": {
         "file": "stamp-canada.webp",
         "width": 45,
@@ -127,7 +131,11 @@
         "from": 0,
         "width": 2442
       },
-      "ink": null,
+      "ink": {
+        "file": "uk-ink.webp",
+        "from": -260,
+        "width": 3030
+      },
       "stamp": {
         "file": "stamp-uk.webp",
         "width": 24.5,
@@ -245,7 +253,11 @@
         "from": 0,
         "width": 2482
       },
-      "ink": null,
+      "ink": {
+        "file": "morocco-ink.webp",
+        "from": -260,
+        "width": 3070
+      },
       "stamp": {
         "file": "stamp-morocco.webp",
         "width": 40,
@@ -368,7 +380,11 @@
         "from": 0,
         "width": 2182
       },
-      "ink": null,
+      "ink": {
+        "file": "kenya-ink.webp",
+        "from": -260,
+        "width": 2770
+      },
       "stamp": {
         "file": "stamp-kenya.webp",
         "width": 40,

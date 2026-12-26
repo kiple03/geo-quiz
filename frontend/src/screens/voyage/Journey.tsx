@@ -157,7 +157,7 @@ const shortDate = (date: string) =>
   );
 
 const altOf = (day: VoyageDay) =>
-  `${day.name}, ${shortDate(day.date)}${day.missed ? ', missed' : ''}`;
+  `${day.name}, ${shortDate(day.date)}${day.early ? ', before you joined' : day.missed ? ', missed' : ''}`;
 
 /** A piece of the painting, loaded when the player comes near it. */
 function Piece({

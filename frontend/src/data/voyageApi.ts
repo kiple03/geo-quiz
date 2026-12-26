@@ -1,15 +1,31 @@
 import { apiFetch, ApiError, unreachable } from './api';
 import { toSaveAnswer } from './rounds';
-import type { Voyage, VoyageApi, VoyageArrival, VoyageEntry, VoyageQuestion } from './voyage';
+import type {
+  Voyage,
+  VoyageApi,
+  VoyageArrival,
+  VoyageDay,
+  VoyageEntry,
+  VoyageQuestion,
+} from './voyage';
 
 /** The last day off the player has seen used, so it isn't shown again. */
-const SEEN_KEY = 'geo-quiz.voyageDayOffSeen';
+const DAY_OFF_KEY = 'geo-quiz.voyageDayOffSeen';
+/** The last missed day whose storm the player has seen: from then on it is grey. */
+const STORMS_KEY = 'geo-quiz.voyageStormsSeen';
 
-const readSeen = () => {
+const readSeen = (key: string) => {
   try {
-    return localStorage.getItem(SEEN_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
+  }
+};
+const noteSeen = (key: string, date: string) => {
+  try {
+    localStorage.setItem(key, date);
+  } catch {
+    // No storage: it is shown again next time.
   }
 };
 
@@ -41,13 +57,8 @@ export const voyageApi: VoyageApi = {
     };
     return parseVoyage(await apiFetch('/voyage/round', { method: 'POST', body }));
   },
-  dayOffSeen(date) {
-    try {
-      localStorage.setItem(SEEN_KEY, date);
-    } catch {
-      // No storage: it is shown again next time.
-    }
-  },
+  dayOffSeen: (date) => noteSeen(DAY_OFF_KEY, date),
+  stormsSeen: (date) => noteSeen(STORMS_KEY, date),
 };
 
 /** The API's shape is this app's own (backend `VoyageViews`), but for the few things below. */
@@ -64,10 +75,15 @@ function parseVoyage(value: unknown): Voyage {
   }
   const entries = board.map(parseEntry);
   const saved = days.at(-1)?.date;
+  const stormsSeen = readSeen(STORMS_KEY) ?? '';
   return {
     ...(voyage as unknown as Voyage),
     board: entries,
-    dayOffUsed: voyage.dayOffUsed === true && saved !== readSeen(),
+    days: (days as VoyageDay[]).map((day) => ({
+      ...day,
+      storm: day.missed && !day.dayOff && !day.early && day.date > stormsSeen,
+    })),
+    dayOffUsed: voyage.dayOffUsed === true && saved !== readSeen(DAY_OFF_KEY),
     arrival: arrival ? parseArrival(arrival, entries, time(voyage.nextAt)) : null,
   };
 }

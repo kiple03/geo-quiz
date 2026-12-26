@@ -58,7 +58,7 @@ const day = (
   countryId: string,
   name: string,
   picture: JourneyPicture,
-  pressed: VoyageStamp | null,
+  pressed: VoyageStamp,
   ink: JourneyPicture | null = null,
 ): VoyageDay => ({
   date,
@@ -67,7 +67,8 @@ const day = (
   from: picture.from,
   picture,
   ink,
-  missed: pressed === null,
+  missed: ink !== null,
+  storm: ink !== null,
   dayOff: false,
   stamp: pressed,
 });
@@ -136,8 +137,8 @@ const awayVoyage: Voyage = {
   ...voyage,
   days: [
     ...canadaToKenya,
-    day(...SWITZERLAND, null, at(switzerlandInk, 8650, 2770)),
-    day(...GUATEMALA, null, at(guatemalaInk, 10_830, 3970)),
+    day(...SWITZERLAND, stamp(stampSwitzerland, 'switzerland'), at(switzerlandInk, 8650, 2770)),
+    day(...GUATEMALA, stamp(stampGuatemala, 'guatemala'), at(guatemalaInk, 10_830, 3970)),
   ],
   streak: 0,
   // Nothing of theirs is in the countries they missed.
@@ -209,7 +210,11 @@ const savedVoyage: Voyage = {
   ...voyage,
   days: [
     ...voyage.days.slice(0, -1),
-    { ...day(...GUATEMALA, null, at(guatemalaInk, 10_830, 3970)), dayOff: true },
+    {
+      ...day(...GUATEMALA, stamp(stampGuatemala, 'guatemala'), at(guatemalaInk, 10_830, 3970)),
+      dayOff: true,
+      storm: false,
+    },
   ],
   streak: 5,
   dayOffUsed: true,
@@ -254,6 +259,9 @@ export function createTrialVoyageApi(): VoyageApi & Required<Pick<VoyageApi, 'ar
     },
     dayOffSeen: () => {
       week = { ...week, dayOffUsed: false };
+    },
+    stormsSeen: () => {
+      week = { ...week, days: week.days.map((day) => ({ ...day, storm: false })) };
     },
     round: () => Promise.reject(new Error('A made-up week has no round')),
     finish: () => Promise.reject(new Error('A made-up week has no round')),

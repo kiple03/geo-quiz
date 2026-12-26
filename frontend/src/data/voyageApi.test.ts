@@ -59,6 +59,21 @@ describe('the voyage from the server (ADR 0068)', () => {
     expect(await voyageApi.voyage()).toMatchObject({ dayOffUsed: false });
   });
 
+  it('has a storm for a missed day until it was seen, none for one before the player joined', async () => {
+    const days = [
+      { date: '2027-01-04', missed: true, dayOff: false, early: true },
+      { date: '2027-01-05', missed: true, dayOff: false, early: false },
+      { date: '2027-01-06', missed: true, dayOff: true, early: false },
+    ];
+    const storms = async () => {
+      answer({ ...before, days });
+      return (await voyageApi.voyage())?.days.map(({ storm }) => storm);
+    };
+    expect(await storms()).toEqual([false, true, false]);
+    voyageApi.stormsSeen('2027-01-06');
+    expect(await storms()).toEqual([false, false, false]);
+  });
+
   it('sends a finished round, and reads the arrival of a logged-out player', async () => {
     const you = { rank: 2, username: null, score: 1, durationMs: 3000, you: true };
     answer({

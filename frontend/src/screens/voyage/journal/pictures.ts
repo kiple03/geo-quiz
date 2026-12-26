@@ -67,7 +67,7 @@ export const ticketReady = () => picturesReady([ticket, ticketRest, ticketStub])
 
 /** The journal's pictures, with the stamps of the days given. */
 export const journalReady = (days: readonly VoyageDay[]) =>
-  picturesReady([...BOOK, ...days.flatMap((day) => day.stamp?.url ?? [])]);
+  picturesReady([...BOOK, ...days.map((day) => day.stamp.url)]);
 
 /** Longest wait for `drawable`, e.g. in a tab in the background, which draws nothing. */
 const DRAW_MS = 600;

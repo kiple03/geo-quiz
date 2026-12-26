@@ -152,9 +152,7 @@ function Journal({
     [content, inked, dayOff, ticket],
   );
   // The days missed just before today roll in as storms.
-  const lastTravelled = content.days.findLastIndex(
-    (day, i) => i < today && (!day.missed || day.dayOff),
-  );
+  const lastTravelled = content.days.findLastIndex((day, i) => i < today && !day.storm);
   const stormsFrom = pressing ? lastTravelled + 1 : undefined;
 
   /** Brings leaves into the air; the pages change when the leaves can be seen. */

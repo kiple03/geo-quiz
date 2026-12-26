@@ -40,8 +40,12 @@ export interface VoyageDay {
   missed: boolean;
   /** Missed, but a day off was used for it: the voyage goes on. */
   dayOff: boolean;
-  /** Pressed into the journal that day; null for a missed one. */
-  stamp: VoyageStamp | null;
+  /** Missed, but the player hadn't joined yet. */
+  early?: boolean;
+  /** Missed, and the player hasn't opened the journal since: a storm lies there. */
+  storm?: boolean;
+  /** Pressed into the journal that day; in grey for a missed one. */
+  stamp: VoyageStamp;
 }
 
 /** What the player travels with. */
@@ -108,9 +112,9 @@ export interface VoyageAnswer {
 export interface Voyage {
   /** The day it is about, YYYY-MM-DD: today, or yesterday right after a round past midnight. */
   date: string;
-  /** The end of the painting before the player's first day, which isn't in their journal. */
+  /** What the first day sets out from. */
   before: JourneyPicture[];
-  /** The days behind the player, oldest first. */
+  /** The days of the voyage so far, oldest first, also those before the player joined. */
   days: VoyageDay[];
   /** Days in a row, today not counted (the arrival's `streak` does). */
   streak: number;
@@ -129,7 +133,7 @@ export interface Voyage {
   board: VoyageEntry[];
   /** Today's country and result, once the round is finished. */
   arrival: VoyageArrival | null;
-  /** The player's first day (YYYY-MM-DD), and how many days the voyage has from then on. */
+  /** The voyage's first day (YYYY-MM-DD), and how many days it has. The same for everyone. */
   start: string;
   length: number;
 }
@@ -208,6 +212,8 @@ export interface VoyageApi {
   finish(round: FinishedVoyageRound): Promise<Voyage>;
   /** The player has seen the day off that was used for this day (YYYY-MM-DD). */
   dayOffSeen(date: string): void;
+  /** The player has seen the storms of the days missed up to this one (YYYY-MM-DD). */
+  stormsSeen(date: string): void;
   /** Only the made-up weeks have it: arrives without a round. */
   arrive?(username: string | null): Promise<VoyageArrival>;
 }

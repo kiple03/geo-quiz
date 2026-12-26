@@ -55,9 +55,6 @@ class VoyageService {
   /** A faster round counts for the voyage, but isn't ranked (as on the other boards, ADR 0014). */
   static final Duration MIN_TIME = Duration.ofMillis(500).multipliedBy(VoyagePack.QUESTIONS);
 
-  /** How many countries of the painting come before a player's first day. */
-  static final int DAYS_BEFORE = 3;
-
   private final VoyagePacks packs;
   private final AnswerChecks checks;
   private final JdbcClient jdbc;
@@ -284,32 +281,25 @@ class VoyageService {
     if (result != null) finished.add(date);
     Streaks streaks = Streaks.before(date, finished, pack::isStormy);
 
-    // The journal begins on the player's own first day; before it only the painting.
-    LocalDate start = finished.isEmpty() ? date : finished.first();
-    int startIndex = pack.indexOf(start);
+    // Everyone's journal has the whole voyage: the days before the player's first are grey.
+    LocalDate joined = finished.isEmpty() ? date : finished.first();
     int todayIndex = pack.indexOf(date);
-    int firstIndex = Math.max(0, startIndex - DAYS_BEFORE);
 
-    int at = 0;
-    List<PictureView> before = new ArrayList<>();
+    int at = pack.departure().width();
+    List<PictureView> before =
+        pack.departure().picture() == null
+            ? List.of()
+            : List.of(picture(pack.departure().picture(), 0));
     List<DayView> days = new ArrayList<>();
     List<Stop> left = new ArrayList<>();
-    if (firstIndex == 0) {
-      if (pack.departure().picture() != null) before.add(picture(pack.departure().picture(), 0));
-      at = pack.departure().width();
-    }
-    for (int i = firstIndex; i < todayIndex; i++) {
+    for (int i = 0; i < todayIndex; i++) {
       Day day = pack.days().get(i);
       LocalDate on = pack.start().plusDays(i);
-      if (i < startIndex) {
-        before.add(picture(day.picture(), at));
-      } else {
-        boolean missed = !finished.contains(on);
-        boolean dayOff = streaks.saved().contains(on);
-        days.add(day(on, day, at, missed, dayOff));
-        // Nothing of the player's is in the countries they missed.
-        if (day.left() != null && (!missed || dayOff)) left.add(moved(day.left(), at));
-      }
+      boolean missed = !finished.contains(on);
+      boolean dayOff = streaks.saved().contains(on);
+      days.add(day(on, day, at, missed, dayOff, on.isBefore(joined)));
+      // Nothing of the player's is in the countries they missed.
+      if (day.left() != null && (!missed || dayOff)) left.add(moved(day.left(), at));
       at += day.width();
     }
 
@@ -327,8 +317,8 @@ class VoyageService {
 
     return new VoyageView(
         date,
-        start,
-        pack.length() - startIndex,
+        pack.start(),
+        pack.length(),
         before,
         days,
         streaks.days(),
@@ -352,7 +342,7 @@ class VoyageService {
       Result result) {
     Streaks after = Streaks.before(date.plusDays(1), finished, pack::isStormy);
     return new ArrivalView(
-        day(date, day, at, false, false),
+        day(date, day, at, false, false, false),
         day.way().stream().map(stretch -> stretch.movedBy(at)).toList(),
         day.docks().stream()
             .map(dock -> new Dock(dock.from() + at, dock.to() + at, dock.shore()))
@@ -378,7 +368,8 @@ class VoyageService {
         danger.water() == null ? null : danger.water() + at);
   }
 
-  private static DayView day(LocalDate date, Day day, int at, boolean missed, boolean dayOff) {
+  private static DayView day(
+      LocalDate date, Day day, int at, boolean missed, boolean dayOff, boolean early) {
     VoyagePack.Stamp stamp = day.stamp();
     return new DayView(
         date,
@@ -389,7 +380,8 @@ class VoyageService {
         missed && day.ink() != null ? picture(day.ink(), at) : null,
         missed,
         dayOff,
-        missed ? null : new StampView(url(stamp.file()), stamp.width(), stamp.outline()));
+        early,
+        new StampView(url(stamp.file()), stamp.width(), stamp.outline()));
   }
 
   private static PictureView picture(Picture picture, int at) {

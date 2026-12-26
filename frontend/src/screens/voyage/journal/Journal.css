@@ -284,6 +284,12 @@ button.journal-stamp {
   height: auto;
 }
 
+/* A missed day: pale, not the player's. */
+:is(.journal-stamp--missed, .journal-heap--missed) img {
+  opacity: 0.5;
+  filter: grayscale(1) sepia(0.25);
+}
+
 .journal :is(button, .journal-stamp):focus-visible {
   outline: 3px solid var(--color-ink);
   outline-offset: 3px;

@@ -146,7 +146,7 @@ function Week({
             </div>
           );
         }
-        if (!day.stamp) {
+        if (day.storm) {
           return (
             <div key={index} className={index >= stormsFrom ? 'journal-storm--coming' : ''}>
               <img
@@ -169,6 +169,20 @@ function Week({
         }
         const picture = <img src={day.stamp.url} alt="" decoding="sync" draggable={false} />;
         const style = place(stamp.x, stamp.y, day.stamp.width, stamp.turn);
+        if (day.missed) {
+          const label = `${day.name}, ${dayLabel(voyage.start, index)}${day.early ? ', before you joined' : ', missed'}`;
+          return (
+            <div
+              key={index}
+              className="journal-stamp journal-stamp--missed"
+              role="img"
+              aria-label={label}
+              style={style}
+            >
+              {picture}
+            </div>
+          );
+        }
         return copy || !onStamp ? (
           <div key={index} className="journal-stamp" style={style}>
             {picture}
@@ -327,7 +341,7 @@ function Months({
   const now = months.findLastIndex(({ from }) => from < days.length);
   const ways = (reached: boolean) =>
     months.flatMap((_, i) => (i <= now === reached ? (MONTHS[i].ways[half] ?? []) : []));
-  const stamps = days.filter((day) => day.stamp).length;
+  const stamps = days.filter((day) => !day.missed).length;
   return (
     <>
       <Lines paths={ways(true)} />
@@ -343,7 +357,11 @@ function Months({
       )}
       {months.map((month, i) => {
         if (MONTHS[i].half !== half) return null;
-        const collected = days.slice(month.from, month.to).flatMap((day) => day.stamp ?? []);
+        const behind = days.slice(month.from, month.to);
+        const own = behind.filter((day) => !day.missed);
+        // A month without one of the player's own has its stamps in grey.
+        const missed = behind.length > 0 && own.length === 0;
+        const collected = (missed ? behind : own).map((day) => day.stamp);
         const heap = new Set([0, Math.floor(collected.length / 2), collected.length - 1]);
         return (
           <button
@@ -356,7 +374,7 @@ function Months({
             style={{ left: `${MONTHS[i].x}%`, top: `${MONTHS[i].y}%` }}
             onClick={() => onMonth?.(weekOf(weeksOf(voyage), month.from))}
           >
-            <span className="journal-heap">
+            <span className={`journal-heap${missed ? ' journal-heap--missed' : ''}`}>
               {collected.length === 0 && (
                 <img
                   decoding="sync"

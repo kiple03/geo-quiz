@@ -30,13 +30,15 @@ everything the browser loads.
 - **Days in a row and days off are worked out from the saved rounds when read**, never stored. A day
   finished counts one. A stormy day (a Sunday) earns a day off, two at most. Missed days are saved if there
   are days off for all of them; otherwise the row ends and the days off are kept. A saved day doesn't count.
-- **A player's journal starts with the first day they finish.** The painting shows a little of the way
-  before it.
+- **Everyone has the same journal**, from the voyage's first day. A day the player missed, or that was before
+  they joined, has its stamp in pale grey, and the painting in ink lines. A day missed after joining is a storm
+  the first time the journal is opened, noted in the browser.
 - **Logged out** one can play: the server answers with the arrival and saves nothing. The browser keeps the
   round for the day, so it is saved if they log in before the next.
 - Answers count for the player's globe. The rounds are not in My scores, nor on the other leaderboards.
 
-Rejected: the route and pictures in this repository, or picked from the date in the browser (both can be
+Rejected: a journal that starts on the player's own first day (Marius: it should start the same as anyone
+else's); the route and pictures in this repository, or picked from the date in the browser (both can be
 looked up); a stored streak (it can go out of step with the rounds); stopping the clock.
 
 ## Consequences

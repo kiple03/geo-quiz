@@ -14,8 +14,8 @@ const day = (kind: 'stamp' | 'missed' | 'dayOff', width = 40) =>
   ({
     missed: kind !== 'stamp',
     dayOff: kind === 'dayOff',
-    stamp: kind === 'stamp' ? { url: '', width, outline: box(0.4) } : null,
-  }) as VoyageDay;
+    stamp: { url: '', width, outline: box(0.4) },
+  }) as Partial<VoyageDay> as VoyageDay;
 const week = (...others: [number, 'missed' | 'dayOff'][]) =>
   Array.from({ length: 7 }, (_, i) => day(others.find(([at]) => at === i)?.[1] ?? 'stamp'));
 

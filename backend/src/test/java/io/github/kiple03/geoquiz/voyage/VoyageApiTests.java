@@ -210,7 +210,7 @@ class VoyageApiTests {
     assertThat(voyage.at("/days/1/stamp/url").asString()).endsWith("day-2-stamp.webp");
     assertThat(voyage.at("/days/1/ink").isNull()).isTrue();
     assertThat(voyage.at("/days/3/missed").asBoolean()).isTrue();
-    assertThat(voyage.at("/days/3/stamp").isNull()).isTrue();
+    assertThat(voyage.at("/days/3/stamp/url").asString()).endsWith("day-4-stamp.webp");
     assertThat(voyage.at("/days/3/ink/url").asString()).endsWith("day-4-ink.webp");
     // What the crew left in days 1 and 2 only.
     assertThat(voyage.at("/left")).hasSize(2);
@@ -227,23 +227,35 @@ class VoyageApiTests {
     JsonNode back = player.get("/api/voyage").json();
     assertThat(back.at("/dayOffUsed").asBoolean()).isTrue();
     assertThat(back.at("/daysOff").asInt()).isZero();
-    assertThat(back.at("/days/1/dayOff").asBoolean()).isTrue();
+    assertThat(back.at("/days/3/dayOff").asBoolean()).isTrue();
     assertThat(back.at("/streak").asInt()).isEqualTo(1);
     assertThat(finish(player, 5, 0).at("/arrival/streak").asInt()).isEqualTo(2);
   }
 
   @Test
-  void aNewPlayersJournalBeginsOnTheirFirstDay() {
+  void aNewPlayersJournalHasTheDaysBeforeThemAsEarlyOnes() {
     noonOn(6);
     JsonNode voyage = player.get("/api/voyage").json();
-    assertThat(voyage.at("/start").asString()).isEqualTo("2027-01-06");
-    assertThat(voyage.at("/length").asInt()).isEqualTo(192);
-    assertThat(voyage.at("/days")).isEmpty();
-    // The painting has the last three countries, from its left end.
-    assertThat(voyage.at("/before")).hasSize(3);
-    assertThat(voyage.at("/before/0/from").asInt()).isZero();
-    assertThat(voyage.at("/rest/at").asInt()).isEqualTo(2600);
-    assertThat(finish(player, 6, 0).at("/arrival/day/from").asInt()).isEqualTo(3000);
+    assertThat(voyage.at("/start").asString()).isEqualTo("2027-01-01");
+    assertThat(voyage.at("/length").asInt()).isEqualTo(197);
+    assertThat(voyage.at("/days")).hasSize(5);
+    assertThat(voyage.at("/days"))
+        .allSatisfy(day -> {
+          assertThat(day.at("/early").asBoolean()).isTrue();
+          assertThat(day.at("/missed").asBoolean()).isTrue();
+          assertThat(day.at("/ink/url").isMissingNode()).isFalse();
+          assertThat(day.at("/stamp/url").isMissingNode()).isFalse();
+        });
+    assertThat(voyage.at("/left")).isEmpty();
+    finish(player, 6, 0);
+
+    // A day missed after that is no early one.
+    noonOn(8);
+    JsonNode later = player.get("/api/voyage").json();
+    assertThat(later.at("/days/4/early").asBoolean()).isTrue();
+    assertThat(later.at("/days/5/early").asBoolean()).isFalse();
+    assertThat(later.at("/days/6/missed").asBoolean()).isTrue();
+    assertThat(later.at("/days/6/early").asBoolean()).isFalse();
   }
 
   @Test
