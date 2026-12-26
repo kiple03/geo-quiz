@@ -1,5 +1,4 @@
-import type { JourneyPicture, Voyage, VoyageArrival, VoyageDay } from '../voyage';
-import strip from './bahamas-strip.webp';
+import type { CountryPlaces, JourneyPicture, Voyage, VoyageArrival, VoyageDay } from '../voyage';
 import bahamasPicture from './bahamas.webp';
 import cityWide from './board-city-wide.webp';
 import cityNarrow from './board-city.webp';
@@ -34,7 +33,7 @@ function nextMidnight(now: number): number {
   return now + DAY_MS - ((part('hour') * 60 + part('minute')) * 60 + part('second')) * 1000;
 }
 
-type Country = Pick<VoyageArrival, 'day' | 'way' | 'docks' | 'mist' | 'view' | 'scene' | 'atlas'>;
+type Country = Pick<VoyageArrival, 'day' | 'way' | 'docks' | 'mist' | 'view' | 'scene' | 'places'>;
 
 const day = (
   date: string,
@@ -58,7 +57,7 @@ const day = (
 const onFoot = (at: number) => ({ ride: null, from: at, to: at });
 
 /** The ways between the countries of the ordinary week, from its second day on. */
-const WAYS: readonly Omit<Country, 'day' | 'atlas'>[] = [
+const WAYS: readonly Omit<Country, 'day' | 'places'>[] = [
   {
     way: [
       { ride: 'sledge', from: 430, to: 590 },
@@ -116,6 +115,15 @@ const WAYS: readonly Omit<Country, 'day' | 'atlas'>[] = [
   },
 ];
 
+/** Kenya's mountain is in its painting. */
+const placesOf = (day: number): CountryPlaces =>
+  DAYS[day].countryId === 'KEN'
+    ? {
+        landmark: { name: 'Mount Kenya', at: [37.308, -0.151] },
+        seas: [{ name: 'Indian Ocean', at: [42.7, -3.7] }],
+      }
+    : {};
+
 /** The country each of the made-up weeks arrives in. */
 function countryOf({ days, danger, rest }: Voyage): Country {
   switch (danger?.kind) {
@@ -123,7 +131,7 @@ function countryOf({ days, danger, rest }: Voyage): Country {
       const way = WAYS[days.length - 1];
       return days.length === DAYS.length
         ? { ...way, ...bahamas }
-        : { ...way, day: DAYS[days.length], atlas: null };
+        : { ...way, day: DAYS[days.length], places: placesOf(days.length) };
     }
     case 'sea':
       return {
@@ -146,7 +154,7 @@ function countryOf({ days, danger, rest }: Voyage): Country {
         mist: 7450,
         view: 6810,
         scene: { narrow: cityNarrow, wide: cityWide },
-        atlas: null,
+        places: {},
       };
     case 'sand':
       return {
@@ -159,7 +167,7 @@ function countryOf({ days, danger, rest }: Voyage): Country {
         mist: 4800,
         view: 4560,
         scene: { narrow: desertNarrow, wide: desertWide },
-        atlas: null,
+        places: {},
       };
     case 'rain':
       return {
@@ -172,12 +180,12 @@ function countryOf({ days, danger, rest }: Voyage): Country {
         mist: 4800,
         view: 4600,
         scene: { narrow: grassNarrow, wide: grassWide },
-        atlas: null,
+        places: {},
       };
   }
 }
 
-const bahamas: Pick<Country, 'day' | 'atlas'> = {
+const bahamas: Pick<Country, 'day' | 'places'> = {
   day: {
     date: '2027-01-07',
     countryId: 'BHS',
@@ -190,21 +198,9 @@ const bahamas: Pick<Country, 'day' | 'atlas'> = {
     dayOff: false,
     stamp: { url: stampBahamas, width: 46 },
   },
-  atlas: {
-    frame: [-81.2, 20.3, -71.6, 27.9],
-    labels: [
-      { text: 'Florida', at: [-81.05, 26.6] },
-      { text: 'Cuba', at: [-79.4, 21.55] },
-      { text: 'Atlantic Ocean', at: [-75.6, 26.6], sea: true },
-    ],
+  places: {
     landmark: { name: 'Pig Beach', at: [-76.46, 24.18] },
-    description: 'Map: the Bahamas lie between Florida and Cuba',
-    facts: [
-      'About *700 islands*. People live on only 30 to 40 of them.',
-      'It’s flat: the highest hill is *63 metres*.',
-      'At *Pig Beach*, the pigs swim out to meet the boats.',
-    ],
-    strip,
+    seas: [{ name: 'Atlantic Ocean', at: [-75.65, 26.4] }],
   },
 };
 

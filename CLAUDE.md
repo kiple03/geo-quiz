@@ -8,16 +8,16 @@ Paper Globe: a browser geography quiz (country names, capitals, flags, locations
 "Geo Quiz" until ADR 0033; the repo, packages, settings and storage keys keep that name. It is a
 personal learning project. Repo: `github.com/kiple03/geo-quiz`, default branch `main`.
 
-| Path              | Contents                                                                      |
-| ----------------- | ----------------------------------------------------------------------------- |
-| `frontend/`       | Vite 8 + React 19 + TypeScript 6.0, ESLint, Prettier, Vitest + RTL            |
-| `data/`           | `build.ts` generates `frontend/public/data/` (countries, world map, flags/)   |
-| `backend/`        | Spring Boot 4.1, Java 25, Maven wrapper (ADR 0010). Phase 4: accounts, scores |
-| `deploy/`         | Images, compose file, server setup, deploy and backup scripts (ADR 0033)      |
-| `docs/hosting.md` | How the site is hosted: setup, deploys, restore                               |
-| `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it        |
-| `docs/backlog.md` | Deferred design items for planned features (zoom, regions, subdivisions)      |
-| `docs/previews/`  | Agreed mock-ups of planned screens, one folder per feature (with its ADR)     |
+| Path              | Contents                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| `frontend/`       | Vite 8 + React 19 + TypeScript 6.0, ESLint, Prettier, Vitest + RTL                  |
+| `data/`           | `build.ts` generates `frontend/public/data/` (countries, world map, flags/, facts/) |
+| `backend/`        | Spring Boot 4.1, Java 25, Maven wrapper (ADR 0010). Phase 4: accounts, scores       |
+| `deploy/`         | Images, compose file, server setup, deploy and backup scripts (ADR 0033)            |
+| `docs/hosting.md` | How the site is hosted: setup, deploys, restore                                     |
+| `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it              |
+| `docs/backlog.md` | Deferred design items for planned features (zoom, regions, subdivisions)            |
+| `docs/previews/`  | Agreed mock-ups of planned screens, one folder per feature (with its ADR)           |
 
 ## Architecture: static data first (ADR 0001)
 
@@ -182,6 +182,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   lies where. Safari: every part of the book has a height of its own (`LIFT`), and new pages are drawn out of sight
   first (`drawable`), or they flicker. `/voyage?missed` is the same week after two missed days,
   `?day=2` to `7` an earlier day of it.
+  "About Kenya", the luggage tag after the round, opens `voyage/about/AboutPage`: facts from `data/countryFacts.ts` (a file
+  per country, hand-kept in `data/facts.json`, sorted by id: never in the voyage's order; loaded only after the round), a map
+  and a size drawing made from the map's shapes (`countryView.ts`, pure). A fact a country lacks is left out.
   Rides (`voyage/rides/`): before the round the crew rests where `Voyage.rest` says, on yesterday's ride, and mist hides the
   rest; `VoyageArrival.way` (a `Stretch` per ride, or on foot) is the way on, so the next ride is unknown until then.
   `trip.ts` (pure) makes the timetable, `film.ts` turns it into animations of `Crew`'s pictures, `rides.ts` has a ride's sheet,

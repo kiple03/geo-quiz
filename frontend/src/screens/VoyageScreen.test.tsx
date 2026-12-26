@@ -1,7 +1,24 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { factsLoader } from '../data/countryFacts';
+import type { CountryFacts } from '../data/facts';
 import { saveMotionChoice } from '../settings/motion';
 import { renderApp } from '../test/renderApp';
+
+const BAHAMAS: CountryFacts = {
+  know: ['At *Pig Beach*, the pigs swim out to meet the boats.'],
+  area: { km2: 13_943, compare: 'GBR', text: 'The United Kingdom is about 17 times as big' },
+  peak: { name: 'Mount Alvernia', m: 63 },
+  landscape: 'Long, flat coral islands',
+  weather: 'Warm all year',
+  coastKm: 3542,
+  people: 415_306,
+  peopleRank: 'Only 25 countries have fewer',
+  languages: 'English',
+  capitalPeople: ['Nassau', 280_000],
+  timeZone: 'America/Nassau',
+  money: 'Bahamian dollar',
+};
 
 /** The round's stand-in takes 1.9 s; the new stamp is looked at for 2.5 s. */
 const WAIT = { timeout: 4000 };
@@ -36,11 +53,14 @@ describe('VoyageScreen', () => {
   });
 
   it('arrives in the country once the round is finished', async () => {
+    const loadFacts = vi.spyOn(factsLoader, 'country').mockResolvedValue(BAHAMAS);
     renderApp('/voyage', {
       auth: { getSession: () => Promise.resolve({ username: 'Ann' }) },
     });
     await screen.findByRole('link', { name: /Discoveries/ });
 
+    // Asking for them would give the country away.
+    expect(loadFacts).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Start today’s voyage' }));
 
     const press = await screen.findByRole('button', { name: 'Press the stamp' }, WAIT);
@@ -56,9 +76,14 @@ describe('VoyageScreen', () => {
     expect(screen.getByRole('region', { name: 'You have arrived: The Bahamas' })).toHaveFocus();
 
     await userEvent.click(screen.getByRole('button', { name: 'About the Bahamas' }));
-    const atlas = screen.getByRole('dialog', { name: 'The Bahamas' });
-    expect(within(atlas).getByText('63 metres')).toBeInTheDocument();
-    await userEvent.click(within(atlas).getByRole('button', { name: 'Close' }));
+    const page = screen.getByRole('dialog', { name: 'The Bahamas' });
+    expect(await within(page).findByText('Mount Alvernia')).toBeInTheDocument();
+    expect(within(page).getByText('63 m')).toBeInTheDocument();
+    expect(within(page).getByText('In the capital')).toBeInTheDocument();
+    // An island has no neighbours, and what isn't known is left out.
+    expect(within(page).queryByText(/neighbour/)).not.toBeInTheDocument();
+    expect(within(page).queryByText('Religion')).not.toBeInTheDocument();
+    await userEvent.click(within(page).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   }, 10_000);
 

@@ -7,13 +7,14 @@ import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
 import { formatClock } from './format';
 import AboutTag from './voyage/AboutTag';
-import AtlasPage from './voyage/AtlasPage';
+import AboutPage from './voyage/about/AboutPage';
 import Countdown from './voyage/Countdown';
 import Journey, { type JourneyPhase } from './voyage/Journey';
 import Journal from './voyage/journal/Journal';
 import { journalReady, picturesReady } from './voyage/journal/pictures';
 import smallBookUrl from './voyage/journal/small-book.svg';
 import { ridePictures } from './voyage/rides/rides';
+import { middleOf } from './voyage/rides/trip';
 import { StormOnPage, StormySky } from './voyage/storm/Storm';
 import VoyageBoard from './voyage/VoyageBoard';
 import { sceneUrl } from './voyage/wide';
@@ -47,7 +48,7 @@ function VoyageScreen() {
   const todayRef = useRef<HTMLElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const bookRef = useRef<HTMLButtonElement>(null);
-  const atlasRef = useRef<HTMLDialogElement>(null);
+  const aboutRef = useRef<HTMLDialogElement>(null);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -184,9 +185,7 @@ function VoyageScreen() {
                 <strong className="figure">{results.score}/10</strong>{' '}
                 {formatClock(results.durationMs, { tenths: true })}
               </p>
-              {results.atlas && (
-                <AboutTag day={results.day} onClick={() => atlasRef.current?.showModal()} />
-              )}
+              <AboutTag day={results.day} onClick={() => aboutRef.current?.showModal()} />
               <Countdown until={results.nextAt} />
             </div>
           </>
@@ -244,7 +243,14 @@ function VoyageScreen() {
           onClosed={journalShut}
         />
       )}
-      {results?.atlas && <AtlasPage ref={atlasRef} day={results.day} atlas={results.atlas} />}
+      {results && (
+        <AboutPage
+          ref={aboutRef}
+          day={results.day}
+          places={results.places}
+          middle={middleOf(results)}
+        />
+      )}
     </div>
   );
 }

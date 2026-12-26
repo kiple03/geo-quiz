@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { factsLoader } from './data/countryFacts';
 import { detailLoaders } from './data/detail';
 
 // A round kept for saving after logging in (game/pendingRound), or a setting (theme,
@@ -13,9 +14,10 @@ afterEach(() => {
 // jsdom has no canvas, and complains when asked for one: say it can't be had.
 HTMLCanvasElement.prototype.getContext = () => null;
 
-// No map detail in tests (ADR 0042): the map keeps its own shapes. A test that wants
+// No map detail in tests (ADR 0042), and no facts: the map keeps its own shapes. A test that wants
 // detail spies on these loaders itself.
 beforeEach(() => {
   vi.spyOn(detailLoaders, 'index').mockRejectedValue(new Error('No map detail in tests'));
+  vi.spyOn(factsLoader, 'country').mockRejectedValue(new Error('No facts in tests'));
   vi.spyOn(detailLoaders, 'file').mockRejectedValue(new Error('No map detail in tests'));
 });

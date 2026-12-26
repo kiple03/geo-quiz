@@ -16,7 +16,7 @@ import { missedEdges } from './missedEdges';
 import mistUrl from './mist.webp';
 import Crew, { LeftBehind } from './rides/Crew';
 import { filmTrip, filmer } from './rides/film';
-import { gently, planTrip, restingAt, type Trip } from './rides/trip';
+import { gently, middleOf, planTrip, restingAt, type Trip } from './rides/trip';
 import { unknownBehind } from './storm/dangers';
 import Storm, { Falling } from './storm/Storm';
 import { WAVE_MS, onWaves } from './storm/swell';
@@ -197,9 +197,6 @@ function Piece({
     />
   );
 }
-
-/** The middle of what is seen after the round. */
-const middleOf = ({ view, way }: VoyageArrival) => view ?? way[way.length - 1].to;
 
 /** Where the view rests: with a place on the painting in the middle, or at the end. */
 function restOf(view: HTMLElement, resting: number | 'end'): number {

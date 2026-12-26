@@ -1,0 +1,368 @@
+.about-page {
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: var(--color-ink);
+}
+
+.about-page::backdrop {
+  background: #1d150ed9;
+}
+
+.about-page-close {
+  position: absolute;
+  z-index: 1;
+  top: -16px;
+  right: -8px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-sheet);
+  color: inherit;
+  font: 700 1.35rem/1 var(--font-text);
+  cursor: pointer;
+}
+
+.about-page-sheet {
+  box-sizing: border-box;
+  width: min(430px, 94vw);
+  max-height: 90svh;
+  padding: 16px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 1.5px solid var(--color-ink);
+  outline: 1.5px solid var(--color-ink);
+  outline-offset: -7px;
+  background: var(--color-sheet) url('../../../app/paper/old-paper-day.webp') 0 0 / 500px;
+}
+
+.about-page-sheet:focus-visible {
+  outline: 3px solid var(--color-red);
+}
+
+.about-page-frame {
+  margin: 6px;
+  overflow: hidden;
+  border: 1.5px solid var(--color-ink);
+  background-color: #cfd9c8;
+  box-shadow:
+    0 0 0 4px var(--color-sheet),
+    0 0 0 5.5px var(--color-ink);
+}
+
+.about-page-painting {
+  height: 190px;
+  background-size: cover;
+}
+
+.about-page-map {
+  height: 270px;
+  margin-bottom: 20px;
+}
+
+.about-page-map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.about-page-map path {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.about-map-grid {
+  stroke: var(--color-ink);
+  stroke-opacity: 0.16;
+}
+
+.about-map-shallow {
+  stroke: #93b5b0;
+  stroke-width: 26;
+  stroke-opacity: 0.55;
+}
+
+.about-map-shore {
+  stroke: #7fa6a4;
+  stroke-width: 9;
+  stroke-opacity: 0.7;
+}
+
+.about-page-map .about-map-land {
+  fill: #e6d9b8;
+}
+
+.about-map-border {
+  stroke: var(--color-ink);
+  stroke-width: 1.2;
+}
+
+.about-page-map .about-map-country {
+  fill: #dd9a4a;
+}
+
+.about-map-outline {
+  stroke: var(--color-ink);
+  stroke-width: 1.6;
+}
+
+.about-map-dot {
+  fill: var(--color-sheet);
+  stroke: var(--color-ink);
+  stroke-width: 3;
+}
+
+.about-map-cross {
+  stroke: var(--color-red);
+  stroke-width: 5;
+}
+
+.about-page-map text {
+  fill: var(--color-ink);
+  stroke: var(--color-sheet);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font: 800 26px var(--font-text);
+}
+
+.about-page-map .about-map-landmark {
+  fill: var(--color-red);
+}
+
+.about-page-map .about-map-neighbour {
+  stroke: none;
+  fill-opacity: 0.7;
+  font: 600 19px var(--font-letter);
+  letter-spacing: 0.1em;
+  text-anchor: middle;
+  text-transform: uppercase;
+}
+
+.about-page-map .about-map-sea {
+  fill: #38686b;
+  stroke: none;
+  font: italic 500 22px var(--font-letter);
+  text-anchor: middle;
+}
+
+.about-page-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 6px;
+}
+
+.about-page-head .flag {
+  width: 62px;
+  height: auto;
+}
+
+.about-page-head h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.about-page-head p {
+  font-weight: 700;
+}
+
+.about-page-sheet p {
+  margin: 0;
+}
+
+.about-page-facts {
+  line-height: 1.35;
+}
+
+.about-page-facts section {
+  padding: 18px 6px;
+  border-top: 1.5px solid var(--color-ink);
+}
+
+.about-page-facts h3 {
+  margin: 0 0 12px;
+  color: var(--color-red);
+  font: 700 1.05rem/1.1 var(--font-letter);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.about-page-facts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-sentences {
+  display: grid;
+  gap: 10px;
+}
+
+.about-big {
+  display: block;
+  font-size: 1.5rem;
+  font-stretch: 112%;
+  line-height: 1.1;
+}
+
+.about-lead {
+  margin-bottom: 14px;
+}
+
+/* A picture with its number. */
+.about-row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.about-row svg {
+  display: block;
+  width: 130px;
+}
+
+.about-row svg path {
+  stroke: var(--color-ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.about-row svg .about-size-back {
+  fill: #c4bda9;
+  stroke-width: 1.3;
+  stroke-dasharray: 5 3;
+}
+
+.about-size-front {
+  fill: #d9822bd8;
+}
+
+.about-peak {
+  fill: #dd9a4a;
+}
+
+.about-peak-other {
+  fill: #d0c39e;
+}
+
+.about-peak-snow,
+.about-clock {
+  fill: var(--color-sheet);
+}
+
+.about-row svg text {
+  fill: var(--color-ink);
+  font: 700 24px var(--font-text);
+  text-anchor: middle;
+}
+
+.about-clock {
+  stroke: var(--color-ink);
+  stroke-width: 3;
+}
+
+.about-row svg :is(.about-peak-ground, .about-clock-mark) {
+  stroke-width: 2;
+}
+
+.about-row svg .about-clock-hour {
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.about-row svg .about-clock-minute {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.about-page-facts dl {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+}
+
+.about-page-facts dl > div {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.about-page-facts dt {
+  font-size: 0.95rem;
+}
+
+.about-page-facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.about-line {
+  display: block;
+}
+
+.about-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 12px;
+}
+
+.about-flags li {
+  width: 62px;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.about-flags .flag {
+  display: block;
+  width: 58px;
+  height: auto;
+  margin: 0 auto 3px;
+}
+
+.about-flag {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.about-flag .flag {
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 900px) {
+  .about-page-sheet {
+    width: 860px;
+    padding: 24px;
+  }
+
+  .about-page-painting {
+    height: 230px;
+  }
+
+  .about-page-map {
+    height: 330px;
+  }
+
+  .about-page-facts {
+    columns: 2;
+    column-gap: 36px;
+  }
+
+  .about-page-facts section {
+    break-inside: avoid;
+  }
+}

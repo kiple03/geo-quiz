@@ -115,19 +115,11 @@ export interface Voyage {
   length: number;
 }
 
-/** What a country's page in the atlas shows. */
-export interface AtlasFacts {
-  /** The map's frame: west, south, east, north. */
-  frame: [number, number, number, number];
-  labels: { text: string; at: [number, number]; sea?: boolean }[];
+/** Names on the map of the country's page that its data doesn't have; most have none. */
+export interface CountryPlaces {
   /** The place in the painting. */
-  landmark: { name: string; at: [number, number] };
-  /** What the map shows, for a player who can't see it. */
-  description: string;
-  /** Each with the words to stress between asterisks. */
-  facts: string[];
-  /** A strip of the painting. */
-  strip: string;
+  landmark?: { name: string; at: [number, number] };
+  seas?: { name: string; at: [number, number] }[];
 }
 
 /** What finishing the round gives. Only then may the browser know today's country. */
@@ -150,8 +142,8 @@ export interface VoyageArrival {
   board: VoyageEntry[];
   /** The leaderboard's painting, by the kind of country. */
   scene: BoardScene;
-  /** Null for a country without a page yet. */
-  atlas: AtlasFacts | null;
+  /** For its page, whose facts are loaded only then too (`data/countryFacts.ts`). */
+  places: CountryPlaces;
 }
 
 /** A painting for the leaderboard: twice as wide as high for a phone, five times for a wide screen. */

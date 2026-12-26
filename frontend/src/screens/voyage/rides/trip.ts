@@ -1,4 +1,4 @@
-import type { Dock, Stop, Stretch } from '../../../data/voyage';
+import type { Dock, Stop, Stretch, VoyageArrival } from '../../../data/voyage';
 import { CREW, DOCK, LAND, ON_FOOT, RIDES, SEA, SNOW, STRIDE, stepAt } from './rides';
 
 /**
@@ -76,6 +76,10 @@ function groundWith(docks: readonly Dock[], base: number) {
 
 /** No journey yet: the crew rests. */
 export const restingAt = ({ ride, at }: Stop): Stretch[] => [{ ride, from: at, to: at }];
+
+/** The middle of what is seen after the round. */
+export const middleOf = ({ view, way }: Pick<VoyageArrival, 'view' | 'way'>) =>
+  view ?? way[way.length - 1].to;
 
 export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]): Trip {
   const crew: Piece[][] = CREW.map(() => []);
