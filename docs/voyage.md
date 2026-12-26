@@ -29,7 +29,9 @@ good.
 2. Pick the questions, from `frontend/`: `node voyage-rounds.mjs <the folder>`. Days that have them keep them.
 3. Try it: start the backend with `GEOQUIZ_VOYAGE_DIR=<the folder>`. A mistake is in its log, naming the day by
    number.
-4. Put the pictures on the server, **then** `voyage.json`. It is read within a minute. If it can't be used, the
-   server keeps the one it has and says why in the log.
+4. Push them to `main` of the private repository, which has `voyage.json` and `pictures/` at its top. The server
+   fetches it every ten minutes (`deploy/voyage.sh`; set up in [hosting.md](hosting.md), step 10). If the new
+   `voyage.json` can't be used, the server keeps the one it has until it restarts, says why in the log, and
+   Better Stack mails you within an hour. It also does when fewer than 30 days are left.
 
 Never change a day that has been, nor the order of the days: players' journals are made from them.

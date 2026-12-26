@@ -27,7 +27,9 @@ class VoyagePacksTests {
 
   private VoyagePacks packs() {
     return new VoyagePacks(
-        new VoyageProperties(dir.toString()), new CountryData(), Clock.fixed(NOW, ZoneOffset.UTC));
+        new VoyageProperties(dir.toString(), ""),
+        new CountryData(),
+        Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   @Test
@@ -43,7 +45,7 @@ class VoyagePacksTests {
   void hasNoVoyageWithoutAFolderOrAFile() {
     assertThat(packs().current()).isEmpty();
     assertThat(
-            new VoyagePacks(new VoyageProperties(""), new CountryData(), Clock.systemUTC())
+            new VoyagePacks(new VoyageProperties("", ""), new CountryData(), Clock.systemUTC())
                 .current())
         .isEmpty();
   }

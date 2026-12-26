@@ -46,4 +46,5 @@ looked up); a stored streak (it can go out of step with the rounds); stopping th
 - **Positive:** The next day opens by itself, and new days are added without a release.
 - **Negative:** Who reads the browser's traffic sees the day's questions, and so its country, before
   answering, as in every game here (ADR 0012). The home page asks the server for the voyage. Someone has to
-  add days: the server warns in its log when fewer than 30 are left.
+  add days: the server warns in its log when fewer than 30 are left, and by a Better Stack heartbeat (ADR 0035), which
+  mails the owner. The server fetches the days from a private repository with a read-only key.

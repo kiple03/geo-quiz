@@ -7,11 +7,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *
  * @param dir the folder with {@code voyage.json} and its pictures, which is not in this public
  *     repository: it has the countries still to come. Empty: there is no voyage.
+ * @param heartbeatUrl what {@link VoyageWatch} calls; empty: nothing. As good as a password, so
+ *     never logged.
  */
 @ConfigurationProperties("geoquiz.voyage")
-record VoyageProperties(String dir) {
+record VoyageProperties(String dir, String heartbeatUrl) {
 
   VoyageProperties {
     dir = dir == null ? "" : dir.strip();
+    heartbeatUrl = heartbeatUrl == null ? "" : heartbeatUrl.strip();
   }
 }

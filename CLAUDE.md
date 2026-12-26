@@ -775,10 +775,12 @@ server, which goes back to the last version that worked if the new one doesn't.
 - The repository and its job logs are public: a deploy prints no log lines of the server.
 - Caddy must stay on the host's network and the backend on `127.0.0.1` only: the rate
   limits trust the address Caddy passes on (ADR 0015, `HostedSiteTests`).
-- Watching (ADR 0035): Better Stack checks `/` and `/api/health` and has two heartbeats,
+- Watching (ADR 0035): Better Stack checks `/` and `/api/health` and has three heartbeats,
   called by `backup.sh` (`BACKUP_HEARTBEAT_URL` in `.env`, `/fail` on an error) and by the
-  `deploy` job (secret `DEPLOY_HEARTBEAT_URL`). Both optional and never printed. CI also runs
+  `deploy` job (secret `DEPLOY_HEARTBEAT_URL`), and by `voyage/VoyageWatch` (`VOYAGE_HEARTBEAT_URL`). All optional and never printed. CI also runs
   monthly on a schedule, which redeploys `main` with fresh images.
+- The voyage's days (ADR 0068): `voyage.sh` fetches them every ten minutes from their private repository into
+  `/opt/paper-globe/voyage`, mounted read-only as `/voyage`.
 - Scripts in `deploy/` are checked with ShellCheck, the workflow with actionlint (both run
   from their Docker images).
 

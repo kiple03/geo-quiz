@@ -45,6 +45,8 @@ deploy() {
   read -r db_ref db_image < <(docker inspect --format '{{.Config.Image}} {{.Image}}' \
     "$(docker compose ps -q db 2>/dev/null)" 2>/dev/null) || true
 
+  # Before Docker makes it, as root: voyage.sh has to write in it.
+  mkdir -p voyage
   cp incoming/compose.yaml compose.yaml
   use_tag "$tag"
   if ! { docker compose pull --quiet && start && page_loads; }; then
@@ -67,6 +69,7 @@ deploy() {
   # Only now: after going back, the nightly backup must still fit the version that runs.
   install -m 755 incoming/backup.sh backup.sh
   install -m 755 incoming/names.sh names.sh
+  install -m 755 incoming/voyage.sh voyage.sh
   mkdir -p good
   cp compose.yaml good/compose.yaml
   echo "$tag" >good/tag

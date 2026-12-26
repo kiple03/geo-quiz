@@ -31,7 +31,7 @@ class VoyagePacks {
   /** The day changes at midnight here, for everyone. */
   static final ZoneId ZONE = ZoneId.of("Europe/Oslo");
 
-  /** Fewer finished days ahead than this is worth a warning in the log. */
+  /** Fewer finished days ahead than this is worth a warning. */
   static final int DAYS_AHEAD = 30;
 
   private static final Logger log = LoggerFactory.getLogger(VoyagePacks.class);
@@ -47,6 +47,7 @@ class VoyagePacks {
   private final Clock clock;
   private volatile Loaded loaded;
   private FileTime readAt;
+  private boolean broken;
 
   VoyagePacks(VoyageProperties properties, CountryData countries, Clock clock) {
     this.file = properties.dir().isEmpty() ? null : Path.of(properties.dir(), "voyage.json");
@@ -86,7 +87,9 @@ class VoyagePacks {
       if (changed.equals(readAt) && !isTriedOutBefore()) return;
       // Noted first: a file that can't be used is reported once, not every minute.
       readAt = changed;
+      broken = true;
       loaded = read();
+      broken = false;
       log.info("Loaded a voyage of {} days", loaded.pack().days().size());
     } catch (IOException | RuntimeException e) {
       // The message of a parsing error can quote the file, with countries still to come.
@@ -103,12 +106,16 @@ class VoyagePacks {
     return now != null && now.toTryOut() && now.pack().indexOf(today()) >= now.pack().days().size();
   }
 
-  @Scheduled(initialDelay = 0, fixedDelay = 24, timeUnit = TimeUnit.HOURS)
-  void warnWhenShort() {
+  /** What the owner has to do something about, in words without anything of the days to come. */
+  synchronized Optional<String> trouble() {
     VoyagePack pack = current().orElse(null);
-    if (pack == null || pack.days().size() == pack.length()) return;
+    if (pack == null) return Optional.of("There is no voyage");
+    if (broken) return Optional.of("The newest voyage.json can't be used");
+    if (pack.days().size() == pack.length()) return Optional.empty();
     int ahead = pack.days().size() - 1 - pack.indexOf(today());
-    if (ahead < DAYS_AHEAD) log.warn("The voyage has only {} more days", Math.max(0, ahead));
+    return ahead >= DAYS_AHEAD
+        ? Optional.empty()
+        : Optional.of("The voyage has only %d more days".formatted(Math.max(0, ahead)));
   }
 
   private Loaded read() throws IOException {

@@ -19,7 +19,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get upgrade -yq
-apt-get install -yq age cron curl docker.io docker-compose-v2 nano rclone ufw unattended-upgrades
+apt-get install -yq age cron curl docker.io docker-compose-v2 git nano rclone ufw unattended-upgrades
 
 # Security updates by themselves, with a restart at night when one needs it.
 cat >/etc/apt/apt.conf.d/60-paper-globe <<'CONF'
@@ -77,9 +77,11 @@ install -d -o deploy -g deploy -m 750 /opt/paper-globe /opt/paper-globe/incoming
 
 systemctl enable --now cron docker
 
-# A backup every night; what it says goes to the log (journalctl -t paper-globe-backup).
+# A backup every night, and new days of the Daily voyage every ten minutes; what they say goes to
+# the log (journalctl -t paper-globe-backup, -t paper-globe-voyage).
 cat >/etc/cron.d/paper-globe <<'CONF'
 17 3 * * * deploy [ ! -x /opt/paper-globe/backup.sh ] || /opt/paper-globe/backup.sh 2>&1 | logger -t paper-globe-backup
+*/10 * * * * deploy [ ! -x /opt/paper-globe/voyage.sh ] || /opt/paper-globe/voyage.sh 2>&1 | logger -t paper-globe-voyage
 CONF
 
 echo "Done. Next: /opt/paper-globe/.env (docs/hosting.md)."
