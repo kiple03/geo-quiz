@@ -41,7 +41,7 @@ import {
 } from './layout';
 import openUrl from './open.webp';
 import { drawable, journalReady, ticketReady } from './pictures';
-import smallBookUrl from './small-book.svg';
+import smallBookUrl from './small-book.webp';
 import strapOverUrl from './strap-over.webp';
 import strapUnderUrl from './strap-under.webp';
 import restUrl from './ticket-rest.webp';

@@ -106,36 +106,22 @@
   height: 100%;
 }
 
-/* The country in view: a ribbon out of the painting's left edge, cut like a flag at its end. */
+/* The country in view: a worn paper ribbon out of the painting's left edge (nine parts, at 3x). */
 .journey-day {
   position: absolute;
-  top: 10px;
+  top: 8px;
   left: 0;
-  max-width: min(74%, 30rem);
+  max-width: min(78%, 30rem);
   margin: 0;
-  padding: 8px 32px 9px 14px;
+  border: solid transparent;
+  border-width: 14px 34px 14px 20px;
+  border-image: url('./day-ribbon.webp') 42 138 42 78 fill / 14px 46px 14px 26px round stretch;
+  color: var(--color-ink);
+  line-height: 1.2;
   text-wrap: balance;
   opacity: 0;
-  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 27%));
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 33%));
   pointer-events: none;
-}
-
-.journey-day::before,
-.journey-day::after {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: var(--color-ink);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%);
-  content: '';
-}
-
-.journey-day::after {
-  inset: 1.5px 3.5px 1.5px 0;
-  background:
-    linear-gradient(var(--color-red) 0 0) 0 3px / 100% 1.5px no-repeat,
-    linear-gradient(var(--color-red) 0 0) 0 calc(100% - 3px) / 100% 1.5px no-repeat,
-    linear-gradient(90deg, #d9c89f, #f3ecd9 22px);
 }
 
 .journey-day--shown {
@@ -144,15 +130,15 @@
 }
 
 .journey-day span {
-  font: 800 1.02rem/1.15 var(--font-letter);
+  font: 800 1.02rem/1.2 var(--font-letter);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .journey-day em {
   margin-left: 6px;
-  color: var(--color-red);
-  font: italic 650 1rem var(--font-letter);
+  color: #96301f;
+  font: italic 700 1.02rem/1.2 var(--font-letter);
   white-space: nowrap;
 }
 
@@ -166,8 +152,11 @@
   }
 
   .journey-day {
-    top: 14px;
-    padding: 11px 36px 12px 18px;
+    top: 12px;
+    max-width: none;
+    border-width: 17px 42px 17px 25px;
+    border-image-width: 17px 56px 17px 32px;
+    white-space: nowrap;
   }
 
   .journey-day span {
@@ -175,6 +164,6 @@
   }
 
   .journey-day em {
-    font-size: 1.12rem;
+    font-size: 1.16rem;
   }
 }

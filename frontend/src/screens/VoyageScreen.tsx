@@ -12,7 +12,7 @@ import Countdown from './voyage/Countdown';
 import Journey, { type JourneyPhase } from './voyage/Journey';
 import Journal from './voyage/journal/Journal';
 import { journalReady, picturesReady } from './voyage/journal/pictures';
-import smallBookUrl from './voyage/journal/small-book.svg';
+import smallBookUrl from './voyage/journal/small-book.webp';
 import { ridePictures } from './voyage/rides/rides';
 import { middleOf } from './voyage/rides/trip';
 import { StormOnPage, StormySky } from './voyage/storm/Storm';

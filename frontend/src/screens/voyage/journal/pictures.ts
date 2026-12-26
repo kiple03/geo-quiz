@@ -8,7 +8,7 @@ import open from './open.webp';
 import pageLow from './page-low.webp';
 import pageTop from './page-top.webp';
 import ribbon from './ribbon.svg?no-inline';
-import smallBook from './small-book.svg';
+import smallBook from './small-book.webp';
 import storm from './storm.webp';
 import strapOver from './strap-over.webp';
 import strapUnder from './strap-under.webp';
