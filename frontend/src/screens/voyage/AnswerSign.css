@@ -1,0 +1,128 @@
+.voyage-sign {
+  display: none;
+}
+
+/*
+ * Two pictures of the same signpost, one with every board whole and one with every board broken:
+ * each line shows its own strip of one of them. The top and the crew at the foot are the rest.
+ */
+@media (min-width: 900px) {
+  .voyage-sign {
+    --width: 246.6px;
+    --top: 41px;
+    --board: 34px;
+    --foot: 106px;
+
+    position: relative;
+    /* Keeps the boards, drawn behind the text, on this list. */
+    isolation: isolate;
+    display: block;
+    width: var(--width);
+    margin: -10px -2px 0;
+    padding: var(--top) 0 var(--foot);
+    list-style: none;
+  }
+
+  .voyage-sign::before,
+  .voyage-sign::after,
+  .voyage-sign li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: 100%;
+    background: url('./sign.webp') 0 0 / var(--width) auto no-repeat;
+  }
+
+  .voyage-sign::before {
+    top: 0;
+    height: var(--top);
+  }
+
+  .voyage-sign::after {
+    bottom: 0;
+    height: var(--foot);
+    background-position-y: calc(-1 * var(--top) - 10 * var(--board));
+  }
+
+  .voyage-sign li {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    justify-content: center;
+    height: var(--board);
+    padding: 0 36px;
+    color: #2e2218;
+  }
+
+  .voyage-sign li::before {
+    z-index: -1;
+    inset: 0;
+    background-position-y: calc(-1 * var(--top) - var(--i) * var(--board));
+  }
+
+  .voyage-sign .voyage-sign-miss::before {
+    background-image: url('./sign-broken.webp');
+  }
+
+  /* Clear of the broken end, which is on the other side of every second board. */
+  .voyage-sign .voyage-sign-miss {
+    padding: 0 46px 0 30px;
+  }
+
+  .voyage-sign .voyage-sign-miss:nth-child(even) {
+    padding: 0 26px 0 46px;
+  }
+
+  .voyage-sign li:has(.voyage-sign-long) {
+    gap: 5px;
+  }
+
+  .voyage-sign b {
+    flex: none;
+    color: #173a14;
+    font: 800 1.1rem/1 var(--font-text);
+  }
+
+  .voyage-sign-miss b {
+    color: #8a1f12;
+  }
+
+  .voyage-sign .flag {
+    flex: none;
+    width: 25px;
+    height: 18px;
+    object-fit: contain;
+  }
+
+  .voyage-sign span {
+    --glow: #f6e2b8;
+
+    min-width: 0;
+    font: 800 1rem/1 var(--font-letter);
+    text-shadow:
+      0 0 3px var(--glow),
+      0 0 2px var(--glow);
+    text-wrap: balance;
+  }
+
+  .voyage-sign-miss span {
+    --glow: #ddd6c8;
+  }
+
+  .voyage-sign .voyage-sign-middle {
+    font-size: 0.9rem;
+  }
+
+  .voyage-sign .voyage-sign-long {
+    max-width: 108px;
+    font-size: 0.7rem;
+    line-height: 0.98;
+  }
+
+  .voyage-sign .voyage-sign-longest {
+    max-width: 114px;
+    font-size: 0.62rem;
+  }
+}

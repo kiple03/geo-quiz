@@ -46,6 +46,7 @@ describe('VoyageScreen', () => {
 
     expect(await screen.findByAltText('Canada, 1 Jan')).toBeInTheDocument();
     expect(screen.getByAltText('Guatemala, 6 Jan')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Your answers' })).toBeNull();
     expect(screen.getByText(/^Day/)).toHaveTextContent('Day 6');
     expect(screen.getByText(/unknown in the mist/)).toBeInTheDocument();
     // The boat they go on with would give away that they cross the sea.
@@ -71,6 +72,14 @@ describe('VoyageScreen', () => {
     expect(screen.getByAltText('The Bahamas, 7 Jan')).toBeInTheDocument();
     expect(screen.getByText(/^Day/)).toHaveTextContent('Day 7');
     const board = screen.getByRole('region', { name: 'Daily leaderboard' });
+    const answers = within(screen.getByRole('list', { name: 'Your answers' })).getAllByRole(
+      'listitem',
+    );
+    expect(answers).toHaveLength(10);
+    expect(
+      answers.filter((answer) => within(answer).queryByRole('img', { name: 'Wrong' })),
+    ).toHaveLength(2);
+    expect(answers[9]).toHaveTextContent('The Bahamas');
     expect(within(board).getAllByRole('listitem')[3]).toHaveTextContent('4Ann8/10 · 1:04.3');
     expect(screen.queryByRole('button', { name: /Start/ })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'You have arrived: The Bahamas' })).toHaveFocus();

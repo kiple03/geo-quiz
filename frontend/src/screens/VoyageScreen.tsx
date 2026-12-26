@@ -7,6 +7,7 @@ import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
 import { formatClock } from './format';
 import AboutTag from './voyage/AboutTag';
+import AnswerSign from './voyage/AnswerSign';
 import AboutPage from './voyage/about/AboutPage';
 import Countdown from './voyage/Countdown';
 import Journey, { type JourneyPhase } from './voyage/Journey';
@@ -179,11 +180,12 @@ function VoyageScreen() {
               {stamp && <img src={stamp.url} alt={`Stamp: ${results.day.name}`} />}
             </div>
             <div className="voyage-results">
+              <AboutTag day={results.day} onClick={() => aboutRef.current?.showModal()} />
               <p>
                 <strong className="figure">{results.score}/10</strong>{' '}
                 {formatClock(results.durationMs, { tenths: true })}
               </p>
-              <AboutTag day={results.day} onClick={() => aboutRef.current?.showModal()} />
+              <AnswerSign answers={results.answers} />
               <Countdown until={results.nextAt} />
             </div>
           </>

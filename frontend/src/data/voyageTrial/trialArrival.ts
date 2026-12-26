@@ -2,6 +2,7 @@ import type {
   CountryPlaces,
   JourneyPicture,
   Voyage,
+  VoyageAnswer,
   VoyageArrival,
   VoyageDay,
   VoyageStamp,
@@ -223,11 +224,29 @@ const bahamas: Pick<Country, 'day' | 'places'> = {
   },
 };
 
+/** The stand-in round's answers before the day's country. */
+const ANSWERS: readonly VoyageAnswer[] = [
+  { countryId: 'NOR', name: 'Norway', right: true },
+  { countryId: 'PER', name: 'Peru', right: true },
+  { countryId: 'MNG', name: 'Mongolia', right: true },
+  { countryId: 'GHA', name: 'Ghana', right: false },
+  { countryId: 'NPL', name: 'Nepal', right: true },
+  { countryId: 'CUB', name: 'Cuba', right: true },
+  { countryId: 'PRT', name: 'Portugal', right: true },
+  { countryId: 'TCD', name: 'Chad', right: false },
+  { countryId: 'JPN', name: 'Japan', right: true },
+];
+
 export function trialArrival(username: string | null, voyage: Voyage): VoyageArrival {
-  const you = { username: username ?? 'You', score: 8, durationMs: 64_300, you: true };
+  const country = countryOf(voyage);
+  const { countryId, name } = country.day;
+  const answers = [...ANSWERS, { countryId, name, right: true }];
+  const score = answers.filter(({ right }) => right).length;
+  const you = { username: username ?? 'You', score, durationMs: 64_300, you: true };
   return {
-    ...countryOf(voyage),
-    score: you.score,
+    ...country,
+    answers,
+    score,
     durationMs: you.durationMs,
     streak: voyage.streak + 1,
     daysOff: Math.min(2, voyage.daysOff + (voyage.danger ? 1 : 0)),

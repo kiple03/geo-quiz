@@ -1,27 +1,30 @@
-/* A luggage tag: paper with an ink edge, cut at the end with the hole and its red string. */
 .about-tag {
   position: relative;
-  /* Keeps the paper, drawn behind the text, on this button. */
+  /* Keeps the leather, drawn behind the text, on this button. */
   z-index: 0;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  width: min(100%, 196px);
-  height: 64px;
-  padding: 0 6px 0 30px;
+  box-sizing: border-box;
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  align-content: start;
+  min-width: 150px;
+  max-width: 100%;
+  padding: 30px 16px 15px;
   border: 0;
   background: none;
-  color: var(--color-ink);
-  filter: drop-shadow(0 2px 2px #0005);
-  font: 700 0.95rem/1.1 var(--font-text);
-  text-align: left;
+  color: #f7e6c4;
+  filter: drop-shadow(0 4px 3px #0005);
+  font: 800 1rem/1.12 var(--font-letter);
+  text-align: center;
   rotate: -2deg;
+  /* It swings from its nail. */
+  transform-origin: 50% -24px;
   cursor: pointer;
-  transition: transform 0.15s;
+  transition: transform 0.25s;
 }
 
 .about-tag:hover {
-  transform: translateY(-2px);
+  transform: rotate(2.5deg);
 }
 
 .about-tag:focus-visible {
@@ -29,85 +32,98 @@
   outline-offset: 3px;
 }
 
-.about-tag::before,
-.about-tag::after {
+/* The leather: its corners keep their size, so the tag fits any name. */
+.about-tag::before {
   content: '';
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: var(--color-ink);
-  clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 72%, 0 28%);
-}
-
-.about-tag::after {
-  inset: 1.5px;
-  background:
-    radial-gradient(
-      circle at 14px 50%,
-      var(--color-ink) 0 4px,
-      var(--color-red) 4px 7.5px,
-      transparent 8px
-    ),
-    #e2bf83;
+  border: solid transparent;
+  border-width: 40px 52px 16px;
+  border-image: url('./tag-leather.webp') 120 156 48 fill stretch;
 }
 
 .about-tag-string {
   position: absolute;
-  top: 0;
-  left: -12px;
+  top: -32px;
+  left: calc(50% - 20px);
   width: 40px;
-  height: 52px;
+  height: 60px;
+  overflow: visible;
   fill: none;
-  stroke: var(--color-red);
-  stroke-width: 2.4;
   stroke-linecap: round;
 }
 
+.about-tag-eye {
+  fill: #26160f;
+  stroke: #c0954b;
+  stroke-width: 3.4;
+}
+
+.about-tag-eye-edge {
+  stroke: #34120c;
+}
+
+.about-tag-shine {
+  stroke: #fff;
+  stroke-opacity: 0.5;
+  stroke-width: 1.3;
+}
+
+.about-tag-thread {
+  stroke: #4a1710;
+  stroke-width: 4;
+}
+
+.about-tag-thread--red {
+  stroke: #a83a26;
+  stroke-width: 2.6;
+}
+
+.about-tag-thread--twist {
+  stroke: #e08a6c;
+  stroke-width: 1;
+  stroke-dasharray: 1.6 2.6;
+}
+
+.about-tag-nail {
+  fill: #c0954b;
+  stroke: #34200f;
+  stroke-width: 1.3;
+}
+
+.about-tag-nail-shine {
+  fill: #fff;
+  fill-opacity: 0.6;
+}
+
+/* Flags in calmer, older inks. */
+:is(.about-tag, .voyage-sign) .flag {
+  filter: sepia(0.34) saturate(0.82) brightness(0.94) contrast(0.94);
+}
+
 .about-tag .flag {
-  flex: none;
-  width: 34px;
+  width: 36px;
   height: auto;
 }
 
+.about-tag .flag:not(.flag--shaped) {
+  border: 1.5px solid #2a130c;
+  border-radius: 1px;
+}
+
 .about-tag > span {
-  min-width: 0;
+  text-wrap: balance;
 }
 
 .about-tag small {
   display: block;
-  font: italic 600 0.95rem/1.1 var(--font-letter);
-}
-
-.about-tag--long {
-  font-size: 0.8rem;
-  line-height: 1.05;
-}
-
-@media (max-width: 429px) {
-  .about-tag:not(.about-tag--long) {
-    font-size: 0.86rem;
-  }
+  color: #eebf7c;
+  font: italic 650 0.95rem/1.15 var(--font-letter);
 }
 
 @media (max-width: 389px) {
   .about-tag {
-    gap: 6px;
-    padding: 0 6px 0 26px;
-  }
-
-  .about-tag .flag {
-    width: 27px;
-  }
-}
-
-@media (max-width: 349px) {
-  .about-tag--long {
-    font-size: 0.68rem;
-  }
-}
-
-@media (min-width: 900px) {
-  .about-tag--long {
-    width: 236px;
+    font-size: 0.92rem;
   }
 }

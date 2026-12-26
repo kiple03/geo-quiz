@@ -184,7 +184,9 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   A month starts on a new page (`weeksOf`), coming days are question marks, and `course.ts` draws the red line from stamp
   edge to stamp edge (`VoyageStamp.outline`). `/voyage?missed` is the same week after two missed days,
   `?day=2` to `7` an earlier day of it.
-  "About Kenya", the luggage tag after the round, opens `voyage/about/AboutPage`: facts from `data/countryFacts.ts` (a file
+  After the round: the leather `AboutTag` hanging from the painting, the score, and from 900px `AnswerSign`, the ten answers
+  (`VoyageArrival.answers`) as boards of a signpost.
+  "About Kenya", the tag, opens `voyage/about/AboutPage`: facts from `data/countryFacts.ts` (a file
   per country, hand-kept in `data/facts.json`, sorted by id: never in the voyage's order; loaded only after the round), a map
   and a size drawing made from the map's shapes (`countryView.ts`, pure). A fact a country lacks is left out.
   Rides (`voyage/rides/`): before the round the crew rests where `Voyage.rest` says, on yesterday's ride, and mist hides the

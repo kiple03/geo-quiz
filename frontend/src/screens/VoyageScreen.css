@@ -166,15 +166,15 @@
 .voyage-today--arrived {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  align-items: center;
+  align-items: start;
   gap: 16px;
-  height: 196px;
-  padding-block: 12px;
-  overflow: clip;
+  height: auto;
+  padding-block: 0 10px;
   text-align: left;
 }
 
 .voyage-stamp {
+  align-self: center;
   height: 172px;
   animation: voyage-stamp 0.4s both;
 }
@@ -194,8 +194,10 @@
 
 .voyage-results {
   display: grid;
-  gap: 8px;
-  justify-items: start;
+  gap: 7px;
+  justify-items: center;
+  /* Room for the tag's string, from the painting's edge. */
+  padding-top: 20px;
 }
 
 .voyage-results p {
@@ -205,6 +207,10 @@
   margin: 0;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+}
+
+.voyage-results > p:first-of-type {
+  margin-top: 3px;
 }
 
 .voyage-results strong {
@@ -307,8 +313,7 @@
     display: block;
     grid-column: 2;
     height: auto;
-    padding: clamp(64px, 8vw, 130px) 30px 40px 0;
-    overflow: visible;
+    padding: 26px 28px 34px 0;
     align-self: start;
     /* Focus comes here after the round: the painting and its stamp stay in view. */
     scroll-margin-bottom: -400px;
@@ -322,8 +327,8 @@
   }
 
   .voyage-results {
-    gap: 20px;
-    justify-items: center;
+    gap: 14px;
+    padding-top: 0;
   }
 
   .voyage-stamp {

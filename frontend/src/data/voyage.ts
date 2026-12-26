@@ -91,6 +91,14 @@ export interface VoyageEntry {
   you: boolean;
 }
 
+/** One of the ten questions of the day's round, by the country that was asked. */
+export interface VoyageAnswer {
+  /** A `Country.id`. */
+  countryId: string;
+  name: string;
+  right: boolean;
+}
+
 /** The voyage. Until today's round is finished it says nothing about today's country. */
 export interface Voyage {
   /** The days behind the player, oldest first. */
@@ -136,6 +144,8 @@ export interface VoyageArrival {
   view: number | null;
   /** One more than before after a Sunday's round, up to two. */
   daysOff: number;
+  /** In the order they were asked; the day's country is the last. */
+  answers: VoyageAnswer[];
   score: number;
   durationMs: number;
   streak: number;
