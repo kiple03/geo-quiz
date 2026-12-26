@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { factsLoader } from '../data/countryFacts';
 import type { CountryFacts } from '../data/facts';
+import { createTrialVoyageApi } from '../data/voyageTrial/trialVoyage';
 import { saveMotionChoice } from '../settings/motion';
 import { renderApp } from '../test/renderApp';
 
@@ -51,6 +52,25 @@ describe('VoyageScreen', () => {
     expect(screen.getByText(/unknown in the mist/)).toBeInTheDocument();
     // The boat they go on with would give away that they cross the sea.
     expect(container.innerHTML).not.toMatch(/bahamas|scenes\/sea|--at: 13804/i);
+  });
+
+  it('starts a player’s voyage on day 1', async () => {
+    const week = (await createTrialVoyageApi().voyage())!;
+    const days = week.days.map((day) => ({ ...day, missed: true, early: true }));
+    renderApp('/voyage', {
+      voyage: { voyage: () => Promise.resolve({ ...week, days, streak: 0 }) },
+    });
+
+    expect(await screen.findByRole('button', { name: 'Start your voyage' })).toBeEnabled();
+    expect(screen.getByText(/^Day/)).toHaveTextContent('Day 1');
+  });
+
+  it('is on day 1 again after missed days, without calling it their first', async () => {
+    const week = (await createTrialVoyageApi().voyage())!;
+    renderApp('/voyage', { voyage: { voyage: () => Promise.resolve({ ...week, streak: 0 }) } });
+
+    expect(await screen.findByText(/^Day/)).toHaveTextContent('Day 1');
+    expect(screen.getByRole('button', { name: 'Start today’s voyage' })).toBeEnabled();
   });
 
   it('arrives in the country once the round is finished', async () => {
@@ -209,7 +229,7 @@ describe('VoyageScreen', () => {
       window.history.replaceState(null, '', '/voyage?dayoff=2');
       renderApp('/voyage');
       await screen.findByAltText('Switzerland, 5 Jan, missed');
-      expect(screen.getByText(/^Day/)).toHaveTextContent('Day 0');
+      expect(screen.getByText(/^Day/)).toHaveTextContent('Day 1');
       await userEvent.click(screen.getByRole('button', { name: 'Your journal' }));
       expect(await screen.findByRole('button', { name: 'Your day off' })).toBeInTheDocument();
       const journal = screen.getByRole('dialog', { name: 'Your journal' });

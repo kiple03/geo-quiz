@@ -187,7 +187,12 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
     const { arrive } = api;
     // Finished, and about to set off.
     if (voyage?.arrival && !arrive) return null;
-    const label = unfinished ? 'Go on with the round' : 'Start today’s voyage';
+    const isFirstDay = voyage?.days.every(({ early }) => early);
+    const label = unfinished
+      ? 'Go on with the round'
+      : isFirstDay
+        ? 'Start your voyage'
+        : 'Start today’s voyage';
     if (voyage && !arrive) {
       return (
         <Link to={`/play/${VOYAGE_ID}`} className="voyage-start">
@@ -212,7 +217,8 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   const stamp = results?.day.stamp;
   const loginNote = results && state.status === 'anonymous' && <LoginNote until={results.nextAt} />;
   const danger = phase === 'arrived' ? null : (voyage?.danger ?? null);
-  const streak = (results ?? voyage)?.streak;
+  // Before the first round of a streak it is already its first day.
+  const streak = results?.streak ?? (voyage && Math.max(1, voyage.streak));
   return (
     <div
       className={`voyage day-colours${danger && !light ? ' voyage--stormy' : ''}${results ? ' voyage--arrived' : ''}`}
@@ -225,7 +231,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
           <span>Daily</span> <span>voyage</span>
         </h1>
         <p className="voyage-streak">
-          {streak !== undefined && (
+          {streak !== null && (
             <>
               Day <strong>{streak}</strong>
             </>
