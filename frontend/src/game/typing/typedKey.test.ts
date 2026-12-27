@@ -11,6 +11,11 @@ describe('typedKey (ADR 0039)', () => {
     expect(typedKey('Costa\tRica')).toBe('costarica');
   });
 
+  it('takes letters a keyboard may lack: ø and æ', () => {
+    expect(typedKey('More og Romsdal')).toBe(typedKey('Møre og Romsdal'));
+    expect(typedKey('Ærø')).toBe('aero');
+  });
+
   it('ignores what the keyboard changes: curly apostrophes, an accent typed as two', () => {
     expect(typedKey('N’Djamena')).toBe(typedKey("N'Djamena"));
     expect(typedKey('Nuku‘alofa')).toBe(typedKey("Nuku'alofa"));

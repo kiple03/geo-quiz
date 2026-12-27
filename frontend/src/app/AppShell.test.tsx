@@ -49,7 +49,6 @@ describe('AppShell error handling', () => {
 describe('AppShell contour paper', () => {
   it.each([
     '/',
-    '/leaderboard/map-click',
     '/account',
     '/login',
     '/no-such-page',
@@ -65,6 +64,18 @@ describe('AppShell contour paper', () => {
       'true',
     );
   });
+
+  it.each(['/leaderboard', '/leaderboard/map-click', '/leaderboard/fill-the-map'])(
+    'makes way for a sea chart on the leaderboards: %s (ADR 0063)',
+    (path) => {
+      const { container } = renderApp(path);
+      expect(container.querySelector('.app-sheet > .sea-chart')).toHaveAttribute(
+        'aria-hidden',
+        'true',
+      );
+      expect(container.querySelector('.contour-paper')).toBeNull();
+    },
+  );
 
   it.each(['/me', '/scores'])('makes way for old paper on Discoveries: %s', (path) => {
     const { container } = renderApp(path);

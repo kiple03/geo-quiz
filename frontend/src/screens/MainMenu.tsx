@@ -1,20 +1,25 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { bestAmong, type SettingsBest } from '../data/rounds';
+import { OTHER_MODES } from '../game/areas/areaGames';
 import { homeTiles, isFillTile, tileGroups, type GameTile } from '../game/modes/tiles';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import { usePlayerBests } from '../game/usePlayerBests';
 import { roundProgress, useWaitingRound } from '../game/useWaitingRound';
+import { useVoyage } from '../game/voyage/useVoyage';
+import { useVoyagePlace } from '../game/voyage/voyagePlace';
 import { introSeen, markIntroSeen } from '../settings/intro';
 import { motionEnabled } from '../settings/motion';
 import RoughBorder from '../ui/RoughBorder';
 import { isAccountDeleted } from './accountDeleted';
 import { formatScoreAndTime } from './format';
+import AreasHomeTile from './home/AreasHomeTile';
 import FillHomeTile from './home/FillHomeTile';
 import Intro from './home/Intro';
 import { introAsked } from './home/introState';
 import RegionBook from './home/RegionBook';
 import TilePicture from './home/TilePicture';
+import VoyageStrip from './home/VoyageStrip';
 import './MainMenu.css';
 import { regionChoice, regionsForChoice, WORLD } from './regionChoice';
 import PageTitle from '../ui/PageTitle';
@@ -50,7 +55,8 @@ function tileBest(
  * The region lives in the URL
  * (`/?region=europe`), like the game's own settings (ADR 0006), so "Back" from a game
  * keeps it. After the player deleted their account, a note says so and takes the focus,
- * so screen readers read it. The first visit starts with a short intro (ADR 0051).
+ * so screen readers read it. After the title card comes the way into the Daily voyage
+ * (ADR 0067). The first visit starts with a short intro (ADR 0051).
  */
 function MainMenu() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -80,7 +86,11 @@ function MainMenu() {
   useEffect(() => {
     if (asked !== undefined) navigate({ search: location.search }, { replace: true, state: null });
   }, [asked, navigate, location.search]);
-  const introOpen = intro !== null;
+  // The Daily voyage (ADR 0067). If it can't be had, the picture still leads to its page.
+  const voyage = useVoyage();
+  const place = useVoyagePlace(voyage.status);
+  // It lights parts of the page: once they are where they stay.
+  const introOpen = intro !== null && place.settled;
   useEffect(() => {
     if (introOpen) markIntroSeen();
   }, [introOpen]);
@@ -120,7 +130,7 @@ function MainMenu() {
   };
 
   return (
-    <section className="home">
+    <section className={`home${place.settled ? '' : ' home--waiting'}`}>
       <div className="home-hero">
         <div className="home-card">
           <span className="home-card-ticks" aria-hidden="true" />
@@ -153,6 +163,7 @@ function MainMenu() {
             <span className="note">Scale 1 : 50 000 000</span>
           </div>
         </div>
+        {place.here && <VoyageStrip voyage={voyage.status === 'ready' ? voyage.voyage : null} />}
         <RegionBook
           checked={checked}
           regions={regions}
@@ -208,6 +219,17 @@ function MainMenu() {
             </ul>
           </section>
         ))}
+        {/* Games apart from the countries', which take no region (ADR 0069). */}
+        <section className="home-group" aria-labelledby="group-other">
+          <h2 id="group-other" className="home-group-title">
+            <span>{OTHER_MODES}</span>
+          </h2>
+          <ul className="home-tiles">
+            <li className="home-tile-wide">
+              <AreasHomeTile />
+            </li>
+          </ul>
+        </section>
       </div>
       {introOpen && <Intro key={intro} onClose={() => setIntro(null)} />}
     </section>

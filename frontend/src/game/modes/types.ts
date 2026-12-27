@@ -35,7 +35,7 @@ export interface PlayProps {
   /** The round's settings, e.g. its regions (shared filters are already applied). */
   config: RoundConfig;
   question: Question;
-  /** Answers to the earlier questions of this round, in order. */
+  /** Answers to the earlier questions to mark on the map, in order; none in the Daily voyage. */
   history: readonly AnswerRecord[];
   /**
    * The first question shown since the round came on screen: its start, or the question

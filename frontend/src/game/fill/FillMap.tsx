@@ -16,9 +16,9 @@ import { cull, culledPaths, showSecondCopy } from '../../map/cull';
 import { shapeCoasts, shapeFills, type ShapePath } from '../../map/detail';
 import {
   getMapGeometry,
+  goesRound,
   pathFor,
   projectBox,
-  WORLD_VIEW,
   type GeoBox,
   type MapShape,
 } from '../../map/geometry';
@@ -92,6 +92,27 @@ export interface FillMapProps {
   homeArea?: GeoBox;
   /** What screen readers are told the map shows: no names (ADR 0047). */
   label: string;
+  /** Letters the found places' names on them where they fit (ADR 0069). */
+  lettered?: boolean;
+  /** A map in a box that only shows: no zoom, no buttons (Alaska). */
+  fixed?: boolean;
+}
+
+/** A lettered name's size on screen, px, and how much of its place it may take. */
+const NAME_PX = [8.5, 12.5] as const;
+const NAME_WIDTH = 0.8;
+const NAME_HEIGHT = 0.62;
+/** A letter's width in the map's lettering, for its size. */
+const LETTER = 0.52;
+
+/** The size a name fits on its place at, px, or 0 where it doesn't. */
+function letteredSize(name: string, shape: MapShape, scale: number): number {
+  const [[x0, y0], [x1, y1]] = shape.labelBounds;
+  // A slanting place (Nordland) is far smaller than its box: its breadth counts too.
+  const wide = Math.min((x1 - x0) * NAME_WIDTH, shape.breadth * 1.35) * scale;
+  const high = Math.min((y1 - y0) * NAME_HEIGHT, shape.breadth * 0.6) * scale;
+  const size = Math.min(NAME_PX[1], wide / (name.length * LETTER), high);
+  return size < NAME_PX[0] ? 0 : size;
 }
 
 /** The world's land as one shape, and its coast (hard mode, ADR 0047), worked out once. */
@@ -181,8 +202,11 @@ function FillMap({
   onPick,
   homeArea,
   label,
+  lettered = false,
+  fixed = false,
 }: FillMapProps) {
-  const { width, height, shapes } = getMapGeometry(world);
+  const map = getMapGeometry(world);
+  const { width, height, shapes, around } = map;
   const shapeById = useMemo(() => new Map(shapes.map((s) => [s.id, s])), [shapes]);
   const svgRef = useRef<SVGSVGElement>(null);
   const layerRef = useRef<SVGGElement>(null);
@@ -212,7 +236,7 @@ function FillMap({
       viewRef.current = view;
       const svg = svgRef.current;
       if (!svg) return;
-      showSecondCopy(svg, needsSecondCopy(view.transform, view.extent[1][0]), true);
+      showSecondCopy(svg, needsSecondCopy(view.transform, view.extent[1][0], around), true);
       if (rendered) culledRef.current = culledPaths(svg, shapeById);
       cull(culledRef.current, view.transform, view.extent);
       // Size unknown (jsdom): one map unit is one pixel.
@@ -231,7 +255,7 @@ function FillMap({
       if (name) {
         const t = view.transform;
         const x = Number(name.getAttribute('data-x'));
-        const at = nearestX(x, t.invertX(width / 2));
+        const at = nearestX(x, t.invertX(width / 2), around);
         const [sx, sy] = t.apply([at, Number(name.getAttribute('data-y'))]);
         const offset = (RING_RADIUS + 4) / (view.pixelsPerUnit || 1);
         name.setAttribute(
@@ -239,12 +263,25 @@ function FillMap({
           `translate(${sx + offset} ${sy}) scale(${1 / (view.pixelsPerUnit || 1)})`,
         );
       }
+      for (const letters of svg.querySelectorAll<SVGTextElement>('[data-letters]')) {
+        const shape = shapeById.get(letters.getAttribute('data-letters')!)!;
+        const size = letteredSize(letters.textContent, shape, scale);
+        letters.toggleAttribute('data-hidden', size === 0);
+        if (size === 0) continue;
+        const px = view.pixelsPerUnit || 1;
+        const [x, y] = view.transform.apply(shape.labelPoint);
+        letters.setAttribute('transform', `translate(${x} ${y}) scale(${size / 10 / px})`);
+      }
     },
-    [shapeById, width],
+    [shapeById, width, around],
   );
 
-  const home = useMemo(() => (homeArea ? projectBox(homeArea) : WORLD_VIEW), [homeArea]);
-  const { detail, ...detailEvents } = useMapDetail({ svgRef, layerRef });
+  const home = useMemo(() => (homeArea ? projectBox(homeArea) : map.home), [homeArea, map]);
+  const { detail, ...detailEvents } = useMapDetail({
+    svgRef,
+    layerRef,
+    enabled: map.key === 'world',
+  });
   // The printed-paper look (ADR 0048). In hard mode from what is drawn there: the one blank land,
   // never as fine as the detail of a country still to find, and the found ones on it.
   const paperLand = useMemo(() => {
@@ -253,8 +290,11 @@ function FillMap({
     const finer = detail.size > 0 ? landOf(known, detail) : [];
     return [blankLand(world, shapes), ...finer];
   }, [hard, world, shapes, detail, foundSet, missedSet]);
-  const { underRef, overRef, paper } = usePaper(paperLand);
+  const { underRef, overRef, paper } = usePaper(map, paperLand);
   const zoom = useMapZoom(svgRef, layerRef, {
+    mapKey: map.key,
+    around,
+    fixed,
     width,
     height,
     initialView: 'home',
@@ -285,10 +325,10 @@ function FillMap({
     const { transform: t, extent } = viewRef.current;
     const [[left, top], [right, bottom]] = extent;
     const [lx, ly] = shape.labelPoint;
-    const [x, y] = t.apply([nearestX(lx, t.invertX((left + right) / 2)), ly]);
+    const [x, y] = t.apply([nearestX(lx, t.invertX((left + right) / 2), around), ly]);
     if (x >= left && x <= right && y >= top && y <= bottom) return;
     zoom.nudge(shape.labelBounds);
-  }, [latestKey, latestId, shapeById, zoom]);
+  }, [latestKey, latestId, shapeById, zoom, around]);
 
   // A missed country picked at the end: into view, closer if it is small.
   const pickedKey = picked?.key;
@@ -462,7 +502,7 @@ function FillMap({
         </defs>
         {/* d3-zoom sets this group's transform; React never does. */}
         <g ref={layerRef}>
-          {[0, 1].map((copy) => (
+          {(goesRound(map) ? [0, 1] : [0]).map((copy) => (
             <g
               key={copy}
               data-copy={copy}
@@ -472,6 +512,19 @@ function FillMap({
             </g>
           ))}
         </g>
+        {lettered && (
+          // Outside the zoomed layer too, sized by `update`.
+          <g className="fill-map__letters">
+            {found.map(
+              (id) =>
+                shapeById.has(id) && (
+                  <text key={id} data-letters={id} dy="0.33em">
+                    {nameOf?.(id)}
+                  </text>
+                ),
+            )}
+          </g>
+        )}
         {picked && pickedShape && (
           // Outside the zoomed layer, placed by `update`.
           <text
@@ -492,6 +545,7 @@ function FillMap({
           svgRef={svgRef}
           layerRef={layerRef}
           viewRef={viewRef}
+          around={around}
           shapeById={shapeById}
           fills={fills}
           outline={outline}
@@ -505,12 +559,14 @@ function FillMap({
           }
         />
       )}
-      <ZoomButtons
-        resetLabel={homeArea ? 'Show the whole region' : 'Show the whole map'}
-        onZoomIn={zoom.zoomIn}
-        onZoomOut={zoom.zoomOut}
-        onReset={zoom.reset}
-      />
+      {!fixed && (
+        <ZoomButtons
+          resetLabel={homeArea ? 'Show the whole region' : 'Show the whole map'}
+          onZoomIn={zoom.zoomIn}
+          onZoomOut={zoom.zoomOut}
+          onReset={zoom.reset}
+        />
+      )}
     </div>
   );
 }

@@ -144,6 +144,9 @@
                   <directory>${project.basedir}/../frontend/public/data</directory>
                   <includes>
                     <include>countries.json</include>
+                    <!-- The counties and states of "States and counties" (ADR 0069). -->
+                    <include>areas/no.json</include>
+                    <include>areas/us.json</include>
                   </includes>
                 </resource>
               </resources>

@@ -9,8 +9,10 @@ COPY backend/mvnw backend/pom.xml ./
 # The dependencies in a layer of their own, so a code change doesn't download them again.
 RUN ./mvnw -B -q dependency:go-offline
 COPY backend/src/main src/main
-# The build copies this one file onto the classpath, to check saved rounds (ADR 0012).
+# The build copies these files onto the classpath, to check saved rounds (ADRs 0012, 0069): the same
+# ones as in pom.xml, which skips a missing one without a word.
 COPY frontend/public/data/countries.json /src/frontend/public/data/countries.json
+COPY frontend/public/data/areas/no.json frontend/public/data/areas/us.json /src/frontend/public/data/areas/
 # Tests run in CI before this image is built.
 RUN ./mvnw -B -q package -DskipTests \
   && java -Djarmode=tools -jar target/*.jar extract --destination /app \

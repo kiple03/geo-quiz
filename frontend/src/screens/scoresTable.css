@@ -1,11 +1,10 @@
 /*
- * The tables of rounds on "My scores" and the leaderboards: a gazetteer index (ADR 0018).
+ * The tables of rounds on "My scores": a gazetteer index (ADR 0018).
  * No rule under each row; dotted leaders run from the name to the figures; a double rule
  * above the heads, a single one under them. Fixed column widths (a colgroup), so nothing
  * moves when rows load or a name is long.
  */
 
-/* Holds the table and the player's highlighter behind it. */
 .scores-table-wrap {
   position: relative;
 }
@@ -46,10 +45,6 @@
 }
 
 /* Column widths. The name column takes what is left. */
-.scores-col-rank {
-  width: 4.25rem;
-}
-
 .scores-col-score {
   width: 5.75rem;
 }
@@ -106,9 +101,8 @@
   white-space: nowrap;
 }
 
-/* A second line under a name: the regions on phones, "(you)". */
-.scores-sub,
-.scores-behind {
+/* A second line under a name: the regions on phones. */
+.scores-sub {
   display: block;
   color: var(--color-muted);
   font-family: var(--font-letter);
@@ -118,26 +112,12 @@
   line-height: 1.3;
 }
 
-.scores-rank {
-  font-stretch: var(--figure-stretch);
-  font-weight: 800;
-}
-
-.scores-rank--top {
-  font-size: 1.25rem;
-}
-
 .scores-table strong {
   font-weight: 850;
 }
 
 .scores-time {
   font-weight: 700;
-}
-
-/* How far a perfect round is behind the best one: "+1.4 s". */
-.scores-behind {
-  font-size: 0.875rem;
 }
 
 /*
@@ -186,10 +166,6 @@
   }
 
   /* Measured at 320px: "20", "10 / 10" and "10:00.0" in bold just fit. */
-  .scores-col-rank {
-    width: 2.25rem;
-  }
-
   .scores-col-score {
     width: 3.875rem;
   }

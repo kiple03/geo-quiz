@@ -8,7 +8,6 @@ import io.github.kiple03.geoquiz.TestcontainersConfiguration;
 import io.github.kiple03.geoquiz.account.AccountGoneException;
 import io.github.kiple03.geoquiz.auth.BrowserClient;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Response;
-import io.github.kiple03.geoquiz.round.RoundRequests.AnswerRequest;
 import io.github.kiple03.geoquiz.round.RoundRequests.SaveRoundRequest;
 import java.time.Instant;
 import java.time.OffsetDateTime;

@@ -1,7 +1,8 @@
 import { matchPath } from 'react-router';
 import { useAuth } from '../auth/authContext';
+import { AREAS_ID, AREAS_TITLE } from '../game/areas/areaGames';
 import {
-  fillSettingsFromSearch,
+  fillSettingsAt,
   FILL_ID,
   FILL_TITLE,
   sameSettings as sameFillSettings,
@@ -44,11 +45,12 @@ export function useHeaderWayBack(): WayBack | undefined {
   const id = matchPath('/play/:id', from.pathname)?.params.id;
   if (!id) return undefined;
   const params = new URLSearchParams(from.search);
-  if (id === FILL_ID) {
-    const waits = map && sameFillSettings(map, fillSettingsFromSearch(params));
+  const fill = fillSettingsAt(id, params);
+  if (fill) {
+    const waits = map && sameFillSettings(map, fill);
     return waits ? { from, label: 'Back to your map' } : undefined;
   }
-  const waits = round?.modeId === id && sameSettings(round, roundConfigFromSearch(id, params));
+  const waits = round && sameSettings(round, roundConfigFromSearch(id, params));
   return waits ? { from, label: 'Back to your round' } : undefined;
 }
 
@@ -60,6 +62,7 @@ const PAGES: readonly [path: string, label: string][] = [
   ['/scores/*', 'Back to your scores'],
   ['/settings', 'Back to settings'],
   ['/account', 'Back to your account'],
+  ['/voyage', 'Back to the voyage'],
   ['/privacy', 'Back to the privacy page'],
 ];
 
@@ -70,7 +73,8 @@ function labelFor({ key, pathname }: CameFrom, username: string | undefined) {
   }
   const game = matchPath('/games/:id', pathname)?.params.id;
   if (game) {
-    const title = game === FILL_ID ? FILL_TITLE : findGameMode(game)?.title;
+    const title =
+      game === FILL_ID ? FILL_TITLE : game === AREAS_ID ? AREAS_TITLE : findGameMode(game)?.title;
     return title && `Back to ${title}`;
   }
   const player = matchPath('/players/:username', pathname)?.params.username;

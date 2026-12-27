@@ -6,7 +6,10 @@ import { countryDetail } from '../../../map/detail';
 import { formatKm, missDistance } from '../../../map/distance';
 import { getMapGeometry } from '../../../map/geometry';
 import WorldMap, { type AnswerMark, type MapHighlight, type MapPoint } from '../../../map/WorldMap';
+import type { WorldTopology } from '../../../data/types';
 import DegreeFrame from '../../../ui/DegreeFrame';
+import { AREA_WORDS } from '../../areas/areaGames';
+import MapPanels from '../../areas/MapPanels';
 import { wrappingNameStyle } from '../../nameStyle';
 import { regionsFrame } from '../../regions';
 import { countryIdsInRound } from '../../setup';
@@ -19,7 +22,7 @@ import './MapClickPlay.css';
  * the player clicked; right, the country fills green as its border inks in; wrong, a
  * dashed line to the right country, how far off, and which way. Typing (ADR 0023): the
  * map marks a country and the player types its name; the answer is shown the same way,
- * from the country the text named.
+ * from the country the text named. Also "Find it", on counties and states (ADR 0069).
  */
 function MapClickPlay({
   data,
@@ -39,6 +42,10 @@ function MapClickPlay({
   // keyboard; the rest of the world is neutral land (ADR 0006).
   const clickableIds = useMemo(() => countryIdsInRound(data, config), [data, config]);
   const homeArea = useMemo(() => regionsFrame(config.regions), [config.regions]);
+  /** The map a place is on: the game's, but for Alaska and Hawaii. */
+  const { areas } = data;
+  const mapOf = (id: string) =>
+    areas?.maps.find((map) => getMapGeometry(map).shapes.some((s) => s.id === id)) ?? world;
   // Where the player answered. The component is new for every question (RoundView).
   const [clickedAt, setClickedAt] = useState<MapPoint | null>(null);
 
@@ -47,6 +54,7 @@ function MapClickPlay({
   // came, so the number never changes while it is shown.
   const [outline, setOutline] = useState<{ id: string; lines: Position[][] } | null>(null);
   useEffect(() => {
+    if (areas) return; // Their maps are fine enough as they are.
     let live = true;
     countryDetail(question.targetId).then(
       (detail) => {
@@ -59,7 +67,7 @@ function MapClickPlay({
     return () => {
       live = false;
     };
-  }, [question.targetId]);
+  }, [areas, question.targetId]);
   const [measuredOn, setMeasuredOn] = useState<{ lines?: Position[][] } | null>(null);
   if (feedback && !measuredOn) {
     setMeasuredOn({ lines: outline?.id === question.targetId ? outline.lines : undefined });
@@ -68,9 +76,11 @@ function MapClickPlay({
   }
   // Where the answer was given: the click, else the chosen country's middle. None for a
   // typed text that named no country.
+  const answeredMap = mapOf(feedback?.answer ?? '');
+  const targetMap = mapOf(question.targetId);
   const point = feedback
     ? (clickedAt ??
-      getMapGeometry(world).shapes.find((s) => s.id === feedback.answer)?.labelPoint ??
+      getMapGeometry(answeredMap).shapes.find((s) => s.id === feedback.answer)?.labelPoint ??
       null)
     : null;
   // Worked out once per answer: a long coast takes a while.
@@ -78,9 +88,14 @@ function MapClickPlay({
   const miss = useMemo(
     () =>
       missed && measuredOn && point
-        ? missDistance(world, question.targetId, point, measuredOn.lines)
+        ? missDistance(
+            targetMap,
+            question.targetId,
+            answeredMap === targetMap ? point : onMap(targetMap, answeredMap, point),
+            measuredOn.lines,
+          )
         : null,
-    [missed, measuredOn, point, world, question.targetId],
+    [missed, measuredOn, point, answeredMap, targetMap, question.targetId],
   );
 
   // Countries asked earlier in the round stay marked: found it, or missed it.
@@ -167,7 +182,13 @@ function MapClickPlay({
         answer = {
           point,
           correct: false,
-          miss: miss ? { edge: miss.edge, label: `${km} off` } : undefined,
+          miss: miss
+            ? {
+                // No line from one map to another.
+                edge: answeredMap === targetMap ? miss.edge : undefined,
+                label: `${km} off`,
+              }
+            : undefined,
         };
       }
     }
@@ -219,25 +240,31 @@ function MapClickPlay({
         />
       )}
       <DegreeFrame className="map-click-frame">
-        <WorldMap
-          onWaited={onWaited}
-          world={world}
-          clickableIds={clickableIds}
-          highlights={highlights}
-          onCountryClick={feedback || typing ? undefined : answerAt}
-          answer={answer}
-          revealIds={revealIds}
-          ringIds={ringIds}
-          // The first question starts on the round's region, or the whole world; the next ones
-          // zoom out from where the last one ended (ADR 0062), but not when the round has just
-          // come on screen (ADR 0029).
-          initialView={history.length === 0 || firstShown ? 'home' : 'return'}
-          homeArea={homeArea}
-          // Keyboard and screen-reader play (ADR 0005). Typing needs the field instead.
-          description={typing ? 'Name the marked country' : `Find ${targetName}`}
-          nameOf={(id) => countryName(data, id)}
-          focusTarget={!typing}
-        />
+        <MapPanels data={data} world={world}>
+          {(map, boxed) => (
+            <WorldMap
+              onWaited={boxed ? undefined : onWaited}
+              world={map}
+              fixed={boxed}
+              places={data.areas && AREA_WORDS[data.areas.country].many}
+              clickableIds={clickableIds}
+              highlights={highlights}
+              onCountryClick={feedback || typing ? undefined : answerAt}
+              answer={map === answeredMap ? answer : undefined}
+              revealIds={revealIds}
+              ringIds={ringIds}
+              // The first question starts on the round's region, or the whole world; the next ones
+              // zoom out from where the last one ended (ADR 0062), but not when the round has just
+              // come on screen (ADR 0029).
+              initialView={firstShown || boxed ? 'home' : 'return'}
+              homeArea={homeArea}
+              // Keyboard and screen-reader play (ADR 0005). Typing needs the field instead.
+              description={typing ? 'Name the marked country' : `Find ${targetName}`}
+              nameOf={(id) => countryName(data, id)}
+              focusTarget={!typing && !boxed}
+            />
+          )}
+        </MapPanels>
       </DegreeFrame>
       {/* Always rendered, so screen readers announce the feedback when it appears. */}
       <p
@@ -250,5 +277,9 @@ function MapClickPlay({
     </div>
   );
 }
+
+/** A point of one map on another. */
+const onMap = (to: WorldTopology, from: WorldTopology, point: MapPoint) =>
+  getMapGeometry(to).toPoint(getMapGeometry(from).toLonLat(point));
 
 export default MapClickPlay;

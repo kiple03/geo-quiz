@@ -1,0 +1,92 @@
+/* The regions along a map's scale bar (RegionScale). */
+.region-scale {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0.5rem 8px 1.1rem;
+  padding: 0;
+  border: 0;
+  font-family: var(--font-letter);
+  line-height: 1.25;
+}
+
+.region-scale-option {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  cursor: pointer;
+}
+
+.region-scale-part {
+  width: 100%;
+  height: 0.6rem;
+  margin-bottom: 0.35rem;
+}
+
+:checked ~ .region-scale-part {
+  --ink-fill: var(--color-ink);
+}
+
+.region-scale-name {
+  padding: 0.15rem 0.3rem;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+:checked ~ .region-scale-name {
+  font-weight: 800;
+}
+
+.region-scale-option:hover .region-scale-name {
+  text-decoration: underline;
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 3px;
+}
+
+:focus-visible ~ .region-scale-name {
+  outline: 2px solid var(--color-red);
+}
+
+/* Its room is there before the places are known, or without any. */
+.region-scale-place {
+  min-height: 1.6rem;
+  padding-top: 0.1rem;
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: lining-nums;
+}
+
+.region-scale-first {
+  display: inline-block;
+  padding: 0.05em 0.5em;
+}
+
+.region-scale-first.ink-drawn {
+  color: var(--color-on-you);
+}
+
+@media (max-width: 62rem) {
+  .region-scale-name {
+    font-size: 0.8125rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 48rem) {
+  .region-scale {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem 0;
+    margin-inline: 6px;
+  }
+
+  /* On one line, down to the narrowest phones. */
+  .region-scale-name {
+    padding-inline: 0;
+    font-size: clamp(0.62rem, 3.1vw, 0.75rem);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+}

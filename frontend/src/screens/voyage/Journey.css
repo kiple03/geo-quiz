@@ -1,0 +1,217 @@
+/*
+ * The Daily voyage's painting. Everything on it is placed in the painting's own px (`--from`,
+ * `--width`): `--px` is one of them on the screen, from the box's height.
+ */
+.journey {
+  position: relative;
+  container-type: size;
+  height: clamp(200px, 33svh, 340px);
+  border-block: 3px double var(--color-frame);
+  background: light-dark(#e6d9ba, var(--color-sheet));
+}
+
+.journey-view {
+  height: 100%;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.journey-view::-webkit-scrollbar {
+  display: none;
+}
+
+.journey-view[data-dragging] {
+  cursor: grabbing;
+}
+
+.journey-view:focus-visible {
+  outline-width: 3px;
+  outline-offset: -3px;
+}
+
+.journey-view--sailing {
+  overflow: hidden;
+  cursor: default;
+}
+
+.journey-strip {
+  --px: calc(100cqh / 800);
+  position: relative;
+  /* One can slide on a little into the mist, and what rests in the middle always can. */
+  width: max(100cqw, (var(--mist) + 700) * var(--px), var(--middle) * var(--px) + 50cqw);
+  height: 100%;
+  overflow: clip;
+  /* The paper it is painted on, seen through the mist. */
+  background: #e6d9ba;
+}
+
+/* In a Sunday's danger the unknown is at the end of the view, and on a wide screen the crew is
+   in the middle. */
+.journey-strip--danger {
+  width: calc(var(--mist) * var(--px) + max(215 * var(--px), 30cqw));
+}
+
+@media (min-width: 700px) {
+  .journey-strip--danger {
+    width: calc(var(--middle) * var(--px) + 50cqw);
+  }
+}
+
+.journey-piece {
+  position: absolute;
+  top: 0;
+  left: calc(var(--from) * var(--px));
+  width: calc(var(--width) * var(--px));
+  max-width: none;
+  height: 100%;
+  transition: opacity 0.4s;
+}
+
+.journey-piece--waiting {
+  opacity: 0;
+}
+
+/* Only its edges show, beside the ink lines over it: after them. */
+.journey-piece--under {
+  transition-delay: 0.4s;
+}
+
+/* The painting appears whole, with the crew on it. */
+.journey-strip {
+  transition: opacity 0.5s;
+}
+
+.journey-view--unpainted .journey-strip {
+  opacity: 0;
+}
+
+.journey-view--unpainted .journey-piece {
+  transition: none;
+}
+
+/* A missed day: ink lines on paper, with a rough edge (600 × 800 of the painting) each side. */
+.journey-missed {
+  --edge-width: calc(600 * var(--px));
+  mask:
+    url('./edge.webp') left / var(--edge-width) 100% no-repeat,
+    linear-gradient(#000 0 0) center / calc(100% - 2 * var(--edge-width) + 2px) 100% no-repeat,
+    url('./edge-right.webp') right / var(--edge-width) 100% no-repeat;
+}
+
+/* In a row of missed days: solid towards the other ones. */
+.journey-missed--goes-on {
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0), url('./edge-right.webp');
+}
+
+.journey-missed--continues {
+  mask-image: url('./edge.webp'), linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+}
+
+.journey-missed--goes-on.journey-missed--continues {
+  mask-image: linear-gradient(#000 0 0);
+  mask-size: 100% 100%;
+}
+
+/* The mist between two countries, in front of the crew. It has no edge to be seen, so it can move. */
+.journey-veil {
+  pointer-events: none;
+}
+
+/* It comes with the arrival, over what the player is looking at: not all at once. */
+.journey-veil--today {
+  transition-duration: 1.2s;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.journey-veil[data-drifts] {
+  animation: journey-veil 14s ease-in-out infinite alternate;
+}
+
+@keyframes journey-veil {
+  from {
+    transform: translateX(calc(-18 * var(--px)));
+  }
+
+  to {
+    transform: translateX(calc(18 * var(--px)));
+  }
+}
+
+/* What comes next can't be seen yet. */
+.journey-mist {
+  position: absolute;
+  top: 0;
+  left: calc(var(--from) * var(--px));
+  width: max(2400 * var(--px), 65cqw, 100% - var(--from) * var(--px));
+  max-width: none;
+  height: 100%;
+}
+
+/* The country in view: a worn paper ribbon out of the painting's left edge (nine parts, at 3x). */
+.journey-day {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  max-width: min(78%, 30rem);
+  margin: 0;
+  border: solid transparent;
+  border-width: 14px 34px 14px 20px;
+  border-image: url('./day-ribbon.webp') 42 138 42 78 fill / 14px 46px 14px 26px round stretch;
+  color: var(--color-ink);
+  line-height: 1.2;
+  text-wrap: balance;
+  opacity: 0;
+  filter: brightness(var(--dimmed, 1)) drop-shadow(0 3px 2px rgb(0 0 0 / 33%));
+  pointer-events: none;
+}
+
+.journey-day--shown {
+  opacity: 1;
+  transition: opacity 0.25s;
+}
+
+.journey-day span {
+  font: 800 1.02rem/1.2 var(--font-letter);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.journey-day em {
+  margin-left: 6px;
+  color: #96301f;
+  font: italic 700 1.02rem/1.2 var(--font-letter);
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .journey {
+    height: clamp(240px, 42svh, 420px);
+    margin: 0 var(--voyage-side) 6px;
+    border: 3px double var(--color-frame);
+    outline: 1.5px solid var(--color-frame);
+    outline-offset: 4px;
+  }
+
+  .journey-day {
+    top: 12px;
+    max-width: none;
+    border-width: 17px 42px 17px 25px;
+    border-image-width: 17px 56px 17px 32px;
+    white-space: nowrap;
+  }
+
+  .journey-day span {
+    font-size: 1.2rem;
+  }
+
+  .journey-day em {
+    font-size: 1.16rem;
+  }
+}

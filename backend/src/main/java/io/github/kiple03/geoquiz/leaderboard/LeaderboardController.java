@@ -3,6 +3,7 @@ package io.github.kiple03.geoquiz.leaderboard;
 import io.github.kiple03.geoquiz.account.AccountUser;
 import io.github.kiple03.geoquiz.leaderboard.LeaderboardService.Board;
 import io.github.kiple03.geoquiz.leaderboard.LeaderboardService.Boards;
+import io.github.kiple03.geoquiz.leaderboard.LeaderboardService.Ranks;
 import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,8 +29,8 @@ class LeaderboardController {
   }
 
   /**
-   * The first page (ADR 0046): each world board somebody is on, with who is 1st and the logged-in
-   * player's own rank. Shares the boards' rate limit.
+   * The first page (ADR 0046, 0063): each world board somebody is on, with its top three and the
+   * logged-in player's own entry. Shares the boards' rate limit.
    */
   @GetMapping("/leaderboards")
   Boards boards(@AuthenticationPrincipal AccountUser user, HttpServletRequest request) {
@@ -52,6 +53,21 @@ class LeaderboardController {
       HttpServletRequest request) {
     limits.leaderboards().take(ClientAddress.of(request));
     return leaderboards.board(modeId, method, region, user == null ? null : user.id());
+  }
+
+  /**
+   * The logged-in player's rank on every board of a mode and answer method ({@code ?method=click}):
+   * the whole world and each region they are on (ADR 0063). Needs a login. Shares the boards' rate
+   * limit.
+   */
+  @GetMapping("/leaderboards/{modeId}/mine")
+  Ranks ranks(
+      @AuthenticationPrincipal AccountUser user,
+      @PathVariable String modeId,
+      @RequestParam(required = false) String method,
+      HttpServletRequest request) {
+    limits.leaderboards().take(ClientAddress.of(request));
+    return leaderboards.ranksOf(modeId, method, user.id());
   }
 
   /**

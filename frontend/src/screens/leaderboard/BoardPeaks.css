@@ -1,4 +1,4 @@
-/* The top three as hills above a leaderboard's table (BoardPeaks). */
+/* The top three as hills above a leaderboard's list (BoardPeaks). */
 
 .board-peaks {
   display: grid;
@@ -37,37 +37,32 @@
   margin-bottom: var(--space-1);
 }
 
+/* A long name is cut with "…". */
 .board-peak-label {
-  display: grid;
+  box-sizing: border-box;
   max-width: 100%;
   margin: 0;
-  text-align: center;
-  line-height: 1.25;
+  padding: 0 0.6em;
+  font-family: var(--font-letter);
+  font-weight: 800;
+  line-height: 1.35;
 }
 
-/* A long name is cut with "…"; "(you)" after it never is. */
-.board-peak-name {
-  display: flex;
-  justify-content: center;
-  min-width: 0;
-  font-weight: 800;
-  white-space: nowrap;
+/* The player's own, 1st: on gold. */
+.board-peak-label.ink-drawn {
+  color: var(--color-on-you);
+}
+
+/* On the Flags sheet, itself nearly gold, it is brighter by day, or it would hardly show. */
+.tint-ochre .board-peak-label {
+  --ink-mark: light-dark(#f7dc3f, var(--color-you));
 }
 
 .board-peak-username {
-  min-width: 0;
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.board-peak-you {
-  flex: none;
-  white-space: pre;
-}
-
-.board-peak-time {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
+  white-space: nowrap;
 }
 
 /* The spot height's triangle, just above the summit. */
@@ -87,7 +82,7 @@
 }
 
 .board-peak-land {
-  fill: var(--tint);
+  fill: var(--peak);
   stroke: var(--color-ink);
   stroke-width: 1.4;
 }
@@ -101,7 +96,7 @@
 
 .board-peak-rank {
   position: absolute;
-  bottom: var(--space-1);
+  bottom: 0.45rem;
   font-family: var(--font-letter);
   font-weight: 700;
   font-variant-numeric: lining-nums;
@@ -115,10 +110,6 @@
 
   .board-peak-label {
     font-size: 0.8125rem;
-  }
-
-  .board-peak-time {
-    font-size: 0.75rem;
   }
 
   .board-peak-hill {

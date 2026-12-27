@@ -11,6 +11,8 @@
  *   - frontend/public/data/countries.json  — metadata, one entry per country on the map
  *   - frontend/public/data/world.topo.json — simplified TopoJSON, geometry id = country id
  *   - frontend/public/data/detail/         — finer shapes per country or piece, and index.json
+ *   - frontend/public/data/facts/<id>.json — what a country's page tells, from facts.json
+ *   - frontend/public/data/areas/          — counties and states with their maps (areas.ts, ADR 0069)
  *   - frontend/public/data/flags/<id>.svg  — one 4:3 flag per country, plus LICENSE.txt
  *
  * Run with: npm run build (from data/)
@@ -25,6 +27,8 @@ import type { Country } from '../frontend/src/data/types.ts';
 import { parseCountries, parseWorld } from '../frontend/src/data/validate.ts';
 import { nameProblems } from '../frontend/src/game/typing/names.ts';
 import { WORLD_EAST, WORLD_WEST } from '../frontend/src/map/worldEdge.ts';
+import { parseFacts, type CountryFacts } from '../frontend/src/data/facts.ts';
+import { buildAreas } from './areas.ts';
 import { LOOK_ALIKE_FLAGS, NO_FLAG, SHARED_FLAGS } from '../frontend/src/data/flags.ts';
 
 // ---------------------------------------------------------------------------
@@ -261,6 +265,8 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const CACHE_DIR = path.join(import.meta.dirname, '.cache');
 const OUT_DIR = path.join(ROOT, 'frontend', 'public', 'data');
 const FLAGS_OUT_DIR = path.join(OUT_DIR, 'flags');
+const AREAS_OUT_DIR = path.join(OUT_DIR, 'areas');
+const FACTS_OUT_DIR = path.join(OUT_DIR, 'facts');
 const DETAIL_OUT_DIR = path.join(OUT_DIR, 'detail');
 /** flag-icons' 4:3 SVGs, named by lower-case ISO alpha-2 code (the version is in package.json). */
 const FLAG_ICONS_DIR = path.join(import.meta.dirname, 'node_modules', 'flag-icons');
@@ -750,7 +756,8 @@ async function cutInBeringStrait(world: FeatureCollection): Promise<FeatureColle
   const shifted = (parts: number[][][][]) =>
     parts.map((rings) => {
       // Natural Earth has a few 180.00000000000006.
-      const on180 = (lon: number) => (Math.abs(Math.abs(lon) - 180) < 1e-9 ? Math.sign(lon) * 180 : lon);
+      const on180 = (lon: number) =>
+        Math.abs(Math.abs(lon) - 180) < 1e-9 ? Math.sign(lon) * 180 : lon;
       const tidy = rings.map((ring) => ring.map(([lon, lat]) => [on180(lon), lat]));
       const [w, , e] = geometryBox({ coordinates: tidy });
       const shift = (w + e) / 2 < WORLD_WEST ? 360 : 0;
@@ -850,6 +857,32 @@ const kb = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`;
 
 function sizeReport(name: string, content: string): string {
   return `${name}: ${kb(Buffer.byteLength(content))} (${kb(gzipSync(content).length)} gzipped)`;
+}
+
+/**
+ * One small file of facts per country, from the hand-kept facts.json (written from the last
+ * World Factbook, public domain), so a page loads only its own. Fails on a country without.
+ */
+async function buildFacts(countries: Country[]): Promise<Map<string, string>> {
+  const all = JSON.parse(
+    await readFile(path.join(import.meta.dirname, 'facts.json'), 'utf8'),
+  ) as Record<string, CountryFacts>;
+  const ids = new Set(countries.map((c) => c.id));
+  const errors = [
+    ...countries.filter((c) => c.isCountry && !all[c.id]).map((c) => `${c.id} has no facts.`),
+    ...Object.keys(all)
+      .filter((id) => !ids.has(id))
+      .map((id) => `Facts for ${id}, which is not a country.`),
+  ];
+  const files = new Map<string, string>();
+  for (const [id, facts] of Object.entries(all)) {
+    parseFacts(facts);
+    const { compare } = facts.area;
+    if (compare && !ids.has(compare)) errors.push(`${id} is compared with ${compare}.`);
+    files.set(`${id}.json`, `${JSON.stringify(facts)}\n`);
+  }
+  if (errors.length > 0) throw new Error(`facts.json:\n${errors.join('\n')}`);
+  return files;
 }
 
 /** Problems with the rules in flags.ts: unknown ids, or rules that contradict each other. */
@@ -953,6 +986,8 @@ checkSamePlaces(countries);
 const { topoJson, files: detailFiles, index: detailIndex } = await buildMaps(shapes);
 parseWorld(JSON.parse(topoJson)); // likewise for the map; throws if invalid
 const flags = await buildFlags(countries);
+const facts = await buildFacts(countries);
+const areas = await buildAreas(download);
 
 await mkdir(OUT_DIR, { recursive: true });
 await writeFile(path.join(OUT_DIR, 'countries.json'), countriesJson);
@@ -967,6 +1002,11 @@ for (const [name, content] of detailFiles)
 await rm(FLAGS_OUT_DIR, { recursive: true, force: true });
 await mkdir(FLAGS_OUT_DIR);
 for (const [name, content] of flags) await writeFile(path.join(FLAGS_OUT_DIR, name), content);
+await rm(FACTS_OUT_DIR, { recursive: true, force: true });
+await mkdir(FACTS_OUT_DIR);
+for (const [name, content] of facts) await writeFile(path.join(FACTS_OUT_DIR, name), content);
+await mkdir(AREAS_OUT_DIR, { recursive: true });
+for (const [name, content] of areas) await writeFile(path.join(AREAS_OUT_DIR, name), content);
 
 console.log(
   `Countries: ${countries.length} (${countries.filter((c) => c.unMember).length} UN members, ` +
@@ -989,3 +1029,5 @@ console.log(
   `flags/: ${svgs.length} SVGs, ${kb(svgs.reduce((sum, svg) => sum + Buffer.byteLength(svg), 0))}` +
     ` (largest ${kb(largest)} gzipped; loaded one by one, when shown)`,
 );
+console.log(`facts/: ${facts.size} files, loaded one by one, when shown`);
+for (const [name, content] of areas) console.log(sizeReport(`areas/${name}`, content));

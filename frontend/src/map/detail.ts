@@ -162,13 +162,15 @@ const polygonsOf = (geometry: Polygon | MultiPolygon): Position[][][] =>
 /**
  * Loads a country's detail, all of it: for the "N km off" of a map answer, and for games
  * that draw one country (#107's globe, #119's outlines). Null when it has none; rejects when
- * a file can't be loaded.
+ * a file can't be loaded. With `within`, only what lies in the files that meet those boxes.
  */
 export async function countryDetail(
   id: string,
   loaders: DetailLoaders = detailLoaders,
+  within?: readonly DegreeBox[],
 ): Promise<DetailFeature | null> {
-  const entries = (await loaders.index()).files.filter((entry) => entry.id === id);
+  const own = (await loaders.index()).files.filter((entry) => entry.id === id);
+  const entries = within ? entriesIn(own, within) : own;
   if (entries.length === 0) return null;
   const files = await Promise.all(entries.map((entry) => loaders.file(entry)));
   const polygons: Position[][][] = [];

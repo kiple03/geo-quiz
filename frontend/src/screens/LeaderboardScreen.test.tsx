@@ -31,39 +31,26 @@ const boardWith = (list: LeaderboardEntry[], you: LeaderboardEntry | null = null
     Promise.resolve({ modeId, method, region, entries: list, you }),
   );
 
-/** A table's body rows, each as its cells' text. */
-function rowTexts(table: HTMLElement) {
-  return within(table)
-    .getAllByRole('row')
-    .slice(1)
-    .map((row) =>
-      within(row)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent),
-    );
+/** The board's rows: rank, player ("(you)" after the player's own) and result. */
+function rowTexts(list: HTMLElement) {
+  return within(list)
+    .getAllByRole('listitem')
+    .map((row) => row.textContent.replace(/\s+/g, ' ').trim());
 }
 
 describe('LeaderboardScreen', () => {
-  it('shows the board: rank, player, score, time and date', async () => {
+  it('shows the board: rank, player, time, and the score when it isn’t full', async () => {
     const board = boardWith(entries);
     renderApp('/leaderboard/map-click', { leaderboards: { board } });
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Leaderboard' })).toBeInTheDocument();
-    const table = await screen.findByRole('table', {
+    expect(screen.getByRole('heading', { level: 1, name: 'Find the country' })).toBeInTheDocument();
+    const list = await screen.findByRole('list', {
       name: 'Find the country, clicking the map: Whole world',
     });
     expect(board).toHaveBeenCalledWith('map-click', 'click', null);
-    expect(
-      rowTexts(table).map(([rank, player, score, time]) => [rank, player, score, time]),
-    ).toEqual([
-      // Tenths of a second: time decides the rank.
-      ['1', 'Bo', '10 / 10', '0:23.4'],
-      ['1', 'ann', '10 / 10', '0:23.4'],
-      ['3', 'Cy', '9 / 10', '1:15.0'],
-    ]);
-    const [time, date] = within(table).getAllByRole('row')[1].querySelectorAll('time');
-    expect(time).toHaveAttribute('datetime', 'PT23.4S');
-    expect(date).toHaveAttribute('datetime', '2026-12-03T10:00:00.000Z');
+    // Tenths of a second: time decides the rank.
+    expect(rowTexts(list)).toEqual(['1 Bo 0:23.4', '1 ann 0:23.4', '3 Cy 9/10 · 1:15.0']);
+    expect(list.querySelector('time')).toHaveAttribute('datetime', 'PT23.4S');
     expect(screen.getByRole('radio', { name: 'Whole world' })).toBeChecked();
   });
 
@@ -71,26 +58,26 @@ describe('LeaderboardScreen', () => {
     const board = boardWith(entries);
     renderApp('/leaderboard/map-click?region=europe&territories=on', { leaderboards: { board } });
 
-    await screen.findByRole('table', { name: 'Find the country, clicking the map: Europe' });
+    await screen.findByRole('list', { name: 'Find the country, clicking the map: Europe' });
     expect(board).toHaveBeenCalledWith('map-click', 'click', 'Europe');
     expect(screen.queryByRole('group', { name: 'Countries' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Game' })).not.toBeInTheDocument();
   });
 
-  it('leads back to all the leaderboards, focusing the line of this board', async () => {
+  it('leads back to all the leaderboards, focusing the card of this game', async () => {
     const user = userEvent.setup();
     renderApp('/leaderboard/capital?answer=type', { leaderboards: { board: boardWith(entries) } });
 
     await user.click(screen.getByRole('link', { name: 'All leaderboards' }));
 
-    expect(await screen.findByRole('link', { name: 'Name the capital, typing' })).toHaveFocus();
+    expect(await screen.findByRole('link', { name: 'Capitals, all regions' })).toHaveFocus();
   });
 
   it('shows the board of the region in the URL', async () => {
     const board = boardWith(entries);
     renderApp('/leaderboard/capital?region=europe', { leaderboards: { board } });
 
-    await screen.findByRole('table', { name: 'Name the capital, picking from four: Europe' });
+    await screen.findByRole('list', { name: 'Name the capital, picking from four: Europe' });
     expect(board).toHaveBeenCalledWith('capital', 'pick', 'Europe');
     expect(screen.getByRole('radio', { name: 'Europe' })).toBeChecked();
   });
@@ -100,35 +87,112 @@ describe('LeaderboardScreen', () => {
     const board = boardWith(entries);
     renderApp('/leaderboard/capital?region=europe&answer=type', { leaderboards: { board } });
 
-    await screen.findByRole('table', { name: 'Name the capital, typing: Europe' });
+    await screen.findByRole('list', { name: 'Name the capital, typing: Europe' });
     expect(board).toHaveBeenCalledWith('capital', 'type', 'Europe');
     expect(screen.getByRole('radio', { name: 'Typing' })).toBeChecked();
 
     // The region keeps the method.
     await user.click(screen.getByRole('radio', { name: 'Whole world' }));
-    await screen.findByRole('table', { name: 'Name the capital, typing: Whole world' });
+    await screen.findByRole('list', { name: 'Name the capital, typing: Whole world' });
     expect(board).toHaveBeenLastCalledWith('capital', 'type', null);
 
     // Picking: the method keeps the region.
-    await user.click(screen.getByRole('radio', { name: 'Picking from four' }));
-    await screen.findByRole('table', { name: 'Name the capital, picking from four: Whole world' });
+    await user.click(screen.getByRole('radio', { name: 'Picking' }));
+    await screen.findByRole('list', { name: 'Name the capital, picking from four: Whole world' });
     expect(board).toHaveBeenLastCalledWith('capital', 'pick', null);
   });
 
-  it('has no "Answer by" choice for a game with one method', async () => {
-    renderApp('/leaderboard/flag-pick', { leaderboards: { board: boardWith(entries) } });
-    await screen.findByRole('table', { name: 'Pick the flag: Whole world' });
+  it('switches the question, with the region, and the method where it is offered', async () => {
+    const user = userEvent.setup();
+    const board = boardWith(entries);
+    renderApp('/leaderboard/flag-name?region=europe&answer=type', { leaderboards: { board } });
+    await screen.findByRole('list', { name: 'Name the flag, typing: Europe' });
+
+    await user.click(screen.getByRole('radio', { name: 'Pick the flag' }));
+    // Only answered by picking: no choice of a method.
+    await screen.findByRole('list', { name: 'Pick the flag: Europe' });
+    expect(board).toHaveBeenLastCalledWith('flag-pick', 'pick', 'Europe');
     expect(screen.queryByRole('radio', { name: 'Typing' })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Pick the flag' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Play Europe' })).toHaveAttribute(
+      'href',
+      '/games/flag-pick?region=europe',
+    );
+  });
+
+  it("shows the player's place on every region, and loads it again for another method", async () => {
+    const user = userEvent.setup();
+    const ranks = vi.fn<LeaderboardsApi['ranks']>((_modeId, method) =>
+      Promise.resolve(
+        method === 'click'
+          ? [
+              { region: null, rank: 5 },
+              { region: 'Europe', rank: 1 },
+            ]
+          : [],
+      ),
+    );
+    renderApp('/leaderboard/map-click', {
+      auth: loggedIn,
+      leaderboards: { board: boardWith(entries), ranks },
+    });
+    const region = (name: string) => screen.getByRole('radio', { name });
+
+    await screen.findByText('5th');
+    expect(region('Whole world')).toHaveAccessibleDescription('You are 5th');
+    expect(region('Europe')).toHaveAccessibleDescription('You are 1st');
+    expect(region('Asia')).not.toHaveAccessibleDescription();
+    // Gold for 1st only.
+    expect(screen.getByText('1st')).toHaveClass('region-scale-first');
+    expect(screen.getByText('5th')).not.toHaveClass('region-scale-first');
+
+    await user.click(region('Europe'));
+    await user.click(screen.getByRole('radio', { name: 'Typing' }));
+    await vi.waitFor(() => expect(ranks).toHaveBeenCalledTimes(2));
+    expect(ranks.mock.calls).toEqual([
+      ['map-click', 'click'],
+      ['map-click', 'type'],
+    ]);
+    expect(screen.queryByText('5th')).not.toBeInTheDocument();
+  });
+
+  it('shows the player as logged out when the session ended on the server (401)', async () => {
+    const ranks = () =>
+      Promise.reject(new ApiError('Log in first.', { status: 401, reachedApi: true }));
+    renderApp('/leaderboard/map-click', {
+      auth: loggedIn,
+      leaderboards: { board: boardWith(entries), ranks },
+    });
+    const main = within(screen.getByRole('main'));
+    expect(await main.findByRole('link', { name: 'Log in' })).toBeInTheDocument();
+    expect(await main.findByRole('list', { name: /Whole world/ })).toHaveTextContent('Bo');
+    expect(main.queryByText('(you)')).not.toBeInTheDocument();
+  });
+
+  it('shows the board without the places when they can’t be had, and asks for none logged out', async () => {
+    const ranks = vi.fn<LeaderboardsApi['ranks']>(() => Promise.reject(unreachable(0)));
+    const { unmount } = renderApp('/leaderboard/map-click', {
+      auth: loggedIn,
+      leaderboards: { board: boardWith(entries), ranks },
+    });
+    expect(await screen.findByRole('list', { name: /Whole world/ })).toHaveTextContent('Bo');
+    await vi.waitFor(() => expect(ranks).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    unmount();
+
+    renderApp('/leaderboard/map-click', { leaderboards: { board: boardWith(entries), ranks } });
+    await screen.findByRole('list', { name: /Whole world/ });
+    expect(ranks).toHaveBeenCalledOnce();
   });
 
   it('loads another board when the player picks another region', async () => {
     const board = boardWith(entries);
     const user = userEvent.setup();
     renderApp('/leaderboard/map-click', { leaderboards: { board } });
-    await screen.findByRole('table', { name: 'Find the country, clicking the map: Whole world' });
+    await screen.findByRole('list', { name: 'Find the country, clicking the map: Whole world' });
 
     await user.click(screen.getByRole('radio', { name: 'Africa' }));
-    await screen.findByRole('table', { name: 'Find the country, clicking the map: Africa' });
+    await screen.findByRole('list', { name: 'Find the country, clicking the map: Africa' });
 
     expect(board.mock.calls).toEqual([
       ['map-click', 'click', null],
@@ -139,14 +203,14 @@ describe('LeaderboardScreen', () => {
   it('keeps focus on the chosen method or region, so the arrow keys go on', async () => {
     const user = userEvent.setup();
     renderApp('/leaderboard/map-click');
-    await screen.findByText(/No ranked rounds yet/);
+    await screen.findByText('Nobody is here yet.');
 
     await user.click(screen.getByRole('radio', { name: 'Africa' }));
     await user.keyboard('{ArrowRight}');
     await screen.findByRole('heading', { name: 'Find the country, clicking the map: Americas' });
     expect(screen.getByRole('radio', { name: 'Americas' })).toHaveFocus();
 
-    await user.click(screen.getByRole('radio', { name: 'Clicking the map' }));
+    await user.click(screen.getByRole('radio', { name: 'Clicking' }));
     await user.keyboard('{ArrowRight}');
     await screen.findByRole('heading', { name: 'Find the country, typing: Americas' });
     expect(screen.getByRole('radio', { name: 'Typing' })).toHaveFocus();
@@ -187,7 +251,7 @@ describe('LeaderboardScreen', () => {
     });
 
     expect(
-      screen.getByRole('table', { name: 'Find the country, clicking the map: Europe' }),
+      screen.getByRole('list', { name: 'Find the country, clicking the map: Europe' }),
     ).toHaveTextContent('Eve');
     expect(screen.queryByText('Wally')).not.toBeInTheDocument();
   });
@@ -224,8 +288,8 @@ describe('LeaderboardScreen', () => {
       });
     });
 
-    const table = screen.getByRole('table');
-    expect(rowTexts(table).map(([, player]) => player)).toEqual(['Bo']);
+    const list = screen.getByRole('list', { name: /: / });
+    expect(rowTexts(list)).toEqual(['1 Bo 0:23.4']);
   });
 
   it('draws the top three as peaks, second, first, third, hidden from screen readers', async () => {
@@ -241,7 +305,7 @@ describe('LeaderboardScreen', () => {
       },
     });
 
-    await screen.findByRole('table');
+    await screen.findByRole('list', { name: /Whole world/ });
     const peaks = document.querySelector('.board-peaks');
     expect(peaks).toHaveAttribute('aria-hidden', 'true');
     const labels = [...peaks!.querySelectorAll('.board-peak')].map((peak) => [
@@ -249,10 +313,9 @@ describe('LeaderboardScreen', () => {
       peak.querySelector('.board-peak-label')?.textContent,
     ]);
     expect(labels).toEqual([
-      ['2', 'ann (you)0:24.9'],
-      ['1', 'Bo0:23.4'],
-      // A round that missed one says so.
-      ['3', 'Cy9/10 · 0:21.0'],
+      ['2', 'ann'],
+      ['1', 'Bo'],
+      ['3', 'Cy'],
     ]);
   });
 
@@ -261,7 +324,7 @@ describe('LeaderboardScreen', () => {
       leaderboards: { board: boardWith([entry({ username: 'Bo' })]) },
     });
 
-    await screen.findByRole('table');
+    await screen.findByRole('list', { name: /Whole world/ });
     expect(document.querySelectorAll('.board-peak')).toHaveLength(1);
   });
 
@@ -271,22 +334,23 @@ describe('LeaderboardScreen', () => {
       leaderboards: { board: boardWith(entries) },
     });
 
-    const table = await screen.findByRole('table');
-    const rows = within(table).getAllByRole('row');
-    expect(rows[2]).toHaveTextContent('ann (you)');
-    expect(rows[1]).not.toHaveTextContent('(you)');
+    const list = await screen.findByRole('list', { name: /Whole world/ });
+    expect(rowTexts(list)).toEqual(['1 Bo 0:23.4', '1 ann (you) 0:23.4', '3 Cy 9/10 · 1:15.0']);
+    // Other players' names lead to their pages, the player's own to theirs.
+    expect(within(list).getByRole('link', { name: 'Bo' })).toHaveAttribute('href', '/players/Bo');
+    expect(within(list).getByRole('link', { name: 'ann' })).toHaveAttribute('href', '/me');
   });
 
   it("shows every player's island, in the table and on the hills", async () => {
     renderApp('/leaderboard/map-click', { leaderboards: { board: boardWith(entries) } });
 
-    const table = await screen.findByRole('table');
-    const marks = [...table.querySelectorAll('tbody .island-mark')];
+    const list = await screen.findByRole('list', { name: /Whole world/ });
+    const marks = [...list.querySelectorAll('.island-mark')];
     expect(marks).toHaveLength(entries.length);
     // Hidden from screen readers: the name beside it says who it is.
     for (const mark of marks) expect(mark).toHaveAttribute('aria-hidden', 'true');
     await vi.waitFor(() =>
-      expect(table.querySelectorAll('tbody .island-mark path')).toHaveLength(entries.length),
+      expect(list.querySelectorAll('.island-mark path')).toHaveLength(entries.length),
     );
     for (const peak of document.querySelectorAll('.board-peak')) {
       expect(peak.querySelector('.island-mark path')).not.toBeNull();
@@ -304,29 +368,36 @@ describe('LeaderboardScreen', () => {
       },
     });
 
-    const table = await screen.findByRole('table');
-    expect(rowTexts(table).map(([, player, , time]) => [player, time])).toEqual([
-      ['Bo', '0:23.4'],
-      ['Di', '0:24.9+1.5 s'],
+    const list = await screen.findByRole('list', { name: /Whole world/ });
+    expect(rowTexts(list)).toEqual([
+      '1 Bo 0:23.4',
+      '2 Di 0:24.9 +1.5 s',
       // Not perfect: ranked behind every perfect round, so no gap is shown.
-      ['Cy', '0:21.0'],
+      '3 Cy 9/10 · 0:21.0',
     ]);
   });
 
-  it("draws the highlighter behind the player's own row only", async () => {
+  it("draws a mark behind the player's own row, and a gold one on their hill only when 1st", async () => {
+    const own = (rank: number) => [
+      entry({ username: rank === 1 ? 'Ann' : 'Bo' }),
+      entry({ rank: 2, username: rank === 1 ? 'Bo' : 'Ann', durationMs: 30_000 }),
+    ];
     const { unmount } = renderApp('/leaderboard/map-click', {
       auth: loggedIn,
-      leaderboards: { board: boardWith(entries) },
+      leaderboards: { board: boardWith(own(2)) },
     });
-    const table = await screen.findByRole('table');
-    const marks = table.parentElement!.querySelectorAll('svg.highlighter');
-    expect(marks).toHaveLength(1);
-    expect(marks[0]).toHaveAttribute('aria-hidden', 'true');
+    const list = await screen.findByRole('list', { name: /Whole world/ });
+    expect(list.querySelectorAll('.ink')).toHaveLength(1);
+    expect(list.querySelector('.board-row--you .ink')).toHaveAttribute('aria-hidden', 'true');
+    expect(document.querySelector('.board-peaks .ink')).toBeNull();
     unmount();
 
-    renderApp('/leaderboard/map-click', { leaderboards: { board: boardWith(entries) } });
-    const anonymous = await screen.findByRole('table');
-    expect(anonymous.parentElement!.querySelector('svg.highlighter')).toBeNull();
+    renderApp('/leaderboard/map-click', {
+      auth: loggedIn,
+      leaderboards: { board: boardWith(own(1)) },
+    });
+    await screen.findByRole('list', { name: /Whole world/ });
+    expect(document.querySelectorAll('.board-peaks .ink')).toHaveLength(1);
   });
 
   it("shows the player's place below the top when they aren't in it", async () => {
@@ -336,11 +407,9 @@ describe('LeaderboardScreen', () => {
       leaderboards: { board: boardWith(entries.slice(0, 1), you) },
     });
 
-    const table = await screen.findByRole('table');
-    expect(rowTexts(table).map(([rank, player]) => [rank, player])).toEqual([
-      ['1', 'Bo'],
-      ['21', 'Ann (you)'],
-    ]);
+    const list = await screen.findByRole('list', { name: /Whole world/ });
+    // The gap between is hidden from screen readers.
+    expect(rowTexts(list)).toEqual(['1 Bo 0:23.4', '21 Ann (you) 6/10 · 0:40.0']);
   });
 
   it('loads the board again when the player logs out, without their entry', async () => {
@@ -366,8 +435,8 @@ describe('LeaderboardScreen', () => {
     // Once the new request is made the old board is gone ("Loading…"), so the table
     // found next is the new board's.
     await vi.waitFor(() => expect(board).toHaveBeenCalledTimes(2));
-    const table = await screen.findByRole('table');
-    expect(table).toHaveTextContent('Bo');
+    const list = await screen.findByRole('list', { name: /Whole world/ });
+    expect(list).toHaveTextContent('Bo');
     expect(screen.queryByText(/\(you\)/)).not.toBeInTheDocument();
   });
 
@@ -375,7 +444,7 @@ describe('LeaderboardScreen', () => {
     const board = boardWith(entries);
     const user = userEvent.setup();
     renderApp('/leaderboard/map-click', { leaderboards: { board } });
-    await screen.findByRole('table');
+    await screen.findByRole('list', { name: /Whole world/ });
     expect(board).toHaveBeenCalledOnce();
 
     await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Log in' }));
@@ -384,8 +453,8 @@ describe('LeaderboardScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
     // Back on the board, with the player's row marked.
-    const table = await screen.findByRole('table');
-    expect(await within(table).findByText(/\(you\)/)).toBeInTheDocument();
+    const list = await screen.findByRole('list', { name: /Whole world/ });
+    expect(await within(list).findByText(/\(you\)/)).toBeInTheDocument();
     expect(board).toHaveBeenCalledTimes(2);
   });
 
@@ -401,15 +470,15 @@ describe('LeaderboardScreen', () => {
 
   it('has no login links for a logged-in player', async () => {
     renderApp('/leaderboard/map-click', { auth: loggedIn });
-    await screen.findByText(/No ranked rounds yet/);
+    await screen.findByText('Nobody is here yet.');
     expect(within(screen.getByRole('main')).queryByRole('link', { name: 'Log in' })).toBeNull();
   });
 
-  it('says when nobody is on the board yet, and links to the game', async () => {
+  it('says when nobody is on the board yet, and links to the game’s start screen', async () => {
     renderApp('/leaderboard/flag-name?region=asia');
 
-    expect(await screen.findByText(/No ranked rounds yet/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Play Name the flag' })).toHaveAttribute(
+    expect(await screen.findByText('Nobody is here yet.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Play Asia' })).toHaveAttribute(
       'href',
       '/games/flag-name?region=asia',
     );
@@ -458,7 +527,7 @@ describe('LeaderboardScreen', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: /: / })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   });
 
@@ -498,7 +567,7 @@ describe('Leaderboard link in the header', () => {
   });
 });
 
-describe('LeaderboardScreen’s fixed heights and slip (ADR 0040)', () => {
+describe('LeaderboardScreen while another board loads (ADR 0040)', () => {
   it('keeps the last board, out of reach, while another one loads (ADR 0040)', async () => {
     const user = userEvent.setup();
     let answer = () => {};
@@ -509,17 +578,17 @@ describe('LeaderboardScreen’s fixed heights and slip (ADR 0040)', () => {
         : new Promise((resolve) => (answer = () => resolve({ ...found, entries: [entries[2]] })));
     });
     renderApp('/leaderboard/map-click', { leaderboards: { board } });
-    await screen.findByRole('table');
+    await screen.findByRole('list', { name: /Whole world/ });
 
     await user.click(screen.getByRole('radio', { name: 'Europe' }));
     expect(screen.getByText('Loading the leaderboard…')).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: /: / })).not.toBeInTheDocument();
     const last = document.querySelector('.leaderboard-last');
     expect(last).toHaveAttribute('inert');
     expect(last).toHaveTextContent('Bo');
 
     await act(async () => answer());
-    expect(rowTexts(screen.getByRole('table'))).toHaveLength(1);
+    expect(rowTexts(screen.getByRole('list', { name: /: / }))).toHaveLength(1);
     expect(document.querySelector('.leaderboard-last')).not.toBeInTheDocument();
   });
 
@@ -533,7 +602,7 @@ describe('LeaderboardScreen’s fixed heights and slip (ADR 0040)', () => {
         : new Promise(() => {}),
     );
     renderApp('/leaderboard/map-click', { auth: loggedIn, leaderboards: { board } });
-    await screen.findByRole('table');
+    await screen.findByRole('list', { name: /Whole world/ });
 
     await logOutFromHeader(user);
     expect(await screen.findByText('Loading the leaderboard…')).toBeInTheDocument();
@@ -541,39 +610,20 @@ describe('LeaderboardScreen’s fixed heights and slip (ADR 0040)', () => {
     expect(screen.queryByText('(you)')).not.toBeInTheDocument();
   });
 
-  it('keeps the "Answer by" row for a game with one method', () => {
-    renderApp('/leaderboard/flag-pick');
-    expect(
-      screen.getByText('Picking from four, the only way for this question'),
-    ).toBeInTheDocument();
-  });
-
-  it('folds the choices into a slip on a phone (issue #103)', async () => {
+  it('puts the picture by the title and no scenery at the hills where there is no room', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('max-width') || query.includes('reduce'),
       addEventListener: () => {},
       removeEventListener: () => {},
     }));
     try {
-      const user = userEvent.setup();
       renderApp('/leaderboard/map-click', { leaderboards: { board: boardWith(entries) } });
-      await screen.findByRole('table');
-      const slip = () => screen.getByRole('button', { name: /Find the country/ });
-      expect(slip()).toHaveAttribute('aria-expanded', 'false');
-      expect(slip()).toHaveTextContent('Clicking the map · Whole world');
-      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
-
-      await user.click(slip());
-      expect(slip()).toHaveAttribute('aria-expanded', 'true');
-      // Several choices in a row: it stays open.
-      await user.click(screen.getByRole('radio', { name: 'Typing' }));
-      await user.click(screen.getByRole('radio', { name: 'Europe' }));
-      expect(slip()).toHaveTextContent('Typing · Europe');
-      await user.click(slip());
-      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
-      expect(
-        await screen.findByRole('table', { name: 'Find the country, typing: Europe' }),
-      ).toBeVisible();
+      const list = await screen.findByRole('list', { name: /Whole world/ });
+      expect(document.querySelector('.boards-top .game-picture')).toBeInTheDocument();
+      expect(document.querySelector('.hill-scene')).not.toBeInTheDocument();
+      // On a phone the way to play is under the list.
+      const play = screen.getByRole('link', { name: 'Play the whole world' });
+      expect(list.compareDocumentPosition(play)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     } finally {
       vi.unstubAllGlobals();
     }

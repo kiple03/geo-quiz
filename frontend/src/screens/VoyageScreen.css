@@ -1,0 +1,409 @@
+/* The painting goes out to both sides of the screen, so the page has no margins of its own. */
+.app-main:has(.voyage) {
+  max-width: none;
+  padding: 0;
+}
+
+/*
+ * At night the page is dark, and a lantern shines behind the leaderboard's figures. The painting
+ * stays as it is; things of paper and leather are a little dimmed.
+ */
+[data-theme='night'] .voyage {
+  --dimmed: 0.86;
+  --journal-dimmed: #1d150e29;
+  --stamp-light: brightness(1.9) saturate(0.75);
+  --sign-light: drop-shadow(0 0 7px #d9b06a88);
+  --lantern: visible;
+  --leaders-mask: none;
+  --leaders-overflow: visible;
+  --figures-mask: radial-gradient(56% 64% at 50% 54%, #000 60%, transparent 99%);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='device'] .voyage {
+    --dimmed: 0.86;
+    --journal-dimmed: #1d150e29;
+    --stamp-light: brightness(1.9) saturate(0.75);
+    --sign-light: drop-shadow(0 0 7px #d9b06a88);
+    --lantern: visible;
+    --leaders-mask: none;
+    --leaders-overflow: visible;
+    --figures-mask: radial-gradient(56% 64% at 50% 54%, #000 60%, transparent 99%);
+  }
+}
+
+.voyage {
+  --voyage-side: 16px;
+  /* The red of its buttons, also at night. */
+  --seal-red: #a3301c;
+
+  position: relative;
+  color: var(--color-ink);
+}
+
+/* The footer doesn't show where the leaderboard will be. */
+.voyage--loading {
+  min-height: 100svh;
+}
+
+/* What is known only with the voyage: it fades in at its place. */
+:is(.voyage-streak strong, .voyage-journal:not(:disabled), .voyage-start) {
+  animation: voyage-appear 0.3s backwards;
+}
+
+.voyage--loading .voyage-journal {
+  opacity: 0;
+}
+
+@keyframes voyage-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A Sunday's danger dims the page under the painting. */
+.voyage > :is(.voyage-top, .journey) {
+  position: relative;
+  z-index: 1;
+}
+
+.voyage-top :is(h1, .voyage-streak, .voyage-journal) {
+  position: relative;
+}
+
+:is(.voyage-top h1, .voyage-streak, .voyage-top h1 span:first-child, .voyage-streak strong) {
+  transition: color 0.6s;
+}
+
+.voyage--stormy .voyage-top :is(h1, h1 span:first-child, .voyage-streak, strong) {
+  color: #fbf5e4;
+}
+
+.voyage-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.voyage-top h1 {
+  margin: 0;
+  padding: 9px 0 0 var(--voyage-side);
+  line-height: 0.95;
+}
+
+.voyage-top h1 span {
+  display: block;
+  font-size: clamp(2.1rem, 11vw, 2.7rem);
+  font-weight: 850;
+  letter-spacing: 0.05em;
+}
+
+.voyage-top h1 span:first-child {
+  color: var(--color-red);
+  font: italic 600 1.2rem/1 var(--font-letter);
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+/* The day of the streak, between two lines as wide as the title, as on an old map. */
+.voyage-streak {
+  display: flex;
+  grid-area: 2 / 1;
+  gap: 0.4em;
+  align-items: center;
+  min-height: 1.7rem;
+  margin: 5px 0 0;
+  padding: 0 0 10px var(--voyage-side);
+  font: italic 650 1.35rem/1 var(--font-letter);
+}
+
+.voyage-streak:not(:empty)::before,
+.voyage-streak:not(:empty)::after {
+  content: '';
+  flex: 1;
+  min-width: 20px;
+  border-top: 2px solid;
+}
+
+.voyage-streak::before {
+  margin-right: 0.15em;
+}
+
+.voyage-streak::after {
+  margin-left: 0.15em;
+}
+
+.voyage-streak strong {
+  color: var(--color-red);
+  font-size: 1.7rem;
+  font-weight: 850;
+  line-height: 1;
+}
+
+.voyage-journal {
+  grid-area: 1 / 3 / 3 / 4;
+  width: 62px;
+  margin-right: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.voyage-journal:disabled {
+  cursor: default;
+}
+
+.voyage-journal img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 2px 2px #0005);
+}
+
+/* Before the round only its button, a little over the painting's lower edge; after it the
+   stamp and the results. */
+.voyage-today {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  height: 56px;
+  padding: 0 var(--voyage-side);
+  text-align: center;
+  transition: height 0.35s;
+}
+
+.voyage-today:focus {
+  outline: none;
+}
+
+a.voyage-start {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.voyage-start {
+  --button-edge: light-dark(#2e2218, #1a140d);
+
+  width: min(100%, 290px);
+  min-height: 52px;
+  padding: 0 20px;
+  border: 1.5px solid var(--button-edge);
+  border-radius: 3px;
+  background: var(--seal-red);
+  color: #fffaf0;
+  box-shadow:
+    inset 0 0 0 3px var(--seal-red),
+    inset 0 0 0 4.2px #fffaf099,
+    0 3px 0 var(--button-edge);
+  font: 800 1.12rem var(--font-text);
+  cursor: pointer;
+  translate: 0 -15px;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
+}
+
+.voyage-start:hover {
+  background: #8f2816;
+}
+
+.voyage-start:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 0 0 3px var(--seal-red),
+    inset 0 0 0 4.2px #fffaf099,
+    0 0 0 var(--button-edge);
+}
+
+.voyage-start:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 4px;
+}
+
+.voyage-today--arrived {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: start;
+  gap: 16px;
+  height: auto;
+  padding-block: 0 10px;
+  text-align: left;
+}
+
+.voyage-stamp {
+  align-self: center;
+  height: 172px;
+  animation: voyage-stamp 0.4s both;
+}
+
+.voyage-stamp img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: var(--stamp-light, none);
+  rotate: -6deg;
+}
+
+@keyframes voyage-stamp {
+  from {
+    opacity: 0;
+  }
+}
+
+.voyage-results {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  /* Room for the tag's string, from the painting's edge. */
+  padding-top: 20px;
+}
+
+.voyage-results p {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.voyage-results > p:first-of-type {
+  margin-top: 3px;
+}
+
+.voyage-results strong {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.voyage-failed {
+  margin: 0;
+  padding: 0 var(--voyage-side) 12px;
+  text-align: center;
+}
+
+/* Stands in for the day's round. */
+.voyage-round {
+  position: fixed;
+  z-index: 9;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #1d150ecc;
+}
+
+.voyage-round > div {
+  box-sizing: border-box;
+  width: min(300px, 84vw);
+  padding: 26px;
+  border: 2px solid var(--color-ink);
+  outline: 1px solid var(--color-ink);
+  outline-offset: -7px;
+  background: var(--color-sheet);
+  text-align: center;
+}
+
+.voyage-round p {
+  margin: 0 0 14px;
+  font-size: 1.15rem;
+}
+
+.voyage-round-bar {
+  height: 12px;
+  border: 1.5px solid var(--color-ink);
+  background:
+    linear-gradient(var(--color-ink) 0 0) 0 0 / 100% 100% no-repeat,
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(10% - 1.5px),
+      var(--color-ink) calc(10% - 1.5px) 10%
+    );
+  animation: voyage-round 1.9s steps(10) both;
+}
+
+@keyframes voyage-round {
+  from {
+    background-size:
+      0% 100%,
+      auto;
+  }
+  to {
+    background-size:
+      100% 100%,
+      auto;
+  }
+}
+
+/*
+ * Wide screens: everything keeps to one width, the painting in a frame. After the round the
+ * results stand beside the leaderboard, and the stamp is a postmark over the frame's corner.
+ */
+@media (min-width: 900px) {
+  .voyage {
+    --voyage-width: min(1320px, 100vw - 96px);
+    --voyage-side: calc(50vw - var(--voyage-width) / 2);
+    overflow-x: clip;
+  }
+
+  .voyage-top h1 {
+    padding-top: 14px;
+  }
+
+  .voyage-journal {
+    width: 78px;
+    margin-right: var(--voyage-side);
+  }
+
+  .voyage-today {
+    height: 62px;
+  }
+
+  .voyage--arrived {
+    display: grid;
+    grid-template-columns: var(--voyage-side) 270px minmax(0, 1fr) var(--voyage-side);
+  }
+
+  .voyage--arrived > :is(.voyage-top, .journey, .voyage-failed) {
+    grid-column: 1 / 5;
+  }
+
+  .voyage-today--arrived {
+    display: block;
+    grid-column: 2;
+    height: auto;
+    padding: 26px 28px 34px 0;
+    align-self: start;
+  }
+
+  .voyage--arrived .voyage-board {
+    grid-column: 3;
+    margin: 18px 0 34px;
+    padding: 0 0 0 32px;
+    border-left: 3px double var(--color-frame);
+  }
+
+  .voyage-results {
+    gap: 14px;
+    padding-top: 0;
+  }
+
+  .voyage-stamp {
+    --width: clamp(170px, 19vw, 290px);
+
+    position: absolute;
+    bottom: 100%;
+    left: calc(var(--voyage-width) - var(--width) + 34px);
+    width: var(--width);
+    height: auto;
+    translate: 0 46%;
+    pointer-events: none;
+  }
+
+  .voyage-stamp img {
+    display: block;
+    height: auto;
+    rotate: -9deg;
+  }
+}

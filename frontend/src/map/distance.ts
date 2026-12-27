@@ -1,7 +1,7 @@
 import { geoDistance, geoInterpolate } from 'd3-geo';
 import type { Position } from 'geojson';
 import type { WorldTopology } from '../data/types';
-import { EARTH_RADIUS_KM, geoShapeOf, toLonLat, toMapPoint } from './geometry';
+import { EARTH_RADIUS_KM, geoShapeOf, getMapGeometry } from './geometry';
 import { nearestX } from './wrap';
 
 /** Longest step along an edge when looking for its nearest point: 1 km, in radians. */
@@ -62,6 +62,7 @@ export function missDistance(
   from: [number, number],
   outline?: Position[][],
 ): Miss | null {
+  const { toLonLat, toPoint, around } = getMapGeometry(world);
   const start = toLonLat(from);
   const rings = outline ?? ringsOf(geoShapeOf(world, id)?.geometry ?? null);
   if (rings.length === 0) return null;
@@ -99,11 +100,11 @@ export function missDistance(
   }
   const nearest = found.point;
   if (!nearest) return null;
-  const [x, y] = toMapPoint(nearest);
+  const [x, y] = toPoint(nearest);
   return {
     km: Math.max(1, Math.round(found.d * EARTH_RADIUS_KM)),
     direction: compassDirection(start, nearest),
-    edge: [nearestX(x, from[0]), y],
+    edge: [nearestX(x, from[0], around), y],
   };
 }
 

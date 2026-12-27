@@ -1,0 +1,137 @@
+/* A board's players (BoardList): on the leaderboards' cards and inside a game. */
+.board-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.36rem 0.8rem;
+  color: var(--color-ink);
+}
+
+/* The player's own: a stroke in the game's darker shade behind it. */
+.board-row--you {
+  --ink-mark: var(--rich);
+
+  font-weight: 800;
+}
+
+.board-rank {
+  flex: none;
+  min-width: 1.1rem;
+  font-family: var(--font-letter);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+}
+
+.board-player {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.board-player:hover .board-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.board-island {
+  align-self: center;
+}
+
+.board-name {
+  overflow: hidden;
+  font-family: var(--font-letter);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-row--you .board-name {
+  font-weight: 800;
+}
+
+.board-dots {
+  flex: 1;
+  min-width: 0.75rem;
+  border-bottom: 2px dotted color-mix(in srgb, var(--color-ink) 45%, transparent);
+  transform: translateY(-0.2em);
+}
+
+.board-row--you .board-dots {
+  border-color: var(--color-ink);
+}
+
+.board-result {
+  flex: none;
+  text-align: right;
+}
+
+.board-time {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.board-row--you .board-time {
+  font-weight: 800;
+}
+
+/* How far behind the best round, under the time. */
+.board-behind {
+  display: block;
+  font-family: var(--font-letter);
+  font-size: 0.8125rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+/* Between the top and the player's own place. */
+.board-gap {
+  line-height: 0.8;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
+.board-join {
+  margin-top: 0.5rem;
+}
+
+.board-join .board-row {
+  text-decoration: none;
+}
+
+.board-join .board-row:hover .board-name:last-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 37.5rem) {
+  .board-row {
+    gap: 0.45rem;
+    padding: 0.32rem 0.6rem;
+  }
+
+  .board-player {
+    gap: 0.45rem;
+  }
+}
+
+/* "191/197" and a time of minutes leave a name no room on a phone: there it goes over the time. */
+@media (max-width: 37.5rem) {
+  .board-score--long {
+    display: block;
+  }
+
+  .board-score--long .board-score-dot {
+    display: none;
+  }
+}

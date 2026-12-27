@@ -1,0 +1,296 @@
+.voyage-board {
+  overflow-x: clip;
+  padding-bottom: 34px;
+  transition: opacity 0.5s;
+}
+
+.voyage-board--waiting {
+  opacity: 0;
+}
+
+.voyage-board h2 {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 4px var(--voyage-side) 8px;
+  font-size: 1.15rem;
+}
+
+/* Names on torn paper, their places in red wax; the leader's on a golden banner.
+   Twice as wide as high; a phone shows its middle. The names are placed in its heights, from
+   the middle. */
+.voyage-leaders {
+  --h: 290px;
+  position: relative;
+  height: var(--h);
+  overflow: var(--leaders-overflow, hidden);
+}
+
+/* At night: the light of a lantern on the paper behind the figures, which end softly in it. */
+.voyage-leaders::before {
+  content: '';
+  position: absolute;
+  inset: -7% -6% -9%;
+  background: radial-gradient(
+    50% 50% at 50% 54%,
+    #ecd49aee 0,
+    #dcb974dd 38%,
+    #a8803fa0 66%,
+    #6b4d2340 85%,
+    transparent
+  );
+  visibility: var(--lantern, hidden);
+}
+
+.voyage-leaders picture {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask: var(--figures-mask, none);
+}
+
+.voyage-leaders img {
+  position: absolute;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  translate: -50%;
+  animation: voyage-scene 0.5s both;
+}
+
+@keyframes voyage-scene {
+  from {
+    opacity: 0;
+  }
+}
+
+.voyage-leader {
+  position: absolute;
+  top: calc(var(--y) * var(--h));
+  left: clamp(66px, 50% + var(--x) * var(--h), 100% - 60px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--color-ink);
+  border: solid transparent;
+  border-width: 7px 12px 7px 7px;
+  border-image: url('./board-slip.webp') 30 42 30 42 fill / 10px 14px round stretch;
+  font: 800 0.88rem var(--font-letter);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  filter: brightness(var(--dimmed, 1)) drop-shadow(0 2px 1.5px rgb(0 0 0 / 27%));
+  translate: -50% -50%;
+}
+
+.voyage-leader b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -6px 0 -6px -13px;
+  background: url('./board-seal.webp') 50% / 100% no-repeat;
+  color: #fff3dc;
+  font: 800 0.95rem/1 var(--font-letter);
+  letter-spacing: 0;
+  rotate: -6deg;
+}
+
+.voyage-leader .island-mark {
+  width: 20px;
+  height: 14px;
+}
+
+.voyage-leader span:last-child {
+  max-width: 4.2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.voyage-leader--1 {
+  --x: 0;
+  --y: 0.92;
+  border-width: 9px 26px 9px 22px;
+  border-image: url('./board-banner.webp') 42 66 42 66 fill / 14px 22px round stretch;
+  font-size: 1.1rem;
+}
+
+.voyage-leader--1 b {
+  width: 42px;
+  height: 42px;
+  margin: -10px 1px -10px -24px;
+  font-size: 1.3rem;
+}
+
+.voyage-leader--1 .island-mark {
+  width: 25px;
+  height: 17px;
+}
+
+.voyage-leader--1 span:last-child {
+  max-width: 9em;
+}
+
+.voyage-leader--2 {
+  --x: -0.5;
+  --y: 0.68;
+}
+
+.voyage-leader--3 {
+  --x: 0.51;
+  --y: 0.66;
+}
+
+/* A place nobody has taken: a greyed seal and a dotted line for the name, also for the first. */
+.voyage-leader--free {
+  border-image: url('./board-slip.webp') 30 42 30 42 fill / 10px 14px round stretch;
+  filter: brightness(var(--dimmed, 1)) drop-shadow(0 1px 1px rgb(0 0 0 / 18%));
+  opacity: 0.8;
+}
+
+.voyage-leader--1.voyage-leader--free {
+  border-image-width: 14px 20px;
+}
+
+.voyage-leader--free b {
+  filter: grayscale(0.85) brightness(1.15);
+}
+
+.voyage-leader--free span {
+  width: 3.1em;
+  height: 0;
+  border-bottom: 2px dotted #7a6a52;
+  translate: 0 5px;
+}
+
+.voyage-list {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 12px 16px 0;
+  list-style: none;
+}
+
+.voyage-list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-family: var(--font-letter);
+  font-weight: 700;
+}
+
+.voyage-list li:first-child {
+  font-size: 1.12em;
+  font-weight: 850;
+}
+
+.voyage-list b {
+  width: 1.1em;
+  color: light-dark(#96301f, #e48a74);
+  font: italic 800 1.25rem/1 var(--font-letter);
+}
+
+.voyage-list .island-mark {
+  width: 28px;
+  height: 20px;
+}
+
+/* A dotted leader to the result, as in the gazetteer. */
+.voyage-list-name {
+  display: flex;
+  flex: 1;
+  gap: 9px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.voyage-list-name::after {
+  content: '';
+  flex: 1;
+  min-width: 1rem;
+  border-bottom: 1.5px dotted var(--color-line);
+  translate: 0 -5px;
+}
+
+.voyage-list-result {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.voyage-list .voyage-list-you {
+  background: linear-gradient(
+    178.8deg,
+    transparent 8%,
+    light-dark(#8fb5b3, #3f5f5e) 9% 91%,
+    transparent 92%
+  );
+  font-weight: 800;
+}
+
+@media (min-width: 900px) {
+  .voyage-board h2 {
+    padding: 12px var(--voyage-side) 4px;
+    font-size: 1.5rem;
+  }
+
+  .voyage-leaders {
+    --h: calc(var(--voyage-width) / 3.3);
+    width: var(--voyage-width);
+    margin: auto;
+    mask: var(--leaders-mask, linear-gradient(90deg, transparent, #000 7% 93%, transparent));
+  }
+
+  .voyage-leader {
+    font-size: 1.1rem;
+  }
+
+  .voyage-leader span:last-child {
+    max-width: 9em;
+  }
+
+  .voyage-leader b {
+    width: 36px;
+    height: 36px;
+    font-size: 1.1rem;
+  }
+
+  .voyage-leader--1 {
+    font-size: 1.35rem;
+  }
+
+  .voyage-leader--1 b {
+    width: 50px;
+    height: 50px;
+    font-size: 1.55rem;
+  }
+
+  .voyage-list {
+    max-width: none;
+    padding: 16px var(--voyage-side) 0;
+    columns: 2;
+    column-gap: 56px;
+    font-size: 1.1rem;
+  }
+
+  .voyage-list li {
+    min-height: 50px;
+    break-inside: avoid;
+  }
+
+  /* After the round it stands beside the results (VoyageScreen.css). */
+  .voyage--arrived .voyage-board h2 {
+    padding: 8px 0 0;
+  }
+
+  .voyage--arrived .voyage-leaders {
+    --h: max(300px, (var(--voyage-width) - 302px) / 2.7);
+    width: 100%;
+  }
+
+  .voyage--arrived .voyage-list {
+    padding: 12px 0 0;
+    columns: 1;
+  }
+}

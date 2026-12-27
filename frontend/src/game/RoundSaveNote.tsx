@@ -8,6 +8,7 @@ import type { GlobeChanges } from '../data/progress';
 import type { BoardPlace } from '../data/rounds';
 import { useRoundsApi } from '../data/roundsContext';
 import { ordinal } from '../screens/format';
+import { areaOfMode } from './areas/areaGames';
 import { regionsLabel } from './regions';
 import { DEFAULT_QUESTION_COUNT, type RoundResult } from './engine/types';
 import { clearPendingRound, keepPendingRound } from './pendingRound';
@@ -122,7 +123,7 @@ function RoundSaveNote({
       {save.status === 'saved' && (
         <>
           Saved to <Link to="/scores">your scores</Link>.
-          {save.place && <> {placeText(save.place)}</>}
+          {save.place?.thisRound && <> {placeText(save.place)}</>}
           {result.config.territories && <> With territories, it’s on no leaderboard.</>}
         </>
       )}
@@ -165,7 +166,10 @@ function RoundSaveNote({
             register
           </Link>{' '}
           to save this round
-          {result.score > 0 && <> and put the countries you got right on your globe</>}.
+          {result.score > 0 && !areaOfMode(result.config.modeId) && (
+            <> and put the countries you got right on your globe</>
+          )}
+          .
         </>
       )}
     </p>
@@ -185,8 +189,10 @@ function useWouldBe(ask: boolean, { config, score, total, durationMs }: RoundRes
   const api = useLeaderboardsApi();
   const [rank, setRank] = useState<number | null>(null);
   const { modeId, answerMethod, regions, territories } = config;
-  // Rounds with territories are on no board (ADR 0046).
-  const onABoard = regions.length <= 1 && !territories && total === DEFAULT_QUESTION_COUNT;
+  // Rounds with territories are on no board (ADR 0046), nor are those on counties or states
+  // (ADR 0069).
+  const onABoard =
+    regions.length <= 1 && !territories && !areaOfMode(modeId) && total === DEFAULT_QUESTION_COUNT;
   const region = regions[0] ?? null;
   useEffect(() => {
     if (!ask || !onABoard) return;
@@ -206,14 +212,12 @@ function useWouldBe(ask: boolean, { config, score, total, durationMs }: RoundRes
 
 /**
  * Where the saved round put the player on its board (ADR 0022): "That puts you 4th on
- * the Europe leaderboard." Or, when an earlier round of theirs ranks higher, "Your best
- * puts you 2nd ...".
+ * the Europe leaderboard." Not said when an earlier round of theirs ranks higher (ADR 0063).
  */
 function placeText(place: BoardPlace) {
-  const who = place.thisRound ? 'That puts you' : 'Your best puts you';
   return (
     <>
-      {who} <strong>{ordinal(place.rank)}</strong> on {boardName(place.region)}.
+      That puts you <strong>{ordinal(place.rank)}</strong> on {boardName(place.region)}.
     </>
   );
 }

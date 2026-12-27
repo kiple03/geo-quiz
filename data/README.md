@@ -27,6 +27,8 @@ download them again. Commit the regenerated files in `frontend/public/data/`.
 | `world.topo.json` | TopoJSON, object `world`. Each geometry's `id` matches a `countries.json` id |
 | `detail/`         | Finer shapes, loaded when the map is zoomed in (ADR 0042); see below         |
 | `flags/<id>.svg`  | One 4:3 flag per country id (not Antarctica), plus `LICENSE.txt` (ADR 0008)  |
+| `areas/`          | Counties and states with their maps, and small sketches (ADR 0069)           |
+| `facts/<id>.json` | What a country's "About" page tells, from the hand-kept `facts.json`         |
 
 Shapes whose `id` is not in `countries.json` are neutral land (e.g. Somaliland): drawn,
 but never asked about. Territories without a Natural Earth shape (e.g. Réunion) are not in
@@ -45,16 +47,23 @@ cells go from -168.6 to 191.4: Russia and Fiji are in one piece, and only Antarc
 The build fails if another shape reaches over the cut. The boxes in `index.json` are in
 ordinary degrees, -180 to 180.
 
+`areas/<country>.json` (`areas.ts`) has a country's `places` (ids are ISO 3166-2, `NO-46`), and its `maps`:
+TopoJSON like `world.topo.json`, each with the `plane` it is drawn on (`frontend/src/map/planes.ts`).
+`areas/sketches.json` has the small drawings on the home and start pages as ready SVG paths. The build stops
+if a country hasn't as many places as it should, or if a name means two of them.
+
 ## Sources and licenses
 
-| Source                                                                     | Used for         | License                                                |
-| -------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------ |
-| [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0, `v5.1.2` | Country shapes   | Public domain                                          |
-| Natural Earth 1:10m populated places, `v5.1.2`                             | Capital places   | Public domain                                          |
-| [mledoze/countries](https://github.com/mledoze/countries), pinned commit   | Country metadata | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) |
-| [flag-icons](https://github.com/lipis/flag-icons), exact npm version       | Flag SVGs        | MIT                                                    |
+| Source                                                                                                                              | Used for                     | License                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------- |
+| [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0, `v5.1.2`                                                          | Country shapes               | Public domain                                             |
+| Natural Earth 1:10m populated places, `v5.1.2`                                                                                      | Capital places               | Public domain                                             |
+| Natural Earth 1:10m admin-1 and lakes, `v5.1.2`                                                                                     | US states                    | Public domain                                             |
+| [Kartverket](https://www.kartverket.no/), through [fylker-og-kommuner](https://github.com/robhop/fylker-og-kommuner), pinned commit | Norway's counties since 2024 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [mledoze/countries](https://github.com/mledoze/countries), pinned commit                                                            | Country metadata             | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)    |
+| [flag-icons](https://github.com/lipis/flag-icons), exact npm version                                                                | Flag SVGs                    | MIT                                                       |
 
-Versions are pinned at the top of `build.ts`, and flag-icons in `package.json`.
+Versions are pinned at the top of `build.ts` and `areas.ts`, and flag-icons in `package.json`.
 
 ## When the build fails
 

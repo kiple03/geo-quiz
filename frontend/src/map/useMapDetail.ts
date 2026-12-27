@@ -61,6 +61,8 @@ interface MapDetailOptions {
    * (`[data-fade]`), for the old ones to fade out in.
    */
   layerRef: RefObject<SVGGElement | null>;
+  /** False for a map that has no detail: one country's areas (ADR 0069). */
+  enabled?: boolean;
   loaders?: DetailLoaders;
 }
 
@@ -71,7 +73,12 @@ interface MapDetailOptions {
  * once, never piece by piece while the map moves.
  * Returns what to draw for each country with detail, and the zoom callbacks to wire up.
  */
-export function useMapDetail({ svgRef, layerRef, loaders = detailLoaders }: MapDetailOptions) {
+export function useMapDetail({
+  svgRef,
+  layerRef,
+  enabled = true,
+  loaders = detailLoaders,
+}: MapDetailOptions) {
   const [shown, setShown] = useState(NONE);
   // What is shown, for the callbacks; set together with the state.
   const shownRef = useRef(shown);
@@ -192,7 +199,7 @@ export function useMapDetail({ svgRef, layerRef, loaders = detailLoaders }: MapD
   const check = useCallback(
     async (ended: boolean) => {
       const view = viewRef.current;
-      if (!view || !(view.pixelsPerUnit > 0)) return;
+      if (!enabled || !view || !(view.pixelsPerUnit > 0)) return;
       const px = view.k * view.pixelsPerUnit;
       if (px < DETAIL_DROP_PX) {
         // Back to the map's own shapes: they look the same from here.
@@ -239,7 +246,7 @@ export function useMapDetail({ svgRef, layerRef, loaders = detailLoaders }: MapD
       // The rest of the view's surroundings, ready for the next swap.
       void fetching.then(() => project(nearby, turn));
     },
-    [fadeOut, fetchFiles, loaders, project, show, visible],
+    [enabled, fadeOut, fetchFiles, loaders, project, show, visible],
   );
 
   const callbacks = useMemo(

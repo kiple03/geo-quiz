@@ -1,6 +1,7 @@
 # 0055. Every player's island is on the leaderboards
 
-- **Status:** Accepted. Supersedes, in [ADR 0046](0046-fewer-leaderboards.md), that only the player's
+- **Status:** Partly superseded by [ADR 0063](0063-atlas-leaderboards.md) ("(you)" on your
+  own row). Supersedes, in [ADR 0046](0046-fewer-leaderboards.md), that only the player's
   own name has an island on the first page.
 - **Date:** 2026-12-22
 - **Pictures:** [docs/previews/leaderboard-islands/](../previews/leaderboard-islands/README.md)

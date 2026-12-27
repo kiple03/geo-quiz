@@ -1,0 +1,869 @@
+{
+  "start": null,
+  "length": 197,
+  "pictures": "../../frontend/src/data/voyageTrial",
+  "departure": {
+    "width": 0,
+    "picture": null,
+    "rest": {
+      "ride": "sledge",
+      "at": 150
+    },
+    "mist": 600
+  },
+  "days": [
+    {
+      "countryId": "CAN",
+      "name": "Canada",
+      "width": 1810,
+      "picture": {
+        "file": "canada.webp",
+        "from": 0,
+        "width": 1812
+      },
+      "ink": {
+        "file": "canada-ink.webp",
+        "from": 0,
+        "width": 2140
+      },
+      "stamp": {
+        "file": "stamp-canada.webp",
+        "width": 45,
+        "outline": [
+          [-0.479, -0.032],
+          [-0.389, -0.2],
+          [-0.158, -0.334],
+          [-0.027, -0.354],
+          [0.243, -0.303],
+          [0.445, -0.124],
+          [0.485, 0.013],
+          [0.448, 0.178],
+          [0.277, 0.346],
+          [0.045, 0.413],
+          [-0.113, 0.404],
+          [-0.43, 0.337],
+          [-0.47, 0.265]
+        ]
+      },
+      "rest": {
+        "ride": "sledge",
+        "at": 430
+      },
+      "mist": 1080,
+      "left": null,
+      "way": [
+        {
+          "ride": "sledge",
+          "from": 150,
+          "to": 430
+        }
+      ],
+      "docks": [],
+      "view": null,
+      "scene": "snow",
+      "places": {},
+      "danger": null,
+      "questions": [
+        {
+          "modeId": "capital",
+          "method": "pick",
+          "targetId": "JPN",
+          "options": ["PHL", "KOR", "PRK", "JPN"]
+        },
+        {
+          "modeId": "capital-country",
+          "method": "pick",
+          "targetId": "GEO",
+          "options": ["GEO", "AZE", "LBN", "QAT"]
+        },
+        {
+          "modeId": "flag-name",
+          "method": "pick",
+          "targetId": "DZA",
+          "options": ["EGY", "DZA", "LBY", "TUN"]
+        },
+        {
+          "modeId": "map-click",
+          "method": "click",
+          "targetId": "UNK"
+        },
+        {
+          "modeId": "map-click",
+          "method": "click",
+          "targetId": "LTU"
+        },
+        {
+          "modeId": "capital",
+          "method": "pick",
+          "targetId": "KGZ",
+          "options": ["KGZ", "CHN", "TKM", "UZB"]
+        },
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "FSM",
+          "options": ["KIR", "SLB", "FSM", "PNG"]
+        },
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "UKR",
+          "options": ["POL", "MDA", "BLR", "UKR"]
+        },
+        {
+          "modeId": "flag-name",
+          "method": "type",
+          "targetId": "MDA"
+        },
+        {
+          "modeId": "capital-country",
+          "method": "type",
+          "targetId": "CAN"
+        }
+      ]
+    },
+    {
+      "countryId": "GBR",
+      "name": "United Kingdom",
+      "width": 2440,
+      "picture": {
+        "file": "uk.webp",
+        "from": 0,
+        "width": 2442
+      },
+      "ink": {
+        "file": "uk-ink.webp",
+        "from": -260,
+        "width": 3030
+      },
+      "stamp": {
+        "file": "stamp-uk.webp",
+        "width": 24.5,
+        "outline": [
+          [-0.476, -0.599],
+          [-0.461, -0.609],
+          [0.079, -0.626],
+          [0.469, -0.606],
+          [0.479, -0.594],
+          [0.476, 0.736],
+          [0.461, 0.746],
+          [-0.469, 0.744],
+          [-0.476, 0.736]
+        ]
+      },
+      "rest": {
+        "ride": "boat",
+        "at": 790
+      },
+      "mist": 1630,
+      "left": {
+        "ride": "sledge",
+        "at": -1220
+      },
+      "way": [
+        {
+          "ride": "sledge",
+          "from": -1380,
+          "to": -1220
+        },
+        {
+          "ride": "boat",
+          "from": -416,
+          "to": 790,
+          "aboard": -556
+        }
+      ],
+      "docks": [
+        {
+          "from": -1020,
+          "to": -532,
+          "shore": "left"
+        }
+      ],
+      "view": null,
+      "scene": "city",
+      "places": {},
+      "danger": null,
+      "questions": [
+        {
+          "modeId": "flag-name",
+          "method": "pick",
+          "targetId": "DMA",
+          "options": ["BRB", "DMA", "LCA", "BHS"]
+        },
+        {
+          "modeId": "capital-country",
+          "method": "pick",
+          "targetId": "PNG",
+          "options": ["FSM", "PNG", "NRU", "FJI"]
+        },
+        {
+          "modeId": "flag-name",
+          "method": "pick",
+          "targetId": "GMB",
+          "options": ["BFA", "BEN", "GMB", "CPV"]
+        },
+        {
+          "modeId": "capital-country",
+          "method": "pick",
+          "targetId": "MHL",
+          "options": ["MHL", "FSM", "KIR", "NRU"]
+        },
+        {
+          "modeId": "map-click",
+          "method": "click",
+          "targetId": "KAZ"
+        },
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "HUN",
+          "options": ["SVK", "HUN", "SVN", "SRB"]
+        },
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "PRY",
+          "options": ["PER", "VEN", "GUY", "PRY"]
+        },
+        {
+          "modeId": "capital",
+          "method": "pick",
+          "targetId": "IDN",
+          "options": ["MYS", "IDN", "VNM", "SGP"]
+        },
+        {
+          "modeId": "map-click",
+          "method": "type",
+          "targetId": "LBN"
+        },
+        {
+          "modeId": "capital",
+          "method": "type",
+          "targetId": "GBR"
+        }
+      ]
+    },
+    {
+      "countryId": "MAR",
+      "name": "Morocco",
+      "width": 2480,
+      "picture": {
+        "file": "morocco.webp",
+        "from": 0,
+        "width": 2482
+      },
+      "ink": {
+        "file": "morocco-ink.webp",
+        "from": -260,
+        "width": 3070
+      },
+      "stamp": {
+        "file": "stamp-morocco.webp",
+        "width": 40,
+        "outline": [
+          [-0.304, 0.369],
+          [-0.382, 0.31],
+          [-0.473, 0.213],
+          [-0.476, -0.171],
+          [-0.465, -0.203],
+          [-0.401, -0.278],
+          [-0.299, -0.363],
+          [0.299, -0.357],
+          [0.336, -0.343],
+          [0.467, -0.2],
+          [0.476, -0.14],
+          [0.465, 0.216],
+          [0.357, 0.335],
+          [0.299, 0.371]
+        ]
+      },
+      "rest": {
+        "ride": "camels",
+        "at": 1170
+      },
+      "mist": 1770,
+      "left": {
+        "ride": "boat",
+        "at": -88
+      },
+      "way": [
+        {
+          "ride": "boat",
+          "from": -1650,
+          "to": -88,
+          "ashore": 56
+        },
+        {
+          "ride": "camels",
+          "from": 710,
+          "to": 1170
+        }
+      ],
+      "docks": [
+        {
+          "from": 36,
+          "to": 524,
+          "shore": "right"
+        }
+      ],
+      "view": null,
+      "scene": "desert",
+      "places": {},
+      "danger": null,
+      "questions": [
+        {
+          "modeId": "capital-country",
+          "method": "pick",
+          "targetId": "KOR",
+          "options": ["PRK", "KOR", "MNG", "CHN"]
+        },
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "SAU",
+          "options": ["SAU", "LBN", "TUR", "JOR"]
+        },
+        {
+          "modeId": "capital",
+          "method": "pick",
+          "targetId": "LAO",
+          "options": ["TLS", "THA", "SGP", "LAO"]
+        },
+        {
+          "modeId": "capital",
+          "method": "pick",
+          "targetId": "WSM",
+          "options": ["FJI", "VUT", "WSM", "TUV"]
+        },
+        {
+          "modeId": "map-click",
+          "method": "click",
+          "targetId": "PSE"
+        },
+        {
+          "modeId": "flag-name",
+          "method": "pick",
+          "targetId": "MEX",
+          "options": ["CAN", "MEX", "GTM", "HND"]
+        },
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "MDA",
+          "options": ["UKR", "MDA", "BGR", "ROU"]
+        },
+        {
+          "modeId": "capital-country",
+          "method": "pick",
+          "targetId": "BEN",
+          "options": ["NGA", "BEN", "TGO", "NER"]
+        },
+        {
+          "modeId": "flag-name",
+          "method": "type",
+          "targetId": "BIH"
+        },
+        {
+          "modeId": "map-click",
+          "method": "type",
+          "targetId": "MAR"
+        }
+      ]
+    },
+    {
+      "countryId": "KEN",
+      "name": "Kenya",
+      "width": 2180,
+      "picture": {
+        "file": "kenya.webp",
+        "from": 0,
+        "width": 2182
+      },
+      "ink": {
+        "file": "kenya-ink.webp",
+        "from": -260,
+        "width": 2770
+      },
+      "stamp": {
+        "file": "stamp-kenya.webp",
+        "width": 40,
+        "outline": [
+          [0.318, 0.384],
+          [-0.318, 0.384],
+          [-0.483, 0.219],
+          [-0.483, -0.206],
+          [-0.318, -0.371],
+          [0.32, -0.369],
+          [0.483, -0.206],
+          [0.483, 0.219]
+        ]
+      },
+      "rest": {
+        "ride": "car",
+        "at": 770
+      },
+      "mist": 1830,
+      "left": {
+        "ride": "camels",
+        "at": -530
+      },
+      "way": [
+        {
+          "ride": "camels",
+          "from": -1310,
+          "to": -530
+        },
+        {
+          "ride": "car",
+          "from": 280,
+          "to": 770
+        }
+      ],
+      "docks": [],
+      "view": null,
+      "scene": "grass",
+      "places": {
+        "landmark": {
+          "name": "Mount Kenya",
+          "at": [37.308, -0.151]
+        },
+        "seas": [
+          {
+            "name": "Indian Ocean",
+            "at": [42.7, -3.7]
+          }
+        ]
+      },
+      "danger": null,
+      "questions": [
+        {
+          "modeId": "map-click",
+          "method": "click",
+          "targetId": "BWA"
+        },
+        {
+          "modeId": "flag-name",
+          "method": "pick",
+          "targetId": "TON",
+          "options": ["TUV", "TON", "NZL", "VUT"]
+        },
+        {
+          "modeId": "capital",
+          "method": "pick",
+          "targetId": "HTI",
+          "options": ["DMA", "HTI", "BRB", "GRD"]
+        },
+        {
+          "modeId": "flag-name",
+          "method": "pick",
+          "targetId": "BGR",
+          "options": ["ROU", "GRC", "BGR", "SRB"]
+        },
+        {
+          "modeId": "capital-country",
+          "method": "pick",
+          "targetId": "CAF",
+          "options": ["CAF", "COD", "CMR", "AGO"]
+        },
+        {
+          "modeId": "map-click",
+          "method": "click",
+          "targetId": "LKA"
+        },
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "MLT",
+          "options": ["PRT", "MLT", "GRC", "CYP"]
+        },
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "DMA",
+          "options": ["GRD", "BRB", "DMA", "LCA"]
+        },
+        {
+          "modeId": "capital-country",
+          "method": "type",
+          "targetId": "AND"
+        },
+        {
+          "modeId": "capital",
+          "method": "type",
+          "targetId": "KEN"
+        }
+      ]
+    },
+    {
+      "countryId": "CHE",
+      "name": "Switzerland",
+      "width": 2180,
+      "picture": {
+        "file": "switzerland.webp",
+        "from": 0,
+        "width": 2182
+      },
+      "ink": {
+        "file": "switzerland-ink.webp",
+        "from": -260,
+        "width": 2770
+      },
+      "stamp": {
+        "file": "stamp-switzerland.webp",
+        "width": 40,
+        "outline": [
+          [0.454, 0.291],
+          [0.438, 0.307],
+          [0.199, 0.321],
+          [-0.212, 0.321],
+          [-0.438, 0.307],
+          [-0.454, 0.291],
+          [-0.454, -0.274],
+          [-0.438, -0.291],
+          [-0.263, -0.299],
+          [0.436, -0.291],
+          [0.454, -0.274]
+        ]
+      },
+      "rest": {
+        "ride": "horses",
+        "at": 850
+      },
+      "mist": 1530,
+      "left": {
+        "ride": "car",
+        "at": -10
+      },
+      "way": [
+        {
+          "ride": "car",
+          "from": -1410,
+          "to": -10
+        },
+        {
+          "ride": "horses",
+          "from": 380,
+          "to": 850
+        }
+      ],
+      "docks": [],
+      "view": null,
+      "scene": "mountains",
+      "places": {},
+      "danger": null,
+      "questions": [
+        {
+          "modeId": "capital-country",
+          "method": "pick",
+          "targetId": "LBY",
+          "options": ["LBY", "NER", "SDN", "EGY"]
+        },
+        {
+          "modeId": "map-click",
+          "method": "click",
+          "targetId": "LSO"
+        },
+        {
+          "modeId": "capital-country",
+          "method": "pick",
+          "targetId": "COM",
+          "options": ["COM", "BDI", "MOZ", "SOM"]
+        },
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "TUV",
+          "options": ["FJI", "TON", "NRU", "TUV"]
+        },
+        {
+          "modeId": "flag-name",
+          "method": "pick",
+          "targetId": "KEN",
+          "options": ["SYC", "TZA", "SOM", "KEN"]
+        },
+        {
+          "modeId": "capital",
+          "method": "pick",
+          "targetId": "LKA",
+          "options": ["LKA", "MDV", "BGD", "IRN"]
+        },
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "DOM",
+          "options": ["DOM", "ATG", "TTO", "BHS"]
+        },
+        {
+          "modeId": "capital",
+          "method": "pick",
+          "targetId": "BIH",
+          "options": ["BIH", "ROU", "HRV", "SRB"]
+        },
+        {
+          "modeId": "flag-name",
+          "method": "type",
+          "targetId": "PRT"
+        },
+        {
+          "modeId": "map-click",
+          "method": "type",
+          "targetId": "CHE"
+        }
+      ]
+    },
+    {
+      "countryId": "GTM",
+      "name": "Guatemala",
+      "width": 3230,
+      "picture": {
+        "file": "guatemala.webp",
+        "from": 0,
+        "width": 3550
+      },
+      "ink": {
+        "file": "guatemala-ink.webp",
+        "from": -260,
+        "width": 3970
+      },
+      "stamp": {
+        "file": "stamp-guatemala.webp",
+        "width": 40,
+        "outline": [
+          [-0.463, -0.116],
+          [-0.398, -0.216],
+          [-0.165, -0.354],
+          [0.136, -0.362],
+          [0.37, -0.244],
+          [0.486, -0.024],
+          [0.449, 0.15],
+          [0.22, 0.343],
+          [0.039, 0.382],
+          [-0.251, 0.329],
+          [-0.364, 0.256],
+          [-0.485, 0.041]
+        ]
+      },
+      "rest": {
+        "ride": null,
+        "at": 1380
+      },
+      "mist": 1650,
+      "left": {
+        "ride": "horses",
+        "at": -530
+      },
+      "way": [
+        {
+          "ride": "horses",
+          "from": -1330,
+          "to": -530
+        },
+        {
+          "ride": null,
+          "from": 1380,
+          "to": 1380
+        }
+      ],
+      "docks": [],
+      "view": null,
+      "scene": "jungle",
+      "places": {},
+      "danger": null,
+      "questions": [
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "BGD",
+          "options": ["AFG", "BGD", "LKA", "IND"]
+        },
+        {
+          "modeId": "capital",
+          "method": "pick",
+          "targetId": "HND",
+          "options": ["HND", "PAN", "CRI", "SLV"]
+        },
+        {
+          "modeId": "capital-country",
+          "method": "pick",
+          "targetId": "SLE",
+          "options": ["LBR", "TGO", "MRT", "SLE"]
+        },
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "KNA",
+          "options": ["DOM", "HTI", "KNA", "GRD"]
+        },
+        {
+          "modeId": "capital-country",
+          "method": "pick",
+          "targetId": "TON",
+          "options": ["TUV", "FJI", "KIR", "TON"]
+        },
+        {
+          "modeId": "flag-name",
+          "method": "pick",
+          "targetId": "BEN",
+          "options": ["BEN", "GNB", "SEN", "BFA"]
+        },
+        {
+          "modeId": "map-click",
+          "method": "click",
+          "targetId": "SLB"
+        },
+        {
+          "modeId": "flag-name",
+          "method": "pick",
+          "targetId": "HRV",
+          "options": ["SVN", "BGR", "HRV", "HUN"]
+        },
+        {
+          "modeId": "capital",
+          "method": "type",
+          "targetId": "SYR"
+        },
+        {
+          "modeId": "map-click",
+          "method": "type",
+          "targetId": "GTM"
+        }
+      ]
+    },
+    {
+      "countryId": "BHS",
+      "name": "The Bahamas",
+      "width": 1740,
+      "picture": {
+        "file": "bahamas.webp",
+        "from": -580,
+        "width": 2320
+      },
+      "ink": null,
+      "stamp": {
+        "file": "stamp-bahamas.webp",
+        "width": 40,
+        "outline": [
+          [-0.388, 0.212],
+          [-0.412, 0.187],
+          [-0.47, 0.028],
+          [-0.455, -0.079],
+          [-0.412, -0.181],
+          [-0.389, -0.204],
+          [-0.165, -0.294],
+          [-0.051, -0.316],
+          [0.227, -0.275],
+          [0.388, -0.204],
+          [0.412, -0.179],
+          [0.471, 0],
+          [0.452, 0.093],
+          [0.412, 0.187],
+          [0.388, 0.212],
+          [0.138, 0.319],
+          [-0.104, 0.325],
+          [-0.16, 0.313]
+        ]
+      },
+      "rest": {
+        "ride": "boat",
+        "at": 670
+      },
+      "mist": 1340,
+      "left": null,
+      "way": [
+        {
+          "ride": null,
+          "from": -1850,
+          "to": -1850
+        },
+        {
+          "ride": "boat",
+          "from": -516,
+          "to": 670,
+          "aboard": -656
+        }
+      ],
+      "docks": [
+        {
+          "from": -1120,
+          "to": -632,
+          "shore": "left"
+        }
+      ],
+      "view": 920,
+      "scene": "sea",
+      "places": {
+        "landmark": {
+          "name": "Pig Beach",
+          "at": [-76.46, 24.18]
+        },
+        "seas": [
+          {
+            "name": "Atlantic Ocean",
+            "at": [-75.65, 26.4]
+          }
+        ]
+      },
+      "danger": null,
+      "questions": [
+        {
+          "modeId": "capital-country",
+          "method": "pick",
+          "targetId": "DOM",
+          "options": ["VCT", "DOM", "LCA", "TTO"]
+        },
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "BTN",
+          "options": ["BTN", "IRN", "BGD", "CHN"]
+        },
+        {
+          "modeId": "capital",
+          "method": "pick",
+          "targetId": "ERI",
+          "options": ["DJI", "ERI", "SYC", "ETH"]
+        },
+        {
+          "modeId": "flag-name",
+          "method": "pick",
+          "targetId": "LTU",
+          "options": ["POL", "GBR", "NOR", "LTU"]
+        },
+        {
+          "modeId": "capital-country",
+          "method": "pick",
+          "targetId": "FSM",
+          "options": ["MHL", "FSM", "SLB", "PNG"]
+        },
+        {
+          "modeId": "map-click",
+          "method": "click",
+          "targetId": "COG"
+        },
+        {
+          "modeId": "flag-pick",
+          "method": "pick",
+          "targetId": "THA",
+          "options": ["THA", "LAO", "TLS", "KHM"]
+        },
+        {
+          "modeId": "flag-name",
+          "method": "pick",
+          "targetId": "BRN",
+          "options": ["BRN", "KHM", "THA", "TLS"]
+        },
+        {
+          "modeId": "capital",
+          "method": "type",
+          "targetId": "KHM"
+        },
+        {
+          "modeId": "map-click",
+          "method": "type",
+          "targetId": "BHS"
+        }
+      ]
+    }
+  ]
+}

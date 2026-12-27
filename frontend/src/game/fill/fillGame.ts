@@ -2,6 +2,7 @@
  * Fill the map (ADRs 0044, 0047): the player types every country they can think of, in any
  * order. Pure, no React: what a typed text means, the clock, the result.
  */
+import type { AreaCountry } from '../../data/areas';
 import type { Country } from '../../data/types';
 import { countryNames } from '../typing/names';
 import { typedKey } from '../typing/typedKey';
@@ -22,10 +23,14 @@ export const HINT_MS = 800;
  */
 export const MIN_GAP_MS = 250;
 
-/** Where the game is played: one region (a `Country.region`) or the whole world (null). */
+/**
+ * Where the game is played: one region (a `Country.region`) or the whole world (null); or a
+ * country's counties or states (ADR 0069), then with no region and never hard.
+ */
 export interface FillSettings {
   region: string | null;
   hard: boolean;
+  country?: AreaCountry;
 }
 
 /** A country found, `atMs` after the clock started (playing time, time away left out). */
@@ -162,8 +167,14 @@ export function readTyped(game: FillGame, index: NameIndex, text: string, final:
   // A longer name of a country still to find begins with it: Niger (Nigeria), Bosnia
   // (Bosnia and Herzegovina). Found ones don't count, so Niger waits for nothing once
   // Nigeria is found, and nothing happens at "niger" while Nigeria is being typed.
+  // A county's Sámi name often begins with the Norwegian one (Troms, Tromssa), which must not
+  // cost it two seconds: only another place's name is waited for there (ADR 0069).
   const longer = index.areaNames.some(
-    (name) => name.key.length > key.length && name.key.startsWith(key) && !found.has(name.id),
+    (name) =>
+      name.key.length > key.length &&
+      name.key.startsWith(key) &&
+      !found.has(name.id) &&
+      !(game.country && name.id === country.id),
   );
   if (longer && !final) return { kind: 'wait' };
   const typed = meaningOf(country, index, found);

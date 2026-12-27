@@ -1,0 +1,38 @@
+/* In the start sheet's corner beside the choices, like RegionGlobe; on narrow screens in the room
+   StartScreen.css keeps under them. */
+.country-sketch {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: 4%;
+  width: 46%;
+  height: min(78%, 27rem);
+  overflow: visible;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.country-sketch--no {
+  width: 40%;
+}
+
+.country-sketch path {
+  fill: var(--start-tint);
+  fill-opacity: 0.75;
+  stroke: var(--color-line);
+  stroke-linejoin: round;
+  stroke-opacity: 0.7;
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (max-width: 51.25rem) {
+  .country-sketch {
+    top: auto;
+    right: 5%;
+    bottom: var(--space-4);
+    width: 90%;
+    height: calc(min(62vw, 20rem) - 2 * var(--space-4));
+    transform: none;
+  }
+}

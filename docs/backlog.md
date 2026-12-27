@@ -17,24 +17,9 @@ which countries a round asks about (item 10 here) in [ADR 0027](decisions/0027-c
 Page backgrounds (item 12 here) in issue #75: faint contour lines on every page but the
 home page, which keeps its stronger lines and water. Other names for typed answers (item 9
 here) in [ADR 0039](decisions/0039-names-that-count-and-nearby-options.md), which decided
-against help with misspellings.
+against help with misspellings. Map geometry for any layer and projection (item 2 here) in
+[ADR 0069](decisions/0069-states-and-counties.md).
 The remaining items keep their numbers, since code comments refer to them.
-
-## 2. Map geometry for any layer and projection
-
-- **Needed for:** subdivision quizzes (US states, Norwegian counties, ...) and region views.
-- **Today:** `map/geometry.ts` hardcodes `objects.world`, the Miller projection of the
-  whole world ([ADR 0043](decisions/0043-round-the-world-map.md)), and a cache keyed only by
-  topology. `parseWorld` and `WorldMap` (two copies side by side, "World map" label) assume the
-  world too. `Question.targetId`
-  and `GameData` are documented as country ids.
-- **Approach:** `getMapGeometry(topology, { object, projection, fitTo })` cached per
-  (topology, options); a generic `<GeoMap>` that `WorldMap` wraps; subdivision data as
-  its own dataset (an entry in `Datasets`, ADR 0007) with its own id scheme (e.g. `US-CA`). `targetId` is
-  already a plain string, and `describeQuestion` / `describeAnswer` let modes name
-  non-country targets.
-- The remembered view is in viewBox units, so it must not carry over between maps with
-  different projections.
 
 ## 11. Medals and other rewards
 

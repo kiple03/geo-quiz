@@ -32,7 +32,7 @@ const MAX_SIDEWAYS = 1.5;
 /** Sideways distance counts this much more than forward distance when choosing. */
 const SIDEWAYS_COST = 2;
 
-const sideways = (dx: number, around?: number) => (around ? shortWay(dx, around) : dx);
+const sideways = (dx: number, around?: number) => shortWay(dx, around ?? Infinity);
 
 /** `(dx, dy)` split into the distance along the arrow and the distance across it. */
 function alongAndAcross(dx: number, dy: number, direction: Direction): [number, number] {

@@ -80,6 +80,8 @@ function RoughBorder({ seed }: { seed: number }) {
       className="rough-border"
       aria-hidden="true"
       focusable="false"
+      // A wide, low box is a fraction of a pixel off its measured size: stretch, don't shrink.
+      preserveAspectRatio="none"
       viewBox={size ? `0 0 ${size.width + PAD * 2} ${size.height + PAD * 2}` : undefined}
     >
       {drawing?.hatch.map((d, i) => (

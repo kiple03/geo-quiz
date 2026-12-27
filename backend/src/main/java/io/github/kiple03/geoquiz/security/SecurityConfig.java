@@ -57,6 +57,13 @@ public class SecurityConfig {
                 // Players' pages (ADR 0060): only what PlayerService.PlayerPage lists.
                 .requestMatchers(HttpMethod.GET, "/api/players/*")
                 .permitAll()
+                // The Daily voyage (ADR 0068): played without an account too; then nothing is
+                // stored.
+                .requestMatchers(
+                    HttpMethod.GET, "/api/voyage", "/api/voyage/round", "/api/voyage/pictures/*")
+                .permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/voyage/round")
+                .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login")
                 .permitAll()
                 // Password reset and email confirmation by mail link (ADR 0017): the player may

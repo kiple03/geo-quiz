@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { cleanup, act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -106,6 +106,24 @@ describe('RoundSaveNote', () => {
     );
     expect(note()).toHaveTextContent('Saved to your scores.');
     expect(save).toHaveBeenCalledExactlyOnceWith('round-1', result);
+  });
+
+  it('says the place on the board only when this round got it (ADR 0063)', async () => {
+    const savedWith = (thisRound: boolean): RoundsApi['save'] => {
+      const place = { region: null, rank: 1, players: 9, thisRound };
+      return async (id, played) => ({ ...(await fakeRoundsApi().save(id, played)), place });
+    };
+    const first = renderNote({ auth: loggedIn, rounds: { save: savedWith(true) } });
+    await screen.findByRole('link', { name: 'your scores' });
+    expect(first.note()).toHaveTextContent(
+      'Saved to your scores. That puts you 1st on the world leaderboard.',
+    );
+    cleanup();
+
+    // An earlier round of theirs is on the board.
+    const slower = renderNote({ auth: loggedIn, rounds: { save: savedWith(false) } });
+    await screen.findByRole('link', { name: 'your scores' });
+    expect(slower.note()).toHaveTextContent(/^Saved to your scores\.$/);
   });
 
   it('says a saved round with territories is on no leaderboard (ADR 0046)', async () => {

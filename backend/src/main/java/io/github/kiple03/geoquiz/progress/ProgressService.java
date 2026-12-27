@@ -12,9 +12,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * A player's globe (ADR 0057): which countries they have discovered or spotted in each game. Worked
- * out from the saved rounds when read, not stored, so rounds from before it count too. Rounds count
- * in the order they were saved. Territories are on no globe (ADR 0027), but the countries of a
- * round with territories are.
+ * out from the saved rounds, the voyage's too, when read, not stored, so rounds from before it
+ * count. Rounds count in the order they were saved. Territories are on no globe (ADR 0027), but the
+ * countries of a round with territories are.
  */
 @Service
 public class ProgressService implements RoundProgress {
@@ -27,7 +27,22 @@ public class ProgressService implements RoundProgress {
 
   /** A country's answers, first saved first, as {@link Steps#of} reads them. */
   private static final String HISTORY =
-      "string_agg(CASE WHEN a.correct THEN 'R' ELSE 'W' END, '' ORDER BY r.saved_at, r.id)";
+      """
+      string_agg(CASE WHEN a.correct THEN 'R' ELSE 'W' END, '' ORDER BY a.saved_at, a.voyage, a.id)\
+      """;
+
+  /**
+   * Every answer of the player's rounds and of the voyage's (ADR 0068), whose questions each have
+   * their own game. {@code voyage} keeps the ids of the two tables apart.
+   */
+  private static final String ANSWERS =
+      """
+      (SELECT r.user_id, r.mode_id, ra.target_id, ra.correct, r.saved_at, false AS voyage, r.id
+       FROM rounds r JOIN round_answers ra ON ra.round_id = r.id
+       UNION ALL
+       SELECT v.user_id, va.mode_id, va.target_id, va.correct, v.saved_at, true, v.id
+       FROM voyage_rounds v JOIN voyage_answers va ON va.voyage_round_id = v.id) AS a\
+      """;
 
   private final JdbcClient jdbc;
   private final CountryData countries;
@@ -46,14 +61,13 @@ public class ProgressService implements RoundProgress {
     jdbc.sql(
             """
             SELECT globe.game, a.target_id, %s AS history
-            FROM rounds r
-            JOIN %s ON globe.mode_id = r.mode_id
-            JOIN round_answers a ON a.round_id = r.id
-            WHERE r.user_id = :userId
+            FROM %s
+            JOIN %s ON globe.mode_id = a.mode_id
+            WHERE a.user_id = :userId
             GROUP BY globe.game, a.target_id
             ORDER BY a.target_id
             """
-                .formatted(HISTORY, GlobeGame.SQL_TABLE))
+                .formatted(HISTORY, ANSWERS, GlobeGame.SQL_TABLE))
         .param("userId", userId)
         .query(rs -> {
           String id = rs.getString("target_id");
@@ -93,14 +107,14 @@ public class ProgressService implements RoundProgress {
             SELECT a.target_id, %s AS history
             FROM round_answers asked
             JOIN rounds this ON this.id = asked.round_id
-            JOIN rounds r ON r.user_id = this.user_id AND r.mode_id IN (:modes)
-                         AND (r.saved_at, r.id) <= (this.saved_at, this.id)
-            JOIN round_answers a ON a.round_id = r.id AND a.target_id = asked.target_id
+            JOIN %s ON a.user_id = this.user_id AND a.mode_id IN (:modes)
+                   AND a.target_id = asked.target_id
+                   AND (a.saved_at, a.voyage, a.id) <= (this.saved_at, false, this.id)
             WHERE asked.round_id = :id
             GROUP BY a.target_id, asked.position
             ORDER BY asked.position
             """
-                .formatted(HISTORY))
+                .formatted(HISTORY, ANSWERS))
         .param("id", round.id())
         .param("modes", GlobeGame.of(round.modeId()).modes)
         .query(rs -> {

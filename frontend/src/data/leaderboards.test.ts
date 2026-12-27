@@ -131,8 +131,8 @@ describe('leaderboardsApi.boards (ADR 0046)', () => {
     fetchMock.mockResolvedValue(
       json({
         boards: [
-          { modeId: 'map-click', method: 'click', players: 23, first: entry, yourRank: 4 },
-          { modeId: 'capital', method: 'pick', players: 1, first: entry, yourRank: null },
+          { modeId: 'map-click', method: 'click', players: 23, top: [entry], you: null },
+          { modeId: 'capital', method: 'pick', players: 1, top: [], you: entry },
         ],
       }),
     );
@@ -141,8 +141,8 @@ describe('leaderboardsApi.boards (ADR 0046)', () => {
 
     expect(fetchMock.mock.calls[0][0]).toBe('/api/leaderboards');
     expect(boards).toEqual([
-      { modeId: 'map-click', method: 'click', players: 23, first: parsedEntry, yourRank: 4 },
-      { modeId: 'capital', method: 'pick', players: 1, first: parsedEntry, yourRank: null },
+      { modeId: 'map-click', method: 'click', players: 23, top: [parsedEntry], you: null },
+      { modeId: 'capital', method: 'pick', players: 1, top: [], you: parsedEntry },
     ]);
   });
 
@@ -150,5 +150,24 @@ describe('leaderboardsApi.boards (ADR 0046)', () => {
     fetchMock.mockResolvedValue(json({ boards: [{ modeId: 'map-click', method: 'click' }] }));
 
     await expect(leaderboardsApi.boards()).rejects.toMatchObject({ reachedApi: false });
+  });
+});
+
+describe('leaderboardsApi.ranks (ADR 0063)', () => {
+  it("asks for the player's rank on each of a game's boards", async () => {
+    const ranks = [
+      { region: null, rank: 5 },
+      { region: 'Europe', rank: 1 },
+    ];
+    fetchMock.mockResolvedValue(json({ ranks }));
+    expect(await leaderboardsApi.ranks('capital', 'type')).toEqual(ranks);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/leaderboards/capital/mine?method=type');
+  });
+
+  it('rejects an answer in another shape as not from the API', async () => {
+    fetchMock.mockResolvedValue(json({ ranks: [{ region: 'Europe' }] }));
+    await expect(leaderboardsApi.ranks('capital', 'type')).rejects.toMatchObject({
+      reachedApi: false,
+    });
   });
 });

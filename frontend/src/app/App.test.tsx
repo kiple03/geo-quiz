@@ -80,10 +80,11 @@ describe('App routing', () => {
       '/games/fill-the-map',
       '/games/capital',
       '/games/flag-name',
+      '/games/states-and-counties',
     ]);
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Capitals and flags' }),
-    ).toBeInTheDocument();
+    for (const name of ['Capitals and flags', 'Other modes']) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    }
   });
 
   it("shows a tile's best in the chosen region, over its questions and answer methods", async () => {
@@ -124,7 +125,7 @@ describe('App routing', () => {
     });
     const capitals = await screen.findByRole('link', { name: /capitals/i });
     expect(await within(capitals).findByText('Best 9 of 10 in 0:30.0')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /flags/i })).toHaveTextContent('Not played here yet');
+    expect(screen.getByRole('link', { name: /^Flags/ })).toHaveTextContent('Not played here yet');
 
     await user.click(screen.getByRole('radio', { name: 'Whole world' }));
     expect(capitals).toHaveTextContent('Best 10 of 10 in 0:30.0');

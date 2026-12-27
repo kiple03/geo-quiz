@@ -5,6 +5,9 @@ import App from '../app/App';
 import type { AccountApi } from '../data/account';
 import { AccountApiContext } from '../data/accountContext';
 import { AuthProvider } from '../auth/AuthProvider';
+import type { AreaResultsApi } from '../data/areaResults';
+import { AreaResultsApiContext } from '../data/areaResultsContext';
+import { AreaLoadersContext, type AreaLoaders } from '../data/areasData';
 import type { AuthApi } from '../data/auth';
 import type { FillResultsApi } from '../data/fillResults';
 import { FillResultsApiContext } from '../data/fillResultsContext';
@@ -17,10 +20,15 @@ import { PlayersApiContext } from '../data/playersContext';
 import type { ProgressApi } from '../data/progress';
 import { ProgressApiContext } from '../data/progressContext';
 import type { RoundsApi } from '../data/rounds';
+import type { VoyageApi } from '../data/voyage';
+import { VoyageApiContext } from '../data/voyageContext';
+import { createTrialVoyageApi } from '../data/voyageTrial/trialVoyage';
 import { introSeen, markIntroSeen } from '../settings/intro';
 import { RoundsApiContext } from '../data/roundsContext';
 import {
   fakeAccountApi,
+  fakeAreaResultsApi,
+  fixtureAreaLoaders,
   fakeAuthApi,
   fakeFillResultsApi,
   fakeLeaderboardsApi,
@@ -43,10 +51,16 @@ interface RenderAppOptions {
   account?: Partial<AccountApi>;
   /** Replaces some Fill the map calls; by default saving works and the board is empty. */
   fill?: Partial<FillResultsApi>;
+  /** Replaces some loaders of the counties and states; by default the real files. */
+  areaLoaders?: Partial<AreaLoaders>;
+  /** Replaces some calls of "States and counties"; by default saving works, no board has anyone. */
+  areaResults?: Partial<AreaResultsApi>;
   /** Replaces the player's globe; by default nothing is found yet. */
   progress?: Partial<ProgressApi>;
   /** Replaces other players' pages; by default there is no player. */
   players?: Partial<PlayersApi>;
+  /** Replaces some voyage calls; by default the made-up week, before today's round. */
+  voyage?: Partial<VoyageApi>;
   /** A browser that never showed the intro (ADR 0051); by default it has. */
   firstVisit?: boolean;
   /** Rendered beside the app, in its router (e.g. a Back button). */
@@ -63,8 +77,11 @@ export function renderApp(
     leaderboards,
     account,
     fill,
+    areaLoaders,
+    areaResults,
     progress,
     players,
+    voyage,
     firstVisit = false,
     beside,
   }: RenderAppOptions = {},
@@ -79,10 +96,16 @@ export function renderApp(
               <FillResultsApiContext value={{ ...fakeFillResultsApi(), ...fill }}>
                 <ProgressApiContext value={{ ...fakeProgressApi(), ...progress }}>
                   <PlayersApiContext value={{ ...fakePlayersApi(), ...players }}>
-                    <MemoryRouter initialEntries={[path]}>
-                      <App />
-                      {beside}
-                    </MemoryRouter>
+                    <VoyageApiContext value={{ ...createTrialVoyageApi(), ...voyage }}>
+                      <AreaLoadersContext value={{ ...fixtureAreaLoaders, ...areaLoaders }}>
+                        <AreaResultsApiContext value={{ ...fakeAreaResultsApi(), ...areaResults }}>
+                          <MemoryRouter initialEntries={[path]}>
+                            <App />
+                            {beside}
+                          </MemoryRouter>
+                        </AreaResultsApiContext>
+                      </AreaLoadersContext>
+                    </VoyageApiContext>
                   </PlayersApiContext>
                 </ProgressApiContext>
               </FillResultsApiContext>

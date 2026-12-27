@@ -1,0 +1,44 @@
+/* Drawn buttons side by side (DrawnChoice). */
+.drawn-choice {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.drawn-choice label {
+  position: relative;
+  cursor: pointer;
+}
+
+.drawn-choice-option {
+  display: block;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.drawn-choice :checked + .drawn-choice-option {
+  --ink-fill: var(--color-ink);
+
+  color: var(--color-paper);
+}
+
+/* The ring over the button beside it. */
+.drawn-choice label:has(:focus-visible) {
+  z-index: 1;
+}
+
+.drawn-choice :focus-visible + .drawn-choice-option {
+  outline: 2px solid var(--color-red);
+  outline-offset: 3px;
+}
+
+@media (max-width: 37.5rem) {
+  .drawn-choice-option {
+    padding: 0.55rem 0.35rem;
+    font-size: 0.75rem;
+  }
+}

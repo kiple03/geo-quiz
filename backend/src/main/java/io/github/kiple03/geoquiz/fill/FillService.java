@@ -8,6 +8,7 @@ import io.github.kiple03.geoquiz.fill.FillRequests.FillEntry;
 import io.github.kiple03.geoquiz.fill.FillRequests.FillPlace;
 import io.github.kiple03.geoquiz.fill.FillRequests.FillSummary;
 import io.github.kiple03.geoquiz.fill.FillRequests.FoundRequest;
+import io.github.kiple03.geoquiz.fill.FillRequests.RegionRank;
 import io.github.kiple03.geoquiz.fill.FillRequests.SaveFillRequest;
 import io.github.kiple03.geoquiz.web.InvalidFieldsException;
 import java.sql.ResultSet;
@@ -333,6 +334,31 @@ public class FillService {
                 .query((rs, row) ->
                     new Place(
                         board.region(), board.hard(), rs.getInt("rank"), rs.getInt("players")))
+                .list()
+                .stream())
+        .toList();
+  }
+
+  /**
+   * The player's rank on each board, normal or hard, they are on (ADR 0063), however far down. None
+   * for a hidden player.
+   */
+  List<RegionRank> ranksOf(long userId, boolean hard) {
+    List<Optional<String>> played =
+        jdbc.sql(
+                "SELECT DISTINCT region FROM fill_results WHERE user_id = :userId AND hard = :hard")
+            .param("userId", userId)
+            .param("hard", hard)
+            .query((rs, row) -> Optional.ofNullable(rs.getString("region")))
+            .list();
+    // A query a board, as each has its own size; there are 6 at most.
+    return played.stream()
+        .map(region -> region.orElse(null))
+        .filter(region -> rules.totalIn(region) > 0)
+        .flatMap(region ->
+            ranked(region, hard, -1L, "SELECT rank FROM ranked WHERE user_id = :me")
+                .param("me", userId)
+                .query((rs, row) -> new RegionRank(region, rs.getInt("rank")))
                 .list()
                 .stream())
         .toList();

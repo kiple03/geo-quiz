@@ -4,6 +4,8 @@ import BackLine from '../../app/BackLine';
 import type { AnswerMethod } from '../engine/types';
 import { bestFor } from '../../data/rounds';
 import { warmPaper } from '../../map/paper/paperPress';
+import { AREA_WORDS, areaOfMode } from '../areas/areaGames';
+import { findModeFor } from '../areas/findMode';
 import { findGameMode } from '../modes/registry';
 import { tileOf } from '../modes/tiles';
 import { defaultAnswerMethod, roundConfigFromSearch, roundSearchFor } from '../settings';
@@ -249,8 +251,10 @@ function DroppedNote({
   round: { modeId: string; regions: readonly string[] };
   question: number;
 }) {
-  const title = findGameMode(round.modeId)?.title ?? round.modeId;
-  const region = regionsLabel(round.regions) ?? 'Whole world';
+  const area = areaOfMode(round.modeId);
+  const mode = findGameMode(round.modeId) ?? findModeFor(round.modeId);
+  const title = mode?.title ?? round.modeId;
+  const region = area ? AREA_WORDS[area].label : (regionsLabel(round.regions) ?? 'Whole world');
   return (
     <p className="start-dropped note">
       Starting drops your waiting round: {title} · {region}, question {question}.

@@ -8,11 +8,16 @@
   gap: clamp(var(--space-6), 4vw, 3rem);
 }
 
+/* Not known yet whether there is a voyage between the title and the book: what would move isn't
+   seen (useVoyagePlace). */
+.home--waiting :is(.home-voyage, .region-book, .home-groups) {
+  opacity: 0;
+}
+
 .home-hero {
   display: grid;
   grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
-  gap: clamp(var(--space-6), 3vw, 3rem);
-  /* The card and the book are as tall as each other: their edges line up. */
+  gap: 0 clamp(var(--space-6), 3vw, 3rem);
   align-items: stretch;
 }
 
@@ -108,6 +113,11 @@
   scroll-margin-top: var(--space-4);
 }
 
+/* "Other modes", a row of its own under the others. */
+.home-group:nth-child(n + 3) {
+  margin-top: var(--space-4);
+}
+
 /* Focused by "Choose a game" only, to go on from there. */
 .home-groups:focus {
   outline: none;
@@ -189,6 +199,10 @@
 
 .home-tile.tint-lilac {
   --tint: var(--tint-lilac);
+}
+
+.home-tile.tint-sky {
+  --tint: var(--tint-sky);
 }
 
 .home-tile:hover {
@@ -429,27 +443,43 @@
 }
 
 /*
- * Beside the book, which is as tall as the card: room for the button without stretching
- * the book, and never so low that it looks pressed flat (ADR 0040).
+ * The card and the voyage's picture beside the book, which is as tall as both together: their
+ * outer edges line up.
  */
 @media (min-width: 68.01rem) {
+  .home-hero {
+    grid-template-rows: 1fr auto;
+    row-gap: 1rem;
+  }
+
+  .home-hero > .region-book {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  /* As tall as the book leaves it. */
+  .home--waiting .home-card {
+    opacity: 0;
+  }
+
   .home-card {
-    min-height: 29.85rem;
-    padding-block: 1.5rem;
+    padding-block: 1.2rem;
   }
 
   .home-over {
-    font-size: 1.15rem;
+    font-size: 1.02rem;
   }
 
   .home-intro {
-    margin-top: var(--space-3);
-    font-size: 1.3rem;
+    margin-top: 0.6rem;
+    font-size: 1.15rem;
   }
 
-  .home-to-games,
+  .home-to-games {
+    margin-top: 0.8rem;
+  }
+
   .home-scale {
-    margin-top: var(--space-4);
+    display: none;
   }
 }
 
@@ -462,6 +492,10 @@
 @media (max-width: 68rem) {
   .home-hero {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-hero {
+    row-gap: clamp(1rem, 2.5vw, 1.75rem);
   }
 
   .home-title {
@@ -544,4 +578,25 @@
 /* Land beyond the region on Fill the map's tile: faint, so the region stands out. */
 .tile-picture--fill .tile-picture-outside {
   opacity: 0.35;
+}
+
+/* "States and counties": two countries side by side, their many small places in finer lines. */
+.home-tile--areas .tile-picture--areas {
+  height: 9.5rem;
+}
+
+.tile-picture--areas .tile-picture-asked {
+  stroke-width: 0.8;
+}
+
+.tile-picture--areas .tile-picture-border {
+  stroke-width: 0.7;
+}
+
+@media (max-width: 37.5rem) {
+  .home-tile--areas .home-tile-name {
+    font-size: 1.02rem;
+    letter-spacing: 0.09em;
+    white-space: nowrap;
+  }
 }

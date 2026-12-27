@@ -5,7 +5,7 @@ import nor1Raw from '../../public/data/detail/NOR-1.json?raw';
 import nor2Raw from '../../public/data/detail/NOR-2.json?raw';
 import worldRaw from '../../public/data/world.topo.json?raw';
 import type { DetailLoaders } from '../data/detail';
-import type { DetailEntry } from '../data/types';
+import type { DegreeBox, DetailEntry } from '../data/types';
 import { parseDetail, parseDetailIndex, parseWorld } from '../data/validate';
 import { countryDetail, countryDetails, degreeBoxes, entriesIn, projectDetail } from './detail';
 import { missDistance } from './distance';
@@ -127,6 +127,16 @@ describe('countryDetail', () => {
       line.some((point, i) => i > 0 && onCut(point) && onCut(line[i - 1])),
     );
     expect(along).toEqual([]);
+  });
+
+  it('loads only the files that meet the given boxes', async () => {
+    const file = vi.fn(loaders.file);
+    const south: DegreeBox[] = [[10, 59, 11, 60]];
+    await countryDetail('NOR', { ...loaders, file }, south);
+    const all = index.files.filter((e) => e.id === 'NOR');
+    expect(file.mock.calls.map(([e]) => e)).toEqual(entriesIn(all, south));
+    expect(file.mock.calls.length).toBeLessThan(all.length);
+    expect(await countryDetail('NOR', loaders, [[100, 0, 101, 1]])).toBeNull();
   });
 
   it('is null for a place with no detail, and rejects when a file fails', async () => {

@@ -381,11 +381,14 @@ class LeaderboardApiTests {
     assertThat(board(browser, "/api/leaderboards").get("boards").values()).isEmpty();
   }
 
+  /** ADR 0063. */
   @Test
-  void theFirstPageHasEachWorldBoardsLeaderAndThePlayersRank() {
-    String ann = uniqueName();
-    perfectRound(player(ann), Duration.ofSeconds(10));
-    perfectRound(player(uniqueName()), Duration.ofSeconds(12));
+  void theFirstPageHasEachWorldBoardsTopThreeAndThePlayersOwnEntry() {
+    List<String> top = List.of(uniqueName(), uniqueName(), uniqueName());
+    for (int i = 0; i < top.size(); i++) {
+      perfectRound(player(top.get(i)), Duration.ofSeconds(10 + i));
+    }
+    perfectRound(player(uniqueName()), Duration.ofSeconds(15));
     round(player(uniqueName()), "capital", List.of(), 9, 10, Duration.ofSeconds(30));
     // Not on a world board: a region, too few questions.
     round(player(uniqueName()), "flag-pick", List.of("Europe"), 10, 10, Duration.ofSeconds(9));
@@ -393,6 +396,8 @@ class LeaderboardApiTests {
     String me = uniqueName();
     BrowserClient browser = registered(me);
     play(browser, "map-click", List.of(), 10, 8, 20);
+    // In the top of this one: not told twice.
+    play(browser, "capital", List.of(), 10, 8, 20);
 
     JsonNode mine = board(browser, "/api/leaderboards").get("boards");
     JsonNode anyone = board(new BrowserClient(port), "/api/leaderboards").get("boards");
@@ -402,18 +407,22 @@ class LeaderboardApiTests {
             b -> b.get("modeId").asString(),
             b -> b.get("method").asString(),
             b -> b.get("players").asInt(),
-            b -> b.get("first").get("score").asInt())
-        .containsExactly(tuple("capital", "pick", 1, 9), tuple("map-click", "click", 3, 10));
+            b -> b.get("top").size())
+        .containsExactly(tuple("capital", "pick", 2, 2), tuple("map-click", "click", 5, 3));
     JsonNode map = mine.get(1);
-    assertThat(map.get("first").get("username").asString()).isEqualTo(ann);
-    assertThat(map.get("first").get("durationMs").asLong()).isEqualTo(10_000);
-    assertThat(map.get("yourRank").asInt()).isEqualTo(3);
-    assertThat(mine.get(0).get("yourRank").isNull()).isTrue();
-    assertThat(anyone.get(1).get("yourRank").isNull()).isTrue();
+    assertThat(map.get("top").values())
+        .extracting(e -> e.get("rank").asInt(), e -> e.get("username").asString())
+        .containsExactly(tuple(1, top.get(0)), tuple(2, top.get(1)), tuple(3, top.get(2)));
+    assertThat(map.at("/top/0/durationMs").asLong()).isEqualTo(10_000);
+    assertThat(map.at("/you/rank").asInt()).isEqualTo(5);
+    assertThat(map.at("/you/username").asString()).isEqualTo(me);
+    assertThat(mine.at("/0/top/1/username").asString()).isEqualTo(me);
+    assertThat(mine.get(0).get("you").isNull()).isTrue();
+    assertThat(anyone.get(1).get("you").isNull()).isTrue();
   }
 
   @Test
-  void aHiddenPlayerIsLeftOutOfTheFirstPage() {
+  void aHiddenPlayerIsLeftOutOfTheFirstPageAndHasNoRanks() {
     perfectRound(player(uniqueName()), Duration.ofSeconds(10));
     String hidden = uniqueName();
     BrowserClient browser = registered(hidden);
@@ -425,8 +434,47 @@ class LeaderboardApiTests {
     JsonNode map = board(browser, "/api/leaderboards").get("boards").get(0);
 
     assertThat(map.get("players").asInt()).isEqualTo(1);
-    assertThat(map.get("first").get("username").asString()).isNotEqualTo(hidden);
-    assertThat(map.get("yourRank").isNull()).isTrue();
+    assertThat(map.at("/top/0/username").asString()).isNotEqualTo(hidden);
+    assertThat(map.get("you").isNull()).isTrue();
+    assertThat(ranks(browser, "map-click", "click")).isEmpty();
+  }
+
+  /** The player's ranks on a game's boards, as "region rank". */
+  private List<String> ranks(BrowserClient browser, String modeId, String method) {
+    return board(browser, "/api/leaderboards/" + modeId + "/mine?method=" + method)
+        .get("ranks")
+        .values()
+        .stream()
+        .map(r -> r.get("region").asString("world") + " " + r.get("rank").asInt())
+        .toList();
+  }
+
+  /** ADR 0063: also below the top that a board shows. */
+  @Test
+  void tellsThePlayersRankOnTheWorldAndEachRegion() {
+    for (int i = 0; i < LeaderboardService.TOP + 1; i++) {
+      perfectRound(player(uniqueName()), Duration.ofSeconds(10));
+    }
+    String me = uniqueName();
+    BrowserClient browser = registered(me);
+    play(browser, "map-click", List.of(), 10, 9, 20);
+    play(browser, "map-click", List.of("Europe"), 10, 9, 20);
+    // On other boards, or none.
+    play(browser, "map-click", "type", List.of(), 10, 10, 20);
+    play(browser, "capital", List.of("Europe"), 10, 10, 20);
+    play(browser, "map-click", "click", List.of("Europe"), true, 10, 10, 9);
+    play(browser, "map-click", List.of("Africa", "Europe"), 10, 9, 20);
+    round(player(uniqueName()), "map-click", List.of("Asia"), 10, 10, Duration.ofSeconds(9));
+
+    assertThat(ranks(browser, "map-click", "click"))
+        .containsExactly("world " + (LeaderboardService.TOP + 2), "Europe 1");
+    assertThat(ranks(browser, "map-click", "type")).containsExactly("world 1");
+    assertThat(ranks(browser, "flag-name", "pick")).isEmpty();
+    assertThat(browser.get("/api/leaderboards/chess/mine?method=pick").status()).isEqualTo(400);
+    assertThat(browser.get("/api/leaderboards/capital/mine").status()).isEqualTo(400);
+    assertThat(
+            new BrowserClient(port).get("/api/leaderboards/map-click/mine?method=click").status())
+        .isEqualTo(401);
   }
 
   @Test

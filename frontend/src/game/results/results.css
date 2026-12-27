@@ -1,10 +1,11 @@
 /*
  * The end of a round (ADR 0018, Results: map and log). The replay: segment, country and
- * number `--i` fill in at `--i` × 0.16 s; the "New best" cartouche presses in after the
+ * number `--i` fill in at `--i` × 0.16 s (less in a long round); the "New best" cartouche presses in after the
  * last (`--count`). The animation setting off shows them all at once (index.css).
  */
 .results {
-  --replay-step: 0.16s;
+  /* A long round (all 50 states) replays faster, so it never takes much longer than ten. */
+  --replay-step: min(0.16s, 2.4s / var(--count));
   --replay-start: 0.2s;
 
   display: grid;
@@ -153,7 +154,8 @@
   }
 }
 
-/* Map and log side by side; the map as tall as the log. */
+/* Map and log side by side; the map as tall as the log, but never taller than the screen:
+   beside a long log it stays in view while the page scrolls. */
 
 .results-body {
   display: grid;
@@ -169,7 +171,10 @@
 }
 
 .round-map {
+  position: sticky;
+  top: var(--space-4);
   min-width: 0;
+  max-height: max(18rem, 100svh - 2 * var(--space-4));
 }
 
 .round-map-frame {
@@ -449,8 +454,18 @@
     min-height: 0;
   }
 
-  .round-map-box {
+  .round-map-box,
+  .round-map .map-panels {
     aspect-ratio: 4 / 3;
+  }
+
+  /* States and counties: the panels have the height, as they take none from their maps. */
+  .round-map .map-panels {
+    height: auto;
+  }
+
+  .map-panels .round-map-box {
+    aspect-ratio: auto;
   }
 }
 
@@ -472,8 +487,13 @@
     background: var(--color-paper);
   }
 
-  .round-map-box {
+  .round-map-box,
+  .round-map .map-panels {
     aspect-ratio: auto;
+  }
+
+  .round-map .map-panels {
+    height: 100%;
   }
 
   .results-row {
