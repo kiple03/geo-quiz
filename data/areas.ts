@@ -1,19 +1,18 @@
 /**
  * The counties of Norway and the states of the US, for the game "States and counties" (ADR
- * 0069): one file per country with its places and its maps, and the small folded maps that the
- * home and start pages show.
+ * 0069): one file per country with its places and its maps, and the small sketches of the
+ * countries that the home and start pages show.
  */
-import { geoArea, geoConicEqualArea, geoGraticule, geoPath, type GeoProjection } from 'd3-geo';
-import type { Feature, FeatureCollection, MultiPoint, MultiPolygon, Polygon } from 'geojson';
+import { geoArea, geoConicEqualArea, geoPath } from 'd3-geo';
+import type { Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson';
 import mapshaper from 'mapshaper';
 import {
   AREA_TINTS,
   parseAreas,
-  parseFoldedMaps,
+  parseSketches,
   type Area,
   type AreaCountry,
-  type FoldedMap,
-  type FoldedPart,
+  type AreaSketch,
 } from '../frontend/src/data/areas.ts';
 import { typedKey } from '../frontend/src/game/typing/typedKey.ts';
 import { PLANES, type PlaneId } from '../frontend/src/map/planes.ts';
@@ -188,96 +187,32 @@ async function mapOf(spec: MapSpec, places: Shape[], land: Source, own: string):
   return { ...topology, plane: spec.plane };
 }
 
-/** The projection of a map in px, fitted to its places, in the middle of a box. */
-function projectionIn(plane: PlaneId, shapes: Shapes, box: readonly number[], pad: number) {
-  const [x, y, width, height] = box;
-  const spec = PLANES[plane];
-  const projection: GeoProjection = geoConicEqualArea()
-    .parallels([...spec.parallels])
-    .rotate([-spec.meridian, 0]);
-  let fit: Shapes | MultiPoint = shapes;
-  if ('fit' in spec) {
-    const [west, south, east, north] = spec.fit;
-    fit = {
-      type: 'MultiPoint',
-      coordinates: [
-        [west, north],
-        [east, south],
-      ],
-    };
-  }
-  return projection
-    .fitExtent(
-      [
-        [x + pad, y + pad],
-        [x + width - pad, y + height - pad],
-      ],
-      fit,
-    )
-    .clipExtent([
-      [x - 2, y - 2],
-      [x + width + 2, y + height + 2],
-    ]);
-}
+/** A sketch's height, px, and how coarse its lines are, metres. */
+const SKETCH_HEIGHT = 264;
+const SKETCH_INTERVAL: Record<AreaCountry, number> = { no: 4000, us: 8000 };
 
-/** Room between a folded map's edge and its picture, px. */
-const PAPER = 7;
-/**
- * The folded maps: their size in px, and where each map lies in it, as shares of the picture
- * (Alaska and Hawaii in boxes below).
- */
-const FOLDED = {
-  no: { width: 172, height: 212, interval: 4000, parts: [[0, 0, 1, 1]] },
-  us: {
-    width: 306,
-    height: 212,
-    interval: 8000,
-    parts: [
-      [0, 0, 1, 0.67],
-      [0, 0.67, 0.56, 0.33],
-      [0.56, 0.67, 0.44, 0.33],
-    ],
-  },
-} as const;
-
-/** A folded map as a drawing: the same maps, coarser, in px. */
-async function foldedMap(
-  country: AreaCountry,
-  maps: readonly object[],
-  tints: ReadonlyMap<string, number>,
-): Promise<FoldedMap> {
-  const { width, height, interval, parts } = FOLDED[country];
-  const [w, h] = [width - 2 * PAPER, height - 2 * PAPER];
-  const drawn = await Promise.all(
-    MAPS[country].map(async ({ plane }, i): Promise<FoldedPart> => {
-      const output = await mapshaper.applyCommands(
-        `-i world.json -simplify visvalingam weighted interval=${plane === 'us/hawaii' ? 1500 : interval} keep-shapes -o small.json format=geojson id-field=id`,
-        { 'world.json': maps[i] },
-      );
-      const small = wound(JSON.parse(text(output, 'small.json')) as Shapes).features;
-      const idOf = (f: Shape) => String(f.properties?.id ?? f.id);
-      const mine = small.filter((f) => tints.has(idOf(f)));
-      const box = parts[i].map((share, n) => Math.round(share * (n % 2 ? h : w) * 10) / 10);
-      const projection = projectionIn(plane, collection(mine), box, i === 0 ? 6 : 4);
-      const path = geoPath(projection).digits(1);
-      const { grid } = PLANES[plane];
-      return {
-        box: box as FoldedPart['box'],
-        areas: mine.map((f) => ({ d: path(f) ?? '', tint: tints.get(idOf(f))! })),
-        land: path(collection(small.filter((f) => !tints.has(idOf(f))))) ?? '',
-        grid:
-          path(
-            geoGraticule()
-              .step([...grid])
-              .extent([
-                [-180, -10],
-                [180, 89],
-              ])(),
-          ) ?? '',
-      };
-    }),
+/** A country's largest map as a small drawing of its places alone: the US without Alaska and Hawaii. */
+async function sketchOf(country: AreaCountry, map: object, ids: Set<string>): Promise<AreaSketch> {
+  const output = await mapshaper.applyCommands(
+    `-i world.json -simplify visvalingam weighted interval=${SKETCH_INTERVAL[country]} keep-shapes ` +
+      '-o small.json format=geojson id-field=id',
+    { 'world.json': map },
   );
-  return { width, height, parts: drawn };
+  const idOf = (f: Shape) => String(f.properties?.id ?? f.id);
+  const places = wound(JSON.parse(text(output, 'small.json')) as Shapes)
+    .features.filter((f) => ids.has(idOf(f)))
+    .sort((a, b) => idOf(a).localeCompare(idOf(b), 'en'));
+  const { parallels, meridian } = PLANES[country];
+  const projection = geoConicEqualArea()
+    .parallels([...parallels])
+    .rotate([-meridian, 0])
+    .fitHeight(SKETCH_HEIGHT, collection(places));
+  const path = geoPath(projection).digits(1);
+  return {
+    width: Math.ceil(path.bounds(collection(places))[1][0]),
+    height: SKETCH_HEIGHT,
+    places: places.map((f) => path(f) ?? ''),
+  };
 }
 
 /** The files of `frontend/public/data/areas/`. */
@@ -291,7 +226,7 @@ export async function buildAreas(
     us: { own: 'USA', ...americanPlaces(await download<Source>(states.name, states.url)) },
   };
   const files = new Map<string, string>();
-  const folded: Partial<Record<AreaCountry, FoldedMap>> = {};
+  const sketches: Partial<Record<AreaCountry, AreaSketch>> = {};
   for (const country of ['no', 'us'] as const) {
     const { own, places, shapes } = countries[country];
     if (places.length !== HOW_MANY[country]) {
@@ -309,9 +244,9 @@ export async function buildAreas(
     // The check the frontend makes too: throws if a place has no shape or two share a name.
     parseAreas(areas);
     files.set(`${country}.json`, `${JSON.stringify(areas)}\n`);
-    folded[country] = await foldedMap(country, maps, tints);
+    sketches[country] = await sketchOf(country, maps[0], new Set(places.map(({ id }) => id)));
   }
-  parseFoldedMaps(folded);
-  files.set('folded.json', `${JSON.stringify(folded)}\n`);
+  parseSketches(sketches);
+  files.set('sketches.json', `${JSON.stringify(sketches)}\n`);
   return files;
 }

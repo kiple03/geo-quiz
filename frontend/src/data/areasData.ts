@@ -1,18 +1,18 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { asCountry, parseAreas, parseFoldedMaps, type AreaCountry, type Areas } from './areas';
-import type { FoldedMaps } from './areas';
+import { asCountry, parseAreas, parseSketches, type AreaCountry, type Areas } from './areas';
+import type { AreaSketches } from './areas';
 import type { GameDataState } from './gameDataContext';
 import { createGameData, fetchJson, type GameData } from './load';
 
 /** Loads the files of "States and counties" (ADR 0069); tests pass their own. */
 export interface AreaLoaders {
   country: (country: AreaCountry) => Promise<Areas>;
-  folded: () => Promise<FoldedMaps>;
+  sketches: () => Promise<AreaSketches>;
 }
 
 export const areaLoaders: AreaLoaders = {
   country: async (country) => parseAreas(await fetchJson(`areas/${country}.json`)),
-  folded: async () => parseFoldedMaps(await fetchJson('areas/folded.json')),
+  sketches: async () => parseSketches(await fetchJson('areas/sketches.json')),
 };
 
 export const AreaLoadersContext = createContext<AreaLoaders>(areaLoaders);
@@ -64,19 +64,19 @@ export function useAreaData(country: AreaCountry): GameDataState {
   return loaded?.country === country ? loaded.state : { status: 'loading' };
 }
 
-/** The small folded maps; null until they are there (a picture, so nothing waits for it). */
-export function useFoldedMaps(): FoldedMaps | null {
+/** The countries' sketches; null until they are there (a picture, so nothing waits for it). */
+export function useSketches(): AreaSketches | null {
   const loaders = useContext(AreaLoadersContext);
-  const [maps, setMaps] = useState<FoldedMaps | null>(null);
+  const [sketches, setSketches] = useState<AreaSketches | null>(null);
   useEffect(() => {
     let current = true;
-    loadCached(loaders, 'folded', loaders.folded).then(
-      (folded) => current && setMaps(folded),
+    loadCached(loaders, 'sketches', loaders.sketches).then(
+      (loaded) => current && setSketches(loaded),
       () => undefined,
     );
     return () => {
       current = false;
     };
   }, [loaders]);
-  return maps;
+  return sketches;
 }

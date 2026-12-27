@@ -27,7 +27,7 @@ download them again. Commit the regenerated files in `frontend/public/data/`.
 | `world.topo.json` | TopoJSON, object `world`. Each geometry's `id` matches a `countries.json` id |
 | `detail/`         | Finer shapes, loaded when the map is zoomed in (ADR 0042); see below         |
 | `flags/<id>.svg`  | One 4:3 flag per country id (not Antarctica), plus `LICENSE.txt` (ADR 0008)  |
-| `areas/`          | Counties and states with their maps, and small folded maps (ADR 0069)        |
+| `areas/`          | Counties and states with their maps, and small sketches (ADR 0069)           |
 | `facts/<id>.json` | What a country's "About" page tells, from the hand-kept `facts.json`         |
 
 Shapes whose `id` is not in `countries.json` are neutral land (e.g. Somaliland): drawn,
@@ -49,7 +49,7 @@ ordinary degrees, -180 to 180.
 
 `areas/<country>.json` (`areas.ts`) has a country's `places` (ids are ISO 3166-2, `NO-46`), and its `maps`:
 TopoJSON like `world.topo.json`, each with the `plane` it is drawn on (`frontend/src/map/planes.ts`).
-`areas/folded.json` has the small maps on the home and start pages as ready SVG paths. The build stops
+`areas/sketches.json` has the small drawings on the home and start pages as ready SVG paths. The build stops
 if a country hasn't as many places as it should, or if a name means two of them.
 
 ## Sources and licenses

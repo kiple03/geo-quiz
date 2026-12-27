@@ -1,7 +1,7 @@
 /**
  * The counties and states of "States and counties" (ADR 0069), from `public/data/areas/`:
  * one file per country with its places and maps, loaded when the game is opened, and the small
- * folded maps. Shared with `data/areas.ts` (so imports need `.ts` extensions).
+ * sketches. Shared with `data/areas.ts` (so imports need `.ts` extensions).
  */
 import { typedKey } from '../game/typing/typedKey.ts';
 import { PLANES } from '../map/planes.ts';
@@ -33,24 +33,14 @@ export interface Areas {
   maps: readonly [WorldTopology, ...WorldTopology[]];
 }
 
-/** One map of a folded one: where it lies, in px, and what is drawn there (SVG path data). */
-export interface FoldedPart {
-  /** Left, top, width and height. */
-  box: [number, number, number, number];
-  /** Each place, with its tint as a place in `AREA_TINTS`. */
-  areas: { d: string; tint: number }[];
-  /** The land around them. */
-  land: string;
-  grid: string;
-}
-
-/** A small map folded out on the table, for the home and start pages. */
-export interface FoldedMap {
+/** A country as a small drawing, for the home and start pages: its places as SVG path data, in px. */
+export interface AreaSketch {
   width: number;
   height: number;
-  parts: FoldedPart[];
+  /** In the order of their ids. */
+  places: string[];
 }
-export type FoldedMaps = Readonly<Record<AreaCountry, FoldedMap>>;
+export type AreaSketches = Readonly<Record<AreaCountry, AreaSketch>>;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -94,21 +84,21 @@ export function parseAreas(data: unknown): Areas {
   };
 }
 
-/** Checks folded.json and returns it typed. */
-export function parseFoldedMaps(data: unknown): FoldedMaps {
-  const isPart = (value: unknown) =>
-    isRecord(value) &&
-    Array.isArray(value.box) &&
-    value.box.length === 4 &&
-    Array.isArray(value.areas) &&
-    value.areas.every((area) => isRecord(area) && isText(area.d) && typeof area.tint === 'number');
+/** Checks sketches.json and returns it typed. */
+export function parseSketches(data: unknown): AreaSketches {
   for (const country of AREA_COUNTRIES) {
-    const map = isRecord(data) ? data[country] : undefined;
-    if (!isRecord(map) || !Array.isArray(map.parts) || !map.parts.every(isPart)) {
-      throw new Error('The folded maps are invalid.');
+    const sketch = isRecord(data) ? data[country] : undefined;
+    if (
+      !isRecord(sketch) ||
+      typeof sketch.width !== 'number' ||
+      typeof sketch.height !== 'number' ||
+      !Array.isArray(sketch.places) ||
+      !sketch.places.every(isText)
+    ) {
+      throw new Error("The countries' sketches are invalid.");
     }
   }
-  return data as FoldedMaps;
+  return data as AreaSketches;
 }
 
 /**

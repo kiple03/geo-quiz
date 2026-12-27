@@ -316,7 +316,7 @@ export const fixtureAreaLoaders: AreaLoaders = {
     return parseAreas(JSON.parse(file.default));
   },
   // A picture, which no test needs.
-  folded: () => new Promise(() => undefined),
+  sketches: () => new Promise(() => undefined),
 };
 
 /**

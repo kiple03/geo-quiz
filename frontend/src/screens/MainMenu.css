@@ -569,51 +569,23 @@
   opacity: 0.35;
 }
 
-/* "States and counties": two folded maps thrown on the tile (ADR 0069). */
-.areas-picture {
-  display: block;
-  height: 11.9rem;
+/* "States and counties": two countries side by side, their many small places in finer lines. */
+.home-tile--areas .tile-picture--areas {
+  height: 9.5rem;
 }
 
-.areas-picture > .folded-map {
-  position: absolute;
-  width: auto;
+.tile-picture--areas .tile-picture-asked {
+  stroke-width: 0.8;
 }
 
-.areas-picture-us {
-  top: 0.9rem;
-  left: 5%;
-  height: 11.25rem;
-  rotate: -4deg;
-}
-
-.areas-picture-no {
-  top: 0.4rem;
-  right: 7%;
-  height: 11.25rem;
-  rotate: 5deg;
+.tile-picture--areas .tile-picture-border {
+  stroke-width: 0.7;
 }
 
 @media (max-width: 37.5rem) {
-  .areas-picture {
-    height: 10.25rem;
-  }
-
   .home-tile--areas .home-tile-name {
     font-size: 1.02rem;
     letter-spacing: 0.09em;
     white-space: nowrap;
-  }
-
-  .areas-picture-us {
-    top: 1rem;
-    left: 0;
-    height: min(9.6rem, 40vw);
-  }
-
-  .areas-picture-no {
-    top: 0.1rem;
-    right: 0;
-    height: min(9.8rem, 41vw);
   }
 }

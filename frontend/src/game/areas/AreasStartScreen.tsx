@@ -18,7 +18,7 @@ import { roundTitleParts } from '../roundTitle';
 import '../start/StartScreen.css';
 import { roundProgress, useWaitingRound } from '../useWaitingRound';
 import AreaCountryPicker from './AreaCountryPicker';
-import './AreasStartScreen.css';
+import CountrySketch from './CountrySketch';
 import {
   areaRoundConfig,
   areaSearchFor,
@@ -31,13 +31,12 @@ import {
   type AreaSettings,
 } from './areaGames';
 import { findModeFor } from './findMode';
-import FoldedMap from './FoldedMap';
 import { useAreaBests } from './useAreaBests';
 
 /**
  * The start page of "States and counties" (ADR 0069), `/games/states-and-counties`, like the
  * other games': the country, the game, the best for them and the start button, with the country's
- * folded map where the others have a globe. A round or map left with these settings is offered
+ * sketch where the others have a globe. A round or map left with these settings is offered
  * to go on with (ADR 0029).
  */
 function AreasStartScreen() {
@@ -55,9 +54,10 @@ function AreasStartScreen() {
   const what = game === 'fill' ? 'map' : 'round';
   const gameLabel = AREA_GAMES.find(({ value }) => value === game)!.label;
   return (
-    <section className="start-screen start-screen--areas tint-sky">
+    <section className="start-screen start-screen--globe tint-sky">
       <PageTitle title={pageTitle(AREAS_TITLE, gameLabel, AREA_WORDS[country].label)} />
       <div className="start-sheet">
+        <CountrySketch country={country} />
         <div className="start-body">
           <div className="start-head">
             <BackLine />
@@ -79,9 +79,6 @@ function AreasStartScreen() {
               checked={game}
               onChoose={(value) => choose({ game: value as AreaGame })}
             />
-          </div>
-          <div className="start-map">
-            <FoldedMap key={country} country={country} className={`start-map--${country}`} />
           </div>
           <Glide>{waiting.note}</Glide>
           <div className="start-foot">
