@@ -67,6 +67,23 @@ describe('VoyageScreen', () => {
     expect(container.querySelector('[data-part^="walker"]')).toBeNull();
   });
 
+  it('has what the voyage set out from in ink lines too, for who missed the first day', async () => {
+    const week = (await createTrialVoyageApi().voyage())!;
+    const picture = (url: string) => ({ url, from: 0, width: 100 });
+    const ink = picture('first-ink.webp');
+    const days = week.days.map((day) => ({ ...day, missed: true, early: true, ink }));
+    const voyage = { ...week, days, before: [picture('harbour.webp')] };
+    const beforeInk = picture('harbour-ink.webp');
+    const { container } = renderApp('/voyage', {
+      voyage: { voyage: () => Promise.resolve({ ...voyage, beforeInk }) },
+    });
+    await screen.findByAltText('Guatemala, 6 Jan, before you joined');
+    expect(container.querySelector('[src="harbour-ink.webp"]')).toBeInTheDocument();
+    expect(container.querySelector('[src="harbour.webp"]')).toBeNull();
+    // One piece of paper with the days after it.
+    expect(container.querySelector('.journey-missed')).toHaveClass('journey-missed--goes-on');
+  });
+
   it('has mist between two countries in front of the crew, and today’s only after the round', async () => {
     const trial = createTrialVoyageApi();
     const week = (await trial.voyage())!;
@@ -174,6 +191,24 @@ describe('VoyageScreen', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   }, 25_000);
 
+  it('asks for the facts again when its page is opened again', async () => {
+    const loadFacts = vi.spyOn(factsLoader, 'country').mockRejectedValueOnce(new Error('Down'));
+    const trial = createTrialVoyageApi();
+    await trial.arrive('Ann');
+    renderApp('/voyage', { voyage: trial });
+    await screen.findByAltText('Stamp: The Bahamas');
+    await waitFor(() => expect(loadFacts).toHaveBeenCalledOnce());
+    loadFacts.mockResolvedValue(BAHAMAS);
+    await userEvent.click(screen.getByRole('button', { name: 'About the Bahamas' }));
+    const page = screen.getByRole('dialog', { name: 'The Bahamas' });
+    expect(await within(page).findByText('Mount Alvernia')).toBeInTheDocument();
+    expect(within(page).queryByRole('alert')).toBeNull();
+    // What is there isn't loaded again.
+    await userEvent.click(within(page).getByRole('button', { name: 'Close' }));
+    await userEvent.click(screen.getByRole('button', { name: 'About the Bahamas' }));
+    expect(loadFacts).toHaveBeenCalledTimes(2);
+  });
+
   it('shows the results when the browser closes the journal by itself', async () => {
     renderApp('/voyage');
     await userEvent.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
@@ -258,6 +293,33 @@ describe('VoyageScreen', () => {
     await press(journal, 'Close the journal');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   }, 30_000);
+
+  it('has an earlier month’s stamps ready before its page turns', async () => {
+    const week = (await createTrialVoyageApi().voyage())!;
+    const days = Array.from({ length: 40 }, (_, i) => {
+      const day = week.days[i % week.days.length];
+      return { ...day, missed: false, stamp: { ...day.stamp, url: `stamp-${i}.webp` } };
+    });
+    let comes = () => {};
+    const stamp = new Promise<void>((resolve) => (comes = resolve));
+    HTMLImageElement.prototype.decode = function () {
+      return this.src.endsWith('stamp-3.webp') ? stamp : Promise.resolve();
+    };
+    try {
+      renderApp('/voyage', {
+        voyage: { voyage: () => Promise.resolve({ ...week, length: 60, days }) },
+      });
+      await userEvent.click(await screen.findByRole('button', { name: 'Your journal' }));
+      const journal = await screen.findByRole('dialog', { name: 'Your journal' });
+      await press(journal, 'January');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(journal.innerHTML).not.toContain('stamp-3.webp');
+      comes();
+      expect(await within(journal).findByRole('button', { name: /, 4 Jan$/ })).toBeInTheDocument();
+    } finally {
+      Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
+    }
+  }, 15_000);
 
   describe('on other weeks', () => {
     // The made-up weeks are chosen in the address.

@@ -1,14 +1,23 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../../data/api';
 import type { Voyage, VoyageApi, VoyageRound } from '../../data/voyage';
 import { createTrialVoyageApi } from '../../data/voyageTrial/trialVoyage';
-import { fixtureCountries } from '../../test/fixtures';
+import { fixtureCountries, fixtureLoaders } from '../../test/fixtures';
 import { renderApp } from '../../test/renderApp';
-import { dropKeptVoyageOwnedBy, finishedVoyage, playingVoyage } from './keptVoyage';
+import {
+  clearKeptVoyage,
+  dropKeptVoyageOwnedBy,
+  finishedVoyage,
+  keepFinishedVoyage,
+  playingVoyage,
+} from './keptVoyage';
+import { loadVoyage } from './loadVoyage';
 
 const [first, second] = fixtureCountries;
 const HOUR = 3_600_000;
+/** The new stamp is looked at for 2.5 s. */
+const WAIT = { timeout: 8000 };
 
 const day = (): VoyageRound => ({
   date: '2027-01-07',
@@ -139,6 +148,98 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
     renderApp('/play/voyage', { voyage, auth: ann });
     expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();
   });
+
+  it('sends a round that the browser’s storage didn’t take', async () => {
+    const voyage = await server();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    try {
+      renderApp('/play/voyage', { voyage, auth: ann });
+      await answerFirst();
+      await answerSecond();
+      await waitFor(() => expect(voyage.finish).toHaveBeenCalledOnce());
+      expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();
+      expect(finishedVoyage('Ann')).toBeUndefined();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('goes on after a reload although storage took no more of the round', async () => {
+    const voyage = await server();
+    renderApp('/play/voyage', { voyage });
+    await screen.findByRole('button', { name: new RegExp(first.name) });
+    const kept = localStorage.getItem('geo-quiz.voyageRound')!;
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, text) {
+      if (text.length > kept.length) throw new DOMException('Full', 'QuotaExceededError');
+      setItem.call(this, key, text);
+    });
+    try {
+      await answerFirst();
+      await screen.findByText(/Question 2 of 2/);
+      // What a reload finds: the round as it was, not nothing.
+      expect(JSON.parse(localStorage.getItem('geo-quiz.voyageRound')!)).toEqual(JSON.parse(kept));
+      // This page goes on with the newest.
+      expect(playingVoyage(undefined)!.state.answers).toHaveLength(1);
+    } finally {
+      vi.restoreAllMocks();
+      clearKeptVoyage();
+    }
+  });
+
+  it('starts the clock only once the map is there', async () => {
+    const voyage = await server();
+    let mapComes = () => {};
+    const world = new Promise<void>((resolve) => (mapComes = resolve));
+    const loaders = { ...fixtureLoaders, world: () => world.then(fixtureLoaders.world) };
+    renderApp('/play/voyage', { voyage, loaders });
+    expect(await screen.findByText('Loading the round…')).toBeInTheDocument();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    const there = Date.now();
+    mapComes();
+    await screen.findByRole('button', { name: new RegExp(first.name) });
+    expect(playingVoyage(undefined)!.state.askedAt).toBeGreaterThanOrEqual(there);
+  });
+
+  it('doesn’t bring a guest’s round back after a login saved it', async () => {
+    const guests = await server({ guest: true });
+    const voyage = { ...guests, dayOffSeen: vi.fn(), stormsSeen: vi.fn() };
+    const finished = { date: '2027-01-07', startedAt: 1, finishedAt: 2, answers: [] };
+    keepFinishedVoyage({ round: finished });
+    let guestAnswer = () => {};
+    voyage.finish.mockReturnValueOnce(
+      new Promise((resolve) => (guestAnswer = () => resolve(voyage.after))),
+    );
+    const guest = loadVoyage(voyage, undefined);
+    const saving = await server();
+    voyage.finish.mockResolvedValueOnce(saving.after);
+    await loadVoyage(voyage, 'Ann');
+    expect(finishedVoyage('Bo')).toBeUndefined();
+    guestAnswer();
+    await guest;
+    expect(finishedVoyage('Bo')).toBeUndefined();
+  });
+
+  it('shows the way there once, also when the login is known late', async () => {
+    const voyage = await server({ guest: true });
+    const getSession = vi.fn(() => Promise.reject<null>(new Error('Down')));
+    renderApp('/play/voyage', { voyage, auth: { getSession } });
+    await answerFirst();
+    await answerSecond();
+    await userEvent.click(await screen.findByRole('button', { name: 'Press the stamp' }, WAIT));
+    await screen.findByAltText('Stamp: The Bahamas', undefined, WAIT);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
+
+    getSession.mockResolvedValue(null);
+    fireEvent.focus(window);
+    expect(await screen.findByText('Log in today to keep your stamp')).toBeInTheDocument();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByAltText('Stamp: The Bahamas')).toBeInTheDocument();
+    expect(voyage.finish).toHaveBeenCalledOnce();
+  }, 25_000);
 
   it('keeps a round that couldn’t be sent, and sends it on the next visit', async () => {
     const voyage = await server();

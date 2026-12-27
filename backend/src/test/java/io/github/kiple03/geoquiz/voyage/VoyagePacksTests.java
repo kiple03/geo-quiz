@@ -28,8 +28,12 @@ class VoyagePacksTests {
   @TempDir private Path dir;
 
   private VoyagePacks packs() {
+    return packs(false);
+  }
+
+  private VoyagePacks packs(boolean tryOut) {
     return new VoyagePacks(
-        new VoyageProperties(dir.toString(), ""),
+        new VoyageProperties(dir.toString(), "", tryOut),
         new CountryData(),
         Clock.fixed(NOW, ZoneOffset.UTC));
   }
@@ -47,7 +51,8 @@ class VoyagePacksTests {
   void hasNoVoyageWithoutAFolderOrAFile() {
     assertThat(packs().current()).isEmpty();
     assertThat(
-            new VoyagePacks(new VoyageProperties("", ""), new CountryData(), Clock.systemUTC())
+            new VoyagePacks(
+                    new VoyageProperties("", "", false), new CountryData(), Clock.systemUTC())
                 .current())
         .isEmpty();
   }
@@ -57,6 +62,7 @@ class VoyagePacksTests {
     TestVoyage.write(dir, TestVoyage.json());
     VoyagePacks packs = packs();
     assertThat(packs.picture("departure.webp")).isPresent();
+    assertThat(packs.picture("departure-ink.webp")).isPresent();
     assertThat(packs.picture("day-5.webp")).isPresent();
     assertThat(packs.picture("day-6.webp")).isEmpty();
     assertThat(packs.picture("day-6-stamp.webp")).isEmpty();
@@ -125,7 +131,22 @@ class VoyagePacksTests {
     Map<String, Object> voyage = TestVoyage.json();
     voyage.put("start", null);
     TestVoyage.write(dir, voyage);
-    assertThat(packs().current().orElseThrow().start()).isEqualTo(LocalDate.of(2026, 12, 25));
+    assertThat(packs(true).current().orElseThrow().start()).isEqualTo(LocalDate.of(2026, 12, 25));
+  }
+
+  /** It would show every day to come. */
+  @Test
+  void theHostedSiteRefusesAVoyageThatLostItsStart() throws IOException {
+    TestVoyage.write(dir, TestVoyage.json());
+    VoyagePacks packs = packs();
+    Map<String, Object> voyage = TestVoyage.json();
+    voyage.remove("start");
+    TestVoyage.write(dir, voyage);
+    Files.setLastModifiedTime(dir.resolve("voyage.json"), FileTime.from(NOW.plusSeconds(1)));
+    packs.reload();
+    assertThat(packs.current().orElseThrow().start()).isEqualTo(TestVoyage.START);
+    assertThat(packs.picture("day-6.webp")).isEmpty();
+    assertThat(packs.trouble()).contains("The newest voyage.json can't be used");
   }
 
   @Test

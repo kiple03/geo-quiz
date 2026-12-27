@@ -1,4 +1,3 @@
-import type { VoyageDay } from '../../../data/voyage';
 import { picturesReady } from '../picturesReady';
 import askRed from './ask-red.svg?no-inline';
 import ask from './ask.svg?no-inline';
@@ -7,6 +6,7 @@ import cover from './cover.webp';
 import curlBack from './curl-back.svg?no-inline';
 import curlNext from './curl-next.svg?no-inline';
 import handStamp from './hand-stamp.webp';
+import { stampedOn, type Spread } from './layout';
 import letter from './letter.svg?no-inline';
 import open from './open.webp';
 import pageLow from './page-low.webp';
@@ -42,9 +42,15 @@ const BOOK = [
 /** The ticket for a day off, whole and torn. */
 export const ticketReady = () => picturesReady([ticket, ticketRest, ticketStub]);
 
-/** The journal's pictures, with the stamps of the days given. */
-export const journalReady = (days: readonly VoyageDay[]) =>
-  picturesReady([...BOOK, ...days.map((day) => day.stamp.url)]);
+/** The journal's pictures, with the stamps on the spreads given: all of them would be many. */
+export const journalReady = (
+  content: Parameters<typeof stampedOn>[0],
+  spreads: readonly Spread[],
+) =>
+  picturesReady([
+    ...BOOK,
+    ...spreads.flatMap((spread) => stampedOn(content, spread)).map((day) => day.stamp.url),
+  ]);
 
 /** Longest wait for `drawable`, e.g. in a tab in the background, which draws nothing. */
 const DRAW_MS = 600;

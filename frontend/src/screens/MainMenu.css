@@ -8,6 +8,12 @@
   gap: clamp(var(--space-6), 4vw, 3rem);
 }
 
+/* Not known yet whether there is a voyage between the title and the book: what would move isn't
+   seen (useVoyagePlace). */
+.home--waiting :is(.home-voyage, .region-book, .home-groups) {
+  opacity: 0;
+}
+
 .home-hero {
   display: grid;
   grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
@@ -448,6 +454,11 @@
 
   .home-hero > .region-book {
     grid-area: 1 / 2 / 3 / 3;
+  }
+
+  /* As tall as the book leaves it. */
+  .home--waiting .home-card {
+    opacity: 0;
   }
 
   .home-card {

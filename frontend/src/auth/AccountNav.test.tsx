@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../data/api';
 import { findAccountMenuButton, logOutFromHeader, openAccountMenu } from '../test/accountMenu';
@@ -276,12 +276,14 @@ describe('AccountNav', () => {
 
   it('focuses "Log in" when the session ends while focus is in the menu', async () => {
     let expire: (error: unknown) => void = () => {};
-    const listMine = () => new Promise<never>((_, reject) => (expire = reject));
+    const listMine = vi.fn(() => new Promise<never>((_, reject) => (expire = reject)));
     const user = userEvent.setup();
     renderApp('/scores', { auth: { getSession: loggedIn }, rounds: { listMine } });
     await openAccountMenu(user);
     await user.tab();
     expect(screen.getByRole('link', { name: 'Account' })).toHaveFocus();
+    // The menu can be there before the page has asked for the rounds.
+    await waitFor(() => expect(listMine).toHaveBeenCalled());
 
     await act(async () => expire(new ApiError('Log in first.', { status: 401, reachedApi: true })));
     expect(within(await account()).getByRole('link', { name: 'Log in' })).toHaveFocus();
@@ -289,9 +291,11 @@ describe('AccountNav', () => {
 
   it('leaves focus alone when the session ends while focus is elsewhere', async () => {
     let expire: (error: unknown) => void = () => {};
-    const listMine = () => new Promise<never>((_, reject) => (expire = reject));
+    const listMine = vi.fn(() => new Promise<never>((_, reject) => (expire = reject)));
     renderApp('/scores', { auth: { getSession: loggedIn }, rounds: { listMine } });
     await findAccountMenuButton();
+    // The menu can be there before the page has asked for the rounds.
+    await waitFor(() => expect(listMine).toHaveBeenCalled());
 
     await act(async () => expire(new ApiError('Log in first.', { status: 401, reachedApi: true })));
     expect(within(await account()).getByRole('link', { name: 'Log in' })).not.toHaveFocus();

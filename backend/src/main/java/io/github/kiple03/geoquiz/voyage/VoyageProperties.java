@@ -9,9 +9,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *     repository: it has the countries still to come. Empty: there is no voyage.
  * @param heartbeatUrl what {@link VoyageWatch} calls; empty: nothing. As good as a password, so
  *     never logged.
+ * @param tryOut whether a voyage without a start is taken, as one that ends today
  */
 @ConfigurationProperties("geoquiz.voyage")
-record VoyageProperties(String dir, String heartbeatUrl) {
+record VoyageProperties(String dir, String heartbeatUrl, boolean tryOut) {
 
   VoyageProperties {
     dir = dir == null ? "" : dir.strip();

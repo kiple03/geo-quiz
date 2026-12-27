@@ -17,6 +17,7 @@ public record RateLimitProperties(
     Limit leaderboards,
     Limit players,
     Limit voyage,
+    Limit voyagePictures,
     Limit progress,
     Limit savingRounds,
     Limit resetAddress,
@@ -35,6 +36,7 @@ public record RateLimitProperties(
     Objects.requireNonNull(leaderboards, "geoquiz.rate-limits.leaderboards is not set");
     Objects.requireNonNull(players, "geoquiz.rate-limits.players is not set");
     Objects.requireNonNull(voyage, "geoquiz.rate-limits.voyage is not set");
+    Objects.requireNonNull(voyagePictures, "geoquiz.rate-limits.voyage-pictures is not set");
     Objects.requireNonNull(progress, "geoquiz.rate-limits.progress is not set");
     Objects.requireNonNull(savingRounds, "geoquiz.rate-limits.saving-rounds is not set");
     Objects.requireNonNull(resetAddress, "geoquiz.rate-limits.reset-address is not set");

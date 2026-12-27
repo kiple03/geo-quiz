@@ -1,6 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { Voyage } from '../../data/voyage';
 import { createTrialVoyageApi } from '../../data/voyageTrial/trialVoyage';
+import { logOutFromHeader } from '../../test/accountMenu';
 import { renderApp } from '../../test/renderApp';
 
 const strip = () => screen.getByRole('link', { name: /^Daily voyage/ });
@@ -51,6 +53,74 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
     renderApp('/', { voyage: { voyage: () => Promise.reject(new Error('boom')) } });
     await screen.findByRole('link', { name: 'Log in' });
     expect(strip()).toHaveAttribute('href', '/voyage');
+  });
+
+  it('shows the page once it is known whether there is a voyage, then remembers it', async () => {
+    let answer: (voyage: Voyage | null) => void = () => {};
+    const asked = () => new Promise<Voyage | null>((resolve) => (answer = resolve));
+    const home = () => document.querySelector('.home');
+    const place = () => screen.queryByRole('link', { name: /^Daily voyage/ });
+
+    const first = renderApp('/', { voyage: { voyage: asked }, firstVisit: true });
+    await screen.findByRole('link', { name: 'Log in' });
+    expect(home()).toHaveClass('home--waiting');
+    // The intro lights what may still move.
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await act(async () => answer(null));
+    expect(home()).not.toHaveClass('home--waiting');
+    expect(place()).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Pick a region' })).toBeInTheDocument();
+    first.unmount();
+
+    // The same day there is no place for it, and nothing to wait for.
+    const second = renderApp('/', { voyage: { voyage: asked } });
+    expect(home()).not.toHaveClass('home--waiting');
+    expect(place()).toBeNull();
+    second.unmount();
+
+    // The next day there may be one.
+    localStorage.setItem('geo-quiz.voyageHere', 'none 2026-12-31');
+    const third = renderApp('/', { voyage: { voyage: asked } });
+    expect(home()).toHaveClass('home--waiting');
+    await screen.findByRole('link', { name: 'Log in' });
+    const voyage = await createTrialVoyageApi().voyage();
+    await act(async () => answer(voyage));
+    expect(home()).not.toHaveClass('home--waiting');
+    third.unmount();
+
+    renderApp('/', { voyage: { voyage: asked } });
+    expect(home()).not.toHaveClass('home--waiting');
+    expect(place()).toBeInTheDocument();
+    await screen.findByRole('link', { name: 'Log in' });
+  });
+
+  it('stays as it is while the voyage is asked for again after a logout', async () => {
+    let answer: (voyage: Voyage | null) => void = () => {};
+    const asked = vi.fn(() => new Promise<Voyage | null>((resolve) => (answer = resolve)));
+    const auth = { getSession: () => Promise.resolve({ username: 'Ann' }) };
+    renderApp('/', { voyage: { voyage: asked }, auth });
+    await waitFor(() => expect(asked).toHaveBeenCalledOnce());
+    await act(async () => answer(null));
+    await logOutFromHeader(userEvent.setup());
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
+    expect(document.querySelector('.home')).not.toHaveClass('home--waiting');
+    expect(screen.queryByRole('link', { name: /^Daily voyage/ })).toBeNull();
+    await act(async () => answer(null));
+  });
+
+  it('comes back for a player whose voyage was there before another’s failed', async () => {
+    const week = await createTrialVoyageApi().voyage();
+    const asked = vi.fn(() => Promise.resolve(week));
+    const getSession = vi.fn(() => Promise.reject<{ username: string }>(new Error('Down')));
+    renderApp('/', { voyage: { voyage: asked }, auth: { getSession } });
+    await waitFor(() => expect(strip()).toHaveAccessibleName(/^Daily voyage 6 days/));
+    asked.mockRejectedValueOnce(new Error('boom'));
+    getSession.mockResolvedValue({ username: 'Ann' });
+    fireEvent.focus(window);
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
+    await logOutFromHeader(userEvent.setup());
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(strip()).toHaveAccessibleName(/^Daily voyage 6 days/));
   });
 
   it('comes between the title and the book', async () => {

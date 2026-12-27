@@ -19,8 +19,8 @@ import java.util.stream.Stream;
  * with its pictures and the day's ten questions. Places on the painting are in its own pixels,
  * counted from where that day's country begins, so a day can be changed without the others.
  *
- * @param start the first day. Null only for trying it out: it then began so that today is its last
- *     day.
+ * @param start the first day. Null only for trying it out ({@code geoquiz.voyage.try-out}): it then
+ *     began so that today is its last day.
  * @param length how many days the whole voyage has, also those not in here yet
  * @param pictures the folder of the pictures, seen from the file's own; {@code pictures} if null
  * @param departure what the first day sets out from
@@ -91,8 +91,9 @@ record VoyagePack(
    * The harbour before the first country.
    *
    * @param picture null for bare paper
+   * @param ink the same in ink lines, for who missed the first day; without it they see the picture
    */
-  record Departure(int width, Picture picture, Stop rest, int mist) {}
+  record Departure(int width, Picture picture, Picture ink, Stop rest, int mist) {}
 
   /**
    * @param width how far the next country begins after this one
@@ -171,6 +172,9 @@ record VoyagePack(
     require(departure != null && departure.rest() != null, "it has no departure");
     if (departure.picture() != null) {
       checkPicture("the departure", departure.picture(), hasPicture);
+    }
+    if (departure.ink() != null) {
+      checkPicture("the departure in ink", departure.ink(), hasPicture);
     }
     checkRide("the departure", departure.rest().ride());
 

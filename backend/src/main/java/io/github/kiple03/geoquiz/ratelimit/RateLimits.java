@@ -15,6 +15,7 @@ public class RateLimits {
   private final AddressLimit leaderboards;
   private final AddressLimit players;
   private final AddressLimit voyage;
+  private final AddressLimit voyagePictures;
   private final RateLimit progress;
   private final RateLimit savingRounds;
   private final AddressLimit resetAddress;
@@ -38,6 +39,7 @@ public class RateLimits {
     leaderboards = new AddressLimit(properties.leaderboards(), nanoTime);
     players = new AddressLimit(properties.players(), nanoTime);
     voyage = new AddressLimit(properties.voyage(), nanoTime);
+    voyagePictures = new AddressLimit(properties.voyagePictures(), nanoTime);
     progress = new RateLimit(properties.progress(), nanoTime);
     savingRounds = new RateLimit(properties.savingRounds(), nanoTime);
     resetAddress = new AddressLimit(properties.resetAddress(), nanoTime);
@@ -82,6 +84,14 @@ public class RateLimits {
   /** The Daily voyage and its rounds (ADR 0068), by client address. */
   public AddressLimit voyage() {
     return voyage;
+  }
+
+  /**
+   * The voyage's pictures, by client address, in place of {@link #requests()}: a journal has many,
+   * which must not use up what everything else needs.
+   */
+  public AddressLimit voyagePictures() {
+    return voyagePictures;
   }
 
   /** Reading one's own globe (ADR 0057), by lower-cased username. */
@@ -147,6 +157,7 @@ public class RateLimits {
     leaderboards.clear();
     players.clear();
     voyage.clear();
+    voyagePictures.clear();
     progress.clear();
     savingRounds.clear();
     resetAddress.clear();

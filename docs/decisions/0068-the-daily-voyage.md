@@ -21,17 +21,20 @@ everything the browser loads.
 - **The ten questions are picked when the voyage is made**, by a script that uses the game's own rules and
   real randomness, so they can't be worked out from the date: two of each game, every continent, no
   country twice, the last two typed, the last about the day's country. On Sundays all are typed.
-- **Pictures** of a day to come are refused. Those of today have names that can't be guessed, which the server
+- **Pictures** have a rate limit of their own, as a journal has many. Those of a day to come are
+  refused. Today's have names that can't be guessed, which the server
   tells only once the round is done.
 - **One round a day counts**, the first one finished. It is checked and scored like other rounds. A round
-  started before midnight can be finished until 01:00, for the day it was started.
+  started before midnight can be finished until 01:00, for the day it was started. The server goes by its own
+  clock only, as the device's may be wrong.
 - **The clock doesn't stop when the player leaves**, as they could look the answer up. The round is kept in
   `localStorage`, so a closed tab doesn't lose it.
 - **Days in a row and days off are worked out from the saved rounds when read**, never stored. A day
   finished counts one. A stormy day (a Sunday) earns a day off, two at most. Missed days are saved if there
   are days off for all of them; otherwise the row ends and the days off are kept. A saved day doesn't count.
 - **Everyone has the same journal**, from the voyage's first day. A day the player missed, or that was before
-  they joined, has its stamp in pale grey, and the painting in ink lines. A day missed after joining is a storm
+  they joined, has its stamp in pale grey, and the painting in ink lines; who missed the first
+  day has the sea chart before it so too. A day missed after joining is a storm
   the first time the journal is opened, noted in the browser.
 - **Without yesterday** (new, or back after missed days) the crew isn't seen before the round, only mist: they
   never stood in yesterday's country. After it they come out of the mist on the last part of the way.

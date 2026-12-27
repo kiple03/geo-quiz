@@ -96,6 +96,9 @@ const lying = (spread: Spread): Pages => ({ top: spread, low: spread, one: null,
 /** The small drawing gives way to the painted book while still small: larger, both globes show. */
 const FADE_MS = 120;
 
+/** Longest wait for a page's stamps before it turns. */
+const STAMPS_MS = 1500;
+
 type Step = 'moving' | 'reading' | 'ready' | 'pressed';
 
 /**
@@ -268,6 +271,16 @@ function Journal({
     await lay(book, to);
   };
 
+  /** The stamps on the pages one can turn to from here. */
+  const nextReady = (from: Spread) => {
+    const now = weekOf(weeks, today);
+    const beside = from === 'months' ? [now] : [from - 1, from + 1, 'months' as const];
+    void journalReady(
+      content,
+      beside.filter((spread) => spread === 'months' || weeks[spread] !== undefined),
+    );
+  };
+
   // The whole visit, up to where the player takes over.
   useLayoutEffect(() => {
     const [dialog, book, from] = [dialogRef.current, bookRef.current, button.current];
@@ -282,7 +295,7 @@ function Journal({
 
     const visit = async () => {
       await Promise.all([
-        journalReady(content.days),
+        journalReady(content, [first]),
         (dayOff !== null || content.daysOff > 0) && ticketReady(),
       ]);
       if (stage.stopped) return;
@@ -298,6 +311,7 @@ function Journal({
       await turnBook(stage, book, false);
       if (stage.stopped) return;
       await lay(book, first);
+      nextReady(first);
       if (stage.stopped || shutting.current) return;
       if (dayOff === 'used') {
         await stage.wait(calm ? 0 : 600);
@@ -364,7 +378,11 @@ function Journal({
     const focused = book.contains(document.activeElement);
     const back = to === 'months' || (at !== 'months' && to < at);
     flushSync(() => setStep('moving'));
+    // A month's first week may be far from the pages prepared so far.
+    await Promise.race([journalReady(content, [to]), stage.wait(STAMPS_MS)]);
+    if (stage.stopped || shutting.current) return;
     await turnTo(stage, book, at, to);
+    nextReady(to);
     if (stage.stopped || shutting.current) return;
     flushSync(() => setStep('reading'));
     // A page in the air can't hold the focus: on to the corner that turns the same way.

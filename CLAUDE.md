@@ -178,7 +178,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   and so does `npm run dev` with the test addresses below. `game/voyage/`: `VoyageRoundScreen` at `/play/voyage` (ten
   questions of different games, drawn by `game/RoundQuestion`, shared with `RoundView`; its clock never stops),
   `keptVoyage` (the round in `localStorage`, played or finished), `loadVoyage` (sends a finished one first, else
-  reads the voyage), `useVoyage` (for the home page too), `pickRound` (only for `voyage-rounds.mjs`, docs/voyage.md).
+  reads the voyage), `useVoyage` (for the home page too), `voyagePlace` (whether the home page keeps a place for it), `pickRound` (only for `voyage-rounds.mjs`, docs/voyage.md).
   `Voyage.arrival` is today's result, null until the round is finished; right after it (`isArriving`) the way there
   is shown once. The way in is on the home
   page (ADR 0067): `home/VoyageStrip`, in a frame of its own between the title card and the book. `voyage/Journey` is plain pictures in a
@@ -719,7 +719,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   the save's `globe` (what the round changed; null for a repeat over the limit). Both take from
   `RateLimits.progress()`, by account. `ProgressService` takes an account id.
 - Daily voyage (ADR 0068): `voyage/`. `VoyagePacks` reads the voyage's folder (`docs/voyage.md`; never the real one in
-  this public repository; `dev-voyage` is a made-up week) and opens days by date in Oslo; `VoyagePack` is its format
+  this public repository; `dev-voyage` is a made-up week without a `start`, which only `geoquiz.voyage.try-out` allows) and opens days by date in Oslo; `VoyagePack` is its format
   and checks. `GET /api/voyage`, `GET` and `POST /api/voyage/round`, `GET /api/voyage/pictures/{name}`: public, one address
   limit. Nothing about today's country before its round is done, nor about a day to come, ever (`VoyageApiTests`).
   `Streaks` (pure) works out days in a row and days off from `voyage_rounds` (V12). Answers are checked by `round/AnswerChecks`,
@@ -745,7 +745,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `deploy/names.sh hide NAME` on the server. Words no new username may have are in
   `account/UsernameWords` (ADR 0066: clear cases only, never a place or a common name).
 - Rate limits (ADR 0015): `ratelimit/`, token buckets in memory (Bucket4j in Caffeine).
-  Every API request but the health checks takes from one roomy `AddressLimit`
+  Every API request but the health checks and the voyage's pictures (`voyagePictures`) takes from one roomy `AddressLimit`
   (`security/RequestLimitFilter`, ADR 0053), before any database work; the rest are for single
   endpoints. `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,
   leaderboards, players' pages), keyed by `ClientAddress.of(request)`: the connection's address, IPv6 by

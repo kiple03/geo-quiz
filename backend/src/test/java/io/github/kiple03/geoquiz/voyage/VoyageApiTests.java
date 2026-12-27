@@ -145,6 +145,7 @@ class VoyageApiTests {
     assertThat(voyage.at("/days")).isEmpty();
     assertThat(voyage.at("/before/0/url").asString())
         .isEqualTo("/api/voyage/pictures/departure.webp");
+    assertThat(voyage.at("/beforeInk").isNull()).isTrue();
     assertThat(voyage.at("/rest/at").asInt()).isEqualTo(200);
     assertThat(voyage.at("/mist").asInt()).isEqualTo(450);
     assertThat(voyage.at("/streak").asInt()).isZero();
@@ -255,6 +256,9 @@ class VoyageApiTests {
           assertThat(day.at("/stamp/url").isMissingNode()).isFalse();
         });
     assertThat(voyage.at("/left")).isEmpty();
+    // Nor were they there when it set out.
+    assertThat(voyage.at("/beforeInk/url").asString())
+        .isEqualTo("/api/voyage/pictures/departure-ink.webp");
     finish(player, 6, 0);
 
     // A day missed after that is no early one.
@@ -267,17 +271,17 @@ class VoyageApiTests {
   }
 
   @Test
-  void aRoundStartedBeforeMidnightCanBeFinishedUntilOne() {
-    // 00:30 in Oslo on the 2nd; the round began a minute before midnight or a minute ago.
+  void aRoundCanBeFinishedUntilOneTheNextNight() {
+    // 00:30 in Oslo on the 2nd. By a device whose clock is fast it began after midnight.
     now = Instant.parse("2027-01-01T23:30:00Z");
     Map<String, Object> late = round(1, 0);
-    assertThat(player.post("/api/voyage/round", late).status()).isEqualTo(400);
-    late.put("startedAt", "2027-01-01T22:59:00Z");
     JsonNode voyage = player.post("/api/voyage/round", late).json();
     assertThat(voyage.at("/date").asString()).isEqualTo("2027-01-01");
     assertThat(voyage.at("/arrival/day/countryId").asString()).isEqualTo("NOR");
     assertThat(voyage.at("/nextAt").asString()).isEqualTo("2027-01-01T23:00:00Z");
     assertThat(player.get("/api/voyage").json().at("/streak").asInt()).isEqualTo(1);
+    // Who was there on the first day sees the departure as it was.
+    assertThat(player.get("/api/voyage").json().at("/beforeInk").isNull()).isTrue();
 
     now = Instant.parse("2027-01-02T00:00:00Z");
     assertThat(

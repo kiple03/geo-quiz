@@ -111,6 +111,7 @@ const leftIn = (nights: typeof NIGHTS) => nights.flatMap(({ left }) => left ?? [
 const voyage: Voyage = {
   date: '2027-01-07',
   before: [],
+  beforeInk: null,
   days: [...DAYS],
   streak: 6,
   ...NIGHTS[5],

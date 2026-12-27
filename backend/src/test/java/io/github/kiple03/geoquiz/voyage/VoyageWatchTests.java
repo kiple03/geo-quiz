@@ -54,7 +54,7 @@ class VoyageWatchTests {
   }
 
   private VoyageProperties properties() {
-    return new VoyageProperties(dir.toString(), url());
+    return new VoyageProperties(dir.toString(), url(), false);
   }
 
   private VoyagePacks packs() {
@@ -111,8 +111,8 @@ class VoyageWatchTests {
   void survivesAHeartbeatThatCannotBeReached() {
     betterStack.stop(0);
     new VoyageWatch(packs(), properties()).check();
-    new VoyageWatch(packs(), new VoyageProperties(dir.toString(), "not a url")).check();
-    new VoyageWatch(packs(), new VoyageProperties(dir.toString(), "")).check();
+    new VoyageWatch(packs(), new VoyageProperties(dir.toString(), "not a url", false)).check();
+    new VoyageWatch(packs(), new VoyageProperties(dir.toString(), "", false)).check();
     assertThat(calls).isEmpty();
   }
 }

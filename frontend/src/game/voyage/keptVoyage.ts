@@ -28,13 +28,37 @@ const KEY = 'geo-quiz.voyageRound';
 const ARRIVED_KEY = 'geo-quiz.voyageArrived';
 const VERSION = 1;
 
+/** What storage didn't take (blocked or full): kept for as long as the page is open. */
+let unstored: Slot | undefined;
+
 function writeSlot(slot: Slot): void {
+  const text = JSON.stringify({ version: VERSION, ...slot });
+  if (store(text)) {
+    unstored = undefined;
+    return;
+  }
+  // Again without the one from before, which must not come back instead of it: unless it is an
+  // earlier moment of the same round, so that a reload doesn't start the day's round anew.
+  const before = readStored();
+  clearKeptVoyage();
+  if (store(text)) return;
+  if (before?.kind === 'playing' && before.date === dateOf(slot)) {
+    store(JSON.stringify({ version: VERSION, ...before }));
+  }
+  unstored = slot;
+}
+
+/** Whether storage took it. */
+function store(text: string): boolean {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ version: VERSION, ...slot }));
+    localStorage.setItem(KEY, text);
+    return true;
   } catch {
-    // No storage: the round goes on, but can't be come back to.
+    return false;
   }
 }
+
+const dateOf = (slot: Slot) => (slot.kind === 'playing' ? slot.date : slot.round.date);
 
 export const keepPlayingVoyage = (playing: PlayingVoyage) =>
   writeSlot({ kind: 'playing', ...playing });
@@ -43,6 +67,7 @@ export const keepFinishedVoyage = (finished: FinishedVoyage) =>
   writeSlot({ kind: 'finished', ...finished });
 
 export function clearKeptVoyage(): void {
+  unstored = undefined;
   try {
     localStorage.removeItem(KEY);
   } catch {
@@ -104,7 +129,20 @@ export function clearArriving(): void {
   }
 }
 
-function readSlot(): Slot | undefined {
+/** Whether this is still what is kept: an answer from the server may come after a newer one. */
+export function isStillKept({ round, owner }: FinishedVoyage): boolean {
+  const slot = readSlot();
+  return (
+    slot?.kind === 'finished' &&
+    slot.owner === owner &&
+    slot.round.date === round.date &&
+    slot.round.startedAt === round.startedAt
+  );
+}
+
+const readSlot = () => unstored ?? readStored();
+
+function readStored(): Slot | undefined {
   try {
     const stored = localStorage.getItem(KEY);
     return stored === null ? undefined : parseSlot(JSON.parse(stored));

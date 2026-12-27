@@ -82,6 +82,7 @@ final class VoyageViews {
    * @param start the voyage's first day
    * @param length how many days it has
    * @param before what the first day sets out from
+   * @param beforeInk the same in ink lines, for a player who missed that day; else null
    * @param days the days behind the player, from {@code start} on, also those before they joined
    * @param streak days in a row, this one not counted
    * @param dayOffUsed whether a day off saved the day before this one
@@ -92,6 +93,7 @@ final class VoyageViews {
       LocalDate start,
       int length,
       List<PictureView> before,
+      PictureView beforeInk,
       List<DayView> days,
       int streak,
       Stop rest,

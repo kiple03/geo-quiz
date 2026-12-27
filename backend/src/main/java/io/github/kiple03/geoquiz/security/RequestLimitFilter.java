@@ -16,13 +16,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /**
  * One roomy limit on every API request by client address (ADR 0053), on top of the limits of single
  * endpoints. Before every other filter of ours, Spring Session's too, so a refused request costs no
- * database work. Health checks don't count: Caddy and Docker ask all the time.
+ * database work. Health checks don't count: Caddy and Docker ask all the time. The voyage's
+ * pictures have a limit of their own (ADR 0068).
  */
 @Component
 @Order(SessionRepositoryFilter.DEFAULT_ORDER - 2)
 class RequestLimitFilter extends OncePerRequestFilter {
 
   private static final String HEALTH = "/api/health";
+  private static final String VOYAGE_PICTURES = "/api/voyage/pictures/";
 
   private final RateLimits limits;
   private final SecurityProblems problems;
@@ -43,7 +45,8 @@ class RequestLimitFilter extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
     try {
-      limits.requests().take(ClientAddress.of(request));
+      boolean picture = request.getRequestURI().startsWith(VOYAGE_PICTURES);
+      (picture ? limits.voyagePictures() : limits.requests()).take(ClientAddress.of(request));
     } catch (TooManyRequestsException e) {
       // Spring Security, which sets these on every other answer, hasn't run yet.
       response.setHeader("X-Content-Type-Options", "nosniff");
