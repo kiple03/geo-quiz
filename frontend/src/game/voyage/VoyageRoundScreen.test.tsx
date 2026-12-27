@@ -97,6 +97,29 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
     expect(playingVoyage(undefined)!.state.askedAt).toBe(askedAt);
   });
 
+  it('has a clean map for every question, without the answers before it', async () => {
+    const voyage = await server();
+    const [pick, type] = day().questions;
+    const questions = [pick, { ...type, modeId: 'map-click' }, { ...pick, targetId: second.id }];
+    voyage.round.mockResolvedValue({ ...day(), questions });
+    const { container } = renderApp('/play/voyage', { voyage });
+    const kinds = ['asked', 'correct', 'wrong', 'reveal', 'past-correct', 'past-wrong'];
+    const marks = kinds.map((kind) => `.world-map__shape--${kind}`).join();
+    const marked = () =>
+      [...container.querySelectorAll(`${marks}, .inset-map-answer`)].map((shape) =>
+        shape.getAttribute('data-id'),
+      );
+    await answerFirst();
+    // "Which country is marked?": only that one is.
+    const field = await screen.findByRole('textbox');
+    await waitFor(() => expect(new Set(marked())).toEqual(new Set([second.id])));
+    await userEvent.type(field, `${second.name}{Enter}`);
+    expect(new Set(marked())).toEqual(new Set([second.id]));
+    await userEvent.click(await screen.findByRole('button', { name: 'Next question' }));
+    expect(await screen.findByText(/Question 3 of 3/)).toBeInTheDocument();
+    expect(marked()).toEqual([]);
+  });
+
   it('is only for the player who left it, and only until its day is over', async () => {
     const voyage = await server();
     renderApp('/play/voyage', { voyage, auth: ann });

@@ -184,6 +184,8 @@ function DayRound({ kept, username, data }: DayRoundProps) {
       // The map goes on from where it was only if it was on screen just before.
       firstShown={state.current === firstShown || questions[state.current - 1]?.modeId !== modeId}
       finishLabel="Finish"
+      // Marks from other games would mislead: "Which country is marked?"
+      cleanMap
     />
   );
 }

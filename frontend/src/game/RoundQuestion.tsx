@@ -28,6 +28,8 @@ interface RoundQuestionProps {
   firstShown: boolean;
   /** The button after the last question. */
   finishLabel: string;
+  /** Every question has a clean map, without the answers before it. */
+  cleanMap?: boolean;
 }
 
 /**
@@ -43,6 +45,7 @@ function RoundQuestion({
   config,
   firstShown,
   finishLabel,
+  cleanMap = false,
 }: RoundQuestionProps) {
   const feedback = lastAnswer(state);
 
@@ -80,9 +83,13 @@ function RoundQuestion({
   }, [dispatch, autoAdvanceMs, state.answers.length]);
 
   const { answers, questions: asked, current } = state;
+  const history = useMemo(
+    () => (cleanMap ? [] : answers.slice(0, current)),
+    [cleanMap, answers, current],
+  );
   const past = useMemo(
-    () => answers.slice(0, current).map(({ correct }, i) => ({ id: asked[i].targetId, correct })),
-    [answers, asked, current],
+    () => history.map(({ correct }, i) => ({ id: asked[i].targetId, correct })),
+    [history, asked],
   );
 
   const question = currentQuestion(state);
@@ -135,7 +142,7 @@ function RoundQuestion({
         data={data}
         config={config}
         question={question}
-        history={state.answers.slice(0, state.current)}
+        history={history}
         firstShown={firstShown}
         feedback={feedback}
         onAnswer={answer}
