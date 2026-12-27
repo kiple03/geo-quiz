@@ -94,6 +94,9 @@ need Docker running.
 - A visit is `GET /api/session?visit=true`, asked once when the site opens. A logged-out game is counted
   by the `/place` endpoints and by `POST /api/voyage/round` unless `?again=true`. Saved games and accounts
   are counted from their own tables.
+- The statistics page (ADR 0071): `GET /api/statistics` is only for the admin's account
+  (`geoquiz.admin.account-id`, set by `deploy/admin.sh`; empty: nobody). Anyone else gets the 404 of an
+  unknown address. A new kind of game with a table of its own goes in `StatisticsService.GAMES`.
 
 ## Rate limits (ADR 0015)
 

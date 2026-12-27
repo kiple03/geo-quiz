@@ -130,8 +130,8 @@ function Numbers({ statistics }: { statistics: Statistics }) {
       </fieldset>
       <HeightProfile curve={curveOf(statistics, figure, days)} label={figure.label} />
       <p className="statistics-players note">
-        {formatCount(players)} registered players, {formatCount(activePlayers)} of them played in
-        the last 7 days
+        {formatCount(players)} registered {players === 1 ? 'player' : 'players'},{' '}
+        {formatCount(activePlayers)} of them played in the last 7 days
       </p>
       <Games statistics={statistics} days={days} />
     </section>
