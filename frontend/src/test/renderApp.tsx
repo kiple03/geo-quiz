@@ -62,7 +62,7 @@ interface RenderAppOptions {
   progress?: Partial<ProgressApi>;
   /** Replaces other players' pages; by default there is no player. */
   players?: Partial<PlayersApi>;
-  /** Replaces the owner's statistics; by default nobody is the owner. */
+  /** Replaces the admin's statistics; the admin is `auth`'s user with `admin: true`. */
   statistics?: Partial<StatisticsApi>;
   /** Replaces some voyage calls; by default the made-up week, before today's round. */
   voyage?: Partial<VoyageApi>;

@@ -24,7 +24,7 @@ export interface Statistics {
 }
 
 /**
- * The owner's statistics (ADR 0071). An interface so tests can pass their own; the app uses
+ * The admin's statistics (ADR 0071). An interface so tests can pass their own; the app uses
  * `statisticsApi`. Rejects with an `ApiError`: a 404 for every other player, as for an address
  * that doesn't exist, and a 401 logged out.
  */

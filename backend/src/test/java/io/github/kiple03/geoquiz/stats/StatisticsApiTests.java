@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import io.github.kiple03.geoquiz.TestcontainersConfiguration;
+import io.github.kiple03.geoquiz.account.AdminProperties;
 import io.github.kiple03.geoquiz.auth.BrowserClient;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Response;
 import java.time.LocalDate;
@@ -22,7 +23,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 
-/** The owner's statistics over HTTP (ADR 0071): who gets them, and that the numbers are right. */
+/** The admin's statistics over HTTP (ADR 0071): who gets them, and that the numbers are right. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
 class StatisticsApiTests {
@@ -35,7 +36,7 @@ class StatisticsApiTests {
   @Autowired private DailyCounts counts;
 
   /** Whose id is only known once they have registered. */
-  @MockitoBean private StatisticsProperties properties;
+  @MockitoBean private AdminProperties properties;
 
   @BeforeEach
   void nothingYet() {
@@ -50,10 +51,10 @@ class StatisticsApiTests {
     return browser;
   }
 
-  private BrowserClient owner() {
-    BrowserClient owner = registered("Marit");
-    when(properties.isOwner(idOf("Marit"))).thenReturn(true);
-    return owner;
+  private BrowserClient admin() {
+    BrowserClient admin = registered("Marit");
+    when(properties.isAdmin(idOf("Marit"))).thenReturn(true);
+    return admin;
   }
 
   private long idOf(String username) {
@@ -127,15 +128,29 @@ class StatisticsApiTests {
   }
 
   @Test
+  void theSessionSaysWhoTheAdminIs() {
+    BrowserClient admin = admin();
+    assertThat(admin.get("/api/session").json().at("/user/admin").asBoolean()).isTrue();
+    BrowserClient again = new BrowserClient(port);
+    again.get("/api/session");
+    Response login =
+        again.post("/api/auth/login", new BrowserClient.Credentials("marit", "correct horse"));
+    assertThat(login.json().get("admin").asBoolean()).isTrue();
+
+    BrowserClient player = registered("Player");
+    assertThat(player.get("/api/session").json().at("/user/admin").asBoolean()).isFalse();
+  }
+
+  @Test
   void isNobodysWithoutTheSetting() {
-    assertThat(new StatisticsProperties(null).isOwner(1)).isFalse();
-    assertThat(new StatisticsProperties(1L).isOwner(1)).isTrue();
-    assertThat(new StatisticsProperties(1L).isOwner(2)).isFalse();
+    assertThat(new AdminProperties(null).isAdmin(1)).isFalse();
+    assertThat(new AdminProperties(1L).isAdmin(1)).isTrue();
+    assertThat(new AdminProperties(1L).isAdmin(2)).isFalse();
   }
 
   @Test
   void countsEachKindOfGameOnItsDayInOslo() {
-    BrowserClient owner = owner();
+    BrowserClient admin = admin();
     LocalDate day = TODAY.minusDays(10);
     long ida = player("Ida", startOf(day));
     long ola = player("Ola", startOf(day).minusSeconds(1));
@@ -159,7 +174,7 @@ class StatisticsApiTests {
         .param("day", day)
         .update();
 
-    JsonNode statistics = owner.get("/api/statistics").json();
+    JsonNode statistics = admin.get("/api/statistics").json();
     assertThat(lines(statistics))
         .containsExactly(
             day.minusDays(1) + " logged-in:map-click 1",
@@ -176,13 +191,13 @@ class StatisticsApiTests {
     assertThat(statistics.get("since").asString()).isEqualTo(day.minusDays(1).toString());
     assertThat(statistics.get("visitsSince").asString()).isEqualTo(day.toString());
     assertThat(statistics.get("players").asInt()).isEqualTo(3);
-    // Only Ida: Ola's last game was ten days ago, and the owner has none.
+    // Only Ida: Ola's last game was ten days ago, and the admin has none.
     assertThat(statistics.get("activePlayers").asInt()).isEqualTo(1);
   }
 
   @Test
   void leavesOutWhatIsOlderThanAYear() {
-    BrowserClient owner = owner();
+    BrowserClient admin = admin();
     LocalDate first = TODAY.minusDays(StatisticsService.DAYS - 1);
     long ida = player("Ida", startOf(first).minusDays(40));
     round(ida, startOf(first).minusSeconds(1));
@@ -191,7 +206,7 @@ class StatisticsApiTests {
         .param("before", first.minusDays(1))
         .param("first", first)
         .update();
-    JsonNode statistics = owner.get("/api/statistics").json();
+    JsonNode statistics = admin.get("/api/statistics").json();
     assertThat(lines(statistics))
         .containsExactly(
             first + " logged-in:map-click 1", first + " visit 6", TODAY + " new-player 1");
@@ -200,8 +215,8 @@ class StatisticsApiTests {
 
   @Test
   void saysWhatIsNotKnownYet() {
-    BrowserClient owner = owner();
-    JsonNode statistics = owner.get("/api/statistics").json();
+    BrowserClient admin = admin();
+    JsonNode statistics = admin.get("/api/statistics").json();
     assertThat(statistics.get("visitsSince").isNull()).isTrue();
     assertThat(statistics.get("activePlayers").asInt()).isZero();
   }

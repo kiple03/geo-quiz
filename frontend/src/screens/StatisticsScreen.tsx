@@ -27,15 +27,16 @@ type Loaded =
   | { status: 'error'; message: string };
 
 /**
- * How much the site is used (ADR 0071), `/statistics`, for its owner alone. The server knows who
- * that is; for anyone else this is a page that doesn't exist.
+ * How much the site is used (ADR 0071), `/statistics`, for its admin alone. The server
+ * checks who that is; for anyone else this is a page that doesn't exist.
  */
 function StatisticsScreen() {
   const { state } = useAuth();
   if (state.status === 'loading') return <p>Loading…</p>;
-  if (state.status === 'anonymous') return <NotFound />;
-  // Its own for each account: the next one in this browser isn't the owner.
-  return <Loader key={state.status === 'user' ? state.user.username : ''} />;
+  if (state.status === 'anonymous' || (state.status === 'user' && !state.user.admin)) {
+    return <NotFound />;
+  }
+  return <Loader />;
 }
 
 function useStatistics(): { result: Loaded; retry: () => void } {

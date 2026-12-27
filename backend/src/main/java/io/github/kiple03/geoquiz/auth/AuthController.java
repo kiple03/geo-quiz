@@ -2,6 +2,7 @@ package io.github.kiple03.geoquiz.auth;
 
 import io.github.kiple03.geoquiz.account.AccountService;
 import io.github.kiple03.geoquiz.account.AccountUser;
+import io.github.kiple03.geoquiz.account.AdminProperties;
 import io.github.kiple03.geoquiz.account.PasswordRules;
 import io.github.kiple03.geoquiz.account.User;
 import io.github.kiple03.geoquiz.account.UsernameRules;
@@ -26,7 +27,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -49,6 +49,7 @@ class AuthController {
   private final UsernameRules usernames;
   private final PasswordRules passwords;
   private final DailyCounts counts;
+  private final AdminProperties admin;
 
   AuthController(
       AccountService accounts,
@@ -57,7 +58,8 @@ class AuthController {
       RateLimits limits,
       UsernameRules usernames,
       PasswordRules passwords,
-      DailyCounts counts) {
+      DailyCounts counts,
+      AdminProperties admin) {
     this.accounts = accounts;
     this.authenticationManager = authenticationManager;
     this.sessionLogin = sessionLogin;
@@ -65,6 +67,11 @@ class AuthController {
     this.usernames = usernames;
     this.passwords = passwords;
     this.counts = counts;
+    this.admin = admin;
+  }
+
+  private UserResponse userResponse(AccountUser user) {
+    return new UserResponse(user.getUsername(), admin.isAdmin(user.id()));
   }
 
   /**
@@ -77,12 +84,12 @@ class AuthController {
    */
   @GetMapping("/session")
   SessionResponse session(
-      @AuthenticationPrincipal UserDetails user,
+      @AuthenticationPrincipal AccountUser user,
       CsrfToken csrfToken,
       @RequestParam(defaultValue = "false") boolean visit) {
     if (visit) counts.visit();
     csrfToken.getToken(); // loads the deferred token, which writes its cookie
-    return new SessionResponse(user == null ? null : new UserResponse(user.getUsername()));
+    return new SessionResponse(user == null ? null : userResponse(user));
   }
 
   /**
@@ -126,7 +133,7 @@ class AuthController {
         UsernamePasswordAuthenticationToken.authenticated(player, null, player.getAuthorities()),
         request,
         response);
-    return new UserResponse(user.username());
+    return userResponse(player);
   }
 
   /**
@@ -179,6 +186,6 @@ class AuthController {
     }
     limits.loginAccount().giveBack(account);
     sessionLogin.logIn(authentication, request, response);
-    return new UserResponse(authentication.getName());
+    return userResponse((AccountUser) authentication.getPrincipal());
   }
 }

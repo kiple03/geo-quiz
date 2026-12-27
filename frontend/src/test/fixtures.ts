@@ -229,7 +229,7 @@ export function fakePlayersApi(): PlayersApi {
   };
 }
 
-/** The statistics for tests (ADR 0071): as for every player but the owner, there are none. */
+/** The statistics for tests (ADR 0071): as for every player but the admin, there are none. */
 export function fakeStatisticsApi(): StatisticsApi {
   return {
     read: () => Promise.reject(new ApiError('Not found.', { status: 404, reachedApi: true })),

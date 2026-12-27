@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../data/api';
 import type { Statistics } from '../data/statistics';
+import { openAccountMenu } from '../test/accountMenu';
 import { renderApp } from '../test/renderApp';
 
 const TODAY = Date.UTC(2027, 0, 28) / 86_400_000;
@@ -20,12 +21,13 @@ const statistics: Statistics = {
   ],
 };
 
-const auth = { getSession: () => Promise.resolve({ username: 'Ann' }) };
-const owner = { auth, statistics: { read: () => Promise.resolve(statistics) } };
+const player = { getSession: () => Promise.resolve({ username: 'Ann' }) };
+const auth = { getSession: () => Promise.resolve({ username: 'Ann', admin: true }) };
+const admin = { auth, statistics: { read: () => Promise.resolve(statistics) } };
 
 describe('StatisticsScreen', () => {
   it('shows the last four weeks, with the curve of the visits', async () => {
-    renderApp('/statistics', owner);
+    renderApp('/statistics', admin);
     expect(await screen.findByRole('heading', { name: 'Statistics' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: '4 weeks' })).toBeChecked();
     expect(screen.getByRole('radio', { name: '176 Visits' })).toBeChecked();
@@ -41,7 +43,7 @@ describe('StatisticsScreen', () => {
 
   it('follows the period and the figure', async () => {
     const user = userEvent.setup();
-    renderApp('/statistics', owner);
+    renderApp('/statistics', admin);
     await user.click(await screen.findByRole('radio', { name: '7 days' }));
     expect(screen.getByRole('radio', { name: '12 Visits' })).toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: '9 Games finished' }));
@@ -50,13 +52,31 @@ describe('StatisticsScreen', () => {
     ).toBeInTheDocument();
   });
 
-  it('is a page that doesn’t exist for every other player', async () => {
+  it('is in the admin’s menu', async () => {
+    const user = userEvent.setup();
+    renderApp('/', admin);
+    await openAccountMenu(user);
+    await user.click(screen.getByRole('link', { name: 'Statistics' }));
+    expect(await screen.findByRole('heading', { name: 'Statistics' })).toBeInTheDocument();
+  });
+
+  it('is a page that doesn’t exist for every other player, and not in their menu', async () => {
+    const user = userEvent.setup();
+    const read = vi.fn(admin.statistics.read);
+    renderApp('/statistics', { auth: player, statistics: { read } });
+    expect(await screen.findByRole('heading', { name: 'Off the map' })).toBeInTheDocument();
+    expect(read).not.toHaveBeenCalled();
+    await openAccountMenu(user);
+    expect(screen.queryByRole('link', { name: 'Statistics' })).toBeNull();
+  });
+
+  it('believes the server when it says the account isn’t the admin’s', async () => {
     renderApp('/statistics', { auth });
     expect(await screen.findByRole('heading', { name: 'Off the map' })).toBeInTheDocument();
   });
 
   it('is the same logged out, without asking', async () => {
-    const read = vi.fn(owner.statistics.read);
+    const read = vi.fn(admin.statistics.read);
     renderApp('/statistics', { statistics: { read } });
     expect(await screen.findByRole('heading', { name: 'Off the map' })).toBeInTheDocument();
     expect(read).not.toHaveBeenCalled();
@@ -65,7 +85,7 @@ describe('StatisticsScreen', () => {
   it('says when the server can’t be reached, and tries again', async () => {
     const user = userEvent.setup();
     const read = vi
-      .fn(owner.statistics.read)
+      .fn(admin.statistics.read)
       .mockRejectedValueOnce(new ApiError('Down', { status: 0, reachedApi: false }));
     renderApp('/statistics', { auth, statistics: { read } });
     expect(await screen.findByRole('alert')).toHaveTextContent('Can’t reach the server right now.');

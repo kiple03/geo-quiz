@@ -1,4 +1,4 @@
-/* The owner's statistics (ADR 0071): four figures, a height profile of one, the games. */
+/* The admin's statistics (ADR 0071): four figures, a height profile of one, the games. */
 .statistics {
   --logged-in: light-dark(#0f74a0, #3f93bd);
   --logged-out: light-dark(#b5562f, #cc6a40);

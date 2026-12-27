@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { NavLink, matchPath, useLocation } from 'react-router';
 import { IslandMark } from '../ui/Island';
-import { AccountIcon, LogOutIcon, UnknownIslandIcon } from '../ui/headerIcons';
+import { AccountIcon, LogOutIcon, ProfileIcon, UnknownIslandIcon } from '../ui/headerIcons';
 import { isPlainClick } from '../ui/isPlainClick';
 import { useAuth } from './authContext';
 import { authLinkState } from './returnTo';
@@ -46,7 +46,7 @@ function swallowNextClick() {
  * The header's account links (ADR 0011, ADR 0018 Components). Logged out: "Log in" and
  * an outlined "Register"; up to 900px wide "Log in" alone, with an unknown island as its
  * icon (ADR 0061; its page leads to Register). Logged in: the player's name, with their island as its mark, opens
- * a menu (Account, Log out) that unfolds like a folded map. It is a
+ * a menu (Account, Log out, and Statistics for the admin) that unfolds like a folded map. It is a
  * disclosure (a button and a list of links), not an ARIA menu: Tab moves through it.
  * Escape closes it and puts focus back on the name; so does picking a page. A click
  * outside (which does nothing else on the page), focus leaving it, or any navigation
@@ -207,7 +207,15 @@ export function AccountNav() {
                   Account
                 </NavLink>
               </li>
-              <li style={{ '--fold': 1 } as CSSProperties}>
+              {state.user.admin && (
+                <li style={{ '--fold': 1 } as CSSProperties}>
+                  <NavLink to="/statistics" className="fold-menu-item" onClick={pickPage}>
+                    <ProfileIcon className="fold-menu-icon" />
+                    Statistics
+                  </NavLink>
+                </li>
+              )}
+              <li style={{ '--fold': state.user.admin ? 2 : 1 } as CSSProperties}>
                 <button
                   type="button"
                   className="fold-menu-item"

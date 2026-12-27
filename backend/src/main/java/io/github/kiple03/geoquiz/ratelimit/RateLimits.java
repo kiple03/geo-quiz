@@ -101,7 +101,7 @@ public class RateLimits {
     return progress;
   }
 
-  /** The owner's statistics (ADR 0071), by lower-cased username. */
+  /** The admin's statistics (ADR 0071), by lower-cased username. */
   public RateLimit statistics() {
     return statistics;
   }

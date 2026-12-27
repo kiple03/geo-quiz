@@ -319,14 +319,20 @@ What it said: `journalctl -t paper-globe-voyage` (as `root`).
   ./names.sh hidden      # who is hidden now
   ```
 
-- **The statistics page** (ADR 0071): `/statistics` opens for one account. Find its id on the
-  server, put it in `.env` as `STATISTICS_OWNER_ID=`, then `docker compose up -d --wait`:
+- **The admin account** (ADR 0071), the only one that can open `/statistics`:
+  1. Register an account for it on the site. Not your own, and with a name nobody would guess
+     ("admin" can't be registered), a long password used nowhere else, and an email address, so you
+     can get back in.
+  2. On the server, as `deploy`:
 
-  ```sh
-  cd /opt/paper-globe
-  docker compose exec -T db psql -U geoquiz -qAt \
-    -c "SELECT id FROM users WHERE lower(username) = lower('NAME')"
-  ```
+     ```sh
+     cd /opt/paper-globe
+     ./admin.sh set NAME   # also hides its player page; the backend starts again
+     ./admin.sh show       # who it is now
+     ./admin.sh none       # nobody
+     ```
+
+  3. Log in with it: "Statistics" is in the menu under its name.
 
 - **Stop deploys**: set `DEPLOY_ENABLED` to `false`.
 
