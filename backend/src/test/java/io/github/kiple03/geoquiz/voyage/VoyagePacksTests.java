@@ -134,6 +134,16 @@ class VoyagePacksTests {
     assertThat(packs(true).current().orElseThrow().start()).isEqualTo(LocalDate.of(2026, 12, 25));
   }
 
+  @Test
+  void onlyAVoyageToTryOutHasItsPicturesInAnotherFolder() throws IOException {
+    Map<String, Object> voyage = TestVoyage.json();
+    voyage.put("pictures", "elsewhere");
+    TestVoyage.write(dir, voyage);
+    assertThat(packs().picture("day-1.webp")).contains(dir.resolve("pictures/day-1.webp"));
+    // Nothing is in that folder, so the voyage can't be used.
+    assertThat(packs(true).current()).isEmpty();
+  }
+
   /** It would show every day to come. */
   @Test
   void theHostedSiteRefusesAVoyageThatLostItsStart() throws IOException {
