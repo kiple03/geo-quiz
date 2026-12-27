@@ -93,6 +93,25 @@ describe('VoyageScreen', () => {
     expect(veils().map((mist) => mist.getAttribute('src'))).toEqual(['mist-6.webp', 'mist-7.webp']);
   }, 15_000);
 
+  it('rests at the crew far into the voyage, where the painting isn’t whole px high', async () => {
+    const week = (await createTrialVoyageApi().voyage())!;
+    const box = { clientHeight: 279, clientWidth: 390, scrollWidth: 100_000 };
+    for (const [name, value] of Object.entries(box)) {
+      vi.spyOn(Element.prototype, name as keyof typeof box, 'get').mockReturnValue(value);
+    }
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 390, 278.5),
+    );
+    try {
+      const rest = { ride: 'boat', at: 200_000 } as const;
+      renderApp('/voyage', { voyage: { voyage: () => Promise.resolve({ ...week, rest }) } });
+      const view = await screen.findByRole('region', { name: 'The journey so far' });
+      expect(view.scrollLeft).toBeCloseTo((200_000 / 800) * 278.5 - 390 / 2);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it('is on day 1 again after missed days, without calling it their first', async () => {
     const week = (await createTrialVoyageApi().voyage())!;
     renderApp('/voyage', { voyage: { voyage: () => Promise.resolve({ ...week, streak: 0 }) } });

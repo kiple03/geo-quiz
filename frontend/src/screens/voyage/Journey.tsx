@@ -336,11 +336,17 @@ function usePainting(
   return check;
 }
 
+/**
+ * Exact, as `--px` in the CSS is. `clientHeight` is rounded: by the end of a painting this long,
+ * places worked out from it are hundreds of px off.
+ */
+const heightOf = (view: Element) => view.getBoundingClientRect().height;
+
 /** Where the view rests: with a place on the painting in the middle, or at the end. */
 function restOf(view: HTMLElement, resting: number | 'end'): number {
   const end = Math.max(0, view.scrollWidth - view.clientWidth);
   if (resting === 'end') return end;
-  const at = (resting / 800) * view.clientHeight - view.clientWidth / 2;
+  const at = (resting / 800) * heightOf(view) - view.clientWidth / 2;
   return Math.min(end, Math.max(0, at));
 }
 
@@ -363,20 +369,20 @@ function useKeptPlace(
     const view = viewRef.current;
     if (!view || typeof ResizeObserver === 'undefined') return;
     const rest = () => restOf(view, restingRef.current);
-    let height = view.clientHeight;
+    let height = heightOf(view);
     let width = view.clientWidth;
     let middle = view.scrollLeft + width / 2;
     let atRest = true;
     const note = () => {
       // A resize scrolls too: only a scroll at the known size is the player's.
-      if (view.clientHeight !== height || view.clientWidth !== width) return;
+      if (heightOf(view) !== height || view.clientWidth !== width) return;
       middle = view.scrollLeft + width / 2;
       atRest = Math.abs(view.scrollLeft - rest()) <= AT_REST;
     };
     const observer = new ResizeObserver(() => {
-      if (view.clientHeight === height && view.clientWidth === width) return;
-      middle *= view.clientHeight / height;
-      height = view.clientHeight;
+      if (heightOf(view) === height && view.clientWidth === width) return;
+      middle *= heightOf(view) / height;
+      height = heightOf(view);
       width = view.clientWidth;
       view.scrollLeft = atRest ? rest() : middle - width / 2;
     });
@@ -400,11 +406,11 @@ function useDayInView(
   const [index, setIndex] = useState(-1);
   const find = useCallback(() => {
     const view = viewRef.current;
-    if (!view || view.clientHeight === 0) return -1;
+    if (!view || heightOf(view) === 0) return -1;
     if (mist === null && view.scrollLeft >= view.scrollWidth - view.clientWidth - AT_REST) {
       return -1;
     }
-    const middle = ((view.scrollLeft + view.clientWidth / 2) / view.clientHeight) * 800;
+    const middle = ((view.scrollLeft + view.clientWidth / 2) / heightOf(view)) * 800;
     if (mist !== null && middle > mist + DEEP) return -1;
     return days.findLastIndex((day) => middle >= day.from);
   }, [viewRef, days, mist]);
@@ -493,7 +499,7 @@ function useSailing(
       const trip = planTrip(way, arrival.docks);
       const duration = Math.max(danger ? STORM_MS : 0, trip.length * 1000);
       const film = filmer(duration);
-      const unit = view.clientHeight / 800;
+      const unit = heightOf(view) / 800;
       const seconds = (t: number) => (t * duration) / 1000;
 
       // It sets off from where the journey rests.
@@ -551,7 +557,7 @@ const SOFT = 400;
 
 /** Where the view rests in it: the end of `.journey-strip--danger`, worked out as there. */
 function dangerRest(view: HTMLElement, { mist, rest }: Voyage): number {
-  const unit = view.clientHeight / 800;
+  const unit = heightOf(view) / 800;
   const width = view.clientWidth;
   return window.matchMedia?.('(min-width: 700px)').matches
     ? rest.at * unit - width / 2
@@ -572,7 +578,7 @@ function throughStorm(
   gone: (t: number) => number,
   duration: number,
 ) {
-  const unit = view.clientHeight / 800;
+  const unit = heightOf(view) / 800;
   const start = view.scrollLeft;
   const { danger, rest } = voyage;
   if (!danger) return;
