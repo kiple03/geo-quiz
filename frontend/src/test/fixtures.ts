@@ -15,6 +15,7 @@ import { createGameData, type DatasetLoaders } from '../data/load';
 import type { PlayersApi } from '../data/players';
 import type { ProgressApi } from '../data/progress';
 import type { BoardPlace, RoundsApi, SavedRound, SettingsBest } from '../data/rounds';
+import type { StatisticsApi } from '../data/statistics';
 import type { Country } from '../data/types';
 import { parseWorld } from '../data/validate';
 
@@ -225,6 +226,13 @@ export function fakePlayersApi(): PlayersApi {
   return {
     player: () =>
       Promise.reject(new ApiError('There is no such player.', { status: 404, reachedApi: true })),
+  };
+}
+
+/** The statistics for tests (ADR 0071): as for every player but the owner, there are none. */
+export function fakeStatisticsApi(): StatisticsApi {
+  return {
+    read: () => Promise.reject(new ApiError('Not found.', { status: 404, reachedApi: true })),
   };
 }
 

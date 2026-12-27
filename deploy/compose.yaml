@@ -47,6 +47,7 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME:?}
       MAIL_PASSWORD: ${MAIL_PASSWORD:?}
       VOYAGE_HEARTBEAT_URL: ${VOYAGE_HEARTBEAT_URL:-}
+      STATISTICS_OWNER_ID: ${STATISTICS_OWNER_ID:-}
     volumes:
       - ./voyage:/voyage:ro # the Daily voyage's days, brought by voyage.sh
     # Time to finish open requests (30 s at most), then background work (10 s), then queued mail (10 s).

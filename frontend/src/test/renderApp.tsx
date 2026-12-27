@@ -20,6 +20,8 @@ import { PlayersApiContext } from '../data/playersContext';
 import type { ProgressApi } from '../data/progress';
 import { ProgressApiContext } from '../data/progressContext';
 import type { RoundsApi } from '../data/rounds';
+import type { StatisticsApi } from '../data/statistics';
+import { StatisticsApiContext } from '../data/statisticsContext';
 import type { VoyageApi } from '../data/voyage';
 import { VoyageApiContext } from '../data/voyageContext';
 import { createTrialVoyageApi } from '../data/voyageTrial/trialVoyage';
@@ -35,6 +37,7 @@ import {
   fakePlayersApi,
   fakeProgressApi,
   fakeRoundsApi,
+  fakeStatisticsApi,
   fixtureLoaders,
 } from './fixtures';
 
@@ -59,6 +62,8 @@ interface RenderAppOptions {
   progress?: Partial<ProgressApi>;
   /** Replaces other players' pages; by default there is no player. */
   players?: Partial<PlayersApi>;
+  /** Replaces the owner's statistics; by default nobody is the owner. */
+  statistics?: Partial<StatisticsApi>;
   /** Replaces some voyage calls; by default the made-up week, before today's round. */
   voyage?: Partial<VoyageApi>;
   /** A browser that never showed the intro (ADR 0051); by default it has. */
@@ -81,6 +86,7 @@ export function renderApp(
     areaResults,
     progress,
     players,
+    statistics,
     voyage,
     firstVisit = false,
     beside,
@@ -99,10 +105,12 @@ export function renderApp(
                     <VoyageApiContext value={{ ...createTrialVoyageApi(), ...voyage }}>
                       <AreaLoadersContext value={{ ...fixtureAreaLoaders, ...areaLoaders }}>
                         <AreaResultsApiContext value={{ ...fakeAreaResultsApi(), ...areaResults }}>
-                          <MemoryRouter initialEntries={[path]}>
-                            <App />
-                            {beside}
-                          </MemoryRouter>
+                          <StatisticsApiContext value={{ ...fakeStatisticsApi(), ...statistics }}>
+                            <MemoryRouter initialEntries={[path]}>
+                              <App />
+                              {beside}
+                            </MemoryRouter>
+                          </StatisticsApiContext>
                         </AreaResultsApiContext>
                       </AreaLoadersContext>
                     </VoyageApiContext>

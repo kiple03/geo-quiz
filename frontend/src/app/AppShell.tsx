@@ -42,10 +42,11 @@ function AppShell() {
       game.params.modeId === AREAS_ID ||
       location.pathname === `/play/${VOYAGE_ID}`);
   // The player's page is one page with two tabs (ADR 0057): the same paper under both, and
-  // under other players' pages (ADR 0060).
+  // under other players' pages (ADR 0060) and the owner's statistics (ADR 0071).
   const oldPaper =
     location.pathname === '/me' ||
     location.pathname === '/scores' ||
+    location.pathname === '/statistics' ||
     matchPath('/players/:username', location.pathname) !== null;
   const voyage = location.pathname === '/voyage';
   const allBoards = location.pathname === '/leaderboard';

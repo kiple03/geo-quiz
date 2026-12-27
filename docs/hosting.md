@@ -319,6 +319,15 @@ What it said: `journalctl -t paper-globe-voyage` (as `root`).
   ./names.sh hidden      # who is hidden now
   ```
 
+- **The statistics page** (ADR 0071): `/statistics` opens for one account. Find its id on the
+  server, put it in `.env` as `STATISTICS_OWNER_ID=`, then `docker compose up -d --wait`:
+
+  ```sh
+  cd /opt/paper-globe
+  docker compose exec -T db psql -U geoquiz -qAt \
+    -c "SELECT id FROM users WHERE lower(username) = lower('NAME')"
+  ```
+
 - **Stop deploys**: set `DEPLOY_ENABLED` to `false`.
 
 ## Backups

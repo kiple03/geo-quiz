@@ -76,3 +76,4 @@ supersede it with a new one.
 | [0068](0068-the-daily-voyage.md)                      | The Daily voyage's round, days and pictures                   | Accepted                                          |
 | [0069](0069-states-and-counties.md)                   | States and counties, a game of its own                        | Accepted                                          |
 | [0070](0070-totals-per-day.md)                        | Totals per day instead of visitor tracking                    | Accepted                                          |
+| [0071](0071-statistics-page.md)                       | The owner's statistics page                                   | Accepted                                          |
