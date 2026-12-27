@@ -20,6 +20,7 @@ import Crew, { LeftBehind } from './rides/Crew';
 import { filmTrip, filmer } from './rides/film';
 import { ridePictures } from './rides/rides';
 import {
+  ashoreAt,
   gently,
   joinsToday,
   lastPart,
@@ -83,6 +84,8 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
   const middle = now ? middleOf(now) : restsAt(voyage);
   const { mist } = now ?? voyage;
   const resting = phase !== 'sailing' && danger ? 'end' : middle;
+  // On the way the view follows the crew, which may end further on than what is looked at then.
+  const furthest = now && phase === 'sailing' ? Math.max(middle, now.way.at(-1)!.to) : middle;
 
   useKeptPlace(viewRef, resting, phase === 'arrived');
   const check = usePainting(viewRef, voyage, painted, onPainted);
@@ -110,7 +113,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
         <div
           ref={stripRef}
           className={`journey-strip${danger && !now ? ' journey-strip--danger' : ''}`}
-          style={px({ '--mist': mist, '--middle': middle })}
+          style={px({ '--mist': mist, '--middle': furthest })}
         >
           {voyage.before.map((picture) => (
             <Piece key={picture.url} {...pieces} picture={picture} alt="" />
@@ -516,8 +519,11 @@ function useSailing(
       film.move(strip, (t) => shift(start - viewAt(t)));
       filmTrip(film, strip, way, trip, unit);
       if (danger) {
-        throughStorm(film, view, strip, voyage, trip, (t) => viewAt(t) - start, duration);
-        light = setTimeout(() => callbacks.current.onLight?.(), duration * LIGHT_AT);
+        // Waves lie over the land: they are gone before the crew walks there.
+        const by = danger.kind === 'sea' ? ashoreAt(way[0], trip) : 1;
+        const gone = (t: number) => viewAt(t) - start;
+        const pace = throughStorm(film, view, strip, voyage, trip, gone, duration, by);
+        light = setTimeout(() => callbacks.current.onLight?.(), duration * LIGHT_AT * pace);
       } else {
         // It rolls away in view, and at the end lies where today's country ends.
         const width = view.clientWidth;
@@ -566,7 +572,8 @@ function dangerRest(view: HTMLElement, { mist, rest }: Voyage): number {
 
 /**
  * Into the danger, then it leaves: its left side goes over the view, and today's country is
- * there. On the page around the painting it leaves in step (`[data-part="clearing"]`).
+ * there. On the page around the painting it leaves in step (`[data-part="clearing"]`). Gives
+ * the share of its usual time it took.
  */
 function throughStorm(
   film: ReturnType<typeof filmer>,
@@ -577,11 +584,13 @@ function throughStorm(
   /** How far the view has gone, in screen px. */
   gone: (t: number) => number,
   duration: number,
-) {
+  /** It has passed the crew by then: it leaves sooner and faster if it must. */
+  by: number,
+): number {
   const unit = heightOf(view) / 800;
   const start = view.scrollLeft;
   const { danger, rest } = voyage;
-  if (!danger) return;
+  if (!danger) return 1;
   if (rest.ride === 'boat') {
     const waves = part(strip, 'waves')?.getAnimations()[0]?.currentTime;
     const phase = typeof waves === 'number' ? waves / WAVE_MS : 0;
@@ -591,13 +600,17 @@ function throughStorm(
     );
   }
 
-  film.move(part(strip, 'unknown'), (t) => ({ opacity: gently((LEAVES_AT - t) / 0.08) }));
-
   // The page's width is crossed, of which the painting may be a part.
   const page = view.closest('.voyage') ?? view;
   const beside = view.getBoundingClientRect().x - page.getBoundingClientRect().x;
+  const across = page.clientWidth + SOFT;
+  // The crew is in the middle of the view.
+  const passed = ((beside + view.clientWidth / 2 + SOFT) / across) ** (1 / 1.25);
+  const pace = Math.min(1, by / (LEAVES_AT + (1 - LEAVES_AT) * passed));
+  const leaves = LEAVES_AT * pace;
   const leaving = (t: number) =>
-    t < LEAVES_AT ? 0 : (page.clientWidth + SOFT) * ((t - LEAVES_AT) / (1 - LEAVES_AT)) ** 1.25;
+    t < leaves ? 0 : across * Math.min(1, (t - leaves) / (pace - leaves)) ** 1.25;
+  film.move(part(strip, 'unknown'), (t) => ({ opacity: gently((leaves - t) / 0.08) }));
   const clear = (box: Element | null, by: (t: number) => number) => {
     film.move(box, (t) => shift(by(t)));
     film.move(box?.firstElementChild ?? null, (t) => shift(-by(t)));
@@ -605,12 +618,13 @@ function throughStorm(
   // From where it began, off the view, it comes to the view's left side first.
   const left = danger.from * unit - SOFT / 2 - start;
   clear(part(strip, 'storm'), (t) =>
-    t < LEAVES_AT ? 0 : leaving(t) - beside - SOFT + gone(t) - left,
+    t < leaves ? 0 : leaving(t) - beside - SOFT + gone(t) - left,
   );
   for (const box of page.querySelectorAll('[data-part="clearing"]')) {
     const off = box.closest('.journey') ? beside : 0;
     clear(box, (t) => Math.max(0, leaving(t) - off));
   }
+  return pace;
 }
 
 export default Journey;

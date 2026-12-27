@@ -98,6 +98,16 @@ export function lastPart(way: readonly Stretch[]): Stretch[] {
     : [{ ...rest[0], from: Math.max(from, rest[0].from) }, ...rest.slice(1)];
 }
 
+/** The share of the trip after which the first of the crew leaves the boat they set off on; 1: never. */
+export function ashoreAt({ ride }: Stretch, trip: Trip): number {
+  if (ride !== 'boat') return 1;
+  const steps = Math.ceil(trip.length * 25);
+  for (let i = 0; i <= steps; i++) {
+    if (CREW.some((p) => trip.person(p, (i / steps) * trip.length).on !== 0)) return i / steps;
+  }
+  return 1;
+}
+
 /** The middle of what is seen after the round. */
 export const middleOf = ({ view, way }: Pick<VoyageArrival, 'view' | 'way'>) =>
   view ?? way[way.length - 1].to;

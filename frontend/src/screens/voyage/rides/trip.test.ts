@@ -1,6 +1,6 @@
 import type { Dock, Stretch } from '../../../data/voyage';
 import { CREW, SEA } from './rides';
-import { lastPart, planTrip } from './trip';
+import { ashoreAt, lastPart, planTrip } from './trip';
 
 const dock: Dock = { from: 790, to: 1278, shore: 'left' };
 const trips: [string, Stretch[], Dock[]][] = [
@@ -101,4 +101,18 @@ describe('the last part of a trip, for a player who was not there yesterday', ()
     const way: Stretch[] = [{ ride: 'camels', from: 400, to: 900 }];
     expect(lastPart(way)).toEqual(way);
   });
+});
+
+it('knows when the crew leaves the boat it set off on', () => {
+  const [, way, docks] = trips.find(([name]) => name === 'boat to camels')!;
+  const trip = planTrip(way, docks);
+  const share = ashoreAt(way[0], trip);
+  expect(share).toBeGreaterThan(0.3);
+  expect(share).toBeLessThan(0.8);
+  expect(CREW.map((p) => trip.person(p, (share - 0.02) * trip.length).on)).toEqual([0, 0, 0]);
+  expect(CREW.map((p) => trip.person(p, share * trip.length).on)).toContain(null);
+
+  // Only at sea to the end, or never on a boat.
+  expect(ashoreAt(way[0], planTrip(way.slice(0, 1), []))).toBe(1);
+  expect(ashoreAt(way[1], planTrip(way.slice(1), []))).toBe(1);
 });
