@@ -207,6 +207,7 @@ describe('VoyageScreen', () => {
     // jsdom animates nothing: here it never ends.
     const animate = vi.fn(() => ({ finished: new Promise(() => {}), cancel: vi.fn() }));
     Object.defineProperty(Element.prototype, 'animate', { value: animate, configurable: true });
+    Object.defineProperty(document, 'timeline', { value: { currentTime: 0 }, configurable: true });
     saveMotionChoice('on');
     try {
       renderApp('/voyage');
@@ -221,6 +222,7 @@ describe('VoyageScreen', () => {
     } finally {
       saveMotionChoice('device');
       Reflect.deleteProperty(Element.prototype, 'animate');
+      Reflect.deleteProperty(document, 'timeline');
     }
   }, 25_000);
 
