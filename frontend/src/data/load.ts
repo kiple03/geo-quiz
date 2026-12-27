@@ -1,3 +1,4 @@
+import type { Areas } from './areas';
 import type { Country, WorldTopology } from './types';
 import { parseCountries, parseWorld } from './validate';
 
@@ -29,6 +30,11 @@ export interface GameData {
   countryIds: ReadonlySet<string>;
   /** Only the datasets the mode declared in `GameMode.datasets`; read with `requireDataset`. */
   datasets: Partial<Pick<Datasets, ExtraDatasetId>>;
+  /**
+   * Set when these are the counties or states of one country (ADR 0069, `data/areasData.ts`):
+   * `countries` are then its places, and the `world` its map.
+   */
+  areas?: Areas;
 }
 
 /**

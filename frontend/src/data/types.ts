@@ -4,6 +4,8 @@
  * The Phase 4 backend should serve the same shapes (ADR 0001).
  */
 
+import type { PlaneId } from '../map/planes.ts';
+
 export interface Country {
   /** ISO 3166-1 alpha-3 code (mledoze cca3; Kosovo is "UNK"). Matches the map geometry id. */
   id: string;
@@ -56,6 +58,8 @@ export interface Country {
  */
 export interface WorldTopology {
   type: 'Topology';
+  /** Which projection it is drawn in, for a map of one country's areas (ADR 0069). */
+  plane?: PlaneId;
   objects: {
     world: {
       type: 'GeometryCollection';

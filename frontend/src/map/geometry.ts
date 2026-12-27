@@ -1,8 +1,10 @@
 import {
   geoArea,
   geoCentroid,
+  geoConicEqualArea,
   geoContains,
   geoDistance,
+  geoGraticule,
   geoPath,
   geoTransform,
   type GeoPath,
@@ -12,6 +14,7 @@ import type { Feature, Geometry, Polygon, Position } from 'geojson';
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import type { WorldTopology } from '../data/types';
+import { KM_PER_UNIT, PLANES, type Plane, type PlaneId } from './planes';
 import { toCommonLon, toWorldLon, WORLD_EAST, WORLD_WEST } from './worldEdge';
 
 /**
@@ -130,11 +133,32 @@ export interface MapShape {
   bounds: MapBounds;
 }
 
+/** A map as it is drawn: the world, or the areas of one country (ADR 0069). */
 export interface MapGeometry {
+  /**
+   * Which map it is: 'world', or its plane. Views and drawings carry over between maps of the
+   * same one only.
+   */
+  key: 'world' | PlaneId;
+  /** Screen readers' name of the map. */
+  label: string;
   width: number;
   height: number;
   shapes: MapShape[];
+  /** The width of a map that goes round (ADR 0043); Infinity for one with edges. */
+  around: number;
+  /** What it starts on, unless a round is about a region. */
+  home: MapBounds;
+  /** Places whose largest part is under this many km² get a dot; undefined: the usual. */
+  smallKm2?: number;
+  /** The grid's lines, as path data, where they aren't straight (`paper/drawPaper.ts`). */
+  grid?: string;
+  toPoint: (lonLat: [number, number]) => [number, number];
+  toLonLat: (point: [number, number]) => [number, number];
 }
+
+/** Whether the map goes round, so its shapes are drawn twice. */
+export const goesRound = ({ around }: Pick<MapGeometry, 'around'>) => Number.isFinite(around);
 
 /**
  * What a round of the whole world starts on: all the land up to 84° N and down to Cape Horn.
@@ -271,10 +295,23 @@ function compute(world: WorldTopology): Cached {
 
   const topology = world as unknown as Topology<{ world: GeometryCollection }>;
   const collection = feature(topology, topology.objects.world);
+  const features = new Map(collection.features.map((f) => [String(f.id), f]));
+  if (world.plane) {
+    const geometry = planeGeometry(world.plane, collection.features);
+    const result = { geometry, features };
+    cache.set(world, result);
+    return result;
+  }
 
   const geometry: MapGeometry = {
+    key: 'world',
+    label: 'World map',
     width: MAP_WIDTH,
     height: MAP_HEIGHT,
+    around: MAP_WIDTH,
+    home: WORLD_VIEW,
+    toPoint: toMapPoint,
+    toLonLat,
     shapes: collection.features.map((f) => {
       const main = largestPart(f, measures);
       const outline = measures.measure(main);
@@ -292,8 +329,84 @@ function compute(world: WorldTopology): Cached {
       };
     }),
   };
-  const features = new Map(collection.features.map((f) => [String(f.id), f]));
   const result = { geometry, features };
   cache.set(world, result);
   return result;
+}
+
+/** Room round the places on a map of one country's areas, as a share of its larger side. */
+const PLANE_MARGIN = 0.03;
+/** Finer than d3-geo's usual: their maps are zoomed in on a single county. */
+const PLANE_DIGITS = 4;
+
+/** Its places, as `data/areas.ts` names them ("NO-46"): the rest is land around them. */
+const isPlace = (feature: Feature) => String(feature.id).includes('-');
+
+/** A map of one country's areas (ADR 0069): laid flat as `PLANES` says, fitted to them. */
+function planeGeometry(id: PlaneId, all: readonly Feature[]): MapGeometry {
+  const plane: Plane = PLANES[id];
+  const projection = geoConicEqualArea()
+    .parallels([...plane.parallels])
+    .rotate([-plane.meridian, 0])
+    .scale(EARTH_RADIUS_KM / KM_PER_UNIT)
+    .translate([0, 0]);
+  const path = geoPath(projection);
+  const fit = plane.fit;
+  const places = all.filter(isPlace);
+  const [[x0, y0], [x1, y1]] = path.bounds(
+    fit
+      ? {
+          type: 'MultiPoint',
+          coordinates: [
+            [fit[0], fit[3]],
+            [fit[2], fit[1]],
+          ],
+        }
+      : { type: 'FeatureCollection', features: places },
+  );
+  const margin = PLANE_MARGIN * Math.max(x1 - x0, y1 - y0);
+  const [width, height] = [x1 - x0 + 2 * margin, y1 - y0 + 2 * margin];
+  projection.translate([margin - x0, margin - y0]);
+  const drawing = geoPath(projection).digits(PLANE_DIGITS);
+
+  return {
+    key: id,
+    label: plane.label,
+    width,
+    height,
+    around: Infinity,
+    home: [
+      [0, 0],
+      [width, height],
+    ],
+    smallKm2: plane.smallKm2,
+    grid:
+      drawing(
+        geoGraticule()
+          .step([...plane.grid])
+          .extent([
+            [-180, -10],
+            [180, 89],
+          ])(),
+      ) ?? undefined,
+    toPoint: (lonLat) => projection(lonLat) ?? [NaN, NaN],
+    toLonLat: (point) => projection.invert?.(point) ?? [NaN, NaN],
+    shapes: all.map((f) => {
+      const main = largestPart(f, path);
+      const area = path.area(main);
+      return {
+        id: String(f.id),
+        d: drawing(f) ?? '',
+        area: path.area(f),
+        centroid: path.centroid(f),
+        labelPoint: path.centroid(main),
+        labelBounds: path.bounds(main),
+        // Not from the outline, as the world's: a coast of fjords is far longer than the
+        // county is wide.
+        breadth: 0.8 * Math.sqrt(area),
+        mainKm2: geoArea(main) * EARTH_RADIUS_KM ** 2,
+        bounds: path.bounds(f),
+      };
+    }),
+  };
 }

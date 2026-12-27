@@ -11,6 +11,9 @@ export function typedKey(text: string): string {
       .toLowerCase()
       .normalize('NFD')
       .replace(/\p{M}/gu, '')
+      // Letters of their own that a keyboard may lack: Trøndelag, Møre og Romsdal.
+      .replace(/ø/g, 'o')
+      .replace(/æ/g, 'ae')
       .replace(/&/g, ' and ')
       .replace(/^\s*the\s+/, '')
       .replace(/\bsaint\b/g, 'st')

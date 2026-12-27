@@ -36,6 +36,11 @@ const BESIDE: Readonly<Record<string, readonly Beside[]>> = {
     { place: 2, x: 520, size: 0.6 },
     { place: 1, x: 620, size: 0.68 },
   ],
+  areas: [
+    { place: 1, x: -160, size: 0.85 },
+    { place: 2, x: -78, size: 0.8 },
+    { place: 0, x: 600, size: 0.8 },
+  ],
 };
 
 const VIEW = `${FAR_LEFT + 10} -44 920 216`;

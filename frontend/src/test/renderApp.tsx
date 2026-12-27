@@ -5,6 +5,9 @@ import App from '../app/App';
 import type { AccountApi } from '../data/account';
 import { AccountApiContext } from '../data/accountContext';
 import { AuthProvider } from '../auth/AuthProvider';
+import type { AreaResultsApi } from '../data/areaResults';
+import { AreaResultsApiContext } from '../data/areaResultsContext';
+import { AreaLoadersContext, type AreaLoaders } from '../data/areasData';
 import type { AuthApi } from '../data/auth';
 import type { FillResultsApi } from '../data/fillResults';
 import { FillResultsApiContext } from '../data/fillResultsContext';
@@ -24,6 +27,8 @@ import { introSeen, markIntroSeen } from '../settings/intro';
 import { RoundsApiContext } from '../data/roundsContext';
 import {
   fakeAccountApi,
+  fakeAreaResultsApi,
+  fixtureAreaLoaders,
   fakeAuthApi,
   fakeFillResultsApi,
   fakeLeaderboardsApi,
@@ -46,6 +51,10 @@ interface RenderAppOptions {
   account?: Partial<AccountApi>;
   /** Replaces some Fill the map calls; by default saving works and the board is empty. */
   fill?: Partial<FillResultsApi>;
+  /** Replaces some loaders of the counties and states; by default the real files. */
+  areaLoaders?: Partial<AreaLoaders>;
+  /** Replaces some calls of "States and counties"; by default saving works, no board has anyone. */
+  areaResults?: Partial<AreaResultsApi>;
   /** Replaces the player's globe; by default nothing is found yet. */
   progress?: Partial<ProgressApi>;
   /** Replaces other players' pages; by default there is no player. */
@@ -68,6 +77,8 @@ export function renderApp(
     leaderboards,
     account,
     fill,
+    areaLoaders,
+    areaResults,
     progress,
     players,
     voyage,
@@ -86,10 +97,14 @@ export function renderApp(
                 <ProgressApiContext value={{ ...fakeProgressApi(), ...progress }}>
                   <PlayersApiContext value={{ ...fakePlayersApi(), ...players }}>
                     <VoyageApiContext value={{ ...createTrialVoyageApi(), ...voyage }}>
-                      <MemoryRouter initialEntries={[path]}>
-                        <App />
-                        {beside}
-                      </MemoryRouter>
+                      <AreaLoadersContext value={{ ...fixtureAreaLoaders, ...areaLoaders }}>
+                        <AreaResultsApiContext value={{ ...fakeAreaResultsApi(), ...areaResults }}>
+                          <MemoryRouter initialEntries={[path]}>
+                            <App />
+                            {beside}
+                          </MemoryRouter>
+                        </AreaResultsApiContext>
+                      </AreaLoadersContext>
                     </VoyageApiContext>
                   </PlayersApiContext>
                 </ProgressApiContext>

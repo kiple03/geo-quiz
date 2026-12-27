@@ -1,6 +1,7 @@
 import { MAP_HEIGHT, MAP_WIDTH } from '../geometry';
 
 import type { MapView } from '../useMapZoom';
+import { shortWay } from '../wrap';
 
 /** A zoom in screen px: map units → px as `translate(x, y) scale(k)`. */
 export interface PaperView {
@@ -60,16 +61,19 @@ export function sheetFor(
   size: PaperSize,
   devicePixels: number,
   bare = false,
+  worldWidth = MAP_WIDTH,
 ): SheetArea {
   const { x, y, k } = view;
-  const around = MAP_WIDTH * k;
+  const around = worldWidth * k;
+  // A map with edges has land and sea beyond them, so it may be drawn there too.
+  const mapHeight = worldWidth === Infinity ? Infinity : MAP_HEIGHT;
   const density = Math.min(MOST_DENSITY, Math.max(1, devicePixels));
   const withMargin = (margin: number) => {
     const sideways = Math.ceil(Math.min(size.width * margin, around / 2));
     // Not beyond the map's north and south, unless the view is.
     const above = Math.ceil(Math.min(size.height * margin, Math.max(0, -y)));
     const below = Math.ceil(
-      Math.min(size.height * margin, Math.max(0, y + MAP_HEIGHT * k - size.height)),
+      Math.min(size.height * margin, Math.max(0, y + mapHeight * k - size.height)),
     );
     return {
       left: (-x - sideways) / k,
@@ -91,21 +95,32 @@ export function sheetFor(
 }
 
 /** Where a sheet goes on screen under `view`, on the copy of the map nearest the view. */
-export function placeSheet(sheet: SheetArea, view: PaperView, size: PaperSize) {
+export function placeSheet(
+  sheet: SheetArea,
+  view: PaperView,
+  size: PaperSize,
+  worldWidth = MAP_WIDTH,
+) {
   const scale = view.k / sheet.k;
-  const around = MAP_WIDTH * view.k;
+  const around = worldWidth * view.k;
   const left = view.x + sheet.left * view.k;
   const middle = left + (sheet.width * scale) / 2;
+  const away = middle - size.width / 2;
   return {
-    x: left - around * Math.round((middle - size.width / 2) / around),
+    x: left - away + shortWay(away, around),
     y: view.y + sheet.top * view.k,
     scale,
   };
 }
 
 /** Whether the sheet fills the view: all of it that is map (a hair's breadth doesn't count). */
-export function covers(sheet: SheetArea, view: PaperView, size: PaperSize): boolean {
-  const { x, y, scale } = placeSheet(sheet, view, size);
+export function covers(
+  sheet: SheetArea,
+  view: PaperView,
+  size: PaperSize,
+  worldWidth = MAP_WIDTH,
+): boolean {
+  const { x, y, scale } = placeSheet(sheet, view, size, worldWidth);
   return (
     x <= 1 &&
     y <= 1 &&

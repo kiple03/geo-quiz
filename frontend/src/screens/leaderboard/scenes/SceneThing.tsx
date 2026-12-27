@@ -4,6 +4,7 @@ import Globe from './Globe';
 import type { Place } from './layout';
 import Monument from './Monument';
 import Ship from './Ship';
+import Signpost from './Signpost';
 
 /** What each game's picture is of, by its tile. */
 const THINGS: Readonly<Record<string, typeof Globe>> = {
@@ -11,6 +12,7 @@ const THINGS: Readonly<Record<string, typeof Globe>> = {
   fill: Balloon,
   capitals: Monument,
   flags: Ship,
+  areas: Signpost,
 };
 
 /** One thing of a game's picture, as large as its place and where it stands in the drawing. */

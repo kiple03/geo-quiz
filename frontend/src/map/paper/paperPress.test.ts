@@ -28,7 +28,9 @@ describe('a drawing worker that cannot be loaded', () => {
     workers[0].onerror!();
     expect(press.canDrawPaper()).toBe(false);
     const area = { left: 0, top: 0, width: 1, height: 1, k: 1, density: 1 };
-    await expect(press.printPaper(area, [], {} as never, false)).resolves.toBeNull();
+    await expect(
+      press.printPaper(area, [], {} as never, false, { around: Infinity }),
+    ).resolves.toBeNull();
     expect(workers).toHaveLength(1);
   });
 

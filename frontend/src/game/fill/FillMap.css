@@ -186,6 +186,28 @@
   pointer-events: none;
 }
 
+/* The names lettered on the counties and states found (ADR 0069); `update` sizes them. */
+.fill-map__letters {
+  font-family: var(--font-letter);
+  font-size: 10px;
+  font-style: italic;
+  font-weight: 600;
+  text-anchor: middle;
+  fill: var(--color-ink);
+  paint-order: stroke;
+  stroke: var(--color-sheet);
+  stroke-opacity: 0.6;
+  stroke-width: 2.4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Too small there, or the pointer's own name shows (FillMapPointer). */
+.fill-map__letters [data-hidden],
+.fill-map__letters [data-pointed] {
+  display: none;
+}
+
 /*
  * A found country pointed at lifts off the map: a little larger, with a shadow (`--lift`, from
  * FillMapPointer). Quick, as the mouse crosses many on its way.

@@ -8,17 +8,17 @@ Paper Globe: a browser geography quiz (country names, capitals, flags, locations
 "Geo Quiz" until ADR 0033; the repo, packages, settings and storage keys keep that name. It is a
 personal learning project. Repo: `github.com/kiple03/geo-quiz`, default branch `main`.
 
-| Path              | Contents                                                                            |
-| ----------------- | ----------------------------------------------------------------------------------- |
-| `frontend/`       | Vite 8 + React 19 + TypeScript 6.0, ESLint, Prettier, Vitest + RTL                  |
-| `data/`           | `build.ts` generates `frontend/public/data/` (countries, world map, flags/, facts/) |
-| `backend/`        | Spring Boot 4.1, Java 25, Maven wrapper (ADR 0010). Phase 4: accounts, scores       |
-| `deploy/`         | Images, compose file, server setup, deploy and backup scripts (ADR 0033)            |
-| `docs/hosting.md` | How the site is hosted: setup, deploys, restore                                     |
-| `docs/voyage.md`  | The Daily voyage's folder: format, adding days (never the real one here)            |
-| `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it              |
-| `docs/backlog.md` | Deferred design items for planned features (zoom, regions, subdivisions)            |
-| `docs/previews/`  | Agreed mock-ups of planned screens, one folder per feature (with its ADR)           |
+| Path              | Contents                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| `frontend/`       | Vite 8 + React 19 + TypeScript 6.0, ESLint, Prettier, Vitest + RTL                          |
+| `data/`           | `build.ts` generates `frontend/public/data/` (countries, world map, areas/, flags/, facts/) |
+| `backend/`        | Spring Boot 4.1, Java 25, Maven wrapper (ADR 0010). Phase 4: accounts, scores               |
+| `deploy/`         | Images, compose file, server setup, deploy and backup scripts (ADR 0033)                    |
+| `docs/hosting.md` | How the site is hosted: setup, deploys, restore                                             |
+| `docs/voyage.md`  | The Daily voyage's folder: format, adding days (never the real one here)                    |
+| `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it                      |
+| `docs/backlog.md` | Deferred design items for planned features                                                  |
+| `docs/previews/`  | Agreed mock-ups of planned screens, one folder per feature (with its ADR)                   |
 
 ## Architecture: static data first (ADR 0001)
 
@@ -394,6 +394,13 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   bests by `game/fill/useFillBests`; the end saves by itself (`FillSaveNote`) and tells the place on
   the map's board: a board per region and map (ADR 0054, `screens/leaderboard/FillLeaderboard`,
   links with `fillBoardLink`).
+- States and counties (ADR 0069): a game of its own in `game/areas/` on Norway's counties and the US states, in the
+  group "Other modes": `/games/`, `/play/`, `/scores/` and `/leaderboard/states-and-counties`, with `country=us`
+  and `game=find` in the URL (`areaGames.ts`). Find it asks every place once (`AREA_WORDS` has the counts). Not in the registry nor `homeTiles`. `AreasScreen` plays it with
+  the countries' own parts (`FillPage`, `RoundScreen`): `areaGameData` makes places into `Country`s, `GameData.areas`
+  says it is this game, and `resultsApis.ts` puts its API (`data/areaResults.ts`; tests `renderApp(path, { areaResults })`)
+  in place of theirs. `MapPanels` lays out a country's maps (Alaska and Hawaii in boxes, by container query).
+  A map's projection is its topology's `plane` (`map/planes.ts`); only the world `goesRound` and has detail files.
 - `game/setup.ts`: shared round filters (`RoundConfig.regions`, `territories`) applied to every
   mode's pool. Put new cross-mode filters here, not in a mode.
 - `game/settings.ts`: round settings in the URL (`/play/map-click?region=europe`),
@@ -570,8 +577,7 @@ result)` → `{ round, place, globe }`, the player's `BoardPlace` on the round's
   transition and animation, so keep end states with `animation-fill-mode`); d3 code
   asks `motionEnabled()`; components `useMotion()`. Every new animation must follow it.
 
-Known follow-ups for subdivision features and other map layers are in `docs/backlog.md`;
-check it before starting those features.
+Known follow-ups for planned features are in `docs/backlog.md`; check it before starting them.
 
 ## Commands
 
@@ -704,6 +710,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `GET /api/leaderboards/fill-the-map?region=&hard=` (neither: whole world, normal; most found,
   then tenths, then first saved; at least `MIN_GAP` per country; only games whose `total` is the
   region's size today) with `/place?region=&hard=&found=&durationMs=` and `/mine?hard=` (the player's ranks).
+- States and counties (ADR 0069): `area/`, table `area_results` (V13, both games). `POST /api/area-results/find` and `/fill`,
+  `GET /api/area-results/mine` and `/mine/bests`, and one public leaderboard, `GET /api/leaderboards/states-and-counties?country=`
+  with `/place`. `AreaData` reads the ids from `areas/*.json`, copied by Maven like `countries.json`. Counts for no globe.
 - Progress (ADRs 0057, 0064): `progress/`, `GET /api/progress/mine`: worked out from the saved rounds
   when read, nothing stored. `Steps` is the rule (right: a step on, a miss changes nothing,
   so a country never goes back), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`

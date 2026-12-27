@@ -9,10 +9,11 @@ import { usePaper } from './usePaper';
 vi.mock('./paperPress', () => ({ canDrawPaper: () => true, printPaper: vi.fn() }));
 
 const LAND: readonly LandPath[] = [];
+const MAP = { key: 'world', around: 1000 } as const;
 const SIZE = { width: 100, height: 60 };
 
 function TestMap({ k, onWaited }: { k: number; onWaited?: (from: number) => void }) {
-  const { underRef, overRef, paper } = usePaper(LAND, { onWaited });
+  const { underRef, overRef, paper } = usePaper(MAP, LAND, { onWaited });
   useLayoutEffect(() => paper.move({ x: 0, y: 0, k }, SIZE), [paper, k]);
   return (
     <div data-testid="map">

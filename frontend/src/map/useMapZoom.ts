@@ -2,7 +2,7 @@ import { select } from 'd3-selection';
 import 'd3-transition'; // adds selection.transition(), used for animated zooms
 import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
-import { MAP_WIDTH, type MapBounds } from './geometry';
+import { MAP_WIDTH, type MapBounds, type MapGeometry } from './geometry';
 import { nearestBounds, nearestX, shiftToFirstCopy, shiftTowards } from './wrap';
 import { motionEnabled } from '../settings/motion';
 
@@ -28,6 +28,10 @@ export function maxZoomFor(pixelsPerUnit: number): number {
   if (pixelsPerUnit <= 0) return MAX_ZOOM;
   return MAX_ZOOM * Math.max(1, REFERENCE_PIXELS_PER_UNIT / pixelsPerUnit);
 }
+
+/** The same for a map with edges (ADR 0069): just as deep, and always a little closer than home. */
+const flatMaxZoom = (pixelsPerUnit: number) =>
+  pixelsPerUnit > 0 ? Math.max(4, DEEPEST_PIXELS_PER_UNIT / pixelsPerUnit) : MAX_ZOOM;
 
 /** How much one press of the +/− buttons zooms. */
 export const BUTTON_ZOOM_STEP = 2;
@@ -61,13 +65,11 @@ export const PANNING_ATTRIBUTE = 'data-panning';
 const PAN_EVENTS = new Set(['mousemove', 'touchmove']);
 
 /**
- * Where the map was last looking. Modes remount their map for every question, so the
- * view is kept here, for the next map to zoom out from (`initialView: 'return'`). Only one map is shown
- * at a time, so one remembered view is enough.
+ * Where each map was last looking, by `MapGeometry.key`. Modes remount their map for every
+ * question, so the view is kept here, for the next map to zoom out from (`initialView:
+ * 'return'`). `home`: it was the home view, so the next map starts on its own.
  */
-let rememberedView: ZoomTransform = zoomIdentity;
-/** Whether that view was the home view: then the next map starts on its own home view. */
-let rememberedHome = true;
+const remembered = new Map<MapGeometry['key'], { view: ZoomTransform; home: boolean }>();
 
 export interface MapZoomControls {
   zoomIn(): void;
@@ -111,9 +113,15 @@ export interface MapView {
 }
 
 export interface MapZoomOptions {
-  /** Size of the map's viewBox; its width is once round the world. */
+  /** Which map it is, for the view it remembers; the world if left out. */
+  mapKey?: MapGeometry['key'];
+  /** Size of the map's viewBox. */
   width: number;
   height: number;
+  /** Once round the world (ADR 0043); Infinity for a map with edges. */
+  around?: number;
+  /** A map that only shows: no gestures, always its home view (Alaska in its box). */
+  fixed?: boolean;
   /**
    * `'home'` starts on the home view (`home`, or the whole map); `'return'` starts on the
    * last view of any map and glides out from it (`nextQuestionView`; a jump with animations off).
@@ -279,6 +287,7 @@ export function nextQuestionView(
   extent: MapBounds,
   width: number,
   height: number,
+  around = MAP_WIDTH,
 ): ZoomTransform {
   if (last.k <= home.k) return home;
   const k = Math.min(last.k, home.k * NEXT_QUESTION_ZOOM);
@@ -286,12 +295,12 @@ export function nextQuestionView(
   const [left, top] = home.invert(topLeft);
   const [right, bottom] = home.invert(bottomRight);
   const [lastX, lastY] = last.invert([width / 2, height / 2]);
-  const x = nearestX(lastX, (left + right) / 2);
+  const x = nearestX(lastX, (left + right) / 2, around);
   // Within what the home view shows, so a region stays in view. The whole world has no sides.
   const halfWidth = (right - left) * (home.k / k) * 0.5;
   const halfHeight = (bottom - top) * (home.k / k) * 0.5;
   const within = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
-  const goesRound = right - left >= width - 1;
+  const goesRound = right - left >= around - 1;
   return centeredOn(
     [
       goesRound ? x : within(x, left + halfWidth, right - halfWidth),
@@ -308,12 +317,12 @@ const movedBy = (view: ZoomTransform, dx: number) =>
   zoomIdentity.translate(view.x + dx, view.y).scale(view.k);
 
 /** `view` on the copy of the map nearest to what `current` shows: the short way there. */
-const nearestView = (view: ZoomTransform, current: ZoomTransform) =>
-  movedBy(view, shiftTowards(view, current, MAP_WIDTH / 2));
+const nearestView = (view: ZoomTransform, current: ZoomTransform, around: number) =>
+  movedBy(view, shiftTowards(view, current, MAP_WIDTH / 2, around));
 
 /** Whether two views show the same, on whichever copy of the map. */
-function sameView(a: ZoomTransform, b: ZoomTransform) {
-  const { x, y, k } = nearestView(a, b);
+function sameView(a: ZoomTransform, b: ZoomTransform, around: number) {
+  const { x, y, k } = nearestView(a, b, around);
   return Math.abs(k - b.k) < 1e-6 && Math.abs(x - b.x) < 1e-3 && Math.abs(y - b.y) < 1e-3;
 }
 
@@ -326,7 +335,18 @@ function sameView(a: ZoomTransform, b: ZoomTransform) {
 export function useMapZoom(
   svgRef: RefObject<SVGSVGElement | null>,
   layerRef: RefObject<SVGGElement | null>,
-  { width, height, initialView, home, onZoom, onZoomStart, onZoomEnd }: MapZoomOptions,
+  {
+    mapKey = 'world',
+    width,
+    height,
+    around = MAP_WIDTH,
+    fixed = false,
+    initialView,
+    home,
+    onZoom,
+    onZoomStart,
+    onZoomEnd,
+  }: MapZoomOptions,
 ): MapZoomControls {
   const behaviorRef = useRef<Behavior | null>(null);
   // Only the view a map starts with; changing it later does nothing.
@@ -372,7 +392,7 @@ export function useMapZoom(
       .scaleExtent([1, MAX_ZOOM])
       .clickDistance(CLICK_DISTANCE)
       .tapDistance(TAP_DISTANCE)
-      .filter(acceptsGesture)
+      .filter((event) => !fixed && acceptsGesture(event))
       .wheelDelta(wheelDelta)
       .on(
         'zoom',
@@ -387,8 +407,10 @@ export function useMapZoom(
           // During an animation, keep remembering its end view (set in moveTo), so a map
           // that unmounts halfway (the next question) does not restore an in-between view.
           if (!pendingRef.current) {
-            rememberedView = transform;
-            rememberedHome = sameView(transform, homeViewRef.current);
+            remembered.set(mapKey, {
+              view: transform,
+              home: sameView(transform, homeViewRef.current, around),
+            });
           }
           report(shown);
         },
@@ -400,7 +422,7 @@ export function useMapZoom(
     /** `view` as drawn: the same picture, starting on the first copy of the map. */
     const onFirstCopy = (view: ZoomTransform) => {
       const [[left], [right]] = extentRef.current;
-      return movedBy(view, shiftToFirstCopy(view, left, right));
+      return movedBy(view, shiftToFirstCopy(view, left, right, around));
     };
     const report = (transform: ZoomTransform) =>
       onZoomRef.current?.({
@@ -418,9 +440,15 @@ export function useMapZoom(
       const pixelsPerUnit = Math.min(w / width, h / height) || 0;
       pixelsPerUnitRef.current = pixelsPerUnit;
       extentRef.current = visibleExtent({ width: w, height: h }, width, height);
-      // Never more than one world across: no country is in view twice (ADR 0043).
       const [[left], [right]] = extentRef.current;
-      behavior.scaleExtent([(right - left) / width, maxZoomFor(pixelsPerUnit)]);
+      if (around === Infinity) {
+        // It has edges: no further than what shows zoomed all the way out.
+        behavior.translateExtent(extentRef.current);
+        behavior.scaleExtent([1, fixed ? 1 : flatMaxZoom(pixelsPerUnit)]);
+      } else {
+        // Never more than one world across: no country is in view twice (ADR 0043).
+        behavior.scaleExtent([(right - left) / width, maxZoomFor(pixelsPerUnit)]);
+      }
       homeViewRef.current = clampView(
         behavior,
         viewOf(homeRef.current, extentRef.current, width, height),
@@ -434,9 +462,10 @@ export function useMapZoom(
     const selection = select(svg);
     // No double-click zoom: its first click would already have answered the question.
     selection.call(behavior).on('dblclick.zoom', null);
-    const letWheelGo = keepWheel(svg);
-    if (initialViewRef.current === 'return' && !rememberedHome) {
-      returnFromRef.current ??= rememberedView;
+    const letWheelGo = keepWheel(svg, () => !fixed);
+    const last = remembered.get(mapKey);
+    if (initialViewRef.current === 'return' && last && !last.home) {
+      returnFromRef.current ??= last.view;
     }
     behavior.transform(
       selection,
@@ -455,10 +484,10 @@ export function useMapZoom(
             // A frame of a new shape (the window, a phone turned round): the home view is
             // fitted to it again; a view the player chose only stays within its limits.
             const view = pendingRef.current ?? zoomTransform(svg);
-            const next = sameView(view, oldHome)
+            const next = sameView(view, oldHome, around)
               ? homeViewRef.current
               : clampView(behavior, view, extentRef.current, width, height);
-            if (!sameView(view, next)) {
+            if (!sameView(view, next, around)) {
               selection.interrupt();
               pendingRef.current = null;
               behavior.transform(selection, next);
@@ -474,7 +503,7 @@ export function useMapZoom(
       selection.interrupt().on('.zoom', null);
       behaviorRef.current = null;
     };
-  }, [svgRef, layerRef, width, height]);
+  }, [svgRef, layerRef, mapKey, width, height, around, fixed]);
 
   const controls = useMemo((): MapZoomControls & { nextQuestion(): void } => {
     /** Moves to the view `next` computes from the current one, animated if allowed. */
@@ -484,7 +513,7 @@ export function useMapZoom(
     ) => {
       const svg = svgRef.current;
       const behavior = behaviorRef.current;
-      if (!svg || !behavior) return;
+      if (!svg || !behavior || fixed) return;
       // Start from where a running animation is going, so pressing + three times
       // quickly zooms 2 × 2 × 2, not by whatever the animation had reached.
       const target = next(pendingRef.current ?? zoomTransform(svg));
@@ -492,6 +521,7 @@ export function useMapZoom(
       const constrained = nearestView(
         clampView(behavior, target, extentRef.current, width, height),
         zoomTransform(svg),
+        around,
       );
       const selection = select(svg);
       if (!motionEnabled()) {
@@ -500,8 +530,10 @@ export function useMapZoom(
         return;
       }
       pendingRef.current = constrained;
-      rememberedView = constrained;
-      rememberedHome = sameView(constrained, homeViewRef.current);
+      remembered.set(mapKey, {
+        view: constrained,
+        home: sameView(constrained, homeViewRef.current, around),
+      });
       // Ends, or is cut short by a gesture, a newer animation or unmounting.
       const settle = () => {
         if (pendingRef.current === constrained) pendingRef.current = null;
@@ -524,13 +556,13 @@ export function useMapZoom(
       reset: () => moveTo(() => homeViewRef.current),
       nextQuestion: () =>
         moveTo(
-          (t) => nextQuestionView(t, homeViewRef.current, extentRef.current, width, height),
+          (t) => nextQuestionView(t, homeViewRef.current, extentRef.current, width, height, around),
           NEXT_QUESTION_MS,
         ),
       reveal: (bounds) =>
         moveTo((t) => {
           const [middle] = t.invert([width / 2, height / 2]);
-          const [[x0, y0], [x1, y1]] = nearestBounds(bounds, middle);
+          const [[x0, y0], [x1, y1]] = nearestBounds(bounds, middle, around);
           const [topLeft, bottomRight] = extentRef.current;
           const [left, top] = t.invert(topLeft);
           const [right, bottom] = t.invert(bottomRight);
@@ -544,7 +576,7 @@ export function useMapZoom(
       nudge: (bounds) =>
         moveTo((t) => {
           const [middleX, middleY] = t.invert([width / 2, height / 2]);
-          const [[x0, y0], [x1, y1]] = nearestBounds(bounds, middleX);
+          const [[x0, y0], [x1, y1]] = nearestBounds(bounds, middleX, around);
           const [topLeft, bottomRight] = extentRef.current;
           const [left, top] = t.invert(topLeft);
           const [right, bottom] = t.invert(bottomRight);
@@ -562,7 +594,7 @@ export function useMapZoom(
           return centeredOn([(x0 + x1) / 2, (y0 + y1) / 2], k, width, height);
         }),
     };
-  }, [svgRef, width, height]);
+  }, [svgRef, mapKey, width, height, around, fixed]);
 
   // After the map has been drawn where the last question left it: zoom out (ADR 0062).
   useEffect(() => {

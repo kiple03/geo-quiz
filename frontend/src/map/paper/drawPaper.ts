@@ -34,10 +34,13 @@ export interface PaperRequest {
   colors: PaperColors;
   /** Narrower glows on a small screen. */
   phone: boolean;
-  /** Once round the world, in map units (`MAP_WIDTH`; geometry.ts would come with d3). */
+  /**
+   * Once round the world, in map units (`MAP_WIDTH`; geometry.ts would come with d3); Infinity
+   * for a map with edges.
+   */
   around: number;
-  /** The grid's lines, in map units. */
-  grid: { x: readonly number[]; y: readonly number[] };
+  /** The grid's lines, in map units: straight ones by their place, or all as path data. */
+  grid: { x: readonly number[]; y: readonly number[] } | string;
 }
 
 export const canvasOf = (width: number, height: number) =>
@@ -126,10 +129,11 @@ export function drawPaper(
   const pad = 1.5 * glowWidth;
   const right = left + width / k;
   const bottom = top + height / k;
-  const worlds: number[] = [];
+  const goesRound = Number.isFinite(worldWidth);
+  const worlds: number[] = goesRound ? [] : [0];
   for (
     let world = Math.floor((left - pad / k) / worldWidth);
-    world <= Math.floor((right + pad / k) / worldWidth);
+    goesRound && world <= Math.floor((right + pad / k) / worldWidth);
     world++
   )
     worlds.push(world);
@@ -142,7 +146,7 @@ export function drawPaper(
     draw: (fill: Path2D, coast: Path2D) => void,
   ) => {
     for (const world of worlds) {
-      const from = world * worldWidth;
+      const from = world && world * worldWidth;
       const fills = new Path2D();
       const coasts = new Path2D();
       c.setTransform(
@@ -211,19 +215,26 @@ export function drawPaper(
   u.globalAlpha = 0.25;
   u.lineWidth = 0.8;
   u.beginPath();
-  for (const y of grid.y) {
-    u.moveTo(0, (y - top) * k);
-    u.lineTo(width, (y - top) * k);
-  }
-  for (const world of worlds) {
-    for (const x of grid.x) {
-      const at = (world * worldWidth + x - left) * k;
-      if (at < -1 || at > width + 1) continue;
-      u.moveTo(at, 0);
-      u.lineTo(at, height);
+  if (typeof grid === 'string') {
+    u.setTransform(k * density, 0, 0, k * density, -left * k * density, -top * k * density);
+    u.lineWidth /= k;
+    u.stroke(new Path2D(grid));
+    inPx(u);
+  } else {
+    for (const y of grid.y) {
+      u.moveTo(0, (y - top) * k);
+      u.lineTo(width, (y - top) * k);
     }
+    for (const world of worlds) {
+      for (const x of grid.x) {
+        const at = (world * worldWidth + x - left) * k;
+        if (at < -1 || at > width + 1) continue;
+        u.moveTo(at, 0);
+        u.lineTo(at, height);
+      }
+    }
+    u.stroke();
   }
-  u.stroke();
   u.globalAlpha = 0.62 * GLOW;
   drawGlow(u, seaSide);
 
@@ -247,7 +258,7 @@ export function drawPaper(
   const { clouds: stains, grain } = paperTiles(colors);
   const around = worldWidth * k;
   o.globalAlpha = 0.42 * paper;
-  for (const world of worlds) {
+  for (const world of goesRound ? worlds : []) {
     for (let y = (-top - 1250) * k; y < height; y += around) {
       const x = (world * worldWidth - left) * k;
       if (y + around > 0) o.drawImage(stains, x, y, around, around);
@@ -255,8 +266,8 @@ export function drawPaper(
   }
   /** Where the first tile that repeats every `px` begins, at or before the edge. */
   const start = (edge: number, px: number) => -(((edge * k) % px) + px) % px;
-  if (zoom > 2) {
-    o.globalAlpha *= 0.7;
+  if (zoom > 2 || !goesRound) {
+    if (goesRound) o.globalAlpha *= 0.7;
     for (let x = start(left, CLOUD_PX); x < width; x += CLOUD_PX)
       for (let y = start(top, CLOUD_PX); y < height; y += CLOUD_PX)
         o.drawImage(stains, x, y, CLOUD_PX, CLOUD_PX);

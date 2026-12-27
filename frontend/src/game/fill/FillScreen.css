@@ -312,6 +312,20 @@
   display: none;
 }
 
+/* Counties and states found, by name (ADR 0069). */
+.fill-found-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-letter);
+  font-size: 0.95rem;
+  font-style: italic;
+  font-weight: 600;
+}
+
 /* Unknown land: a hatched piece of map with a question mark. */
 .fill-unknown-land {
   stroke: color-mix(in srgb, var(--color-ink) 50%, transparent);
@@ -573,6 +587,10 @@
 .fill-end-regions .region-swatch {
   width: 1rem;
   height: 0.75rem;
+}
+
+.fill-end-countries {
+  margin: 0 0 var(--space-3, 12px);
 }
 
 .fill-end-actions .button--map {

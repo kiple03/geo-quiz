@@ -1,5 +1,6 @@
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motionEnabled } from '../../settings/motion';
+import { goesRound, type MapGeometry } from '../geometry';
 import { readColors, useNight } from './paperColors';
 import type { LandPath } from './land';
 import { canDrawPaper, printPaper } from './paperPress';
@@ -33,11 +34,15 @@ const MOST_WAIT_MS = 3000;
 /** Below this window width the glows are narrower and the names smaller. */
 const PHONE_WIDTH = 640;
 
+type PaperMap = Pick<MapGeometry, 'key' | 'around' | 'grid'>;
+
 /**
- * The last drawing of a map that has gone. Every question has a map of its own, which mostly
- * starts where the last one was: it goes on with this.
+ * The last drawing of each map that has gone. Every question has a map of its own, which mostly
+ * starts where the last one was: it goes on with this. Only of maps shown together (the US with
+ * Alaska and Hawaii), as they take a lot of memory.
  */
-let lastSheet: Sheet | null = null;
+const lastSheets = new Map<PaperMap['key'], Sheet>();
+const familyOf = (key: string) => key.split('/')[0];
 
 /** A canvas that shows a picture from the worker, without a copy. */
 function canvasFor(picture: ImageBitmap, density: number) {
@@ -73,12 +78,15 @@ const drop = (sheet: Sheet) => {
  * isn't shown at first.
  */
 export function usePaper(
+  map: PaperMap,
   land: readonly LandPath[],
   { onWaited, unhurried = false }: { onWaited?: (from: number) => void; unhurried?: boolean } = {},
 ) {
   const underRef = useRef<HTMLDivElement>(null);
   const overRef = useRef<HTMLDivElement>(null);
   const night = useNight();
+  // The map stays the same as long as the component does.
+  const [{ key, around, grid }] = useState(map);
   const nowRef = useRef({ land, night });
   const viewRef = useRef<{ view: PaperView; size: PaperSize } | null>(null);
   const sheetRef = useRef<Sheet | null>(null);
@@ -119,13 +127,16 @@ export function usePaper(
     waitRef.current = { map, from: Date.now(), timer: window.setTimeout(show, MOST_WAIT_MS) };
   }, [show]);
 
-  const place = useCallback((sheet: Sheet) => {
-    const at = viewRef.current;
-    if (!at) return;
-    const { x, y, scale } = placeSheet(sheet.area, at.view, at.size);
-    const transform = `translate(${x}px, ${y}px) scale(${scale})`;
-    for (const part of partsOf(sheet)) part.style.transform = transform;
-  }, []);
+  const place = useCallback(
+    (sheet: Sheet) => {
+      const at = viewRef.current;
+      if (!at) return;
+      const { x, y, scale } = placeSheet(sheet.area, at.view, at.size, around);
+      const transform = `translate(${x}px, ${y}px) scale(${scale})`;
+      for (const part of partsOf(sheet)) part.style.transform = transform;
+    },
+    [around],
+  );
 
   const attach = useCallback(
     (sheet: Sheet) => {
@@ -186,13 +197,19 @@ export function usePaper(
         sheet.colors === colorKey &&
         Math.abs(sheet.area.k / at.view.k - 1) < 1e-3 &&
         !sheet.area.bare &&
-        covers(sheet.area, at.view, at.size);
+        covers(sheet.area, at.view, at.size, around);
       if (fits) return;
 
       drawingRef.current = true;
-      const area = sheetFor(at.view, at.size, window.devicePixelRatio, !sheet && !unhurried);
+      const area = sheetFor(
+        at.view,
+        at.size,
+        window.devicePixelRatio,
+        !sheet && !unhurried,
+        around,
+      );
       const phone = window.innerWidth < PHONE_WIDTH;
-      const pictures = await printPaper(area, land, colors, phone);
+      const pictures = await printPaper(area, land, colors, phone, { around, grid });
       drawingRef.current = false;
       if (!pictures) {
         show();
@@ -209,12 +226,12 @@ export function usePaper(
         colors: colorKey,
         under: canvasFor(pictures.under, area.density),
         over: canvasFor(pictures.over, area.density),
-        names: letterSea(area, phone),
+        names: goesRound({ around }) ? letterSea(area, phone) : document.createElement('div'),
       });
       // The map may have moved on meanwhile.
       if (!heldRef.current) void redraw();
     },
-    [swap, show, unhurried],
+    [swap, show, unhurried, around, grid],
   );
 
   const later = useCallback(() => {
@@ -225,7 +242,7 @@ export function usePaper(
   useLayoutEffect(() => {
     mountedRef.current = true;
     shownRef.current = false;
-    if (!lastSheet) wait();
+    if (!lastSheets.has(key)) wait();
     return () => {
       mountedRef.current = false;
       window.clearTimeout(waitRef.current?.timer);
@@ -233,11 +250,15 @@ export function usePaper(
       window.clearTimeout(timerRef.current);
       fadingRef.current.forEach(drop);
       fadingRef.current = [];
-      if (lastSheet) drop(lastSheet);
-      lastSheet = sheetRef.current;
+      for (const [other, sheet] of lastSheets) {
+        if (other !== key && familyOf(other) === familyOf(key)) continue;
+        drop(sheet);
+        lastSheets.delete(other);
+      }
+      if (sheetRef.current) lastSheets.set(key, sheetRef.current);
       sheetRef.current = null;
     };
-  }, [wait]);
+  }, [wait, key]);
 
   // New land (detail that came in) or the other theme.
   useLayoutEffect(() => {
@@ -251,14 +272,16 @@ export function usePaper(
       move(view: PaperView, size: PaperSize) {
         if (!(view.k > 0 && size.width > 0 && size.height > 0)) return;
         viewRef.current = { view, size };
+        const lastSheet = lastSheets.get(key);
         if (!sheetRef.current && lastSheet && underRef.current) {
           // Another map's drawing, if it does for this one.
           const { area } = lastSheet;
           const stretch = view.k / area.k;
-          const does = covers(area, view, size) && stretch < STRETCHED && stretch > 1 / STRETCHED;
+          const does =
+            covers(area, view, size, around) && stretch < STRETCHED && stretch > 1 / STRETCHED;
           if (does) attach(lastSheet);
           else drop(lastSheet);
-          lastSheet = null;
+          lastSheets.delete(key);
         }
         const sheet = sheetRef.current;
         if (!sheet) {
@@ -273,7 +296,11 @@ export function usePaper(
           return;
         }
         const stretch = view.k / sheet.area.k;
-        if (stretch > STRETCHED || stretch < 1 / STRETCHED || !covers(sheet.area, view, size))
+        if (
+          stretch > STRETCHED ||
+          stretch < 1 / STRETCHED ||
+          !covers(sheet.area, view, size, around)
+        )
           void refresh();
       },
       hold() {
@@ -285,7 +312,7 @@ export function usePaper(
         later();
       },
     }),
-    [attach, later, place, refresh, wait],
+    [attach, later, place, refresh, wait, key, around],
   );
   return { underRef, overRef, paper };
 }

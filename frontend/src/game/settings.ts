@@ -1,4 +1,11 @@
 import {
+  areaOfMode,
+  areaRoundConfig,
+  areaSearchFor,
+  areaSettingsFromSearch,
+  AREAS_ID,
+} from './areas/areaGames';
+import {
   defaultRoundConfig,
   isAnswerMethod,
   type AnswerMethod,
@@ -22,9 +29,14 @@ const ON = 'on';
 /**
  * The config for a round of `modeId`: the defaults, with whatever the URL sets. Bad
  * values are ignored, so a broken link still starts a round (on the whole world, with
- * the mode's default answer method).
+ * the mode's default answer method). "States and counties" has settings of its own (ADR 0069):
+ * the round its URL asks for, or none's (its other game, Fill the map).
  */
 export function roundConfigFromSearch(modeId: string, params: URLSearchParams): RoundConfig {
+  if (modeId === AREAS_ID) {
+    const { country, game } = areaSettingsFromSearch(params);
+    return game === 'find' ? areaRoundConfig(country) : defaultRoundConfig(modeId, 'click');
+  }
   const config = defaultRoundConfig(modeId, defaultAnswerMethod(modeId));
   const chosen = new Set(
     params.getAll(REGION_PARAM).flatMap((slug) => findRegionBySlug(slug)?.name ?? []),
@@ -47,8 +59,12 @@ export function roundConfigFromSearch(modeId: string, params: URLSearchParams): 
  * round is played) gets picking.
  */
 export function defaultAnswerMethod(modeId: string): AnswerMethod {
+  if (areaOfMode(modeId)) return 'click';
   return findGameMode(modeId)?.answerMethods[0] ?? 'pick';
 }
+
+/** The game's part of a round's address, `/play/<id>`: its mode's id, for most. */
+export const gameIdOf = (modeId: string): string => (areaOfMode(modeId) ? AREAS_ID : modeId);
 
 /** How an answer method reads on a chip or in a title. */
 export const ANSWER_METHOD_LABELS: Readonly<Record<AnswerMethod, string>> = {
@@ -85,6 +101,8 @@ export type SearchSettings = Pick<RoundConfig, 'regions'> &
 
 /** The search params that give `settings` (without "?"); empty for the defaults. */
 export function roundSearchFor(settings: SearchSettings): string {
+  const country = areaOfMode(settings.modeId);
+  if (country) return areaSearchFor({ country, game: 'find' });
   const params = new URLSearchParams();
   for (const name of settings.regions) {
     const region = findRegionByName(name);

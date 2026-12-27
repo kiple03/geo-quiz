@@ -1,11 +1,11 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/renderApp';
-import { addFound, newFillGame, pauseClock, startClock } from './fillGame';
+import { addFound, newFillGame, pauseClock, startClock, type FillSettings } from './fillGame';
 import { keepPlayingFill, waitingFill } from './keptGame';
 
 /** A world game left after finding Alphaland, 6:41 in. */
-function leaveGame(settings = { region: null, hard: false }) {
+function leaveGame(settings: FillSettings = { region: null, hard: false }) {
   let game = startClock(newFillGame(settings, 2), 0);
   game = addFound(game, 'AAA', 1000);
   keepPlayingFill(pauseClock(game, 401_000));
@@ -62,5 +62,16 @@ describe('Fill the map’s start screen', () => {
     const tile = await screen.findByRole('link', { name: /Fill the map/ });
     expect(within(tile).getByText(/1 of 2/)).toBeInTheDocument();
     expect(tile).toHaveAttribute('href', '/games/fill-the-map');
+  });
+
+  it('isn’t on the home tile when it is a map of Norway’s counties', async () => {
+    let game = startClock(newFillGame({ region: null, hard: false, country: 'no' }, 15), 0);
+    game = addFound(game, 'NO-03', 1000);
+    keepPlayingFill(pauseClock(game, 5000));
+    renderApp('/');
+    // It is waiting: the start page has it.
+    expect(waitingFill(undefined)?.country).toBe('no');
+    const tile = await screen.findByRole('link', { name: /Fill the map/ });
+    expect(within(tile).queryByText(/of 15/)).not.toBeInTheDocument();
   });
 });

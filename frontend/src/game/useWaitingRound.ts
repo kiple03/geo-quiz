@@ -2,6 +2,7 @@ import { useAuth } from '../auth/authContext';
 import { useGameData } from '../data/gameDataContext';
 import type { GameData } from '../data/load';
 import type { ScaleSegment } from '../ui/ScaleBar';
+import { areaOfMode } from './areas/areaGames';
 import { waitingRound, type PlayingRound } from './pendingRound';
 import { countryIdsInRound } from './setup';
 
@@ -17,6 +18,8 @@ export function useWaitingRound(): PlayingRound | undefined {
   const data = useGameData();
   const round = waitingRound(state.status === 'user' ? state.user.username : undefined);
   if (state.status === 'loading' && round?.owner !== undefined) return undefined;
+  // Counties and states (ADR 0069) are only loaded on their own page, which checks it.
+  if (round && areaOfMode(round.state.config.modeId)) return round;
   if (round && data.status === 'ready' && !canGoOnWith(round, data.data)) return undefined;
   return round;
 }
