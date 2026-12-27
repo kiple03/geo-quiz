@@ -788,7 +788,8 @@ server, which goes back to the last version that worked if the new one doesn't.
 - Caddy (`deploy/web/Caddyfile`) sets the security headers and the CSP: this site only, no
   inline `<style>`, `style=""` in HTML, or script but the theme's, whose hash `csp.mjs`
   works out (React's `style` prop is fine). Dev has no CSP, so check a new kind of resource
-  in the web image.
+  in the web image. The site's files are compressed when the image is built (`compress.mjs`), never
+  per visitor: that took more memory than the server has with a few hundred players at once.
 - The repository and its job logs are public: a deploy prints no log lines of the server.
 - Caddy must stay on the host's network and the backend on `127.0.0.1` only: the rate
   limits trust the address Caddy passes on (ADR 0015, `HostedSiteTests`).

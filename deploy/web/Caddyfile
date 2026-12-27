@@ -14,6 +14,8 @@
 }
 
 {$SITE_DOMAIN} {
+	# Only what isn't compressed already: the API's answers. The site's own files are, once and
+	# for all, when the image is built (compress.mjs).
 	encode zstd gzip
 
 	# Who asked for what, e.g. to find the cause of rate limit answers (ADR 0015). Without
@@ -74,7 +76,9 @@
 			not path /assets/* /data/*
 		}
 		rewrite @page /index.html
-		file_server
+		file_server {
+			precompressed br gzip
+		}
 	}
 }
 
