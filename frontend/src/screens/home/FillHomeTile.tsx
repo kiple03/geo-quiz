@@ -26,7 +26,8 @@ function FillHomeTile({ tile, regions, pictured }: FillHomeTileProps) {
   const best = bests && fillBestFor(bests, region, false);
   // Not before it's known who plays: it may be someone else's.
   const waiting = useWaitingFill();
-  const pinned = waiting && waiting.region === region ? waiting : undefined;
+  // One of Norway or the US has no region either, but its own tile (ADR 0069).
+  const pinned = waiting && !waiting.country && waiting.region === region ? waiting : undefined;
   const to = {
     pathname: `/games/${FILL_ID}`,
     search: fillSearchFor(pinned ?? { region, hard: false }),

@@ -454,8 +454,18 @@
     min-height: 0;
   }
 
-  .round-map-box {
+  .round-map-box,
+  .round-map .map-panels {
     aspect-ratio: 4 / 3;
+  }
+
+  /* States and counties: the panels have the height, as they take none from their maps. */
+  .round-map .map-panels {
+    height: auto;
+  }
+
+  .map-panels .round-map-box {
+    aspect-ratio: auto;
   }
 }
 
@@ -477,8 +487,13 @@
     background: var(--color-paper);
   }
 
-  .round-map-box {
+  .round-map-box,
+  .round-map .map-panels {
     aspect-ratio: auto;
+  }
+
+  .round-map .map-panels {
+    height: 100%;
   }
 
   .results-row {
