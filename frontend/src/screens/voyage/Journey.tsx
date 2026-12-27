@@ -76,6 +76,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
   const viewRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const mistRef = useRef<HTMLImageElement>(null);
+  const inkBefore = voyage.beforeInk !== null;
   const days = arrival && phase === 'arrived' ? [...voyage.days, arrival.day] : voyage.days;
 
   const danger = phase === 'arrived' ? null : voyage.danger;
@@ -120,7 +121,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
           ))}
           {voyage.days.map(
             (day, i) =>
-              !underInk(voyage.days, i) && (
+              !underInk(voyage.days, i, inkBefore) && (
                 <Piece
                   key={day.date}
                   {...pieces}
@@ -146,8 +147,8 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
                   key={day.date}
                   {...pieces}
                   picture={day.ink}
-                  alt={underInk(voyage.days, i) ? altOf(day) : ''}
-                  className={missedEdges(voyage.days, i, voyage.beforeInk !== null)}
+                  alt={underInk(voyage.days, i, inkBefore) ? altOf(day) : ''}
+                  className={missedEdges(voyage.days, i, inkBefore)}
                 />
               ),
           )}
