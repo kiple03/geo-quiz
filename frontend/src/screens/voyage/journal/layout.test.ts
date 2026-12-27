@@ -1,8 +1,28 @@
-import { daysOn, monthsOf, weekLabel, weekOf, weeksOf } from './layout';
+import type { VoyageDay } from '../../../data/voyage';
+import { daysOn, heapOf, monthsOf, stampedOn, weekLabel, weekOf, weeksOf } from './layout';
 
 const voyage = { start: '2027-01-01', length: 197 };
 
 describe('the journal’s layout', () => {
+  it('needs only the stamps that lie on the open pages', () => {
+    const days = Array.from({ length: 40 }, (_, i) => ({
+      name: `${i}`,
+      missed: i < 10 || i > 30,
+    })) as VoyageDay[];
+    const named = (some: VoyageDay[]) => some.map(({ name }) => Number(name));
+    const [january, february, march] = monthsOf(voyage);
+    expect(named(heapOf(days, january).heap)).toEqual([10, 20, 30]);
+    // None of the player's own in February: all in grey.
+    expect(heapOf(days, february).missed).toBe(true);
+    expect(named(heapOf(days, february).heap)).toEqual([31, 35, 39]);
+    expect(heapOf(days, march)).toEqual({ missed: false, heap: [] });
+
+    const content = { voyage, days };
+    expect(named(stampedOn(content, 'months'))).toEqual([10, 20, 30, 31, 35, 39]);
+    expect(named(stampedOn(content, 1))).toEqual([7, 8, 9, 10, 11, 12, 13]);
+    expect(named(stampedOn(content, 6))).toEqual([38, 39]);
+  });
+
   it('has the months of the voyage', () => {
     const months = monthsOf(voyage);
     expect(months.map(({ name }) => name)).toEqual([

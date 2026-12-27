@@ -1,6 +1,6 @@
 import { ApiError } from '../../data/api';
 import type { Voyage, VoyageApi } from '../../data/voyage';
-import { clearKeptVoyage, finishedVoyage, keepFinishedVoyage } from './keptVoyage';
+import { clearKeptVoyage, finishedVoyage, isStillKept, keepFinishedVoyage } from './keptVoyage';
 
 /** The one on its way, shared by whoever asks meanwhile: a finished round is sent once. */
 let loading: {
@@ -28,6 +28,8 @@ async function load(api: VoyageApi, username: string | undefined): Promise<Voyag
   if (finished) {
     try {
       const voyage = await api.finish(finished.round);
+      // Saved meanwhile for a player who logged in: it must not come back for the next one.
+      if (!isStillKept(finished)) return voyage;
       // The login may have ended meanwhile: then it wasn't saved for them.
       const saved = username !== undefined && !voyage.arrival?.board.some(({ guest }) => guest);
       if (saved) clearKeptVoyage();
@@ -36,7 +38,7 @@ async function load(api: VoyageApi, username: string | undefined): Promise<Voyag
     } catch (error) {
       // Refused, e.g. its day is over: it will never be saved. Anything else is tried again.
       if (!(error instanceof ApiError && error.reachedApi && error.status === 400)) throw error;
-      clearKeptVoyage();
+      if (isStillKept(finished)) clearKeptVoyage();
     }
   }
   return api.voyage();

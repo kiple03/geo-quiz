@@ -14,7 +14,10 @@ import org.springframework.context.annotation.Import;
 /** The limit on every API request by address (ADR 0053), with a small capacity. */
 @SpringBootTest(
     webEnvironment = WebEnvironment.RANDOM_PORT,
-    properties = "geoquiz.rate-limits.requests.capacity=3")
+    properties = {
+      "geoquiz.rate-limits.requests.capacity=3",
+      "geoquiz.rate-limits.voyage-pictures.capacity=5"
+    })
 @Import(TestcontainersConfiguration.class)
 class RequestLimitFilterTests {
 
@@ -23,6 +26,11 @@ class RequestLimitFilterTests {
   @Test
   void everyRequestCountsButHealthChecks() {
     BrowserClient browser = new BrowserClient(port);
+    // The voyage's pictures have a limit of their own (ADR 0068): a journal has many.
+    String picture = "/api/voyage/pictures/none.webp";
+    for (int i = 0; i < 5; i++) assertThat(browser.get(picture).status()).isEqualTo(404);
+    assertThat(browser.get(picture).status()).isEqualTo(429);
+
     assertThat(browser.get("/api/session").status()).isEqualTo(200);
     assertThat(browser.get("/api/account").status()).isEqualTo(401);
     assertThat(browser.get("/api/leaderboards").status()).isEqualTo(200);

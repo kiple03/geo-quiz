@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/authContext';
-import type { VoyageArrival } from '../data/voyage';
+import type { Voyage, VoyageArrival } from '../data/voyage';
 import { useVoyageApi } from '../data/voyageContext';
 import { playingVoyage, clearArriving, isArriving } from '../game/voyage/keptVoyage';
 import { useVoyage } from '../game/voyage/useVoyage';
@@ -18,6 +18,7 @@ import Countdown from './voyage/Countdown';
 import Journey, { type JourneyPhase } from './voyage/Journey';
 import LoginNote from './voyage/LoginNote';
 import Journal from './voyage/journal/Journal';
+import { weekOf, weeksOf } from './voyage/journal/layout';
 import { journalReady } from './voyage/journal/pictures';
 import smallBookUrl from './voyage/journal/small-book.webp';
 import { picturesReady } from './voyage/picturesReady';
@@ -44,6 +45,10 @@ const wayReady = ({ day, scene, way, board }: VoyageArrival) =>
       ...ridePictures(way),
     ].filter((url) => url !== undefined),
   );
+
+/** The journal opens on it for today's stamp. */
+const todaysPageReady = (voyage: Voyage) =>
+  journalReady({ voyage, days: voyage.days }, [weekOf(weeksOf(voyage), voyage.days.length)]);
 
 /**
  * The Daily voyage at `/voyage` (issue #109, ADR 0068): the journey so far, the way to today's
@@ -106,6 +111,8 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   const skipRef = useRef<HTMLButtonElement>(null);
   const bookRef = useRef<HTMLButtonElement>(null);
   const aboutRef = useRef<HTMLDialogElement>(null);
+  /** How often the country's page was opened: what it couldn't load it asks for again. */
+  const [aboutVisits, setAboutVisits] = useState(0);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -121,6 +128,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
     window.scrollTo?.({ top: 0 });
     setArrival(to);
     setPhase('sailing');
+    setSetsOff(false);
   }, []);
 
   useEffect(() => {
@@ -130,7 +138,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
       // From the painting they were on.
       if (!setsOff || !painted) return;
       clearArriving();
-      void journalReady(voyage.days);
+      void todaysPageReady(voyage);
       void sail(voyage.arrival);
     } else if (voyage.dayOffUsed && missed) {
       // Once the page has been seen.
@@ -153,7 +161,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   const pretend = async (arrive: NonNullable<typeof api.arrive>) => {
     setFailed(false);
     setInRound(true);
-    void journalReady(voyage?.days ?? []);
+    if (voyage) void todaysPageReady(voyage);
     try {
       const [to] = await Promise.all([arrive(username ?? null), wait(ROUND_MS)]);
       await sail(to);
@@ -251,7 +259,9 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
           className="voyage-journal"
           aria-label="Your journal"
           disabled={!voyage || phase === 'sailing'}
-          onPointerEnter={() => voyage && void journalReady(voyage.days)}
+          onPointerEnter={() =>
+            voyage && void journalReady({ voyage, days: voyage.days }, ['months'])
+          }
           onClick={() => setJournal('reading')}
         >
           <img src={smallBookUrl} alt="" width={106} height={100} />
@@ -282,7 +292,13 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
               {stamp && <img src={stamp.url} alt={`Stamp: ${results.day.name}`} />}
             </div>
             <div className="voyage-results">
-              <AboutTag day={results.day} onClick={() => aboutRef.current?.showModal()} />
+              <AboutTag
+                day={results.day}
+                onClick={() => {
+                  aboutRef.current?.showModal();
+                  setAboutVisits((n) => n + 1);
+                }}
+              />
               <p>
                 <strong className="figure">{results.score}/10</strong>{' '}
                 {formatClock(results.durationMs, { tenths: true })}
@@ -352,6 +368,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
       {results && (
         <AboutPage
           ref={aboutRef}
+          visits={aboutVisits}
           day={results.day}
           places={results.places}
           middle={middleOf(results)}

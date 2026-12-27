@@ -67,6 +67,23 @@ describe('VoyageScreen', () => {
     expect(container.querySelector('[data-part^="walker"]')).toBeNull();
   });
 
+  it('has what the voyage set out from in ink lines too, for who missed the first day', async () => {
+    const week = (await createTrialVoyageApi().voyage())!;
+    const picture = (url: string) => ({ url, from: 0, width: 100 });
+    const ink = picture('first-ink.webp');
+    const days = week.days.map((day) => ({ ...day, missed: true, early: true, ink }));
+    const voyage = { ...week, days, before: [picture('harbour.webp')] };
+    const beforeInk = picture('harbour-ink.webp');
+    const { container } = renderApp('/voyage', {
+      voyage: { voyage: () => Promise.resolve({ ...voyage, beforeInk }) },
+    });
+    await screen.findByAltText('Guatemala, 6 Jan, before you joined');
+    expect(container.querySelector('[src="harbour-ink.webp"]')).toBeInTheDocument();
+    expect(container.querySelector('[src="harbour.webp"]')).toBeNull();
+    // One piece of paper with the days after it.
+    expect(container.querySelector('.journey-missed')).toHaveClass('journey-missed--goes-on');
+  });
+
   it('has mist between two countries in front of the crew, and today’s only after the round', async () => {
     const trial = createTrialVoyageApi();
     const week = (await trial.voyage())!;
@@ -173,6 +190,24 @@ describe('VoyageScreen', () => {
     await userEvent.click(within(page).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   }, 25_000);
+
+  it('asks for the facts again when its page is opened again', async () => {
+    const loadFacts = vi.spyOn(factsLoader, 'country').mockRejectedValueOnce(new Error('Down'));
+    const trial = createTrialVoyageApi();
+    await trial.arrive('Ann');
+    renderApp('/voyage', { voyage: trial });
+    await screen.findByAltText('Stamp: The Bahamas');
+    await waitFor(() => expect(loadFacts).toHaveBeenCalledOnce());
+    loadFacts.mockResolvedValue(BAHAMAS);
+    await userEvent.click(screen.getByRole('button', { name: 'About the Bahamas' }));
+    const page = screen.getByRole('dialog', { name: 'The Bahamas' });
+    expect(await within(page).findByText('Mount Alvernia')).toBeInTheDocument();
+    expect(within(page).queryByRole('alert')).toBeNull();
+    // What is there isn't loaded again.
+    await userEvent.click(within(page).getByRole('button', { name: 'Close' }));
+    await userEvent.click(screen.getByRole('button', { name: 'About the Bahamas' }));
+    expect(loadFacts).toHaveBeenCalledTimes(2);
+  });
 
   it('shows the results when the browser closes the journal by itself', async () => {
     renderApp('/voyage');

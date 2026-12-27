@@ -710,7 +710,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   the save's `globe` (what the round changed; null for a repeat over the limit). Both take from
   `RateLimits.progress()`, by account. `ProgressService` takes an account id.
 - Daily voyage (ADR 0068): `voyage/`. `VoyagePacks` reads the voyage's folder (`docs/voyage.md`; never the real one in
-  this public repository; `dev-voyage` is a made-up week) and opens days by date in Oslo; `VoyagePack` is its format
+  this public repository; `dev-voyage` is a made-up week without a `start`, which only `geoquiz.voyage.try-out` allows) and opens days by date in Oslo; `VoyagePack` is its format
   and checks. `GET /api/voyage`, `GET` and `POST /api/voyage/round`, `GET /api/voyage/pictures/{name}`: public, one address
   limit. Nothing about today's country before its round is done, nor about a day to come, ever (`VoyageApiTests`).
   `Streaks` (pure) works out days in a row and days off from `voyage_rounds` (V12). Answers are checked by `round/AnswerChecks`,
@@ -736,7 +736,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   `deploy/names.sh hide NAME` on the server. Words no new username may have are in
   `account/UsernameWords` (ADR 0066: clear cases only, never a place or a common name).
 - Rate limits (ADR 0015): `ratelimit/`, token buckets in memory (Bucket4j in Caffeine).
-  Every API request but the health checks takes from one roomy `AddressLimit`
+  Every API request but the health checks and the voyage's pictures (`voyagePictures`) takes from one roomy `AddressLimit`
   (`security/RequestLimitFilter`, ADR 0053), before any database work; the rest are for single
   endpoints. `RateLimits` has `AddressLimit`s (login and registration attempts, accounts created,
   leaderboards, players' pages), keyed by `ClientAddress.of(request)`: the connection's address, IPv6 by

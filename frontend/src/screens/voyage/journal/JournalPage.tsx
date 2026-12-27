@@ -10,6 +10,7 @@ import {
   PAGE_WIDTH,
   dayLabel,
   daysOn,
+  heapOf,
   monthsOf,
   SLOTS,
   weekLabel,
@@ -357,12 +358,7 @@ function Months({
       )}
       {months.map((month, i) => {
         if (MONTHS[i].half !== half) return null;
-        const behind = days.slice(month.from, month.to);
-        const own = behind.filter((day) => !day.missed);
-        // A month without one of the player's own has its stamps in grey.
-        const missed = behind.length > 0 && own.length === 0;
-        const collected = (missed ? behind : own).map((day) => day.stamp);
-        const heap = new Set([0, Math.floor(collected.length / 2), collected.length - 1]);
+        const { missed, heap } = heapOf(days, month);
         return (
           <button
             key={month.name}
@@ -375,7 +371,7 @@ function Months({
             onClick={() => onMonth?.(weekOf(weeksOf(voyage), month.from))}
           >
             <span className={`journal-heap${missed ? ' journal-heap--missed' : ''}`}>
-              {collected.length === 0 && (
+              {heap.length === 0 && (
                 <img
                   decoding="sync"
                   className="journal-letter"
@@ -385,17 +381,16 @@ function Months({
                   style={{ rotate: `${TILTS[i]}deg` }}
                 />
               )}
-              {collected.length > 0 &&
-                [...heap].map((n, at) => (
-                  <img
-                    decoding="sync"
-                    key={n}
-                    src={collected[n].url}
-                    alt=""
-                    draggable={false}
-                    style={inHeap(collected[n], at, heap.size === 1)}
-                  />
-                ))}
+              {heap.map(({ date, stamp }, at) => (
+                <img
+                  decoding="sync"
+                  key={date}
+                  src={stamp.url}
+                  alt=""
+                  draggable={false}
+                  style={inHeap(stamp, at, heap.length === 1)}
+                />
+              ))}
             </span>
             {month.name.slice(0, 3)}
           </button>

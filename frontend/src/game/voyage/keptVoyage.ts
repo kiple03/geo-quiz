@@ -28,11 +28,17 @@ const KEY = 'geo-quiz.voyageRound';
 const ARRIVED_KEY = 'geo-quiz.voyageArrived';
 const VERSION = 1;
 
+/** What storage didn't take (blocked or full): kept for as long as the page is open. */
+let unstored: Slot | undefined;
+
 function writeSlot(slot: Slot): void {
   try {
     localStorage.setItem(KEY, JSON.stringify({ version: VERSION, ...slot }));
+    unstored = undefined;
   } catch {
-    // No storage: the round goes on, but can't be come back to.
+    // The one from before must not come back instead of it.
+    clearKeptVoyage();
+    unstored = slot;
   }
 }
 
@@ -43,6 +49,7 @@ export const keepFinishedVoyage = (finished: FinishedVoyage) =>
   writeSlot({ kind: 'finished', ...finished });
 
 export function clearKeptVoyage(): void {
+  unstored = undefined;
   try {
     localStorage.removeItem(KEY);
   } catch {
@@ -104,7 +111,19 @@ export function clearArriving(): void {
   }
 }
 
+/** Whether this is still what is kept: an answer from the server may come after a newer one. */
+export function isStillKept({ round, owner }: FinishedVoyage): boolean {
+  const slot = readSlot();
+  return (
+    slot?.kind === 'finished' &&
+    slot.owner === owner &&
+    slot.round.date === round.date &&
+    slot.round.startedAt === round.startedAt
+  );
+}
+
 function readSlot(): Slot | undefined {
+  if (unstored) return unstored;
   try {
     const stored = localStorage.getItem(KEY);
     return stored === null ? undefined : parseSlot(JSON.parse(stored));

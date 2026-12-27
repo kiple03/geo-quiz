@@ -51,6 +51,8 @@ final class TestVoyage {
             500,
             "picture",
             picture("departure", 0),
+            "ink",
+            picture("departure-ink", 0),
             "rest",
             Map.of("ride", "boat", "at", 200),
             "mist",
@@ -111,6 +113,7 @@ final class TestVoyage {
   static void write(Path dir, Map<String, Object> voyage) throws IOException {
     Path pictures = Files.createDirectories(dir.resolve("pictures"));
     Files.writeString(pictures.resolve("departure.webp"), "departure");
+    Files.writeString(pictures.resolve("departure-ink.webp"), "departure-ink");
     for (int i = 1; i <= COUNTRIES.size(); i++) {
       for (String kind : List.of("", "-ink", "-veil", "-stamp", "-dark")) {
         String name = "day-" + i + kind;

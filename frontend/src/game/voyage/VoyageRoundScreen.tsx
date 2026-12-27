@@ -39,7 +39,11 @@ function VoyageRoundScreen() {
   const game = useGameData(['world']);
   const { state: auth } = useAuth();
   const username = auth.status === 'user' ? auth.user.username : undefined;
-  const { playing, failed, retry } = useDayRound(auth.status !== 'loading', username);
+  const { playing, failed, retry } = useDayRound(
+    // The clock runs from the first question on: not while the map is still loading.
+    auth.status !== 'loading' && game.status === 'ready',
+    username,
+  );
   const error = failed || game.status === 'error';
   return (
     <section className="game-screen">
@@ -84,7 +88,7 @@ function VoyageRoundScreen() {
 }
 
 /** The round the player left, or the day's; a player who finished it goes to the voyage. */
-function useDayRound(playerKnown: boolean, username: string | undefined) {
+function useDayRound(canBegin: boolean, username: string | undefined) {
   const api = useVoyageApi();
   const navigate = useNavigate();
   const [playing, setPlaying] = useState<PlayingVoyage>();
@@ -96,7 +100,7 @@ function useDayRound(playerKnown: boolean, username: string | undefined) {
     if (player !== undefined) setPlaying(undefined);
     setPlayer(username);
   }
-  const needed = playerKnown && !playing;
+  const needed = canBegin && !playing;
   useEffect(() => {
     if (!needed) return;
     let current = true;

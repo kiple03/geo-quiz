@@ -10,8 +10,10 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -43,6 +45,7 @@ class VoyagePacks {
       VoyagePack pack, Path pictures, Map<String, LocalDate> firstDays, boolean toTryOut) {}
 
   private final Path file;
+  private final boolean mayTryOut;
   private final CountryData countries;
   private final Clock clock;
   private volatile Loaded loaded;
@@ -54,6 +57,7 @@ class VoyagePacks {
 
   VoyagePacks(VoyageProperties properties, CountryData countries, Clock clock) {
     this.file = properties.dir().isEmpty() ? null : Path.of(properties.dir(), "voyage.json");
+    this.mayTryOut = properties.tryOut();
     this.countries = countries;
     this.clock = clock;
     reload();
@@ -134,7 +138,8 @@ class VoyagePacks {
         JsonMapper.builder().build().readValue(Files.readAllBytes(file), VoyagePack.class);
     Path pictures =
         file.resolveSibling(read.pictures() == null ? "pictures" : read.pictures()).normalize();
-    boolean toTryOut = read.start() == null && read.days() != null;
+    // The hosted site refuses one that lost its start: every day would open at once.
+    boolean toTryOut = mayTryOut && read.start() == null && read.days() != null;
     VoyagePack pack =
         toTryOut
             ? new VoyagePack(
@@ -148,9 +153,9 @@ class VoyagePacks {
     if (!toTryOut) pack.checkComplete();
 
     Map<String, LocalDate> firstDays = new HashMap<>();
-    if (pack.departure().picture() != null) {
-      firstDays.put(pack.departure().picture().file(), LocalDate.MIN);
-    }
+    Stream.of(pack.departure().picture(), pack.departure().ink())
+        .filter(Objects::nonNull)
+        .forEach(picture -> firstDays.put(picture.file(), LocalDate.MIN));
     for (int i = 0; i < pack.days().size(); i++) {
       LocalDate date = pack.start().plusDays(i);
       VoyagePack.picturesOf(pack.days().get(i)).forEach(name -> firstDays.putIfAbsent(name, date));

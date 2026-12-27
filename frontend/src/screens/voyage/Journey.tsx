@@ -13,7 +13,7 @@ import type { JourneyPicture, Voyage, VoyageArrival, VoyageDay } from '../../dat
 import { motionEnabled } from '../../settings/motion';
 import './Journey.css';
 import dayRibbonUrl from './day-ribbon.webp';
-import { missedEdges, underInk } from './missedEdges';
+import { beforeOf, missedEdges, underInk } from './missedEdges';
 import mistUrl from './mist.webp';
 import { DRAWS, PATIENCE_MS, picturesReady } from './picturesReady';
 import Crew, { LeftBehind } from './rides/Crew';
@@ -115,7 +115,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
           className={`journey-strip${danger && !now ? ' journey-strip--danger' : ''}`}
           style={px({ '--mist': mist, '--middle': furthest })}
         >
-          {voyage.before.map((picture) => (
+          {beforeOf(voyage).map((picture) => (
             <Piece key={picture.url} {...pieces} picture={picture} alt="" />
           ))}
           {voyage.days.map(
@@ -147,7 +147,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
                   {...pieces}
                   picture={day.ink}
                   alt={underInk(voyage.days, i) ? altOf(day) : ''}
-                  className={missedEdges(voyage.days, i)}
+                  className={missedEdges(voyage.days, i, voyage.beforeInk !== null)}
                 />
               ),
           )}

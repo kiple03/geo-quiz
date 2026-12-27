@@ -4,7 +4,8 @@ How the days of the Daily voyage get to the server ([ADR 0068](decisions/0068-th
 
 **Never put the real voyage in this repository, an issue or a pull request**: it is public, and the days to
 come are a secret. Only the made-up week in `backend/dev-voyage` belongs here. It has no `start`, so its last
-day is always today.
+day is always today. The hosted site refuses a voyage without one (`geoquiz.voyage.try-out`): it would show
+every day to come.
 
 ## What is in it
 
@@ -12,7 +13,8 @@ The server reads the folder in `geoquiz.voyage.dir` (`/voyage` in the container 
 
 - `voyage.json`: the days. `VoyagePack.java` has every field with what it means, and checks them.
   - `start`: the first day, `YYYY-MM-DD`. `length`: the days of the whole voyage, also those not in it yet.
-  - `departure`: what the first day sets out from.
+  - `departure`: what the first day sets out from. `ink` is its picture in ink lines, for a player who missed the
+    first day; without it they see it in colour.
   - `days`: a country each, with pictures, stamp, rides, scene, the danger on a Sunday, and questions.
     `veil` is the mist the crew rides through on its way into the country, a see-through picture that lies in
     front of the crew and moves 18 px to each side. A day without it has no mist there.

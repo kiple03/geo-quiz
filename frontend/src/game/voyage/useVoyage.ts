@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../auth/authContext';
 import type { Voyage } from '../../data/voyage';
 import { useVoyageApi } from '../../data/voyageContext';
@@ -21,12 +21,15 @@ export function useVoyage(): VoyageState {
   const username = auth.status === 'user' ? auth.user.username : undefined;
   const asking = waiting ? null : (username ?? '');
   const [answer, setAnswer] = useState<{ to: string; state: VoyageState }>();
+  /** Whose voyage is there: it isn't loaded again when only `sessionExpired` is a new function. */
+  const had = useRef<string>(undefined);
   useEffect(() => {
-    if (asking === null) return;
+    if (asking === null || had.current === asking) return;
     let current = true;
     const show = (state: VoyageState) => current && setAnswer({ to: asking, state });
     loadVoyage(api, username).then(
       (voyage) => {
+        if (current) had.current = asking;
         show(voyage ? { status: 'ready', voyage } : { status: 'none' });
         const expired = username !== undefined && voyage?.arrival?.board.some(({ guest }) => guest);
         if (current && expired) sessionExpired();

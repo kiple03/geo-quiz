@@ -1,4 +1,4 @@
-import type { Voyage } from '../../../data/voyage';
+import type { Voyage, VoyageDay } from '../../../data/voyage';
 
 /**
  * The journal's pages (issue #109). It opens upwards: a spread is an upper and a lower page.
@@ -95,4 +95,27 @@ export function monthsOf({ start, length }: Pick<Voyage, 'start' | 'length'>): V
     else months.push({ name, from: index, to: index + 1 });
   }
   return months;
+}
+
+/**
+ * The stamps of a month's days that lie in its heap: the first, the middle and the last of the
+ * player's own. A month without one has its stamps in grey (`missed`).
+ */
+export function heapOf(days: readonly VoyageDay[], { from, to }: VoyageMonth) {
+  const behind = days.slice(from, to);
+  const own = behind.filter((day) => !day.missed);
+  const missed = behind.length > 0 && own.length === 0;
+  const all = missed ? behind : own;
+  const places = new Set([0, Math.floor(all.length / 2), all.length - 1]);
+  return { missed, heap: [...places].flatMap((n) => all[n] ?? []) };
+}
+
+/** The days whose stamps lie on a spread. */
+export function stampedOn(
+  { voyage, days }: { voyage: Pick<Voyage, 'start' | 'length'>; days: readonly VoyageDay[] },
+  spread: Spread,
+): VoyageDay[] {
+  if (spread === 'months') return monthsOf(voyage).flatMap((month) => heapOf(days, month).heap);
+  const { from, to } = weeksOf(voyage)[spread];
+  return days.slice(from, to);
 }

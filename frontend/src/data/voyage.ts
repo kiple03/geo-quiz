@@ -119,6 +119,8 @@ export interface Voyage {
   date: string;
   /** What the first day sets out from. */
   before: JourneyPicture[];
+  /** The same in ink lines only, for a player who missed the first day; null for the others. */
+  beforeInk: JourneyPicture | null;
   /** The days of the voyage so far, oldest first, also those before the player joined. */
   days: VoyageDay[];
   /** Days in a row, today not counted (the arrival's `streak` does). */

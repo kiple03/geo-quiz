@@ -71,8 +71,8 @@ class VoyageController {
   }
 
   /**
-   * A picture of the voyage. Never changes under its name, so a browser asks once. Not limited by
-   * itself: a journal has many, and each is only a file.
+   * A picture of the voyage. Never changes under its name, so a browser asks once. Limited by
+   * {@code RequestLimitFilter}.
    */
   @GetMapping("/voyage/pictures/{name}")
   ResponseEntity<Resource> picture(@PathVariable String name) {

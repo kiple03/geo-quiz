@@ -135,13 +135,16 @@ class VoyageService {
     return day.plusDays(1).atStartOfDay(VoyagePacks.ZONE).toInstant();
   }
 
-  /** Only today's round, or yesterday's for an hour if it was started before midnight. */
+  /**
+   * Only today's round, or yesterday's for an hour. Not by when it was started: that is the
+   * device's own clock, and one a little fast would lose a round begun just before midnight. The
+   * server gives out a day's questions only on that day.
+   */
   private void requireOpen(FinishRequest round) {
     if (round.date().equals(packs.today())) return;
     Instant end = endOf(round.date());
-    boolean started = round.startedAt().isBefore(end);
     Instant now = clock.instant();
-    if (started && !now.isBefore(end) && now.isBefore(end.plus(GRACE))) return;
+    if (!now.isBefore(end) && now.isBefore(end.plus(GRACE))) return;
     throw new InvalidFieldsException(Map.of("date", "is not a day that can be finished now"));
   }
 
@@ -315,11 +318,14 @@ class VoyageService {
       mist = yesterday.mist() + yesterdayFrom;
     }
 
+    Picture inkBefore = pack.departure().ink();
+    boolean missedFirst = !days.isEmpty() && days.getFirst().missed();
     return new VoyageView(
         date,
         pack.start(),
         pack.length(),
         before,
+        missedFirst && inkBefore != null ? picture(inkBefore, 0) : null,
         days,
         streaks.days(),
         rest,

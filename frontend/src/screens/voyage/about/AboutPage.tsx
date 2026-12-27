@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { factsLoader } from '../../../data/countryFacts';
 import type { CountryFacts } from '../../../data/facts';
 import { hasFlagImage } from '../../../data/flags';
@@ -28,14 +28,22 @@ interface AboutPageProps {
   places: CountryPlaces;
   /** The middle of the day's picture, on the painting. */
   middle: number;
+  /** How often it was opened. */
+  visits: number;
 }
 
 /** What "About the Bahamas" opens: the country's page in an atlas, one long sheet. */
-function AboutPage({ ref, day, places, middle }: AboutPageProps) {
+function AboutPage({ ref, day, places, middle, visits }: AboutPageProps) {
   const { countryId, name, picture } = day;
   const game = useGameData(['world']);
   const data = game.status === 'ready' ? game.data : null;
-  const facts = useFacts(countryId);
+  const facts = useFacts(countryId, visits);
+  const seen = useRef(visits);
+  useEffect(() => {
+    if (seen.current === visits) return;
+    seen.current = visits;
+    if (game.status === 'error') game.retry();
+  }, [visits, game]);
   const capital = data?.countriesById.get(countryId)?.capitals[0];
   const across = Math.round(((middle - picture.from) / picture.width) * 100);
   return (
@@ -80,7 +88,7 @@ function AboutPage({ ref, day, places, middle }: AboutPageProps) {
         <div className="about-page-frame about-page-map">
           {data && <AboutMap data={data} countryId={countryId} places={places} />}
         </div>
-        {facts === 'failed' && (
+        {(facts === 'failed' || game.status === 'error') && (
           <p role="alert">The facts can’t be shown right now. Try again in a moment.</p>
         )}
         {data && facts && facts !== 'failed' && (
@@ -91,19 +99,26 @@ function AboutPage({ ref, day, places, middle }: AboutPageProps) {
   );
 }
 
-/** The facts about the country; only once it is known, as this page is. */
-function useFacts(countryId: string): CountryFacts | 'failed' | null {
+/**
+ * The facts about the country; only once it is known, as this page is. If they couldn't be had,
+ * they are asked for again on the next visit.
+ */
+function useFacts(countryId: string, visits: number): CountryFacts | 'failed' | null {
   const [loaded, setLoaded] = useState<{ id: string; facts: CountryFacts | 'failed' } | null>(null);
+  const had = useRef<string>(undefined);
   useEffect(() => {
+    if (had.current === countryId) return;
     let current = true;
     const show = (facts: CountryFacts | 'failed') => {
-      if (current) setLoaded({ id: countryId, facts });
+      if (!current) return;
+      if (facts !== 'failed') had.current = countryId;
+      setLoaded({ id: countryId, facts });
     };
     factsLoader.country(countryId).then(show, () => show('failed'));
     return () => {
       current = false;
     };
-  }, [countryId]);
+  }, [countryId, visits]);
   return loaded?.id === countryId ? loaded.facts : null;
 }
 
