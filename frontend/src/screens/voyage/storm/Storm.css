@@ -155,8 +155,9 @@
   animation: none;
 }
 
-/* A ride waiting ashore isn't on these waves: it is there once the storm has passed. */
-.storm-swell .journey-ride:not(.journey-ride--boat) {
+/* A ride waiting ashore isn't on these waves, nor a boat on this land: it is there once the storm has passed. */
+.storm-swell .journey-ride:not(.journey-ride--boat),
+.storm:not(.storm--sea) .journey-ride--boat:not([data-part='ride-0']) {
   visibility: hidden;
 }
 

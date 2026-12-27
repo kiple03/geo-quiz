@@ -20,7 +20,7 @@ import Crew, { LeftBehind } from './rides/Crew';
 import { filmTrip, filmer } from './rides/film';
 import { ridePictures } from './rides/rides';
 import {
-  ashoreAt,
+  atShore,
   gently,
   joinsToday,
   lastPart,
@@ -519,8 +519,8 @@ function useSailing(
       film.move(strip, (t) => shift(start - viewAt(t)));
       filmTrip(film, strip, way, trip, unit);
       if (danger) {
-        // Waves lie over the land: they are gone before the crew walks there.
-        const by = danger.kind === 'sea' ? ashoreAt(way[0], trip) : 1;
+        // It hides the shore and the dock: they are to be seen before the crew walks there.
+        const by = atShore(way, trip);
         const gone = (t: number) => viewAt(t) - start;
         const pace = throughStorm(film, view, strip, voyage, trip, gone, duration, by);
         light = setTimeout(() => callbacks.current.onLight?.(), duration * LIGHT_AT * pace);
@@ -558,6 +558,8 @@ const STORM_MS = 9000;
 /** When it begins to leave, and when the title is in the light, as shares of the time. */
 const LEAVES_AT = 0.36;
 const LIGHT_AT = 0.6;
+/** It never takes less than this share of its time. */
+const FASTEST = 0.3;
 /** How wide its soft left side is (`--soft` in Storm.css). */
 const SOFT = 400;
 
@@ -606,7 +608,7 @@ function throughStorm(
   const across = page.clientWidth + SOFT;
   // The crew is in the middle of the view.
   const passed = ((beside + view.clientWidth / 2 + SOFT) / across) ** (1 / 1.25);
-  const pace = Math.min(1, by / (LEAVES_AT + (1 - LEAVES_AT) * passed));
+  const pace = Math.max(FASTEST, Math.min(1, by / (LEAVES_AT + (1 - LEAVES_AT) * passed)));
   const leaves = LEAVES_AT * pace;
   const leaving = (t: number) =>
     t < leaves ? 0 : across * Math.min(1, (t - leaves) / (pace - leaves)) ** 1.25;

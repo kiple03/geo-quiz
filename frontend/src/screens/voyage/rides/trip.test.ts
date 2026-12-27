@@ -1,6 +1,6 @@
 import type { Dock, Stretch } from '../../../data/voyage';
 import { CREW, SEA } from './rides';
-import { ashoreAt, lastPart, planTrip } from './trip';
+import { atShore, lastPart, planTrip } from './trip';
 
 const dock: Dock = { from: 790, to: 1278, shore: 'left' };
 const trips: [string, Stretch[], Dock[]][] = [
@@ -103,16 +103,28 @@ describe('the last part of a trip, for a player who was not there yesterday', ()
   });
 });
 
-it('knows when the crew leaves the boat it set off on', () => {
-  const [, way, docks] = trips.find(([name]) => name === 'boat to camels')!;
-  const trip = planTrip(way, docks);
-  const share = ashoreAt(way[0], trip);
-  expect(share).toBeGreaterThan(0.3);
-  expect(share).toBeLessThan(0.8);
-  expect(CREW.map((p) => trip.person(p, (share - 0.02) * trip.length).on)).toEqual([0, 0, 0]);
-  expect(CREW.map((p) => trip.person(p, share * trip.length).on)).toContain(null);
+it('knows when the crew comes to the first dock', () => {
+  const share = (name: string) => {
+    const [, way, docks] = trips.find(([title]) => title === name)!;
+    const trip = planTrip(way, docks);
+    const at = atShore(way, trip);
+    const onAt = (t: number) => CREW.map((p) => trip.person(p, t * trip.length).on);
+    return { at, before: onAt(at - 0.02), then: onAt(at) };
+  };
+  for (const name of ['boat to camels', 'sledge to boat']) {
+    const { at, before, then } = share(name);
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(0.8);
+    expect(before).toEqual([0, 0, 0]);
+    expect(then).toContain(null);
+  }
+  const onFoot = share('walking to boat');
+  expect(onFoot.at).toBeGreaterThan(0);
+  expect(onFoot.before).toEqual([null, null, null]);
+  expect(onFoot.then).toContain(1);
 
-  // Only at sea to the end, or never on a boat.
-  expect(ashoreAt(way[0], planTrip(way.slice(0, 1), []))).toBe(1);
-  expect(ashoreAt(way[1], planTrip(way.slice(1), []))).toBe(1);
+  // On land all the way, or at sea to the end.
+  expect(share('car to horses').at).toBe(1);
+  const atSea: Stretch[] = [{ ride: 'boat', from: 0, to: 900 }];
+  expect(atShore(atSea, planTrip(atSea, []))).toBe(1);
 });

@@ -98,12 +98,16 @@ export function lastPart(way: readonly Stretch[]): Stretch[] {
     : [{ ...rest[0], from: Math.max(from, rest[0].from) }, ...rest.slice(1)];
 }
 
-/** The share of the trip after which the first of the crew leaves the boat they set off on; 1: never. */
-export function ashoreAt({ ride }: Stretch, trip: Trip): number {
-  if (ride !== 'boat') return 1;
+/**
+ * When the crew changes between a boat and land first, as a share of the trip: then the first of
+ * them gets off, or, if they set off on foot, aboard. 1: they don't.
+ */
+export function atShore([first, next]: readonly Stretch[], trip: Trip): number {
+  if (!next || (first.ride !== 'boat' && next.ride !== 'boat')) return 1;
   const steps = Math.ceil(trip.length * 25);
   for (let i = 0; i <= steps; i++) {
-    if (CREW.some((p) => trip.person(p, (i / steps) * trip.length).on !== 0)) return i / steps;
+    const on = CREW.map((p) => trip.person(p, (i / steps) * trip.length).on);
+    if (first.ride ? on.some((stretch) => stretch !== 0) : on.includes(1)) return i / steps;
   }
   return 1;
 }
