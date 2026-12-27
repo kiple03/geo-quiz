@@ -1,7 +1,7 @@
 /*
  * The letters (ADR 0018), self-hosted so no third-party requests: Archivo for text and figures,
  * Roboto Serif and its italic for lettering and notes. The files here are the packages', without
- * the weights and widths no page uses (ADR 0072): trim.py makes them, and fonts.test.ts fails if
+ * the weights and widths no page uses (ADR 0073): trim.py makes them, and fonts.test.ts fails if
  * a page asks for more. Alphabets that hardly ever come up are the packages' own files.
  * All faces of a style must say the same ranges, or the browser doesn't look for a letter in the
  * others.

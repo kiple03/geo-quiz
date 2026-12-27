@@ -1,7 +1,7 @@
 import fontsCss from './fonts.css?raw';
 
 /**
- * The font files have no weights and widths but those the pages use (ADR 0072). One that asks for
+ * The font files have no weights and widths but those the pages use (ADR 0073). One that asks for
  * more would get the nearest there is, without a word: this fails instead. Then widen the ranges
  * in trim.py and fonts.css, or choose another weight.
  */

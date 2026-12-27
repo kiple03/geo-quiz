@@ -1,4 +1,4 @@
-# 0072. Font files with only the weights and widths the pages use
+# 0073. Font files with only the weights and widths the pages use
 
 - **Status:** Accepted. Supersedes in part [ADR 0019](0019-roboto-serif-without-optical-size.md) (the
   letters come from the packages' CSS); its choice of axes still holds.
