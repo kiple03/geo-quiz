@@ -538,6 +538,9 @@ function useSailing(
         );
       }
       animations = film.animations;
+      // All from now, as the storm's waves are (`wavesNow`), not from when each is first drawn.
+      const now = document.timeline.currentTime;
+      for (const animation of animations) animation.startTime = now;
       Promise.all(animations.map((animation) => animation.finished)).then(finish, () => {});
     }
     return () => {
@@ -565,6 +568,8 @@ const LIGHT_AT = 0.6;
 const FASTEST = 0.3;
 /** How wide its soft left side is (`--soft` in Storm.css). */
 const SOFT = 400;
+/** So thin the storm is when the boat begins to rise from its waves to the calm sea. */
+const HALF_GONE = 0.55;
 
 /** Where the view rests in it: the end of `.journey-strip--danger`, worked out as there. */
 function dangerRest(view: HTMLElement, { mist, rest }: Voyage): number {
@@ -608,12 +613,11 @@ function throughStorm(
     t < leaves ? 0 : across * Math.min(1, (t - leaves) / (pace - leaves)) ** 1.25;
   if (danger.kind === 'sea' && rest.ride === 'boat') {
     const phase = wavesNow();
-    const now = document.timeline.currentTime;
     const shore = danger.water ?? danger.from;
-    // How much of the storm is still over the boat.
+    // The boat rides the waves for as long as they are seen well.
     const stormy = (t: number) => {
       const boat = trip.rideAt(0, t * trip.length) * unit - start - gone(t);
-      return t < leaves ? 1 : gently((boat + beside + SOFT - leaving(t)) / SOFT);
+      return t < leaves ? 1 : gently((boat + beside + SOFT - leaving(t)) / (SOFT * HALF_GONE));
     };
     // It is there twice, on the waves and on the calm sea under them: as one, or it shows double.
     const inStorm = strip.querySelector('.storm-swell .journey-boat');
@@ -621,7 +625,7 @@ function throughStorm(
     for (const boat of strip.querySelectorAll('[data-part="ride-0"] .journey-boat')) {
       const own = boat.getAnimations().find(isCss);
       if (own && bob?.startTime) own.startTime = bob.startTime;
-      const riding = film.move(
+      film.move(
         boat,
         (t) =>
           onWaves(
@@ -631,8 +635,6 @@ function throughStorm(
           ),
         'add',
       );
-      // On the waves' clock from now, whenever the rest is first drawn.
-      if (riding) riding.startTime = now;
     }
   }
   film.move(part(strip, 'unknown'), (t) => ({ opacity: gently((leaves - t) / 0.08) }));

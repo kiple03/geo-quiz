@@ -29,10 +29,10 @@ function crestAt(x: number): number {
  */
 export function onWaves(x: number, phase: number, share = 1): Keyframe {
   const at = x + phase * WAVE_WIDTH;
-  // As long as the boat: it doesn't dive into every dent.
-  const [before, here, after] = [crestAt(at - 75), crestAt(at), crestAt(at + 75)];
-  const down = (before + 2 * here + after) / 4 + DEPTH;
-  const tilt = Math.atan2(after - before, 150) * 0.8;
+  // Over every crest, but not into every dent.
+  const down = (crestAt(at - 30) + crestAt(at + 30)) / 2 + DEPTH;
+  // It leans as steeply as the wave under it.
+  const tilt = Math.atan2(crestAt(at + 60) - crestAt(at - 60), 120);
   return {
     transform: `translateY(${((down * share) / BOAT_HEIGHT) * 100}%) rotate(${tilt * share}rad)`,
   };

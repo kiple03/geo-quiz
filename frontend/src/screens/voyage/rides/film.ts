@@ -26,12 +26,12 @@ export function filmer(duration: number) {
       composite: CompositeOperation = 'replace',
     ) {
       if (!element) return;
-      const animation = element.animate(
-        moments.map((t) => ({ ...frame(t), offset: t })),
-        { ...timing, composite },
+      animations.push(
+        element.animate(
+          moments.map((t) => ({ ...frame(t), offset: t })),
+          { ...timing, composite },
+        ),
       );
-      animations.push(animation);
-      return animation;
     },
     /** Something that stays for a while, like a picture: at once from one to the next. */
     switch(
