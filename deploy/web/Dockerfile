@@ -8,8 +8,9 @@ RUN npm ci
 COPY frontend .
 ARG SITE_URL
 RUN test -n "$SITE_URL" && VITE_SITE_URL="$SITE_URL" npm run build
-COPY deploy/web/csp.mjs /src/
+COPY deploy/web/csp.mjs deploy/web/compress.mjs /src/
 RUN node /src/csp.mjs dist/index.html > /src/csp.caddy
+RUN node /src/compress.mjs dist
 
 FROM caddy:2-alpine
 COPY deploy/web/Caddyfile /etc/caddy/Caddyfile

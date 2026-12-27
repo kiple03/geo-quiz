@@ -57,15 +57,18 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
 
   it('shows the page once it is known whether there is a voyage, then remembers it', async () => {
     let answer: (voyage: Voyage | null) => void = () => {};
-    const asked = () => new Promise<Voyage | null>((resolve) => (answer = resolve));
+    const asked = vi.fn(() => new Promise<Voyage | null>((resolve) => (answer = resolve)));
     const home = () => document.querySelector('.home');
     const place = () => screen.queryByRole('link', { name: /^Daily voyage/ });
 
     const first = renderApp('/', { voyage: { voyage: asked }, firstVisit: true });
-    await screen.findByRole('link', { name: 'Log in' });
+    // At once: the page doesn't wait for an answer for long.
     expect(home()).toHaveClass('home--waiting');
     // The intro lights what may still move.
     expect(screen.queryByRole('dialog')).toBeNull();
+    await screen.findByRole('link', { name: 'Log in' });
+    // Asked right after the header changes, not always before it is seen here.
+    await waitFor(() => expect(asked).toHaveBeenCalledOnce());
     await act(async () => answer(null));
     expect(home()).not.toHaveClass('home--waiting');
     expect(place()).toBeNull();
@@ -79,10 +82,12 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
     second.unmount();
 
     // The next day there may be one.
+    asked.mockClear();
     localStorage.setItem('geo-quiz.voyageHere', 'none 2026-12-31');
     const third = renderApp('/', { voyage: { voyage: asked } });
     expect(home()).toHaveClass('home--waiting');
     await screen.findByRole('link', { name: 'Log in' });
+    await waitFor(() => expect(asked).toHaveBeenCalledOnce());
     const voyage = await createTrialVoyageApi().voyage();
     await act(async () => answer(voyage));
     expect(home()).not.toHaveClass('home--waiting');
