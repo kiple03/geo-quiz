@@ -158,6 +158,25 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
     await waitFor(() => expect(finishedVoyage('Ann')).toBeUndefined());
   });
 
+  it('leads on to today’s round after one finished past midnight, still saved by a login', async () => {
+    const voyage = await server({ guest: true });
+    // The day it is about ended twenty minutes ago.
+    voyage.after.arrival!.nextAt = Date.now() - HOUR / 3;
+    const playing = renderApp('/play/voyage', { voyage });
+    await answerFirst();
+    await answerSecond();
+    await screen.findByRole('dialog');
+    playing.unmount();
+
+    renderApp('/voyage', { voyage });
+    expect(await screen.findByRole('link', { name: 'Start today’s voyage' })).toBeInTheDocument();
+    expect(voyage.finish).toHaveBeenCalledOnce();
+    expect(finishedVoyage('Ann')).toBeDefined();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + HOUR);
+    expect(finishedVoyage('Ann')).toBeUndefined();
+    vi.restoreAllMocks();
+  });
+
   it('keeps the round of a player whose login had ended', async () => {
     const voyage = await server({ guest: true });
     renderApp('/play/voyage', { voyage, auth: ann });

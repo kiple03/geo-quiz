@@ -49,6 +49,9 @@ class VoyagePacks {
   private FileTime readAt;
   private boolean broken;
 
+  /** What was wrong when it was last read, as logged. */
+  private String reported;
+
   VoyagePacks(VoyageProperties properties, CountryData countries, Clock clock) {
     this.file = properties.dir().isEmpty() ? null : Path.of(properties.dir(), "voyage.json");
     this.countries = countries;
@@ -84,8 +87,11 @@ class VoyagePacks {
     if (file == null || Files.notExists(file)) return;
     try {
       FileTime changed = Files.getLastModifiedTime(file);
-      if (changed.equals(readAt) && !isTriedOutBefore()) return;
-      // Noted first: a file that can't be used is reported once, not every minute.
+      boolean isNew = !changed.equals(readAt);
+      // A broken one is tried again: what it lacked may be a picture, which doesn't change the
+      // file.
+      if (!isNew && !broken && !isTriedOutBefore()) return;
+      if (isNew) reported = null;
       readAt = changed;
       broken = true;
       loaded = read();
@@ -93,10 +99,15 @@ class VoyagePacks {
       log.info("Loaded a voyage of {} days", loaded.pack().days().size());
     } catch (IOException | RuntimeException e) {
       // The message of a parsing error can quote the file, with countries still to come.
+      String problem =
+          e instanceof IllegalArgumentException ? e.getMessage() : e.getClass().getSimpleName();
+      // Once, not every minute.
+      if (problem.equals(reported)) return;
+      reported = problem;
       log.error(
           "Could not load the voyage{}: {}",
           loaded == null ? "" : ", keeping the one before",
-          e instanceof IllegalArgumentException ? e.getMessage() : e.getClass().getSimpleName());
+          problem);
     }
   }
 

@@ -14,6 +14,7 @@ The server reads the folder in `geoquiz.voyage.dir` (`/voyage` in the container 
   - `start`: the first day, `YYYY-MM-DD`. `length`: the days of the whole voyage, also those not in it yet.
   - `departure`: what the first day sets out from.
   - `days`: a country each, with pictures, stamp, rides, scene, the danger on a Sunday, and questions.
+    `places` names a landmark and seas on the country's map, and may be left out.
 - `pictures/`: the pictures, `.webp`.
 
 Places are in px of the painting (800 high), counted **from the left edge of that day's own country**. The

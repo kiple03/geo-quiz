@@ -139,7 +139,6 @@ function Facts({
   const neighbours = (country?.borders ?? [])
     .flatMap((id) => data.countriesById.get(id) ?? [])
     .sort((a, b) => a.name.localeCompare(b.name));
-  const time = localTime(facts.timeZone, new Date());
   const biggest = cities ?? (capitalPeople ? [capitalPeople] : []);
   return (
     <div className="about-page-facts">
@@ -215,15 +214,7 @@ function Facts({
           <b className="about-big">{formatPeople(facts.people)} people</b>
           <p>{asSentence(facts.peopleRank)}</p>
         </div>
-        <div className="about-row">
-          <ClockFace time={time} />
-          <div>
-            <b className="about-big">{time.text}</b>
-            <p>
-              The time in {capital ?? 'the country'} now, {time.difference}
-            </p>
-          </div>
-        </div>
+        <TimeNow timeZone={facts.timeZone} place={capital ?? 'the country'} />
         <Rows
           of={[
             [
@@ -279,6 +270,29 @@ function Facts({
           ]}
         />
       </Section>
+    </div>
+  );
+}
+
+const MINUTE_MS = 60_000;
+
+/** The clock goes on: the page is made with the results, and may be opened much later. */
+function TimeNow({ timeZone, place }: { timeZone: string; place: string }) {
+  const [minute, setMinute] = useState(() => Math.floor(Date.now() / MINUTE_MS));
+  useEffect(() => {
+    const timer = setInterval(() => setMinute(Math.floor(Date.now() / MINUTE_MS)), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const time = localTime(timeZone, new Date(minute * MINUTE_MS));
+  return (
+    <div className="about-row">
+      <ClockFace time={time} />
+      <div>
+        <b className="about-big">{time.text}</b>
+        <p>
+          The time in {place} now, {time.difference}
+        </p>
+      </div>
     </div>
   );
 }

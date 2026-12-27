@@ -50,8 +50,17 @@ record VoyagePack(
   /** A place with a ride, or with the crew on foot (null). */
   record Stop(String ride, int at) {}
 
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  record Stretch(String ride, int from, int to, Integer aboard, Integer ashore) {
+  /**
+   * A part of the way.
+   *
+   * @param ride null on foot, and sent as null: the page tells the two apart by it
+   */
+  record Stretch(
+      String ride,
+      int from,
+      int to,
+      @JsonInclude(JsonInclude.Include.NON_NULL) Integer aboard,
+      @JsonInclude(JsonInclude.Include.NON_NULL) Integer ashore) {
     Stretch movedBy(int by) {
       return new Stretch(ride, from + by, to + by, moved(aboard, by), moved(ashore, by));
     }
@@ -74,6 +83,7 @@ record VoyagePack(
 
   record Place(String name, List<Double> at) {}
 
+  /** What the country's map names; either may be null. */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   record Places(Place landmark, List<Place> seas) {}
 
@@ -93,6 +103,7 @@ record VoyagePack(
    * @param way how it came here, from where it rested the day before
    * @param view the middle of what the player sees on arrival; null: the crew
    * @param scene the leaderboard's painting
+   * @param places a landmark and seas for the country's map; may be left out
    * @param danger only on a stormy day
    */
   record Day(
@@ -111,7 +122,11 @@ record VoyagePack(
       String scene,
       Places places,
       Danger danger,
-      List<Question> questions) {}
+      List<Question> questions) {
+    Day {
+      if (places == null) places = new Places(null, null);
+    }
+  }
 
   /** The day's index; negative before the voyage, and past {@code days} once it is over. */
   int indexOf(LocalDate date) {
@@ -174,6 +189,7 @@ record VoyagePack(
       day.way().forEach(stretch -> checkRide(which, stretch.ride()));
       require(day.docks() != null, which + " has no list of docks");
       require(SCENES.contains(String.valueOf(day.scene())), which + " has no known scene");
+      checkPlaces(which, day.places());
       if (day.danger() != null) {
         require(DANGERS.contains(String.valueOf(day.danger().kind())), which + ": what danger?");
         checkPicture(which + "'s danger", day.danger().dark(), hasPicture);
@@ -236,6 +252,22 @@ record VoyagePack(
 
   private static void checkRide(String which, String ride) {
     require(ride == null || RIDES.contains(ride), which + " has an unknown ride");
+  }
+
+  private static void checkPlaces(String which, Places places) {
+    if (places.landmark() != null) checkPlace(which + "'s landmark", places.landmark());
+    if (places.seas() != null) places.seas().forEach(sea -> checkPlace(which + "'s sea", sea));
+  }
+
+  private static void checkPlace(String which, Place place) {
+    require(
+        place != null
+            && place.name() != null
+            && !place.name().isBlank()
+            && place.at() != null
+            && place.at().size() == 2
+            && !place.at().contains(null),
+        which + " has no name or place");
   }
 
   private static void checkPicture(String which, Picture picture, Predicate<String> hasPicture) {

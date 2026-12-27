@@ -82,7 +82,7 @@ final class VoyageViews {
    * @param days the days behind the player, from {@code start} on, also those before they joined
    * @param streak days in a row, this one not counted
    * @param dayOffUsed whether a day off saved the day before this one
-   * @param nextAt when the next day begins
+   * @param nextAt when the day after {@code date} begins; past in a view about yesterday
    */
   record VoyageView(
       LocalDate date,

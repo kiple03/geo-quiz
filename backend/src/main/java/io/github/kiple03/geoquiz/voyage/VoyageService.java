@@ -330,7 +330,7 @@ class VoyageService {
         streaks.saved().contains(date.minusDays(1)),
         board(date, userId, result),
         result == null ? null : arrival(pack, date, today, at, finished, result),
-        endOf(packs.today()));
+        endOf(date));
   }
 
   private static ArrivalView arrival(

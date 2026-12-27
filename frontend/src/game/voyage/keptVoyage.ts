@@ -58,11 +58,16 @@ export function playingVoyage(username: string | undefined): PlayingVoyage | und
     : undefined;
 }
 
+/** So long after midnight the server still saves a round started before it (`VoyageService.GRACE`). */
+const GRACE_MS = 3_600_000;
+
+/** The finished round, while there is something to do with it: to show it, or to save it. */
 export function finishedVoyage(username: string | undefined): FinishedVoyage | undefined {
   const slot = readSlot();
+  const grace = username === undefined ? 0 : GRACE_MS;
   return slot?.kind === 'finished' &&
     ownedBy(slot, username) &&
-    Date.now() < (slot.shownUntil ?? Infinity)
+    Date.now() < (slot.shownUntil ?? Infinity) + grace
     ? slot
     : undefined;
 }

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { factsLoader } from '../data/countryFacts';
 import type { CountryFacts } from '../data/facts';
@@ -116,12 +116,30 @@ describe('VoyageScreen', () => {
     const page = screen.getByRole('dialog', { name: 'The Bahamas' });
     expect(await within(page).findByText('Mount Alvernia')).toBeInTheDocument();
     expect(within(page).getByText('63 m')).toBeInTheDocument();
+    // Its clock goes on: the page was made with the results.
+    const shown = within(page).getByText(/^\d+:\d\d$/).textContent;
+    const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 40 * 60_000);
+    await waitFor(() => expect(within(page).queryByText(shown)).toBeNull(), WAIT);
+    later.mockRestore();
     expect(within(page).getByText('In the capital')).toBeInTheDocument();
     // An island has no neighbours, and what isn't known is left out.
     expect(within(page).queryByText(/neighbour/)).not.toBeInTheDocument();
     expect(within(page).queryByText('Religion')).not.toBeInTheDocument();
     await userEvent.click(within(page).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  }, 25_000);
+
+  it('shows the results when the browser closes the journal by itself', async () => {
+    renderApp('/voyage');
+    await userEvent.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
+    const journal = await screen.findByRole<HTMLDialogElement>('dialog', undefined, WAIT);
+    // As Chrome does on a second Escape, whatever the page says.
+    journal.close();
+    fireEvent(journal, new Event('close'));
+
+    expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Your journal' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'You have arrived: The Bahamas' })).toHaveFocus();
   }, 25_000);
 
   it('asks a player who isn’t logged in to log in today, until the day is over', async () => {

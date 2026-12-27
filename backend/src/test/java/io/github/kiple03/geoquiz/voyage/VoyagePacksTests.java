@@ -13,9 +13,11 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Reading the voyage's folder (ADR 0068). */
 class VoyagePacksTests {
@@ -82,6 +84,40 @@ class VoyagePacksTests {
   }
 
   @Test
+  void readsABrokenVoyageAgainOnceItsMissingPictureIsThere() throws IOException {
+    TestVoyage.write(dir, TestVoyage.json());
+    Path picture = dir.resolve("pictures/day-9.webp");
+    Files.delete(picture);
+    VoyagePacks packs = packs();
+    packs.reload();
+    assertThat(packs.current()).isEmpty();
+
+    // voyage.json stays as it is.
+    Files.writeString(picture, "day-9");
+    packs.reload();
+    assertThat(packs.current()).isPresent();
+    assertThat(packs.trouble()).isNotEqualTo(Optional.of("The newest voyage.json can't be used"));
+  }
+
+  @Test
+  void aDayNeedsNoPlacesOnItsMap() throws IOException {
+    Map<String, Object> voyage = TestVoyage.json();
+    secondDay(voyage).remove("places");
+    TestVoyage.write(dir, voyage);
+    VoyagePack pack = packs().current().orElseThrow();
+    assertThat(pack.days().get(1).places()).isEqualTo(new VoyagePack.Places(null, null));
+  }
+
+  @Test
+  void aStretchOnFootIsSentWithItsRideAsNull() {
+    String json =
+        JsonMapper.builder()
+            .build()
+            .writeValueAsString(new VoyagePack.Stretch(null, 1, 2, null, null));
+    assertThat(json).contains("\"ride\":null").doesNotContain("aboard", "ashore");
+  }
+
+  @Test
   void aVoyageToTryOutEndsToday() throws IOException {
     Map<String, Object> voyage = TestVoyage.json();
     voyage.put("start", null);
@@ -97,6 +133,7 @@ class VoyagePacksTests {
     refuses(day -> day.put("picture", Map.of("file", "../day-2.webp", "from", 0, "width", 5)));
     refuses(day -> day.put("scene", "moon"));
     refuses(day -> day.put("rest", Map.of("ride", "rocket", "at", 1)));
+    refuses(day -> day.put("places", Map.of("landmark", Map.of("name", "Tower"))));
     // Stormy, and the day isn't a Sunday.
     refuses(day -> day.put("danger", Map.of("kind", "sea", "from", 0, "dark", day.get("picture"))));
     refuses(day -> day.remove("ink"));
@@ -113,11 +150,15 @@ class VoyagePacksTests {
   }
 
   /** The second day, changed like this, makes the whole voyage unusable. */
-  @SuppressWarnings("unchecked")
   private void refuses(Consumer<Map<String, Object>> change) throws IOException {
     Map<String, Object> voyage = TestVoyage.json();
-    change.accept(((List<Map<String, Object>>) voyage.get("days")).get(1));
+    change.accept(secondDay(voyage));
     TestVoyage.write(dir, voyage);
     assertThat(packs().current()).isEmpty();
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Map<String, Object> secondDay(Map<String, Object> voyage) {
+    return ((List<Map<String, Object>>) voyage.get("days")).get(1);
   }
 }

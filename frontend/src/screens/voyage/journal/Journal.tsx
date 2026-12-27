@@ -131,6 +131,7 @@ function Journal({
   const stageRef = useRef<Stage | null>(null);
   const pressed = useRef<(() => void) | null>(null);
   const shutting = useRef(false);
+  const ended = useRef(false);
 
   // Always the newest, for the one effect that plays the whole visit.
   const callbacks = useRef({ onLeaving, onClosed });
@@ -211,6 +212,7 @@ function Journal({
     await fly(stage, book, from, true);
     if (stage.stopped) return;
     from.style.visibility = '';
+    ended.current = true;
     dialog.close?.();
     if (motionEnabled()) {
       from.animate?.(
@@ -223,6 +225,18 @@ function Journal({
         { duration: 340, easing: 'ease-out' },
       );
     }
+    callbacks.current.onClosed();
+  };
+
+  /**
+   * The browser closed the dialog by itself: it lets a page prevent that only once in a row, so a
+   * second Escape does it. The visit ends here, today's stamp counted as pressed.
+   */
+  const closedByBrowser = () => {
+    if (ended.current) return;
+    ended.current = true;
+    stageRef.current?.stop();
+    callbacks.current.onLeaving?.();
     callbacks.current.onClosed();
   };
 
@@ -262,6 +276,7 @@ function Journal({
     const stage = new Stage(calm);
     stageRef.current = stage;
     shutting.current = false;
+    ended.current = false;
     if (!dialog.open) dialog.showModal();
     book.style.visibility = 'hidden';
 
@@ -428,6 +443,7 @@ function Journal({
           pressed.current?.();
         }
       }}
+      onClose={closedByBrowser}
       onClickCapture={(event) => {
         // The click at the end of a swipe presses nothing.
         if (!swiped.current) return;

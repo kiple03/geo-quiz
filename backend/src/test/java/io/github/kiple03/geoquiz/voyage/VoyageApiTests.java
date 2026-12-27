@@ -268,7 +268,7 @@ class VoyageApiTests {
     JsonNode voyage = player.post("/api/voyage/round", late).json();
     assertThat(voyage.at("/date").asString()).isEqualTo("2027-01-01");
     assertThat(voyage.at("/arrival/day/countryId").asString()).isEqualTo("NOR");
-    assertThat(voyage.at("/nextAt").asString()).isEqualTo("2027-01-02T23:00:00Z");
+    assertThat(voyage.at("/nextAt").asString()).isEqualTo("2027-01-01T23:00:00Z");
     assertThat(player.get("/api/voyage").json().at("/streak").asInt()).isEqualTo(1);
 
     now = Instant.parse("2027-01-02T00:00:00Z");
