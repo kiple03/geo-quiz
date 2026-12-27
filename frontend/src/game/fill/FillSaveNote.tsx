@@ -7,7 +7,7 @@ import type { FillPlace, FillToSave } from '../../data/fillResults';
 import { useFillResultsApi } from '../../data/fillResultsContext';
 import { ordinal } from '../../screens/format';
 import { durationOf, type FillGame } from './fillGame';
-import { fillBoardName } from './fillSettings';
+import { fillBoardName, fillIdOf } from './fillSettings';
 import { markShownSaved } from '../shownResults';
 import { dropKeptFill, keepFinishedFill } from './keptGame';
 
@@ -124,7 +124,7 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
           </>
         ) : (
           <>
-            Saved to <Link to="/scores/fill-the-map">your scores</Link>.
+            Saved to <Link to={`/scores/${fillIdOf(game)}`}>your scores</Link>.
           </>
         ))}
       {save.status === 'failed' && (

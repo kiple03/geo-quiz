@@ -1,9 +1,10 @@
 import { Link, matchPath, useLocation } from 'react-router';
+import { findModeFor } from '../game/areas/findMode';
 import {
+  fillIdOf,
   fillSearchFor,
-  fillSettingsFromSearch,
+  fillSettingsAt,
   fillTitleParts,
-  FILL_ID,
   sameSettings as sameFillSettings,
 } from '../game/fill/fillSettings';
 import { fillKeptAt } from '../game/fill/keptGame';
@@ -11,7 +12,7 @@ import { useWaitingFill } from '../game/fill/useWaitingFill';
 import { findGameMode } from '../game/modes/registry';
 import { sameSettings } from '../game/pendingRound';
 import { roundTitleParts } from '../game/roundTitle';
-import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
+import { gameIdOf, roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import { roundProgress, useWaitingRound } from '../game/useWaitingRound';
 import ScaleBar, { type ScaleSegment } from '../ui/ScaleBar';
 import './WaitingStrip.css';
@@ -75,21 +76,22 @@ function useWaiting(): Waiting | undefined {
       what: 'map',
       title: fillTitleParts(map).join(' · '),
       at: `${map.found.length} of ${map.total}`,
-      to: { pathname: `/play/${FILL_ID}`, search: fillSearchFor(map) },
-      onItsStart: start === FILL_ID && sameFillSettings(map, fillSettingsFromSearch(params)),
+      to: { pathname: `/play/${fillIdOf(map)}`, search: fillSearchFor(map) },
+      onItsStart: sameFillSettings(map, fillSettingsAt(start, params)),
     };
   }
   const config = round?.state.config;
-  const mode = findGameMode(config?.modeId);
+  const mode = findGameMode(config?.modeId) ?? findModeFor(config?.modeId);
   if (!round || !config || !mode) return undefined;
   const { question, total, segments } = roundProgress(round);
+  const id = gameIdOf(mode.id);
   return {
     what: 'round',
     title: roundTitleParts(mode, config).join(' · '),
     at: `question ${question} of ${total}`,
     segments,
-    to: { pathname: `/play/${mode.id}`, search: roundSearchFor(config) },
-    onItsStart: start === mode.id && sameSettings(config, roundConfigFromSearch(mode.id, params)),
+    to: { pathname: `/play/${id}`, search: roundSearchFor(config) },
+    onItsStart: start === id && sameSettings(config, roundConfigFromSearch(id, params)),
   };
 }
 

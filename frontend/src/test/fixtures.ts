@@ -1,5 +1,8 @@
 import type { AccountApi } from '../data/account';
 import { ApiError } from '../data/api';
+import type { AreaResultsApi, SavedArea } from '../data/areaResults';
+import { parseAreas } from '../data/areas';
+import type { AreaLoaders } from '../data/areasData';
 import type { AuthApi } from '../data/auth';
 import {
   isBetterFill,
@@ -299,6 +302,84 @@ export function fakeFillResultsApi(): FillResultsApi {
     bests: () => Promise.resolve(bests()),
     board: () => Promise.resolve({ entries: [], you: null, players: 0 }),
     ranks: () => Promise.resolve([]),
+    wouldRank: () => Promise.resolve(1),
+  };
+}
+
+/** The real counties and states, read when a test opens them. */
+export const fixtureAreaLoaders: AreaLoaders = {
+  country: async (country) => {
+    const file =
+      country === 'no'
+        ? await import('../../public/data/areas/no.json?raw')
+        : await import('../../public/data/areas/us.json?raw');
+    return parseAreas(JSON.parse(file.default));
+  },
+  // A picture, which no test needs.
+  folded: () => new Promise(() => undefined),
+};
+
+/**
+ * The calls of "States and counties" for tests, for `renderApp(path, { areaResults })`: saving
+ * works and is kept, bests follow, every board is empty and every map would be 1st.
+ */
+export function fakeAreaResultsApi(): AreaResultsApi {
+  const saved: SavedArea[] = [];
+  const keep = (result: SavedArea) => {
+    const known = saved.find(({ id }) => id === result.id);
+    if (!known) saved.unshift(result);
+    return known ?? result;
+  };
+  return {
+    saveFind: (id, country, round) =>
+      Promise.resolve(
+        keep({
+          id,
+          country,
+          game: 'find',
+          score: round.score,
+          total: round.total,
+          durationMs: round.durationMs,
+          startedAt: round.startedAt,
+          finishedAt: round.finishedAt,
+          savedAt: Date.now(),
+        }),
+      ),
+    saveFill: (id, country, game) =>
+      Promise.resolve({
+        result: keep({
+          id,
+          country,
+          game: 'fill',
+          score: game.found.length,
+          total: game.total,
+          durationMs: game.durationMs,
+          startedAt: game.startedAt,
+          finishedAt: game.finishedAt,
+          savedAt: Date.now(),
+        }),
+        place: { rank: 1, players: 1 },
+      }),
+    listMine: () => Promise.resolve({ results: [...saved], next: null }),
+    bests: () => {
+      const groups = new Map<string, SavedArea[]>();
+      for (const game of saved) {
+        const key = `${game.country}|${game.game}`;
+        groups.set(key, [...(groups.get(key) ?? []), game]);
+      }
+      return Promise.resolve(
+        [...groups.values()].map((games) => ({
+          country: games[0].country,
+          game: games[0].game,
+          played: games.length,
+          full: games.filter(({ score, total }) => score === total).length,
+          best: games.reduce((a, b) =>
+            b.score > a.score || (b.score === a.score && b.durationMs < a.durationMs) ? b : a,
+          ),
+        })),
+      );
+    },
+    board: () => Promise.resolve({ entries: [], you: null, players: 0 }),
     wouldRank: () => Promise.resolve(1),
   };
 }

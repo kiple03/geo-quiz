@@ -1,4 +1,4 @@
-import { MAP_WIDTH, toMapPoint } from '../geometry';
+import { goesRound, toMapPoint, type MapGeometry } from '../geometry';
 import type { PaperColors } from './drawPaper';
 import type { LandPath } from './land';
 import type { PaperDone, PaperJob } from './paperWorker';
@@ -16,7 +16,7 @@ export const canDrawPaper = () =>
 const GRID_DEGREES = 15;
 const steps = (from: number, to: number) =>
   Array.from({ length: (to - from) / GRID_DEGREES + 1 }, (_, i) => from + i * GRID_DEGREES);
-const GRID = {
+const WORLD_GRID = {
   x: steps(-180, 165).map((lon) => toMapPoint([lon, 0])[0]),
   y: steps(-75, 75).map((lat) => toMapPoint([0, lat])[1]),
 };
@@ -56,6 +56,7 @@ export function printPaper(
   land: readonly LandPath[],
   colors: PaperColors,
   phone: boolean,
+  map: Pick<MapGeometry, 'around' | 'grid'>,
 ): Promise<PaperDone | null> {
   if (failed) return Promise.resolve(null);
   worker ??= start();
@@ -71,8 +72,8 @@ export function printPaper(
     area,
     colors,
     phone,
-    around: MAP_WIDTH,
-    grid: GRID,
+    around: map.around,
+    grid: map.grid ?? (goesRound(map) ? WORLD_GRID : { x: [], y: [] }),
   };
   worker.postMessage(job);
   return new Promise((resolve) => waiting.set(id, resolve));

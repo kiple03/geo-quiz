@@ -1,4 +1,4 @@
-import { MAP_WIDTH, type MapBounds, type MapShape } from './geometry';
+import { type MapBounds, type MapShape } from './geometry';
 
 /** Space around the country, as a share of its longer side. */
 const PADDING = 0.35;
@@ -9,6 +9,8 @@ interface PointedPictureProps {
   shape: MapShape;
   /** What the map shows now, in map units: framed in the picture. */
   view: MapBounds;
+  /** The width of a map that goes round, else Infinity. */
+  around: number;
 }
 
 /**
@@ -17,12 +19,13 @@ interface PointedPictureProps {
  * (ADR 0037). Never its name, which would be the answer. Decoration: the keyboard cursor
  * has its own outline.
  */
-function PointedPicture({ shapes, shape, view }: PointedPictureProps) {
+function PointedPicture({ shapes, shape, view, around }: PointedPictureProps) {
   const [[x0, y0], [x1, y1]] = shape.labelBounds;
   const pad = Math.max(x1 - x0, y1 - y0) * PADDING;
   const [left, top, right, bottom] = [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
   // Also what lies across the map's cut, from the next copy of the map (ADR 0043).
-  const near = [-MAP_WIDTH, 0, MAP_WIDTH].flatMap((shift) =>
+  const copies = around === Infinity ? [0] : [-around, 0, around];
+  const near = copies.flatMap((shift) =>
     shapes
       .filter(
         ({ bounds: [[a, b], [c, d]] }) =>

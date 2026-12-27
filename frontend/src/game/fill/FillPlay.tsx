@@ -16,6 +16,8 @@ import { fillBestFor, isBetterFill, type SavedFill } from '../../data/fillResult
 import { requireDataset, type GameData } from '../../data/load';
 import type { Country } from '../../data/types';
 import DegreeFrame from '../../ui/DegreeFrame';
+import { AREA_WORDS } from '../areas/areaGames';
+import MapPanels from '../areas/MapPanels';
 import { randomUuid } from '../engine/random';
 import { findRegionByName, REGIONS } from '../regions';
 import { dropShownResults, keepShownResults, shownMapAt } from '../shownResults';
@@ -42,10 +44,17 @@ import {
 } from './fillGame';
 import type { FillMapHandle } from './FillMapPointer';
 import FillMap, { type MapMark } from './FillMap';
-import { fillAreaLabel, fillSearchFor, FILL_ID, FILL_TITLE, formatFillClock } from './fillSettings';
+import {
+  fillAreaLabel,
+  fillIdOf,
+  fillSearchFor,
+  FILL_TITLE,
+  formatFillClock,
+} from './fillSettings';
 import FillSaveNote from './FillSaveNote';
 import { dropKeptFill, finishedFillFor, keepPlayingFill, playingFillFor } from './keptGame';
 import FlagPanel from './FlagPanel';
+import FoundNames from './FoundNames';
 import { useFillBests } from './useFillBests';
 import WorldFlags, { type RegionFound } from './WorldFlags';
 
@@ -61,8 +70,8 @@ interface FillPlayProps {
   resumeFor?: string;
   /** The game turned out to be another player's: they need a new one. */
   onNotTheirs: () => void;
-  /** A new game in this region (null: the whole world), picked at the end (ADR 0051). */
-  onPlayAgain: (region: string | null) => void;
+  /** A new game in the region (or country) picked at the end (ADR 0051). */
+  onPlayAgain: (next: FillSettings) => void;
 }
 
 /** What the line under the field says (ADR 0044): never red. `close` names
@@ -113,10 +122,14 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
     () => nameIndex(data.countries, settings.region),
     [data.countries, settings.region],
   );
-  const tintOf = useCallback(
-    (id: string) => findRegionByName(data.countriesById.get(id)?.region ?? '')?.tint,
-    [data.countriesById],
-  );
+  const { areas } = data;
+  const tintOf = useMemo(() => {
+    // Counties and states have a tint each, unlike their neighbours' (ADR 0069).
+    const tints = new Map(areas?.places.map(({ id, tint }) => [id, tint]));
+    return (id: string) =>
+      tints.get(id) ?? findRegionByName(data.countriesById.get(id)?.region ?? '')?.tint;
+  }, [areas, data.countriesById]);
+  const words = areas ? AREA_WORDS[areas.country] : { one: 'country', many: 'countries' };
 
   // A finished game kept for saving after a login is shown again; a game left with these
   // settings goes on, its clock running at once (ADR 0044). Read once per mount.
@@ -382,7 +395,7 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   const ms = ended ? playingMs(game, 0) : playingMs(game, now);
   const foundCount = game.found.length;
   const found = useMemo(() => game.found.map((f) => f.id), [game.found]);
-  const isWorld = settings.region === null;
+  const isWorld = settings.region === null && !areas;
   const regions = useMemo<RegionFound[]>(
     () =>
       REGIONS.map(({ name, label }) => ({
@@ -439,7 +452,7 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
         {/* The map is kept, and the start page offers to go on with it (ADR 0052). */}
         {!ended && (
           <Link
-            to={{ pathname: `/games/${FILL_ID}`, search: fillSearchFor(settings) }}
+            to={{ pathname: `/games/${fillIdOf(settings)}`, search: fillSearchFor(settings) }}
             className="fill-leave"
           >
             Leave map
@@ -466,14 +479,14 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
         <>
           <form className="fill-form" onSubmit={handleSubmit}>
             <label htmlFor={fieldId} className="visually-hidden">
-              Type a country
+              Type a {words.one}
             </label>
             <input
               ref={fieldRef}
               id={fieldId}
               className="fill-field"
               type="text"
-              placeholder="Type a country"
+              placeholder={`Type a ${words.one}`}
               value={text}
               onChange={(event) => handleChange(event.target.value)}
               onKeyDown={handleKeyDown}
@@ -519,6 +532,8 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
           </p>
           {isWorld ? (
             worldFlags
+          ) : areas ? (
+            <FoundNames found={found} nameOf={nameToShow} what={words.many} />
           ) : (
             <FlagPanel found={found} total={game.total} nameOf={nameToShow} onPoint={pointOnMap} />
           )}
@@ -572,24 +587,34 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
         />
       )}
       <DegreeFrame className="fill-frame">
-        <FillMap
-          world={world}
-          area={areaIds}
-          region={settings.region ?? undefined}
-          regionOf={regionOf}
-          nameOf={nameToShow}
-          handleRef={mapRef}
-          tintOf={tintOf}
-          found={found}
-          latest={ended ? undefined : latest}
-          pulse={ended ? undefined : pulse}
-          hard={settings.hard}
-          missed={missed}
-          picked={picked}
-          onPick={ended ? pick : undefined}
-          homeArea={settings.region ? findRegionByName(settings.region)?.frame : undefined}
-          label={`Your map: ${foundCount} of ${game.total} countries`}
-        />
+        <MapPanels data={data} world={world}>
+          {(map, boxed) => (
+            <FillMap
+              world={map}
+              fixed={boxed}
+              lettered={areas !== undefined}
+              area={areaIds}
+              region={settings.region ?? undefined}
+              regionOf={regionOf}
+              nameOf={nameToShow}
+              handleRef={boxed ? undefined : mapRef}
+              tintOf={tintOf}
+              found={found}
+              latest={ended ? undefined : latest}
+              pulse={ended ? undefined : pulse}
+              hard={settings.hard}
+              missed={missed}
+              picked={picked}
+              onPick={ended ? pick : undefined}
+              homeArea={settings.region ? findRegionByName(settings.region)?.frame : undefined}
+              label={
+                boxed
+                  ? 'More of your map'
+                  : `Your map: ${foundCount} of ${game.total} ${words.many}`
+              }
+            />
+          )}
+        </MapPanels>
       </DegreeFrame>
     </div>
   );
@@ -623,7 +648,7 @@ function BestLines({
         // A rubber stamp, as for the site's other good news (ADR 0018).
         <p className="stamp-note fill-full" data-stamp="Map complete">
           <span className="note">
-            The whole map: all {game.total} {areaName(game.region)}.
+            The whole map: all {game.total} {areaName(game)}.
             {more > 0 && ` ${more} more than your best before.`}
           </span>
         </p>
@@ -640,8 +665,9 @@ function BestLines({
   );
 }
 
-/** "countries", or "countries of Oceania". */
-function areaName(region: string | null): string {
+/** "countries", or "countries of Oceania"; "counties". */
+function areaName({ region, country }: FillSettings): string {
+  if (country) return AREA_WORDS[country].many;
   const label = region && (findRegionByName(region)?.label ?? region);
   return label ? `countries of ${label}` : 'countries';
 }

@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { bestAmong, type SettingsBest } from '../data/rounds';
+import { OTHER_MODES } from '../game/areas/areaGames';
 import { homeTiles, isFillTile, tileGroups, type GameTile } from '../game/modes/tiles';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import { usePlayerBests } from '../game/usePlayerBests';
@@ -11,6 +12,7 @@ import { motionEnabled } from '../settings/motion';
 import RoughBorder from '../ui/RoughBorder';
 import { isAccountDeleted } from './accountDeleted';
 import { formatScoreAndTime } from './format';
+import AreasHomeTile from './home/AreasHomeTile';
 import FillHomeTile from './home/FillHomeTile';
 import Intro from './home/Intro';
 import { introAsked } from './home/introState';
@@ -217,6 +219,17 @@ function MainMenu() {
             </ul>
           </section>
         ))}
+        {/* Games apart from the countries', which take no region (ADR 0069). */}
+        <section className="home-group" aria-labelledby="group-other">
+          <h2 id="group-other" className="home-group-title">
+            <span>{OTHER_MODES}</span>
+          </h2>
+          <ul className="home-tiles">
+            <li className="home-tile-wide">
+              <AreasHomeTile />
+            </li>
+          </ul>
+        </section>
       </div>
       {introOpen && <Intro key={intro} onClose={() => setIntro(null)} />}
     </section>

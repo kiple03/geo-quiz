@@ -17,7 +17,9 @@ export type SmallShape = Pick<MapShape, 'id' | 'd' | 'labelPoint' | 'breadth' | 
  */
 export const SMALL_MAX_KM2 = 12_500;
 
-export const isSmallCountry = (shape: Pick<MapShape, 'mainKm2'>) => shape.mainKm2 < SMALL_MAX_KM2;
+/** `limit`: a map's own (`MapGeometry.smallKm2`). */
+export const isSmallCountry = (shape: Pick<MapShape, 'mainKm2'>, limit = SMALL_MAX_KM2) =>
+  shape.mainKm2 < limit;
 
 /** Sizes on screen, in px. */
 export const DOT_RADIUS = 5;
@@ -65,7 +67,7 @@ export interface Dot {
 }
 
 /** The way from one `x` to another: the short way round, on a map that goes round. */
-const sideways = (dx: number, around: number | undefined) => (around ? shortWay(dx, around) : dx);
+const sideways = (dx: number, around: number | undefined) => shortWay(dx, around ?? Infinity);
 
 const distance = (
   a: { x: number; y: number },
@@ -168,7 +170,7 @@ export function pickCountry({
   deepest,
   around,
 }: PickOptions): CountryPick | null {
-  const onSmall = land !== undefined && isSmallCountry(land);
+  const onSmall = land !== undefined && small.includes(land);
   if (onSmall && (deepest || land.breadth * pxPerUnit >= DIRECT_BREADTH)) {
     // A finger may have meant a small neighbour it covers too (Bahrain, beside Qatar).
     if (touch && !deepest && land.breadth * pxPerUnit < FINGER) {

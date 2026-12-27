@@ -1,36 +1,26 @@
-import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
-import { Link, useLocation, useNavigationType, type To } from 'react-router';
+import { useCallback, useEffect, useRef } from 'react';
+import { useLocation, useNavigationType, type To } from 'react-router';
 import BackLine from '../app/BackLine';
 import { useAuth } from '../auth/authContext';
 import { useFillResultsApi } from '../data/fillResultsContext';
-import type { LeaderboardEntry } from '../data/leaderboards';
 import { useLeaderboardsApi } from '../data/leaderboardsContext';
+import { OTHER_MODES } from '../game/areas/areaGames';
 import { FILL_ID, fillBoardLink } from '../game/fill/fillSettings';
 import { homeTiles, isFillTile, type HomeTile } from '../game/modes/tiles';
 import { defaultAnswerMethod, leaderboardLink } from '../game/settings';
 import { focusInPlace } from '../ui/focusInPlace';
 import PageTitle from '../ui/PageTitle';
-import RoughBorder from '../ui/RoughBorder';
 import { pageTitle } from '../ui/titles';
-import BoardList, { JoinRow } from './leaderboard/BoardList';
-import { errorMessage, type BackFromBoard } from './leaderboard/boardsLinks';
-import { inBoardShape } from './leaderboard/fillBoardShape';
+import AreasCard from './leaderboard/AreasCard';
+import { errorMessage, type BackFromBoard, type CardBoard } from './leaderboard/boardsLinks';
+import { cardOf } from './leaderboard/fillBoardShape';
+import GameCard from './leaderboard/GameCard';
 import Hemispheres from './leaderboard/Hemispheres';
 import { isPlayer } from './leaderboard/isPlayer';
 import MountainRange from './leaderboard/MountainRange';
-import GamePicture from './leaderboard/scenes/GamePicture';
 import { useLoad } from './leaderboard/useLoad';
 import './LeaderboardsScreen.css';
 import './MainMenu.css';
-
-/** How many of a board a card shows. */
-const TOP = 3;
-
-/** What a card shows of its board. */
-interface CardBoard {
-  top: LeaderboardEntry[];
-  you: LeaderboardEntry | null;
-}
 
 const EMPTY: CardBoard = { top: [], you: null };
 
@@ -58,7 +48,7 @@ function LeaderboardsScreen() {
     const byTile = new Map<string, CardBoard | null>();
     for (const tile of homeTiles) {
       if (isFillTile(tile)) {
-        byTile.set(tile.id, fill && cardOfFill(inBoardShape(fill), username));
+        byTile.set(tile.id, fill && cardOf(fill, username));
         continue;
       }
       const { id } = tile.modes[0];
@@ -110,31 +100,23 @@ function LeaderboardsScreen() {
       ) : (
         <>
           <MountainRange leaders={leaders} />
-          <Cards boards={boards} username={username} />
+          <Cards boards={boards} username={username} waiting={waiting} />
         </>
       )}
     </section>
   );
 }
 
-/** A card's part of a whole board: the top three, and the player's own entry if it is below. */
-function cardOfFill(
-  { entries, you }: ReturnType<typeof inBoardShape>,
-  username: string | null,
-): CardBoard {
-  return {
-    top: entries.slice(0, TOP),
-    you: entries.slice(TOP).find(isPlayer(username)) ?? you,
-  };
-}
-
 function Cards({
   boards,
   username,
+  waiting,
 }: {
   /** By tile id; null for one that couldn't be loaded. All null while loading. */
   boards: ReadonlyMap<string, CardBoard | null> | null;
   username: string | null;
+  /** Whether the session isn't known yet. */
+  waiting: boolean;
 }) {
   const location = useLocation();
   const navigationType = useNavigationType();
@@ -152,83 +134,45 @@ function Cards({
   }, [backFrom, navigationType]);
 
   return (
-    <div ref={listRef} className="board-cards" aria-busy={boards === null}>
-      {boards === null && (
-        <p className="visually-hidden" role="status">
-          Loading the leaderboards…
-        </p>
-      )}
-      {homeTiles.map((tile, i) => (
-        <Card
-          key={tile.id}
-          tile={tile}
-          seed={i}
-          board={boards === null ? undefined : (boards.get(tile.id) ?? null)}
-          username={username}
-        />
-      ))}
+    <div ref={listRef}>
+      <div className="board-cards" aria-busy={boards === null}>
+        {boards === null && (
+          <p className="visually-hidden" role="status">
+            Loading the leaderboards…
+          </p>
+        )}
+        {homeTiles.map((tile, i) => (
+          <GameCard
+            key={tile.id}
+            game={tile}
+            seed={i}
+            board={boards === null ? undefined : (boards.get(tile.id) ?? null)}
+            username={username}
+            more="All regions"
+            {...linksOf(tile)}
+          />
+        ))}
+      </div>
+      {/* A collection of its own, with no mountain in the landscape (ADR 0069). */}
+      <section className="board-others" aria-labelledby="boards-other">
+        <h2 id="boards-other" className="home-group-title">
+          <span>{OTHER_MODES}</span>
+        </h2>
+        <div className="board-cards">
+          <AreasCard username={username} waiting={waiting} />
+        </div>
+      </section>
     </div>
   );
 }
 
 /** Where a game's card leads, and its game: its first question, on the whole world. */
-function linksOf(tile: HomeTile): { board: To; play: To } {
+function linksOf(tile: HomeTile): { to: To; play: To } {
   if (isFillTile(tile)) {
-    return { board: fillBoardLink({ region: null, hard: false }), play: `/games/${FILL_ID}` };
+    return { to: fillBoardLink({ region: null, hard: false }), play: `/games/${FILL_ID}` };
   }
   const { id } = tile.modes[0];
-  return { board: leaderboardLink(id, defaultAnswerMethod(id), [])!, play: `/games/${id}` };
-}
-
-/** A game's card: its picture, the top three, the player's place, and the way to its regions. */
-function Card({
-  tile,
-  seed,
-  board,
-  username,
-}: {
-  tile: HomeTile;
-  seed: number;
-  /** Undefined while loading; null when it couldn't be loaded. */
-  board: CardBoard | null | undefined;
-  username: string | null;
-}) {
-  const headingId = `board-card-${tile.id}`;
-  const { board: to, play } = linksOf(tile);
-  const isYou = isPlayer(username);
-  const { top, you } = board ?? EMPTY;
-  const onIt = you !== null || top.some(isYou);
-  return (
-    <article
-      className={`home-tile board-card tint-${tile.tint}`}
-      style={{ '--rich': `var(--rich-${tile.tint})` } as CSSProperties}
-      aria-labelledby={headingId}
-    >
-      <RoughBorder seed={seed} />
-      <h3 id={headingId} className="home-tile-name">
-        {tile.title}
-      </h3>
-      <GamePicture game={tile.id} />
-      <div className="board-card-list">
-        {board === null ? (
-          <p className="board-card-note">Can’t be shown right now.</p>
-        ) : (
-          board && (
-            <BoardList entries={top} you={you} isYou={isYou} title={`${tile.title}: top ${TOP}`}>
-              {!onIt && (username !== null || top.length === 0) && (
-                <JoinRow username={username} to={play} label={`Play ${tile.title}`} />
-              )}
-            </BoardList>
-          )
-        )}
-      </div>
-      <p className="board-card-more">
-        <Link to={to} data-board={tile.id} aria-label={`${tile.title}, all regions`}>
-          All regions <span aria-hidden="true">→</span>
-        </Link>
-      </p>
-    </article>
-  );
+  return { to: leaderboardLink(id, defaultAnswerMethod(id), [])!, play: `/games/${id}` };
 }
 
 export default LeaderboardsScreen;

@@ -1,0 +1,126 @@
+/* A map folded out on the table (ADR 0069). Its colours are the paper maps' (index.css). */
+.folded-map {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  stroke-linejoin: round;
+}
+
+:where(.folded-map) path,
+:where(.folded-map) rect {
+  vector-effect: non-scaling-stroke;
+}
+
+.folded-map-paper {
+  fill: var(--color-sheet);
+}
+
+.folded-map-frame {
+  fill: none;
+  stroke: var(--color-frame);
+  stroke-width: 1.2;
+}
+
+.folded-map-frame--thin {
+  stroke-width: 0.6;
+}
+
+.folded-map-shadow {
+  fill: #2e2218;
+  opacity: 0.22;
+}
+
+.folded-map-light {
+  fill: #fff;
+  opacity: 0.13;
+}
+
+.folded-map-shade {
+  fill: #2e2218;
+  opacity: 0.13;
+}
+
+/* At night white panels would shine. */
+[data-theme='night'] .folded-map-light {
+  opacity: 0.05;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='device'] .folded-map-light {
+    opacity: 0.05;
+  }
+}
+
+.folded-map-crease {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 0.8;
+  opacity: 0.3;
+}
+
+.folded-map-edge {
+  fill: none;
+  stroke: var(--color-frame);
+  stroke-width: 1.4;
+}
+
+.folded-map-sea {
+  fill: var(--color-water);
+}
+
+.folded-map-grid {
+  fill: none;
+  stroke: var(--map-lettering);
+  stroke-width: 0.7;
+  stroke-opacity: 0.28;
+}
+
+.folded-map-sea-glow {
+  fill: none;
+  stroke: var(--map-sea-glow);
+  /* Blurred with the picture, so as wide as it at any size. */
+  stroke-width: 7;
+  vector-effect: none;
+  opacity: 0.75;
+}
+
+.folded-map-land {
+  fill: var(--color-land-quiet);
+  stroke: var(--map-coast);
+  stroke-width: 0.9;
+}
+
+.folded-map-coast {
+  fill: none;
+  stroke: var(--map-coast);
+  stroke-width: 2.2;
+}
+
+.folded-map-area {
+  stroke: var(--color-muted);
+  stroke-width: 0.7;
+}
+
+.folded-map-area--rose {
+  fill: var(--tint-rose);
+}
+
+.folded-map-area--sage {
+  fill: var(--tint-sage);
+}
+
+.folded-map-area--lilac {
+  fill: var(--tint-lilac);
+}
+
+.folded-map-area--ochre {
+  fill: var(--tint-ochre);
+}
+
+.folded-map-land-glow {
+  fill: none;
+  stroke: var(--map-land-glow);
+  stroke-width: 6;
+  vector-effect: none;
+  opacity: 0.38;
+}

@@ -1,8 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { useAtlasSearch } from '../../app/atlasSearch';
 import { scrollToTop } from '../../app/pageScroll';
 import type { GameData } from '../../data/load';
+import type { Country } from '../../data/types';
 import { focusInPlace } from '../../ui/focusInPlace';
+import AreaCountryPicker from '../areas/AreaCountryPicker';
 import RegionPicker from '../RegionPicker';
 import { REGIONS } from '../regions';
 import { roundSearchFor } from '../settings';
@@ -20,8 +23,8 @@ interface FillEndProps {
   worldFlags: ReactNode;
   /** A missed name picked: shown on the map. */
   onPick: (id: string) => void;
-  /** A new game in the region picked for it (null: the whole world). */
-  onPlayAgain: (region: string | null) => void;
+  /** A new game in the region (or country) picked for it. */
+  onPlayAgain: (next: FillSettings) => void;
   /** The best, "The whole map." and the place (FillSaveNote), under the result. */
   note?: ReactNode;
 }
@@ -49,21 +52,32 @@ function FillEnd({
     focusInPlace(headingRef.current);
   }, []);
   // Where the next game is (ADR 0051): here again until another region is picked.
-  const [nextRegion, setNextRegion] = useState(settings.region);
-  const nextRegions = nextRegion ? [nextRegion] : [];
+  const [next, setNext] = useState(settings);
+  const nextRegions = next.region ? [next.region] : [];
+  const atlasSearch = useAtlasSearch();
   const full = game.end === 'full';
   const time = formatFillClock(durationOf(game));
   const missedSet = new Set(missed);
+  const missedPlaces = missed
+    .flatMap((id) => data.countriesById.get(id) ?? [])
+    .sort((a, b) => a.name.localeCompare(b.name));
   const groups = REGIONS.map((region) => ({
     region,
-    names: missed
-      .map((id) => data.countriesById.get(id))
-      .filter((c) => c !== undefined && c.region === region.name)
-      .map((c) => c!)
-      .sort((a, b) => a.name.localeCompare(b.name)),
+    names: missedPlaces.filter((c) => c.region === region.name),
     count: regions.find((r) => r.name === region.name),
   })).filter((group) => group.names.length > 0);
-  const isWorld = settings.region === null;
+  const isWorld = settings.region === null && !settings.country;
+  const nameList = (countries: readonly Country[]) => (
+    <ul className="fill-missed-names">
+      {countries.map((country) => (
+        <li key={country.id}>
+          <button type="button" className="fill-missed-name" onClick={() => onPick(country.id)}>
+            {country.name}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <>
@@ -79,6 +93,8 @@ function FillEnd({
             <span>{missedSet.size} missed</span>
             <span className="fill-missed-hint">Pick one to find it</span>
           </h3>
+          {/* Counties and states are of no region (ADR 0069). */}
+          {settings.country && nameList(missedPlaces)}
           {groups.map(({ region, names, count }) => (
             <div key={region.name} className="fill-missed-group">
               <p className={`fill-missed-region fill-region--${region.tint}`}>
@@ -90,43 +106,36 @@ function FillEnd({
                   </span>
                 )}
               </p>
-              <ul className="fill-missed-names">
-                {names.map((country) => (
-                  <li key={country.id}>
-                    <button
-                      type="button"
-                      className="fill-missed-name"
-                      onClick={() => onPick(country.id)}
-                    >
-                      {country.name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              {nameList(names)}
             </div>
           ))}
         </section>
       )}
       {full && isWorld && <div className="fill-missed">{worldFlags}</div>}
       <div className="fill-end-actions">
-        <RegionPicker
-          legend="Region for the next map"
-          regions={nextRegions}
-          onChoose={([region = null]) => setNextRegion(region)}
-          className="fill-end-regions"
-        />
-        <button
-          type="button"
-          className="button button--map"
-          onClick={() => onPlayAgain(nextRegion)}
-        >
+        {next.country ? (
+          <AreaCountryPicker
+            legend="Country for the next map"
+            country={next.country}
+            onChoose={(country) => setNext({ ...next, country })}
+            className="fill-end-countries"
+          />
+        ) : (
+          <RegionPicker
+            legend="Region for the next map"
+            regions={nextRegions}
+            onChoose={([region = null]) => setNext({ ...next, region })}
+            className="fill-end-regions"
+          />
+        )}
+        <button type="button" className="button button--map" onClick={() => onPlayAgain(next)}>
           Play again
         </button>
         <div className="fill-end-links">
           <Link
             to={{
               pathname: '/',
-              search: roundSearchFor({ regions: nextRegions }),
+              search: settings.country ? atlasSearch : roundSearchFor({ regions: nextRegions }),
             }}
           >
             Back to the atlas

@@ -1,3 +1,4 @@
+import { areaSearchFor, areaSettingsFromSearch, AREA_WORDS, AREAS_ID } from '../areas/areaGames';
 import { findRegionByName, findRegionBySlug } from '../regions';
 import type { FillSettings } from './fillGame';
 
@@ -32,8 +33,25 @@ export function fillSettingsFromSearch(params: URLSearchParams): FillSettings {
   return { region, hard: params.get(MAP_PARAM)?.trim().toLowerCase() === HARD };
 }
 
+/**
+ * The settings of the game on a page with this id (`/games/<id>`, `/play/<id>`): Fill the map, or
+ * that of "States and counties" (ADR 0069); undefined for every other game.
+ */
+export function fillSettingsAt(
+  id: string | undefined,
+  params: URLSearchParams,
+): FillSettings | undefined {
+  if (id === FILL_ID) return fillSettingsFromSearch(params);
+  const area = id === AREAS_ID ? areaSettingsFromSearch(params) : undefined;
+  return area?.game === 'fill' ? { region: null, hard: false, country: area.country } : undefined;
+}
+
+/** The id of the pages a game with these settings is on. */
+export const fillIdOf = ({ country }: Partial<FillSettings>) => (country ? AREAS_ID : FILL_ID);
+
 /** The search params for `settings`, without "?"; empty for the whole world, normal. */
-export function fillSearchFor({ region, hard }: Partial<FillSettings>): string {
+export function fillSearchFor({ region, hard, country }: Partial<FillSettings>): string {
+  if (country) return areaSearchFor({ country });
   const params = new URLSearchParams();
   const found = region ? findRegionByName(region) : undefined;
   if (found) params.set(REGION_PARAM, found.slug);
@@ -41,29 +59,32 @@ export function fillSearchFor({ region, hard }: Partial<FillSettings>): string {
   return params.toString();
 }
 
-export const sameSettings = (a: FillSettings, b: FillSettings) =>
-  a.region === b.region && a.hard === b.hard;
+export const sameSettings = (a: FillSettings, b: FillSettings | undefined) =>
+  a.region === b?.region && a.hard === b.hard && a.country === b.country;
 
-/** "Whole world", "Europe · Hard". */
-export function fillAreaLabel({ region, hard }: FillSettings): string {
+/** "Whole world", "Europe · Hard", "Norway". */
+export function fillAreaLabel({ region, hard, country }: FillSettings): string {
+  if (country) return AREA_WORDS[country].label;
   const where = region ? (findRegionByName(region)?.label ?? region) : 'Whole world';
   return hard ? `${where} · Hard` : where;
 }
 
 /** The parts of a page title: "Fill the map · Europe · Hard" (ADR 0031). */
-export function fillTitleParts({ region, hard }: FillSettings): string[] {
+export function fillTitleParts({ region, hard, country }: FillSettings): string[] {
+  if (country) return [FILL_TITLE, AREA_WORDS[country].label];
   const where = region ? (findRegionByName(region)?.label ?? region) : null;
   return [FILL_TITLE, ...(where ? [where] : []), ...(hard ? ['Hard'] : [])];
 }
 
 /** The board of these settings (ADR 0054), for a link. */
 export const fillBoardLink = (settings: FillSettings) => ({
-  pathname: `/leaderboard/${FILL_ID}`,
+  pathname: `/leaderboard/${fillIdOf(settings)}`,
   search: fillSearchFor(settings),
 });
 
 /** "the world leaderboard", "the hard Europe leaderboard". */
-export function fillBoardName({ region, hard }: FillSettings): string {
+export function fillBoardName({ region, hard, country }: FillSettings): string {
+  if (country) return `the ${AREA_WORDS[country].label} leaderboard`;
   const where = region ? (findRegionByName(region)?.label ?? region) : 'world';
   return `the ${hard ? 'hard ' : ''}${where} leaderboard`;
 }

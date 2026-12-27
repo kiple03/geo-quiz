@@ -19,6 +19,10 @@
   --start-tint: var(--tint-lilac);
 }
 
+.start-screen.tint-sky {
+  --start-tint: var(--tint-sky);
+}
+
 .start-sheet {
   position: relative;
   overflow: clip;

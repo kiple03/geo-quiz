@@ -12,6 +12,7 @@
  *   - frontend/public/data/world.topo.json — simplified TopoJSON, geometry id = country id
  *   - frontend/public/data/detail/         — finer shapes per country or piece, and index.json
  *   - frontend/public/data/facts/<id>.json — what a country's page tells, from facts.json
+ *   - frontend/public/data/areas/          — counties and states with their maps (areas.ts, ADR 0069)
  *   - frontend/public/data/flags/<id>.svg  — one 4:3 flag per country, plus LICENSE.txt
  *
  * Run with: npm run build (from data/)
@@ -27,6 +28,7 @@ import { parseCountries, parseWorld } from '../frontend/src/data/validate.ts';
 import { nameProblems } from '../frontend/src/game/typing/names.ts';
 import { WORLD_EAST, WORLD_WEST } from '../frontend/src/map/worldEdge.ts';
 import { parseFacts, type CountryFacts } from '../frontend/src/data/facts.ts';
+import { buildAreas } from './areas.ts';
 import { LOOK_ALIKE_FLAGS, NO_FLAG, SHARED_FLAGS } from '../frontend/src/data/flags.ts';
 
 // ---------------------------------------------------------------------------
@@ -263,6 +265,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const CACHE_DIR = path.join(import.meta.dirname, '.cache');
 const OUT_DIR = path.join(ROOT, 'frontend', 'public', 'data');
 const FLAGS_OUT_DIR = path.join(OUT_DIR, 'flags');
+const AREAS_OUT_DIR = path.join(OUT_DIR, 'areas');
 const FACTS_OUT_DIR = path.join(OUT_DIR, 'facts');
 const DETAIL_OUT_DIR = path.join(OUT_DIR, 'detail');
 /** flag-icons' 4:3 SVGs, named by lower-case ISO alpha-2 code (the version is in package.json). */
@@ -984,6 +987,7 @@ const { topoJson, files: detailFiles, index: detailIndex } = await buildMaps(sha
 parseWorld(JSON.parse(topoJson)); // likewise for the map; throws if invalid
 const flags = await buildFlags(countries);
 const facts = await buildFacts(countries);
+const areas = await buildAreas(download);
 
 await mkdir(OUT_DIR, { recursive: true });
 await writeFile(path.join(OUT_DIR, 'countries.json'), countriesJson);
@@ -1001,6 +1005,8 @@ for (const [name, content] of flags) await writeFile(path.join(FLAGS_OUT_DIR, na
 await rm(FACTS_OUT_DIR, { recursive: true, force: true });
 await mkdir(FACTS_OUT_DIR);
 for (const [name, content] of facts) await writeFile(path.join(FACTS_OUT_DIR, name), content);
+await mkdir(AREAS_OUT_DIR, { recursive: true });
+for (const [name, content] of areas) await writeFile(path.join(AREAS_OUT_DIR, name), content);
 
 console.log(
   `Countries: ${countries.length} (${countries.filter((c) => c.unMember).length} UN members, ` +
@@ -1024,3 +1030,4 @@ console.log(
     ` (largest ${kb(largest)} gzipped; loaded one by one, when shown)`,
 );
 console.log(`facts/: ${facts.size} files, loaded one by one, when shown`);
+for (const [name, content] of areas) console.log(sizeReport(`areas/${name}`, content));

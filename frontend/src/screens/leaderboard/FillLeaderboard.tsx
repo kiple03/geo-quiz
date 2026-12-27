@@ -55,7 +55,7 @@ function FillLeaderboard() {
   const map = hard ? 'hard' : 'normal';
   return (
     <GameBoards
-      tile={fillTile}
+      game={fillTile}
       title={pageTitle('Leaderboard', ...fillTitleParts(settings))}
       boardTitle={`${FILL_TITLE}, ${map}: ${regionsText(region === null ? [] : [region])}`}
       choices={[
@@ -67,8 +67,7 @@ function FillLeaderboard() {
           onChoose: (value) => show({ hard: value === 'hard' }),
         },
       ]}
-      region={region}
-      onRegion={(regions) => show({ region: regions[0] ?? null })}
+      regions={{ region, onChoose: (regions) => show({ region: regions[0] ?? null }) }}
       loadBoard={state.status === 'loading' ? null : loadBoard}
       loadRanks={username === null ? null : loadRanks}
       play={{ pathname: `/games/${FILL_ID}`, search: fillSearchFor(settings) }}

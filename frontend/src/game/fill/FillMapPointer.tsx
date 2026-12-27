@@ -44,6 +44,8 @@ interface FillMapPointerProps {
   layerRef: RefObject<SVGGElement | null>;
   viewRef: RefObject<MapView>;
   shapeById: ReadonlyMap<string, MapShape>;
+  /** The width of a map that goes round, else Infinity. */
+  around: number;
   /** The name to show for a country, or undefined while it must stay hidden. */
   named: (id: string) => string | undefined;
   /** A country's land and its outline, as fine as the map draws them. */
@@ -89,6 +91,7 @@ function FillMapPointer({
   layerRef,
   viewRef,
   shapeById,
+  around,
   named,
   fills,
   outline,
@@ -112,7 +115,10 @@ function FillMapPointer({
     let least = within / pixelsPerUnit;
     for (const [id, shape] of shapeById) {
       if (shape.breadth * t.k * pixelsPerUnit > TINY_PX) continue;
-      const [sx, sy] = t.apply([nearestX(shape.labelPoint[0], t.invertX(px)), shape.labelPoint[1]]);
+      const [sx, sy] = t.apply([
+        nearestX(shape.labelPoint[0], t.invertX(px), around),
+        shape.labelPoint[1],
+      ]);
       const away = Math.hypot(sx - px, sy - py);
       if (away > least) continue;
       if (!named(id)) continue;
@@ -137,7 +143,7 @@ function FillMapPointer({
     const scale = pixelsPerUnit || 1;
     const [[left, top]] = extent;
     const [lx, ly] = outlined.labelPoint;
-    const [sx, sy] = t.apply([nearestX(lx, t.invertX(px / scale + left)), ly]);
+    const [sx, sy] = t.apply([nearestX(lx, t.invertX(px / scale + left), around), ly]);
     // The country's middle on screen; the pointer when that is out of view (Russia, zoomed in).
     let [x, y] = [(sx - left) * scale, (sy - top) * scale];
     const outside = x < 0 || x > width || y < 0 || y > height;
@@ -161,8 +167,13 @@ function FillMapPointer({
     label.style.top = `${within(y, h, height) - h / 2}px`;
   });
   useLayoutEffect(() => {
-    if (name) place();
-  }, [id, name]);
+    if (!name) return;
+    place();
+    // A name lettered on the map gives way to this one.
+    const lettered = svgRef.current?.querySelector(`[data-letters="${id}"]`);
+    lettered?.setAttribute('data-pointed', '');
+    return () => lettered?.removeAttribute('data-pointed');
+  }, [id, name, svgRef]);
 
   const show = (next: string | undefined) => {
     const { transform, pixelsPerUnit } = viewRef.current;

@@ -117,7 +117,7 @@ export const fillResultsApi: FillResultsApi = {
       },
     });
     const { result, place } = record(body);
-    return { result: parseSaved(result), place: place === null ? null : parsePlace(place) };
+    return { result: parseSaved(result), place: place === null ? null : parseFillPlace(place) };
   },
   async listMine({ before } = {}) {
     const query = before === undefined ? '' : `?before=${encodeURIComponent(before)}`;
@@ -135,13 +135,7 @@ export const fillResultsApi: FillResultsApi = {
   async board(settings) {
     const params = boardParams(settings);
     const query = params.size > 0 ? `?${params}` : '';
-    const { entries, you, players } = record(await apiFetch(`/leaderboards/fill-the-map${query}`));
-    if (!Array.isArray(entries) || typeof players !== 'number') throw unreachable(200);
-    return {
-      entries: entries.map(parseEntry),
-      you: you === null || you === undefined ? null : parseEntry(you),
-      players,
-    };
+    return parseFillBoard(await apiFetch(`/leaderboards/fill-the-map${query}`));
   },
   async ranks(hard) {
     return parseRanks(await apiFetch(`/leaderboards/fill-the-map/mine${hard ? '?hard=true' : ''}`));
@@ -150,9 +144,7 @@ export const fillResultsApi: FillResultsApi = {
     const params = boardParams(settings);
     params.set('found', String(found));
     params.set('durationMs', String(Math.round(durationMs)));
-    const { rank } = record(await apiFetch(`/leaderboards/fill-the-map/place?${params}`));
-    if (rank === null || typeof rank === 'number') return rank;
-    throw unreachable(200);
+    return parseWouldRank(await apiFetch(`/leaderboards/fill-the-map/place?${params}`));
   },
 };
 
@@ -220,10 +212,27 @@ function parseSaved(value: unknown): SavedFill {
   return saved;
 }
 
-function parsePlace(value: unknown): FillPlace {
+export function parseFillPlace(value: unknown): FillPlace {
   const { rank, players } = record(value);
   if (typeof rank !== 'number' || typeof players !== 'number') throw unreachable(200);
   return { rank, players };
+}
+
+/** A board of maps, of the world or of counties and states (`areaResults.ts`). */
+export function parseFillBoard(value: unknown): FillBoard {
+  const { entries, you, players } = record(value);
+  if (!Array.isArray(entries) || typeof players !== 'number') throw unreachable(200);
+  return {
+    entries: entries.map(parseEntry),
+    you: you === null || you === undefined ? null : parseEntry(you),
+    players,
+  };
+}
+
+export function parseWouldRank(value: unknown): number | null {
+  const { rank } = record(value);
+  if (rank === null || typeof rank === 'number') return rank;
+  throw unreachable(200);
 }
 
 function parseBest(value: unknown): FillBest {

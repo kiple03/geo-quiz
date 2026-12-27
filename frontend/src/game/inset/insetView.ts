@@ -51,6 +51,13 @@ export function restView({ width, height }: InsetSize, area: MapBounds): InsetVi
   };
 }
 
+/** All of `area` in the box, centred: the rest view of a map with edges (ADR 0069). */
+export function wholeView({ width, height }: InsetSize, area: MapBounds): InsetView {
+  const [[x0, y0], [x1, y1]] = area;
+  const k = Math.min(width / (x1 - x0), height / (y1 - y0));
+  return { x: (width - k * (x0 + x1)) / 2, y: (height - k * (y0 + y1)) / 2, k };
+}
+
 /**
  * Zoomed to an answered country: `target` is the bounds of its largest part (MapShape
  * `labelBounds`), never the box round all its parts, which for France would be in the

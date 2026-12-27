@@ -108,6 +108,23 @@
   z-index: 3;
 }
 
+/* A choice between a card's boards, over the card's link too. */
+.board-card-list > .drawn-choice {
+  position: relative;
+  z-index: 3;
+  width: max-content;
+  margin: 0.2rem 0 0.6rem 0.8rem;
+}
+
+.board-others {
+  margin-top: var(--space-8);
+}
+
+.board-others .home-group-title {
+  margin-bottom: 0.5rem;
+  font-size: 1.35rem;
+}
+
 /* The ring goes round the card, not only the words. */
 .board-card-more a:focus-visible {
   outline: none;
