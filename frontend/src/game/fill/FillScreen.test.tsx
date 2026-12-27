@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Country } from '../../data/types';
 import { fixtureCountries } from '../../test/fixtures';
+import { fakeClock } from '../../test/clock';
 import { renderApp } from '../../test/renderApp';
 import { addFound, HINT_MS, newFillGame, pauseClock, WAIT_MS } from './fillGame';
 import { keepPlayingFill, waitingFill } from './keptGame';
@@ -24,17 +25,7 @@ const countries: Country[] = [
 ];
 const loaders = { countries: () => Promise.resolve(countries) };
 
-beforeEach(() => {
-  vi.useFakeTimers({
-    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
-  });
-  vi.stubGlobal('jest', { advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms) });
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-});
+fakeClock(['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date']);
 
 async function startGame(path = '/play/fill-the-map') {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

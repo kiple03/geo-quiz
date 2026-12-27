@@ -1,9 +1,12 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { factsLoader } from '../data/countryFacts';
 import type { CountryFacts } from '../data/facts';
 import { createTrialVoyageApi } from '../data/voyageTrial/trialVoyage';
+// Loaded by the made-up week when the round is done: here beforehand, as the clock is a fake one.
+import '../data/voyageTrial/trialArrival';
 import { saveMotionChoice } from '../settings/motion';
+import { fakeClock } from '../test/clock';
 import { renderApp } from '../test/renderApp';
 
 const BAHAMAS: CountryFacts = {
@@ -24,7 +27,11 @@ const BAHAMAS: CountryFacts = {
 /** The round's stand-in takes 1.9 s; the new stamp is looked at for 2.5 s. */
 const WAIT = { timeout: 8000 };
 
+fakeClock();
+let user: ReturnType<typeof userEvent.setup>;
+
 beforeEach(() => {
+  user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   // jsdom has no dialogs to open.
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
@@ -38,7 +45,7 @@ beforeEach(() => {
 async function press(journal: HTMLElement, name: string) {
   const button = () => within(journal).getByRole('button', { name });
   await waitFor(() => expect(button().closest('[inert]')).toBeNull(), WAIT);
-  await userEvent.click(button());
+  await user.click(button());
 }
 
 describe('VoyageScreen', () => {
@@ -105,10 +112,10 @@ describe('VoyageScreen', () => {
       walker.compareDocumentPosition(veils()[0]) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Start today’s voyage' }));
+    await user.click(screen.getByRole('button', { name: 'Start today’s voyage' }));
     await screen.findByRole('dialog', undefined, WAIT);
     expect(veils().map((mist) => mist.getAttribute('src'))).toEqual(['mist-6.webp', 'mist-7.webp']);
-  }, 15_000);
+  });
 
   it('rests at the crew far into the voyage, where the painting isn’t whole px high', async () => {
     const week = (await createTrialVoyageApi().voyage())!;
@@ -146,13 +153,13 @@ describe('VoyageScreen', () => {
 
     // Asking for them would give the country away.
     expect(loadFacts).not.toHaveBeenCalled();
-    await userEvent.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
+    await user.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
 
     const press = await screen.findByRole('button', { name: 'Press the stamp' }, WAIT);
     expect(screen.queryByAltText('Stamp: The Bahamas')).not.toBeInTheDocument();
     const scrolled = vi.fn();
     Element.prototype.scrollIntoView = scrolled;
-    await userEvent.click(press);
+    await user.click(press);
     expect(await screen.findByAltText('Stamp: The Bahamas', undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByAltText('The Bahamas, 7 Jan')).toBeInTheDocument();
@@ -174,7 +181,7 @@ describe('VoyageScreen', () => {
     expect(scrolled).not.toHaveBeenCalled();
     Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
 
-    await userEvent.click(screen.getByRole('button', { name: 'About the Bahamas' }));
+    await user.click(screen.getByRole('button', { name: 'About the Bahamas' }));
     const page = screen.getByRole('dialog', { name: 'The Bahamas' });
     expect(await within(page).findByText('Mount Alvernia')).toBeInTheDocument();
     expect(within(page).getByText('63 m')).toBeInTheDocument();
@@ -187,9 +194,9 @@ describe('VoyageScreen', () => {
     // An island has no neighbours, and what isn't known is left out.
     expect(within(page).queryByText(/neighbour/)).not.toBeInTheDocument();
     expect(within(page).queryByText('Religion')).not.toBeInTheDocument();
-    await userEvent.click(within(page).getByRole('button', { name: 'Close' }));
+    await user.click(within(page).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  }, 25_000);
+  });
 
   it('asks for the facts again when its page is opened again', async () => {
     const loadFacts = vi.spyOn(factsLoader, 'country').mockRejectedValueOnce(new Error('Down'));
@@ -199,19 +206,19 @@ describe('VoyageScreen', () => {
     await screen.findByAltText('Stamp: The Bahamas');
     await waitFor(() => expect(loadFacts).toHaveBeenCalledOnce());
     loadFacts.mockResolvedValue(BAHAMAS);
-    await userEvent.click(screen.getByRole('button', { name: 'About the Bahamas' }));
+    await user.click(screen.getByRole('button', { name: 'About the Bahamas' }));
     const page = screen.getByRole('dialog', { name: 'The Bahamas' });
     expect(await within(page).findByText('Mount Alvernia')).toBeInTheDocument();
     expect(within(page).queryByRole('alert')).toBeNull();
     // What is there isn't loaded again.
-    await userEvent.click(within(page).getByRole('button', { name: 'Close' }));
-    await userEvent.click(screen.getByRole('button', { name: 'About the Bahamas' }));
+    await user.click(within(page).getByRole('button', { name: 'Close' }));
+    await user.click(screen.getByRole('button', { name: 'About the Bahamas' }));
     expect(loadFacts).toHaveBeenCalledTimes(2);
   });
 
   it('shows the results when the browser closes the journal by itself', async () => {
     renderApp('/voyage');
-    await userEvent.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
+    await user.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
     const journal = await screen.findByRole<HTMLDialogElement>('dialog', undefined, WAIT);
     // As Chrome does on a second Escape, whatever the page says.
     journal.close();
@@ -220,13 +227,13 @@ describe('VoyageScreen', () => {
     expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Your journal' })).toBeVisible();
     expect(screen.getByRole('region', { name: 'You have arrived: The Bahamas' })).toHaveFocus();
-  }, 25_000);
+  });
 
   it('asks a player who isn’t logged in to log in today, until the day is over', async () => {
     renderApp('/voyage');
     expect(screen.queryByText('Log in today to keep your stamp')).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Press the stamp' }, WAIT));
+    await user.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
+    await user.click(await screen.findByRole('button', { name: 'Press the stamp' }, WAIT));
 
     const note = (await screen.findByText('Log in today to keep your stamp', undefined, WAIT))
       .parentElement!;
@@ -234,9 +241,9 @@ describe('VoyageScreen', () => {
       'href',
       '/register',
     );
-    await userEvent.click(within(note).getByRole('link', { name: 'Log in' }));
+    await user.click(within(note).getByRole('link', { name: 'Log in' }));
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
-  }, 25_000);
+  });
 
   it('lets the player skip the way there', async () => {
     // jsdom animates nothing: here it never ends.
@@ -246,12 +253,12 @@ describe('VoyageScreen', () => {
     saveMotionChoice('on');
     try {
       renderApp('/voyage');
-      await userEvent.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
+      await user.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
       const skip = await screen.findByRole('button', { name: 'Skip' }, WAIT);
       await waitFor(() => expect(skip).toHaveFocus());
       expect(animate).toHaveBeenCalled();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      await userEvent.click(skip);
+      await user.click(skip);
       expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
       expect(await screen.findByRole('dialog')).toBeInTheDocument();
     } finally {
@@ -259,13 +266,13 @@ describe('VoyageScreen', () => {
       Reflect.deleteProperty(Element.prototype, 'animate');
       Reflect.deleteProperty(document, 'timeline');
     }
-  }, 25_000);
+  });
 
   it('opens the journal on the months, and a month on its stamps', async () => {
     const { container } = renderApp('/voyage');
     await screen.findByAltText('Canada, 1 Jan');
     const smallBook = screen.getByRole('button', { name: 'Your journal' });
-    await userEvent.click(smallBook);
+    await user.click(smallBook);
 
     const journal = await screen.findByRole('dialog', { name: 'Your journal' });
     await press(journal, 'January');
@@ -292,7 +299,7 @@ describe('VoyageScreen', () => {
     ).toBeDisabled();
     await press(journal, 'Close the journal');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  }, 30_000);
+  });
 
   it('has an earlier month’s stamps ready before its page turns', async () => {
     const week = (await createTrialVoyageApi().voyage())!;
@@ -309,17 +316,20 @@ describe('VoyageScreen', () => {
       renderApp('/voyage', {
         voyage: { voyage: () => Promise.resolve({ ...week, length: 60, days }) },
       });
-      await userEvent.click(await screen.findByRole('button', { name: 'Your journal' }));
+      const smallBook = await screen.findByRole('button', { name: 'Your journal' });
+      // The voyage has to be there first.
+      await waitFor(() => expect(smallBook).toBeEnabled());
+      await user.click(smallBook);
       const journal = await screen.findByRole('dialog', { name: 'Your journal' });
       await press(journal, 'January');
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await act(() => vi.advanceTimersByTimeAsync(300));
       expect(journal.innerHTML).not.toContain('stamp-3.webp');
       comes();
       expect(await within(journal).findByRole('button', { name: /, 4 Jan$/ })).toBeInTheDocument();
     } finally {
       Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
     }
-  }, 15_000);
+  });
 
   describe('on other weeks', () => {
     // The made-up weeks are chosen in the address.
@@ -331,17 +341,17 @@ describe('VoyageScreen', () => {
 
       expect(await screen.findByText(/unknown behind a sandstorm/)).toBeInTheDocument();
       expect(container.innerHTML).not.toMatch(/libya|scenes\/desert/i);
-      await userEvent.click(screen.getByRole('button', { name: 'Start today’s voyage' }));
+      await user.click(screen.getByRole('button', { name: 'Start today’s voyage' }));
       expect(screen.getByText('Ten questions, all typed')).toBeInTheDocument();
-      await userEvent.click(await screen.findByRole('button', { name: 'Press the stamp' }, WAIT));
+      await user.click(await screen.findByRole('button', { name: 'Press the stamp' }, WAIT));
 
       expect(await screen.findByText(/You earned a day off/, undefined, WAIT)).toBeInTheDocument();
       expect(await screen.findByAltText('Stamp: Libya', undefined, WAIT)).toBeInTheDocument();
       expect(screen.queryByText(/sandstorm/)).not.toBeInTheDocument();
       // It is kept in the journal.
-      await userEvent.click(screen.getByRole('button', { name: 'Your journal' }));
+      await user.click(screen.getByRole('button', { name: 'Your journal' }));
       expect(await screen.findByRole('button', { name: 'Your day off' })).toBeInTheDocument();
-    }, 15_000);
+    });
 
     it('shows the day off that saved the voyage, once', async () => {
       window.history.replaceState(null, '', '/voyage?dayoff');
@@ -355,16 +365,16 @@ describe('VoyageScreen', () => {
         await within(journal).findByAltText('6 Jan, missed, saved by a day off', undefined, WAIT),
       ).toBeInTheDocument();
       expect(screen.getByText(/^Day/)).toHaveTextContent('Day 5');
-      await userEvent.click(within(journal).getByRole('button', { name: 'Close the journal' }));
+      await user.click(within(journal).getByRole('button', { name: 'Close the journal' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    }, 25_000);
+    });
 
     it('keeps the day off when two days are missed', async () => {
       window.history.replaceState(null, '', '/voyage?dayoff=2');
       renderApp('/voyage');
       await screen.findByAltText('Switzerland, 5 Jan, missed');
       expect(screen.getByText(/^Day/)).toHaveTextContent('Day 1');
-      await userEvent.click(screen.getByRole('button', { name: 'Your journal' }));
+      await user.click(screen.getByRole('button', { name: 'Your journal' }));
       expect(await screen.findByRole('button', { name: 'Your day off' })).toBeInTheDocument();
       const journal = screen.getByRole('dialog', { name: 'Your journal' });
       await press(journal, 'January');
@@ -373,12 +383,12 @@ describe('VoyageScreen', () => {
       // The storms are over the next time: the stamps lie there in grey.
       await press(journal, 'Close the journal');
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), WAIT);
-      await userEvent.click(screen.getByRole('button', { name: 'Your journal' }));
+      await user.click(screen.getByRole('button', { name: 'Your journal' }));
       const again = await screen.findByRole('dialog', { name: 'Your journal' });
       await press(again, 'January');
       const grey = { name: 'Switzerland, 5 Jan, missed' };
       expect(await within(again).findByRole('img', grey)).toBeInTheDocument();
       expect(within(again).queryByAltText('5 Jan, missed')).toBeNull();
-    }, 25_000);
+    });
   });
 });
