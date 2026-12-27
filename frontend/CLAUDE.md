@@ -97,11 +97,14 @@ leaderboards, loaders })`, each with a harmless default.
   `--headless=new --remote-debugging-port=...`) over the DevTools protocol with Node
   24's built-in WebSocket: clicks, wheel, keys, screenshots,
   `Accessibility.getFullAXTree`. Keep such scripts in the scratchpad, not the repo.
-- Fake timers in Vitest: Testing Library moves them itself (in `findBy*`, `waitFor` and
-  after each userEvent) only if a `jest` global exists. Stub one
-  (`vi.stubGlobal('jest', { advanceTimersByTime: ... })`, as in `GameScreen.test.tsx`)
-  rather than `shouldAdvanceTime`, which lets real time move the clock (issue #13). Give
-  userEvent `advanceTimers: vi.advanceTimersByTime`, and don't use the bare `userEvent`.
+- Fake timers: call `fakeClock()` (`test/clock.ts`) at the top of the file or `describe`, never
+  `shouldAdvanceTime` (issue #13). It lets Testing Library move the clock and stops waits left by a
+  test that ran out of time. Use `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`, not
+  the bare `userEvent`. What the code loads with `import()` must be imported in the test file too. A
+  test must never wait in real time for an animation.
+- A request the test answers itself: `heldCall()` (`test/heldCall.ts`), which answers only once the
+  page has asked. The tests run in Vitest's `vmThreads`, where a few browser functions
+  (`performance.getEntriesByType`) are missing from `window`: stub them, don't spy on them.
 - RTL's `findBy*`/`waitFor` can resolve before React has run effect cleanups (e.g. a
   removed event listener). Before asserting on what an effect set up or tore down,
   flush with `await act(async () => {})`, or the test is flaky under load.
