@@ -343,6 +343,7 @@ public class LeaderboardService implements BoardPlaces {
             .param("method", method)
             .param("userId", userId)
             .query((rs, row) -> new RegionRank(rs.getString("region"), rs.getInt("rank")))
+            .list()
             .stream()
             // Not one that is gone, e.g. of a region that no longer exists.
             .filter(rank -> boardProblems(modeId, method, rank.region()).isEmpty())
@@ -392,6 +393,7 @@ public class LeaderboardService implements BoardPlaces {
                         rs.getInt("players")),
                     rs.getLong("place"),
                     entryOf(rs)))
+            .list()
             .stream()
             .collect(Collectors.groupingBy(Row::board, LinkedHashMap::new, Collectors.toList()));
     List<BoardSummary> boards = new ArrayList<>();

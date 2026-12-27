@@ -631,6 +631,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 - Country data is not served by the API; it stays static (ADR 0001).
 - PostgreSQL 18, schema by Flyway (`src/main/resources/db/migration/V<n>__*.sql`; never
   edit an applied migration, add a new one), rows by Spring Data JDBC; no H2, no JPA.
+  Read a query with `.list()`: its `.stream()` keeps the connection until closed (`ConnectionLeakCheck` fails the tests).
   `./mvnw spring-boot:run` starts the dev database (and Mailpit) from `compose.yaml`; every
   `@SpringBootTest` imports `TestcontainersConfiguration`. Both need Docker running.
 - Accounts and auth (ADR 0011): session cookie plus CSRF token (`XSRF-TOKEN` cookie →
