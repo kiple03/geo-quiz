@@ -46,6 +46,9 @@ services:
       MAIL_PORT: ${MAIL_PORT:?}
       MAIL_USERNAME: ${MAIL_USERNAME:?}
       MAIL_PASSWORD: ${MAIL_PASSWORD:?}
+      VOYAGE_HEARTBEAT_URL: ${VOYAGE_HEARTBEAT_URL:-}
+    volumes:
+      - ./voyage:/voyage:ro # the Daily voyage's days, brought by voyage.sh
     # Time to finish open requests (30 s at most), then background work (10 s), then queued mail (10 s).
     stop_grace_period: 55s
     mem_limit: 1g

@@ -1,0 +1,220 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ApiError } from '../../data/api';
+import type { Voyage, VoyageApi, VoyageRound } from '../../data/voyage';
+import { createTrialVoyageApi } from '../../data/voyageTrial/trialVoyage';
+import { fixtureCountries } from '../../test/fixtures';
+import { renderApp } from '../../test/renderApp';
+import { dropKeptVoyageOwnedBy, finishedVoyage, playingVoyage } from './keptVoyage';
+
+const [first, second] = fixtureCountries;
+const HOUR = 3_600_000;
+
+const day = (): VoyageRound => ({
+  date: '2027-01-07',
+  until: Date.now() + HOUR,
+  questions: [
+    {
+      modeId: 'capital-country',
+      method: 'pick',
+      targetId: first.id,
+      options: [first.id, second.id],
+    },
+    { modeId: 'flag-name', method: 'type', targetId: second.id },
+  ],
+});
+
+/** A server with the made-up week's last day; `finish` arrives there. */
+async function server({ guest = false } = {}) {
+  const trial = createTrialVoyageApi();
+  const before = (await trial.voyage())!;
+  const arrival = await trial.arrive(null);
+  const board = arrival.board.map((entry) => (guest && entry.you ? { ...entry, guest } : entry));
+  const after: Voyage = { ...before, arrival: { ...arrival, board } };
+  return {
+    arrive: undefined,
+    voyage: vi.fn<VoyageApi['voyage']>(() => Promise.resolve(before)),
+    round: vi.fn<VoyageApi['round']>(() => Promise.resolve(day())),
+    finish: vi.fn<VoyageApi['finish']>(() => Promise.resolve(after)),
+    after,
+  };
+}
+const ann = { getSession: () => Promise.resolve({ username: 'Ann' }) };
+
+async function answerFirst() {
+  await userEvent.click(await screen.findByRole('button', { name: new RegExp(first.name) }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Next question' }));
+}
+async function answerSecond() {
+  await userEvent.type(await screen.findByRole('textbox'), `${second.name}{Enter}`);
+  await userEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+});
+
+describe('the Daily voyage’s round (ADR 0068)', () => {
+  it('goes through the games, sends the answers and shows the way there once', async () => {
+    const voyage = await server();
+    const { unmount } = renderApp('/voyage', { voyage, auth: ann });
+    await userEvent.click(await screen.findByRole('link', { name: 'Start today’s voyage' }));
+    await answerFirst();
+    await answerSecond();
+
+    // The way there ends in the journal, for today's stamp.
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(voyage.finish).toHaveBeenCalledOnce();
+    const [sent] = voyage.finish.mock.lastCall!;
+    expect(sent.date).toBe('2027-01-07');
+    expect(sent.answers.map(({ answer }) => answer)).toEqual([first.id, second.id]);
+    // Saved: nothing is left to send.
+    expect(localStorage.getItem('geo-quiz.voyageRound')).toBeNull();
+    unmount();
+
+    voyage.voyage.mockResolvedValue(voyage.after);
+    renderApp('/voyage', { voyage, auth: ann });
+    expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(voyage.finish).toHaveBeenCalledOnce();
+  });
+
+  it('goes on where it was left, with the same questions and its clock running', async () => {
+    const voyage = await server();
+    const left = renderApp('/play/voyage', { voyage });
+    await answerFirst();
+    expect(await screen.findByText(/Question 2 of 2/)).toBeInTheDocument();
+    const { askedAt } = playingVoyage(undefined)!.state;
+    left.unmount();
+
+    renderApp('/voyage', { voyage });
+    await userEvent.click(await screen.findByRole('link', { name: 'Go on with the round' }));
+    expect(await screen.findByText(/Question 2 of 2/)).toBeInTheDocument();
+    expect(voyage.round).toHaveBeenCalledOnce();
+    expect(playingVoyage(undefined)!.state.askedAt).toBe(askedAt);
+  });
+
+  it('has a clean map for every question, without the answers before it', async () => {
+    const voyage = await server();
+    const [pick, type] = day().questions;
+    const questions = [pick, { ...type, modeId: 'map-click' }, { ...pick, targetId: second.id }];
+    voyage.round.mockResolvedValue({ ...day(), questions });
+    const { container } = renderApp('/play/voyage', { voyage });
+    const kinds = ['asked', 'correct', 'wrong', 'reveal', 'past-correct', 'past-wrong'];
+    const marks = kinds.map((kind) => `.world-map__shape--${kind}`).join();
+    const marked = () =>
+      [...container.querySelectorAll(`${marks}, .inset-map-answer`)].map((shape) =>
+        shape.getAttribute('data-id'),
+      );
+    await answerFirst();
+    // "Which country is marked?": only that one is.
+    const field = await screen.findByRole('textbox');
+    await waitFor(() => expect(new Set(marked())).toEqual(new Set([second.id])));
+    await userEvent.type(field, `${second.name}{Enter}`);
+    expect(new Set(marked())).toEqual(new Set([second.id]));
+    await userEvent.click(await screen.findByRole('button', { name: 'Next question' }));
+    expect(await screen.findByText(/Question 3 of 3/)).toBeInTheDocument();
+    expect(marked()).toEqual([]);
+  });
+
+  it('is only for the player who left it, and only until its day is over', async () => {
+    const voyage = await server();
+    renderApp('/play/voyage', { voyage, auth: ann });
+    await answerFirst();
+    expect(playingVoyage('ann')).toBeDefined();
+    expect(playingVoyage('Bo')).toBeUndefined();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 2 * HOUR);
+    expect(playingVoyage('Ann')).toBeUndefined();
+    vi.restoreAllMocks();
+    dropKeptVoyageOwnedBy('ANN');
+    expect(playingVoyage('Ann')).toBeUndefined();
+  });
+
+  it('gives no second round to a player who finished', async () => {
+    const voyage = await server();
+    voyage.voyage.mockResolvedValue(voyage.after);
+    renderApp('/play/voyage', { voyage, auth: ann });
+    expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();
+  });
+
+  it('keeps a round that couldn’t be sent, and sends it on the next visit', async () => {
+    const voyage = await server();
+    voyage.finish.mockRejectedValueOnce(new ApiError('Down', { status: 503, reachedApi: true }));
+    renderApp('/play/voyage', { voyage, auth: ann });
+    await answerFirst();
+    await answerSecond();
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(voyage.finish).toHaveBeenCalledTimes(2);
+    expect(finishedVoyage('Ann')).toBeUndefined();
+  });
+
+  it('drops a round the server refuses', async () => {
+    const voyage = await server();
+    voyage.finish.mockRejectedValue(new ApiError('Too late', { status: 400, reachedApi: true }));
+    renderApp('/play/voyage', { voyage, auth: ann });
+    await answerFirst();
+    await answerSecond();
+    expect(await screen.findByRole('link', { name: 'Start today’s voyage' })).toBeInTheDocument();
+    expect(finishedVoyage('Ann')).toBeUndefined();
+  });
+
+  it('shows a logged-out player’s arrival again, and saves it once they log in', async () => {
+    const voyage = await server({ guest: true });
+    const playing = renderApp('/play/voyage', { voyage });
+    await answerFirst();
+    await answerSecond();
+    await screen.findByRole('dialog');
+    playing.unmount();
+
+    const later = renderApp('/voyage', { voyage });
+    expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();
+    expect(voyage.finish).toHaveBeenCalledTimes(2);
+    later.unmount();
+
+    const saving = await server();
+    renderApp('/', { voyage: saving, auth: ann });
+    await waitFor(() => expect(saving.finish).toHaveBeenCalledOnce());
+    await waitFor(() => expect(finishedVoyage('Ann')).toBeUndefined());
+  });
+
+  it('leads on to today’s round after one finished past midnight, still saved by a login', async () => {
+    const voyage = await server({ guest: true });
+    // The day it is about ended twenty minutes ago.
+    voyage.after.arrival!.nextAt = Date.now() - HOUR / 3;
+    const playing = renderApp('/play/voyage', { voyage });
+    await answerFirst();
+    await answerSecond();
+    await screen.findByRole('dialog');
+    playing.unmount();
+
+    renderApp('/voyage', { voyage });
+    expect(await screen.findByRole('link', { name: 'Start today’s voyage' })).toBeInTheDocument();
+    expect(voyage.finish).toHaveBeenCalledOnce();
+    expect(finishedVoyage('Ann')).toBeDefined();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + HOUR);
+    expect(finishedVoyage('Ann')).toBeUndefined();
+    vi.restoreAllMocks();
+  });
+
+  it('keeps the round of a player whose login had ended', async () => {
+    const voyage = await server({ guest: true });
+    renderApp('/play/voyage', { voyage, auth: ann });
+    await answerFirst();
+    await answerSecond();
+    expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument();
+    expect(finishedVoyage('Ann')).toBeDefined();
+  });
+
+  it('is left out of a site without a voyage', async () => {
+    const voyage = { ...(await server()), voyage: () => Promise.resolve(null) };
+    const home = renderApp('/', { voyage });
+    await waitFor(() => expect(screen.queryByRole('link', { name: /^Daily voyage/ })).toBeNull());
+    home.unmount();
+    renderApp('/play/voyage', { voyage });
+    expect(await screen.findByText('There is no voyage today.')).toBeInTheDocument();
+  });
+});

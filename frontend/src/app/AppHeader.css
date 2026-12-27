@@ -90,6 +90,18 @@
   min-width: 0;
 }
 
+/* All its links at once, when it is known who plays: until then one would move for the next.
+   With an answer that takes long, what there is. */
+.app-header-links--loading {
+  animation: app-header-late 0.2s 1.5s backwards;
+}
+
+@keyframes app-header-late {
+  from {
+    opacity: 0;
+  }
+}
+
 .app-header-links nav {
   display: flex;
   align-items: center;

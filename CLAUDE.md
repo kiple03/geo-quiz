@@ -8,16 +8,17 @@ Paper Globe: a browser geography quiz (country names, capitals, flags, locations
 "Geo Quiz" until ADR 0033; the repo, packages, settings and storage keys keep that name. It is a
 personal learning project. Repo: `github.com/kiple03/geo-quiz`, default branch `main`.
 
-| Path              | Contents                                                                      |
-| ----------------- | ----------------------------------------------------------------------------- |
-| `frontend/`       | Vite 8 + React 19 + TypeScript 6.0, ESLint, Prettier, Vitest + RTL            |
-| `data/`           | `build.ts` generates `frontend/public/data/` (countries, world map, flags/)   |
-| `backend/`        | Spring Boot 4.1, Java 25, Maven wrapper (ADR 0010). Phase 4: accounts, scores |
-| `deploy/`         | Images, compose file, server setup, deploy and backup scripts (ADR 0033)      |
-| `docs/hosting.md` | How the site is hosted: setup, deploys, restore                               |
-| `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it        |
-| `docs/backlog.md` | Deferred design items for planned features (zoom, regions, subdivisions)      |
-| `docs/previews/`  | Agreed mock-ups of planned screens, one folder per feature (with its ADR)     |
+| Path              | Contents                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| `frontend/`       | Vite 8 + React 19 + TypeScript 6.0, ESLint, Prettier, Vitest + RTL                  |
+| `data/`           | `build.ts` generates `frontend/public/data/` (countries, world map, flags/, facts/) |
+| `backend/`        | Spring Boot 4.1, Java 25, Maven wrapper (ADR 0010). Phase 4: accounts, scores       |
+| `deploy/`         | Images, compose file, server setup, deploy and backup scripts (ADR 0033)            |
+| `docs/hosting.md` | How the site is hosted: setup, deploys, restore                                     |
+| `docs/voyage.md`  | The Daily voyage's folder: format, adding days (never the real one here)            |
+| `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it              |
+| `docs/backlog.md` | Deferred design items for planned features (zoom, regions, subdivisions)            |
+| `docs/previews/`  | Agreed mock-ups of planned screens, one folder per feature (with its ADR)           |
 
 ## Architecture: static data first (ADR 0001)
 
@@ -166,11 +167,52 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   The globe is `aria-hidden`: `RegionList` says all it shows. `data/progress.ts` has `ProgressApi`
   (`useProgressApi()`, `useMyProgress`; tests `renderApp(path, { progress })`, default nothing
   found). `progress/PlayerGlobe` (globe, switch, key and regions) is shared with players' pages, so its words never
-  say whose it is. Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts`; `home/GlobeRibbon` leads there from the book.
+  say whose it is. Also `results/GlobeChangesNote` (from the save's `globe`) and `home/BookCounts` under the book's globe, the link there (ADR 0067; logged out "Start your globe").
 - Players' pages (ADR 0060): `PlayerScreen` at `/players/:username`, linked from the islands and names in `BoardList`
   (`players/playerLink.ts`; not from the hills, which are `aria-hidden`): `progress/PlayerHead` (shared with
   `/scores`), `players/BestPlaces`, `PlayerGlobe` with "Ida has discovered 27 countries you haven't." The player's own name goes to
   `/me`. `data/players.ts` has `PlayersApi` (`usePlayersApi()`; tests `renderApp(path, { players })`, default no player).
+- Daily voyage (ADR 0068; issue #109): `VoyageScreen` at `/voyage`. `data/voyage.ts` has the types and
+  `VoyageApi` (`useVoyageApi()`, the server's in `data/voyageApi.ts`). Tests get a made-up week (`data/voyageTrial/`,
+  whose `arrive()` stands in for the round; `renderApp(path, { voyage })`, with `arrive: undefined` for the real way),
+  and so does `npm run dev` with the test addresses below. `game/voyage/`: `VoyageRoundScreen` at `/play/voyage` (ten
+  questions of different games, drawn by `game/RoundQuestion`, shared with `RoundView`; its clock never stops),
+  `keptVoyage` (the round in `localStorage`, played or finished), `loadVoyage` (sends a finished one first, else
+  reads the voyage), `useVoyage` (for the home page too), `pickRound` (only for `voyage-rounds.mjs`, docs/voyage.md).
+  `Voyage.arrival` is today's result, null until the round is finished; right after it (`isArriving`) the way there
+  is shown once. The way in is on the home
+  page (ADR 0067): `home/VoyageStrip`, in a frame of its own between the title card and the book. `voyage/Journey` is plain pictures in a
+  scrolling box, placed in the painting's px (800 high), moved with the Web Animations API: no canvas. Today's
+  country may only come with the arrival, after the round: never its name or a picture before. `voyage/journal/`
+  is the player's book (a dialog over the page): `Journal` opens it to look through or, after the round, for the
+  player to press today's stamp (the results show once it shuts); `bookMotion` turns it (3D CSS), `layout` says what
+  lies where. Safari: every part of the book has a height of its own (`LIFT`), and new pages are drawn out of sight
+  first (`drawable`), or they flicker. The cover (`cover-plane`) and straps are flat pictures of their own: never let them cross the pages' strips in 3D.
+  Everyone's journal starts on the voyage's first day: missed days, and those before the player joined (`early`), have
+  grey stamps; a newly missed one is a storm the first time the book is opened (`VoyageDay.storm`, `stormsSeen`).
+  A month starts on a new page (`weeksOf`), coming days are question marks, and `course.ts` draws the red line from stamp
+  edge to stamp edge (`VoyageStamp.outline`). `/voyage?missed` is the same week after two missed days,
+  `?day=2` to `7` an earlier day of it.
+  After the round: the leather `AboutTag` hanging from the painting, the score, and from 900px `AnswerSign`, the ten answers
+  (`VoyageArrival.answers`) as boards of a signpost.
+  A logged-out player gets `LoginNote`: their round is saved if they log in the same day. `VoyageBoard`'s painting
+  (`scenes.ts`) has the places nobody has taken as pen drawings, a picture per number of players (`sea-1.webp`).
+  "About Kenya", the tag, opens `voyage/about/AboutPage`: facts from `data/countryFacts.ts` (a file
+  per country, hand-kept in `data/facts.json`, sorted by id: never in the voyage's order; loaded only after the round), a map
+  and a size drawing made from the map's shapes (`countryView.ts`, pure). A fact a country lacks is left out.
+  At night only the painting stays as it is: the page is dark, a lantern shines behind the leaderboard's figures, and paper things
+  (`day-colours`) are dimmed by the variables at the top of `VoyageScreen.css`. Loading: a painting shows once all of it in view can be
+  drawn (`picturesReady`, `Journey`'s `painted`), never piece by piece, and what is under it follows; new pictures go in that list.
+  A player without yesterday (`joinsToday`) sees no crew before the round; after it `lastPart` of the way is shown, out of the mist.
+  A day's `veil` (null for none) is the mist before it, over the crew, on the page and the home strip; it drifts while in sight.
+  Rides (`voyage/rides/`): before the round the crew rests where `Voyage.rest` says, on yesterday's ride, and mist hides the
+  rest; `VoyageArrival.way` (a `Stretch` per ride, or on foot) is the way on, so the next ride is unknown until then.
+  `trip.ts` (pure) makes the timetable, `film.ts` turns it into animations of `Crew`'s pictures, `rides.ts` has a ride's sheet,
+  seats and speed: a new ride goes there. Rides that were left stay (`Voyage.left`).
+  Sundays: `Voyage.danger` (`voyage/storm/`: `sea`, `sand`, `snow`, `rain`, after yesterday's country) lies over the painting,
+  the page and the home strip until the round is done, all CSS moving whole pictures; `throughStorm` in `Journey` clears every
+  `data-part="clearing"` in step. It earns a day off (`daysOff`), a ticket in the journal, used by itself for one missed day
+  (`dayOffUsed`). Try them with `?sunday=<kind>`, `?dayoff`, `?dayoff=2`. From 900px the page has its wide layout (`WIDE`).
 - `ui/`: shared components used across screens and the game (ADR 0018, Components):
   `ChipPicker` (radio chips), `ScaleBar` (the round's progress and `auth/PasswordScale`
   under new-password fields; `aria-hidden`, the text nearby says it), `Ink` (ADR 0063:
@@ -518,7 +560,7 @@ result)` → `{ round, place, globe }`, the player's `BoardPlace` on the round's
 - Theme setting (ADR 0020): day by default; `settings/theme.ts`, `day` / `night` /
   `device` in `localStorage` (like the animation setting), chosen on the settings page
   (ADR 0026; each setting is a `settings/storedChoice`). `data-theme` on `<html>` sets `color-scheme` in `index.css`, so
-  the `light-dark()` tokens follow it; an inline script in `index.html` sets it before
+  the `light-dark()` tokens follow it (a part always in the day's colours, like the voyage's paper things, takes the class `day-colours`: `color-scheme` alone doesn't work in the built CSS); an inline script in `index.html` sets it before
   the first paint (same key and values). Night-only CSS goes under
   `[data-theme='night']` and under `[data-theme='device']` in
   `@media (prefers-color-scheme: dark)`; never read `prefers-color-scheme` alone.
@@ -667,6 +709,12 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   so a country never goes back), `GlobeGame` which modes count on which map (a new mode belongs there too), `round/RoundProgress`
   the save's `globe` (what the round changed; null for a repeat over the limit). Both take from
   `RateLimits.progress()`, by account. `ProgressService` takes an account id.
+- Daily voyage (ADR 0068): `voyage/`. `VoyagePacks` reads the voyage's folder (`docs/voyage.md`; never the real one in
+  this public repository; `dev-voyage` is a made-up week) and opens days by date in Oslo; `VoyagePack` is its format
+  and checks. `GET /api/voyage`, `GET` and `POST /api/voyage/round`, `GET /api/voyage/pictures/{name}`: public, one address
+  limit. Nothing about today's country before its round is done, nor about a day to come, ever (`VoyageApiTests`).
+  `Streaks` (pure) works out days in a row and days off from `voyage_rounds` (V12). Answers are checked by `round/AnswerChecks`,
+  shared with `RoundRules`, and count for the globe.
 - Players' pages (ADR 0060): `player/`, `GET /api/players/{username}` (public, its own address limit). `PlayerService.PlayerPage`
   is all that anyone may know of a player; `PlayerApiTests` lists its fields, and the privacy page says them.
   A hidden player gets the same 404 as an unknown one. Places come from `LeaderboardService.placesOf` and `FillService.placesOf`.
@@ -734,10 +782,12 @@ server, which goes back to the last version that worked if the new one doesn't.
 - The repository and its job logs are public: a deploy prints no log lines of the server.
 - Caddy must stay on the host's network and the backend on `127.0.0.1` only: the rate
   limits trust the address Caddy passes on (ADR 0015, `HostedSiteTests`).
-- Watching (ADR 0035): Better Stack checks `/` and `/api/health` and has two heartbeats,
+- Watching (ADR 0035): Better Stack checks `/` and `/api/health` and has three heartbeats,
   called by `backup.sh` (`BACKUP_HEARTBEAT_URL` in `.env`, `/fail` on an error) and by the
-  `deploy` job (secret `DEPLOY_HEARTBEAT_URL`). Both optional and never printed. CI also runs
+  `deploy` job (secret `DEPLOY_HEARTBEAT_URL`), and by `voyage/VoyageWatch` (`VOYAGE_HEARTBEAT_URL`). All optional and never printed. CI also runs
   monthly on a schedule, which redeploys `main` with fresh images.
+- The voyage's days (ADR 0068): `voyage.sh` fetches them every ten minutes from their private repository into
+  `/opt/paper-globe/voyage`, mounted read-only as `/voyage`.
 - Scripts in `deploy/` are checked with ShellCheck, the workflow with actionlint (both run
   from their Docker images).
 

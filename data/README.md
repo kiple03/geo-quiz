@@ -27,6 +27,7 @@ download them again. Commit the regenerated files in `frontend/public/data/`.
 | `world.topo.json` | TopoJSON, object `world`. Each geometry's `id` matches a `countries.json` id |
 | `detail/`         | Finer shapes, loaded when the map is zoomed in (ADR 0042); see below         |
 | `flags/<id>.svg`  | One 4:3 flag per country id (not Antarctica), plus `LICENSE.txt` (ADR 0008)  |
+| `facts/<id>.json` | What a country's "About" page tells, from the hand-kept `facts.json`         |
 
 Shapes whose `id` is not in `countries.json` are neutral land (e.g. Somaliland): drawn,
 but never asked about. Territories without a Natural Earth shape (e.g. Réunion) are not in

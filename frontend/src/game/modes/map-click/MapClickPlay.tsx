@@ -231,7 +231,7 @@ function MapClickPlay({
           // The first question starts on the round's region, or the whole world; the next ones
           // zoom out from where the last one ended (ADR 0062), but not when the round has just
           // come on screen (ADR 0029).
-          initialView={history.length === 0 || firstShown ? 'home' : 'return'}
+          initialView={firstShown ? 'home' : 'return'}
           homeArea={homeArea}
           // Keyboard and screen-reader play (ADR 0005). Typing needs the field instead.
           description={typing ? 'Name the marked country' : `Find ${targetName}`}

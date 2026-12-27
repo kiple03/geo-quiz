@@ -1,4 +1,9 @@
-import { isAnswerMethod, type AnswerMethod, type RoundResult } from '../game/engine/types';
+import {
+  isAnswerMethod,
+  type AnswerMethod,
+  type AnswerRecord,
+  type RoundResult,
+} from '../game/engine/types';
 import { apiFetch, unreachable } from './api';
 import { parseGlobeChanges, type GlobeChanges } from './progress';
 
@@ -243,15 +248,21 @@ export function toSaveRequest(roundId: string, result: RoundResult) {
     territories: result.config.territories,
     startedAt: iso(result.startedAt),
     finishedAt: iso(result.finishedAt),
-    answers: result.answers.map(({ question, answer, typed, askedAt, answeredAt }) => ({
-      targetId: question.targetId,
-      answer: typing && answer === '' ? null : answer,
-      ...(typing ? { typed: typed ?? '' } : {}),
-      askedAt: iso(askedAt),
-      answeredAt: iso(answeredAt),
-    })),
+    answers: result.answers.map((answer) => toSaveAnswer(answer, typing)),
   };
 }
+
+/** One answer as the API takes it, also in the Daily voyage (ADR 0068). */
+export const toSaveAnswer = (
+  { question, answer, typed, askedAt, answeredAt }: AnswerRecord,
+  typing: boolean,
+) => ({
+  targetId: question.targetId,
+  answer: typing && answer === '' ? null : answer,
+  ...(typing ? { typed: typed ?? '' } : {}),
+  askedAt: iso(askedAt),
+  answeredAt: iso(answeredAt),
+});
 
 const iso = (epochMs: number) => new Date(epochMs).toISOString();
 

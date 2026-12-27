@@ -1,4 +1,5 @@
 import { Link, matchPath, useLocation } from 'react-router';
+import { useAuth } from '../auth/authContext';
 import { AccountNav } from '../auth/AccountNav';
 import GlobeMark from '../ui/GlobeMark';
 import './AppHeader.css';
@@ -24,6 +25,7 @@ import { useHeaderWayBack } from './wayBack';
  */
 function AppHeader() {
   const location = useLocation();
+  const { state } = useAuth();
   // Back to the menu with the same round settings (e.g. the region) chosen (ADR 0006), also
   // from a page that has none in its URL (ADR 0052).
   const menuSearch = useAtlasSearch();
@@ -41,7 +43,10 @@ function AppHeader() {
             <span className="app-brand-name">Paper Globe</span>
           </Link>
         )}
-        <div className="app-header-links" data-intro="header">
+        <div
+          className={`app-header-links${state.status === 'loading' ? ' app-header-links--loading' : ''}`}
+          data-intro="header"
+        >
           <nav className="app-main-nav" aria-label="Main">
             <DiscoveriesNavLink back={back} />
             <LeaderboardNavLink back={back} />

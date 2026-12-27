@@ -6,6 +6,7 @@ import { authLinkState } from '../auth/returnTo';
 import { passwordHint, registerErrors, usernameHint } from '../auth/rules';
 import type { Credentials } from '../data/auth';
 import { dropKeptFillOwnedBy } from '../game/fill/keptGame';
+import { dropKeptVoyageOwnedBy } from '../game/voyage/keptVoyage';
 import { dropPendingRoundOwnedBy } from '../game/pendingRound';
 import { dropShownResultsOwnedBy } from '../game/shownResults';
 import { Island } from '../ui/Island';
@@ -34,6 +35,7 @@ function RegisterScreen() {
     const user = await register(credentials);
     dropPendingRoundOwnedBy(user.username);
     dropKeptFillOwnedBy(user.username);
+    dropKeptVoyageOwnedBy(user.username);
     dropShownResultsOwnedBy(user.username);
   };
   return (

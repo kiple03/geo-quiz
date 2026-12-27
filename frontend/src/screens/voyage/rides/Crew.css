@@ -1,0 +1,54 @@
+/* The crew and its rides, on the painting's own px (`--px`, Journey.css). */
+.journey-ride {
+  position: absolute;
+  top: calc(var(--ground) * var(--px));
+  left: calc(var(--at) * var(--px));
+}
+
+/* Placed from where it stands. */
+.journey-sprite {
+  position: absolute;
+  top: calc(var(--top) * var(--px));
+  left: calc(var(--left) * var(--px));
+  width: calc(var(--width) * var(--px));
+  height: calc(var(--height) * var(--px));
+  background-repeat: no-repeat;
+}
+
+/* The folded map: its middle is 130 px in, its waterline 138 px down. */
+.journey-boat {
+  position: absolute;
+  top: calc(-138 * var(--px));
+  left: calc(-130 * var(--px));
+  width: calc(254 * var(--px));
+  height: calc(139 * var(--px));
+  transform-origin: 51% 100%;
+  animation: journey-bob 4s ease-in-out infinite alternate;
+}
+
+.journey-boat img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The crew's places are from the boat's middle, at the waterline. */
+.journey-boat .journey-sprite {
+  margin: calc(138 * var(--px)) 0 0 calc(130 * var(--px));
+}
+
+@keyframes journey-bob {
+  0% {
+    transform: translateY(1%) rotate(-1.6deg);
+  }
+  35% {
+    transform: translateY(-1.6%) rotate(0.4deg);
+  }
+  70% {
+    transform: translateY(1.4%) rotate(-0.3deg);
+  }
+  100% {
+    transform: translateY(-1.2%) rotate(1.6deg);
+  }
+}

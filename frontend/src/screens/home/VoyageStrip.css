@@ -1,0 +1,164 @@
+/*
+ * The way into the Daily voyage (VoyageStrip.tsx; ADR 0067): a painting in a double frame like
+ * the title card's. The painting is the same at night; after the round the foot is dark then.
+ */
+.home-voyage {
+  position: relative;
+  margin: 6px;
+  border: 2px solid var(--color-frame);
+}
+
+.home-voyage::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 1px solid var(--color-frame);
+  pointer-events: none;
+}
+
+.voyage-strip {
+  --paper: light-dark(#f0e4c6, var(--color-sheet));
+
+  position: relative;
+  display: block;
+  background: var(--color-red);
+  color: #fffaf0;
+  text-decoration: none;
+}
+
+.voyage-strip:focus-visible {
+  outline-offset: 7px;
+}
+
+.voyage-strip--done {
+  background: var(--paper);
+  color: var(--color-ink);
+}
+
+.voyage-strip-picture {
+  position: relative;
+  display: block;
+  container-type: size;
+  height: clamp(118px, 17svh, 170px);
+  overflow: hidden;
+  background: light-dark(#e6d9ba, var(--color-sheet));
+}
+
+/* The painting appears whole, once all of it is loaded. */
+.voyage-strip-whole {
+  position: absolute;
+  inset: 0;
+  background: #e6d9ba;
+  transition: opacity 0.5s;
+}
+
+.voyage-strip-whole--waiting {
+  opacity: 0;
+}
+
+.voyage-strip-painting {
+  --px: calc(100cqh / 800);
+
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: calc(var(--width) * var(--px));
+  overflow: clip;
+}
+
+.voyage-strip-foot {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  box-sizing: border-box;
+  height: 46px;
+  padding-inline: 14px;
+  border-top: 1.5px solid var(--color-ink);
+  box-shadow:
+    inset 0 0 0 3px var(--color-red),
+    inset 0 0 0 4.2px #fffaf099;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.voyage-strip--done .voyage-strip-foot {
+  box-shadow:
+    inset 0 0 0 3px var(--paper),
+    inset 0 0 0 4.2px var(--color-red);
+}
+
+.voyage-strip-foot .lettering {
+  margin-right: auto;
+  font-size: 1.02rem;
+  line-height: 1.15;
+}
+
+.voyage-strip-foot .figure {
+  font-size: 1.2em;
+}
+
+.voyage-strip-arrow {
+  font-size: 1.3rem;
+  font-weight: 800;
+  transition: translate 0.2s;
+}
+
+.voyage-strip:hover .voyage-strip-arrow {
+  translate: 3px 0;
+}
+
+.voyage-strip-foot .voyage-next svg {
+  width: 14px;
+}
+
+@media (max-width: 37.5rem) {
+  .voyage-strip-picture {
+    height: 112px;
+  }
+
+  .voyage-strip-foot {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+
+  .voyage-strip-foot .lettering {
+    font-size: 0.95rem;
+  }
+
+  .voyage-strip--done .voyage-strip-foot {
+    font-size: 0.92rem;
+  }
+}
+
+/* Under the title card, in the narrow column beside the book. */
+@media (min-width: 68.01rem) {
+  .voyage-strip-picture {
+    height: 178px;
+  }
+
+  .voyage-strip-foot {
+    height: 48px;
+    padding-inline: 16px;
+  }
+
+  .voyage-strip-foot .lettering {
+    font-size: 1.05rem;
+  }
+}
+
+/* The narrowest phones: the score and the time still fit. */
+@media (max-width: 23rem) {
+  .voyage-strip-foot {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .voyage-strip-foot .lettering {
+    font-size: 0.86rem;
+  }
+}
+
+/* It ends in the danger, with its question mark. */
+.voyage-strip .storm-unknown {
+  left: calc((var(--from) + 300) * var(--px));
+}

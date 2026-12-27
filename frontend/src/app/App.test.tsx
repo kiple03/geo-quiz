@@ -124,7 +124,7 @@ describe('App routing', () => {
     });
     const capitals = await screen.findByRole('link', { name: /capitals/i });
     expect(await within(capitals).findByText('Best 9 of 10 in 0:30.0')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /flags/i })).toHaveTextContent('Not played here yet');
+    expect(screen.getByRole('link', { name: /^Flags/ })).toHaveTextContent('Not played here yet');
 
     await user.click(screen.getByRole('radio', { name: 'Whole world' }));
     expect(capitals).toHaveTextContent('Best 10 of 10 in 0:30.0');

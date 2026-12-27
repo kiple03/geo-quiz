@@ -232,7 +232,7 @@ public class RoundService {
                     a.targetId(),
                     a.answer(),
                     a.typed(),
-                    RoundRules.isCorrect(a),
+                    a.isCorrect(),
                     stored(a.askedAt()),
                     stored(a.answeredAt())))
             .toList();
@@ -241,7 +241,7 @@ public class RoundService {
         answers.stream()
             .mapToLong(a -> Duration.between(a.askedAt(), a.answeredAt()).toMillis())
             .sum();
-    int score = (int) request.answers().stream().filter(RoundRules::isCorrect).count();
+    int score = (int) request.answers().stream().filter(AnswerRequest::isCorrect).count();
     return new Round(
         null,
         userId,

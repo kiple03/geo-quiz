@@ -240,6 +240,31 @@ fixes). It only sees the site's public pages and the server's address.
    The backup heartbeat turns red and you get a mail. Then make a real one, which turns it
    green again: `/opt/paper-globe/backup.sh`.
 
+### 10. The Daily voyage's days
+
+They are in a private repository of their own ([voyage.md](voyage.md)), which the server reads
+with a key that can do nothing else. Without this step the site just has no voyage.
+
+1. **Server**, as `root` (on a server set up before this step existed: both lines; else only the
+   second, as `setup-server.sh` did the first):
+
+   ```sh
+   apt-get install -y git && echo '*/10 * * * * deploy [ ! -x /opt/paper-globe/voyage.sh ] || /opt/paper-globe/voyage.sh 2>&1 | logger -t paper-globe-voyage' >>/etc/cron.d/paper-globe
+   su - deploy -c "ssh-keygen -q -t ed25519 -N '' -C voyage -f ~/.ssh/voyage && cat ~/.ssh/voyage.pub"
+   ```
+
+2. On GitHub, in the **private** repository's settings, under **Deploy keys**, add the printed
+   line. Leave **Allow write access** off.
+3. At Better Stack, in **Uptime → Heartbeats**, make a heartbeat **Voyage**: expect one every
+   1 day, with 6 hours of grace, by e-mail. It turns red when fewer than 30 days are left, when new
+   days can't be used, and when there is no voyage.
+4. In the server's `.env`, add `VOYAGE_REPOSITORY=git@github.com:OWNER/NAME.git` and
+   `VOYAGE_HEARTBEAT_URL=` with the heartbeat's URL.
+5. Deploy the version that has the voyage. Then, as `deploy`, `/opt/paper-globe/voyage.sh` brings
+   the days at once. The backend reads them within a minute.
+
+What it said: `journalctl -t paper-globe-voyage` (as `root`).
+
 ## Everyday
 
 - **Release**: work goes to `dev`; a pull request from `dev` to `main` is a release, and
@@ -273,6 +298,8 @@ fixes). It only sees the site's public pages and the server's address.
   - _Monitor down_: look around (above). Only `/api/health` down: the backend or the database;
     playing goes on, saving doesn't.
   - _Backup heartbeat_: see what the backup said (Backups, below), fix it, and run one by hand.
+  - _Voyage heartbeat_: `docker compose logs backend | grep -i voyage` says which it is: few days
+    left, no voyage, or a `voyage.json` with a mistake. New days: [voyage.md](voyage.md).
   - _Deploy heartbeat_: no deploy has worked for over a month. If the last runs of CI on `main`
     failed, see why. If there were none, GitHub has turned the monthly run off, which it does
     after 60 days without activity in the repository: **Actions → CI → Enable workflow**, then

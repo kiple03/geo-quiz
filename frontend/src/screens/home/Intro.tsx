@@ -83,7 +83,7 @@ function Intro({ onClose }: IntroProps) {
     if (!lit || !root.current) return;
     const button = document.querySelector('.header-intro');
     release.current = leaveOnly([lit, root.current, ...(button ? [button] : [])]);
-    // What hangs out of it (the book's ribbon, the folded map in the corner) is lit too, and may come later than the book.
+    // What hangs out of it (the folded map in the corner) is lit too.
     const measure = () => {
       const box = boxAround([lit, ...lit.querySelectorAll('[data-intro-with]')]);
       // Closer round what hangs out: the next heading is just below it.
@@ -113,7 +113,7 @@ function Intro({ onClose }: IntroProps) {
       window.removeEventListener('resize', measure);
       release.current?.();
     };
-    // The session brings the book's ribbon and the account links.
+    // The session brings the account links.
   }, [part, auth.status]);
 
   // After the page's own scrolling to the top (pageScroll).

@@ -21,8 +21,9 @@ function PrivacyScreen() {
       <p className="note privacy-lede">
         You can play without an account, and then your rounds are not saved on the server. When one
         could be on a leaderboard, only its game, how you answered, region, map (normal or hard),
-        score and time are sent, to tell you the place it would get. There are no ads, no trackers
-        and no visitor statistics.
+        score and time are sent, to tell you the place it would get. For the Daily voyage, your
+        answers and times are sent, to score them and show you your place. There are no ads, no
+        trackers and no visitor statistics.
       </p>
 
       <h2>Who is responsible</h2>
@@ -41,9 +42,10 @@ function PrivacyScreen() {
         <dt>Your rounds</dt>
         <dd>
           The rounds you play while logged in: the questions, your answers and the times. For Fill
-          the map, the countries you found and your time. They make your scores, your globe and the
-          leaderboards. <strong>Leaderboards are public</strong> and show your username, so don’t
-          pick a name you want to keep private.
+          the map, the countries you found and your time. For the Daily voyage, also which days you
+          played. They make your scores, your globe, your voyage and the leaderboards, the daily one
+          too. <strong>Leaderboards are public</strong> and show your username, so don’t pick a name
+          you want to keep private.
         </dd>
         <dt>Your player page</dt>
         <dd>
@@ -76,7 +78,9 @@ function PrivacyScreen() {
         Two cookies, used only to keep you logged in and to protect forms. Your settings, the round
         you are playing or last finished, the region you picked, the way back between pages and
         whether you have seen the intro are kept in the browser’s own storage. None of it is sent
-        anywhere until you save a round, except what is needed to tell you its place, as above.
+        anywhere until you save a round, except what is needed to tell you its place, as above. A
+        Daily voyage you finish while logged out stays there until the next one, and is saved if you
+        log in before that.
       </p>
 
       <h2>Who handles the data</h2>
@@ -115,7 +119,7 @@ function PrivacyScreen() {
         or limit how it is used. Write to the address above. If you think your data is handled
         wrongly, you can also complain to the data protection authority where you live.
       </p>
-      <p className="note privacy-date">Last changed on 23 December 2026.</p>
+      <p className="note privacy-date">Last changed on 26 December 2026.</p>
     </article>
   );
 }

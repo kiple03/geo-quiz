@@ -60,6 +60,7 @@ const PAGES: readonly [path: string, label: string][] = [
   ['/scores/*', 'Back to your scores'],
   ['/settings', 'Back to settings'],
   ['/account', 'Back to your account'],
+  ['/voyage', 'Back to the voyage'],
   ['/privacy', 'Back to the privacy page'],
 ];
 

@@ -11,6 +11,7 @@ import ContourPaper from '../ui/ContourPaper';
 import SeaChart from '../ui/SeaChart';
 import { FILL_ID } from '../game/fill/fillSettings';
 import { findGameMode } from '../game/modes/registry';
+import { VOYAGE_ID } from '../game/voyage/voyageId';
 import { IntroContext } from '../screens/home/introState';
 
 /**
@@ -18,7 +19,7 @@ import { IntroContext } from '../screens/home/introState';
  * colophon, which credits the map, data and flag sources (ADR 0026). Every page but a game's (its start
  * screen and its round) has paper behind it (ADR 0018: game pages stay calm): contour lines with
  * terrain of its own, old paper without lines on players' globes and scores (ADR 0059), or a sea
- * chart on the leaderboards (ADR 0063).
+ * chart on the leaderboards (ADR 0063); the Daily voyage has the day's old paper at night too.
  */
 function AppShell() {
   const location = useLocation();
@@ -35,13 +36,16 @@ function AppShell() {
     matchPath('/games/:modeId', location.pathname) ?? matchPath('/play/:modeId', location.pathname);
   const inGame =
     game !== null &&
-    (findGameMode(game.params.modeId) !== undefined || game.params.modeId === FILL_ID);
+    (findGameMode(game.params.modeId) !== undefined ||
+      game.params.modeId === FILL_ID ||
+      location.pathname === `/play/${VOYAGE_ID}`);
   // The player's page is one page with two tabs (ADR 0057): the same paper under both, and
   // under other players' pages (ADR 0060).
   const oldPaper =
     location.pathname === '/me' ||
     location.pathname === '/scores' ||
     matchPath('/players/:username', location.pathname) !== null;
+  const voyage = location.pathname === '/voyage';
   const allBoards = location.pathname === '/leaderboard';
   const seaChart = allBoards || matchPath('/leaderboard/:modeId', location.pathname) !== null;
   return (
@@ -51,10 +55,10 @@ function AppShell() {
           <AppHeader />
           <div className="app-sheet">
             {/* The home page is an atlas sheet, with sea and lakes too. */}
-            {!inGame && !oldPaper && !seaChart && (
+            {!inGame && !oldPaper && !voyage && !seaChart && (
               <ContourPaper name={location.pathname} water={location.pathname === '/'} />
             )}
-            {oldPaper && <div className="old-paper" aria-hidden="true" />}
+            {(oldPaper || voyage) && <div className="old-paper" aria-hidden="true" />}
             {seaChart && <SeaChart titled={allBoards} />}
             <main className="app-main">
               {/* location.key changes on every navigation (also to the same path, e.g. "Back

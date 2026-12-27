@@ -5,6 +5,7 @@ import { homeTiles, isFillTile, tileGroups, type GameTile } from '../game/modes/
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import { usePlayerBests } from '../game/usePlayerBests';
 import { roundProgress, useWaitingRound } from '../game/useWaitingRound';
+import { useVoyage } from '../game/voyage/useVoyage';
 import { introSeen, markIntroSeen } from '../settings/intro';
 import { motionEnabled } from '../settings/motion';
 import RoughBorder from '../ui/RoughBorder';
@@ -15,6 +16,7 @@ import Intro from './home/Intro';
 import { introAsked } from './home/introState';
 import RegionBook from './home/RegionBook';
 import TilePicture from './home/TilePicture';
+import VoyageStrip from './home/VoyageStrip';
 import './MainMenu.css';
 import { regionChoice, regionsForChoice, WORLD } from './regionChoice';
 import PageTitle from '../ui/PageTitle';
@@ -50,7 +52,8 @@ function tileBest(
  * The region lives in the URL
  * (`/?region=europe`), like the game's own settings (ADR 0006), so "Back" from a game
  * keeps it. After the player deleted their account, a note says so and takes the focus,
- * so screen readers read it. The first visit starts with a short intro (ADR 0051).
+ * so screen readers read it. After the title card comes the way into the Daily voyage
+ * (ADR 0067). The first visit starts with a short intro (ADR 0051).
  */
 function MainMenu() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -107,6 +110,9 @@ function MainMenu() {
       replace: true,
     });
 
+  // The Daily voyage (ADR 0067). If it can't be had, the picture still leads to its page.
+  const voyage = useVoyage();
+
   // The games are below the book on most screens: the title card has a way down to them
   // (ADR 0040). The focus goes along, so Tab goes on to the first game.
   const games = useRef<HTMLDivElement>(null);
@@ -153,6 +159,9 @@ function MainMenu() {
             <span className="note">Scale 1 : 50 000 000</span>
           </div>
         </div>
+        {voyage.status !== 'none' && (
+          <VoyageStrip voyage={voyage.status === 'ready' ? voyage.voyage : null} />
+        )}
         <RegionBook
           checked={checked}
           regions={regions}

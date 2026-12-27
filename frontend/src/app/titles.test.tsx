@@ -27,6 +27,7 @@ describe('page titles', () => {
     ],
     ['/leaderboard/nothing', 'Leaderboard — Paper Globe'],
     ['/settings', 'Settings — Paper Globe'],
+    ['/voyage', 'Daily voyage — Paper Globe'],
     ['/privacy', 'Privacy — Paper Globe'],
     ['/login', 'Log in — Paper Globe'],
     ['/register', 'Register — Paper Globe'],

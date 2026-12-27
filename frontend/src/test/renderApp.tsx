@@ -17,6 +17,9 @@ import { PlayersApiContext } from '../data/playersContext';
 import type { ProgressApi } from '../data/progress';
 import { ProgressApiContext } from '../data/progressContext';
 import type { RoundsApi } from '../data/rounds';
+import type { VoyageApi } from '../data/voyage';
+import { VoyageApiContext } from '../data/voyageContext';
+import { createTrialVoyageApi } from '../data/voyageTrial/trialVoyage';
 import { introSeen, markIntroSeen } from '../settings/intro';
 import { RoundsApiContext } from '../data/roundsContext';
 import {
@@ -47,6 +50,8 @@ interface RenderAppOptions {
   progress?: Partial<ProgressApi>;
   /** Replaces other players' pages; by default there is no player. */
   players?: Partial<PlayersApi>;
+  /** Replaces some voyage calls; by default the made-up week, before today's round. */
+  voyage?: Partial<VoyageApi>;
   /** A browser that never showed the intro (ADR 0051); by default it has. */
   firstVisit?: boolean;
   /** Rendered beside the app, in its router (e.g. a Back button). */
@@ -65,6 +70,7 @@ export function renderApp(
     fill,
     progress,
     players,
+    voyage,
     firstVisit = false,
     beside,
   }: RenderAppOptions = {},
@@ -79,10 +85,12 @@ export function renderApp(
               <FillResultsApiContext value={{ ...fakeFillResultsApi(), ...fill }}>
                 <ProgressApiContext value={{ ...fakeProgressApi(), ...progress }}>
                   <PlayersApiContext value={{ ...fakePlayersApi(), ...players }}>
-                    <MemoryRouter initialEntries={[path]}>
-                      <App />
-                      {beside}
-                    </MemoryRouter>
+                    <VoyageApiContext value={{ ...createTrialVoyageApi(), ...voyage }}>
+                      <MemoryRouter initialEntries={[path]}>
+                        <App />
+                        {beside}
+                      </MemoryRouter>
+                    </VoyageApiContext>
                   </PlayersApiContext>
                 </ProgressApiContext>
               </FillResultsApiContext>
