@@ -49,6 +49,7 @@ const day = (
   from,
   picture,
   ink: null,
+  veil: null,
   missed: false,
   dayOff: false,
   stamp: pressed,
@@ -206,6 +207,7 @@ const bahamas: Pick<Country, 'day' | 'places'> = {
     // From where its colours begin in the sea.
     picture: { url: bahamasPicture, from: 13_740, width: 2320 },
     ink: null,
+    veil: null,
     missed: false,
     dayOff: false,
     stamp: stamp(stampBahamas, 'bahamas'),

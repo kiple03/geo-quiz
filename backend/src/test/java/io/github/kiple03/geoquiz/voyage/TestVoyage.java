@@ -71,6 +71,7 @@ final class TestVoyage {
     day.put("width", 1000);
     day.put("picture", picture(name, 0));
     day.put("ink", picture(name + "-ink", -10));
+    if (index > 0) day.put("veil", picture(name + "-veil", -300));
     day.put(
         "stamp",
         Map.of("file", name + "-stamp.webp", "width", 40, "outline", List.of(List.of(0.5, 0.5))));
@@ -111,7 +112,7 @@ final class TestVoyage {
     Path pictures = Files.createDirectories(dir.resolve("pictures"));
     Files.writeString(pictures.resolve("departure.webp"), "departure");
     for (int i = 1; i <= COUNTRIES.size(); i++) {
-      for (String kind : List.of("", "-ink", "-stamp", "-dark")) {
+      for (String kind : List.of("", "-ink", "-veil", "-stamp", "-dark")) {
         String name = "day-" + i + kind;
         Files.writeString(pictures.resolve(name + ".webp"), name);
       }

@@ -116,6 +116,34 @@
   mask-size: 100% 100%;
 }
 
+/* The mist between two countries, in front of the crew. It has no edge to be seen, so it can move. */
+.journey-veil {
+  pointer-events: none;
+}
+
+/* It comes with the arrival, over what the player is looking at: not all at once. */
+.journey-veil--today {
+  transition-duration: 1.2s;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.journey-veil[data-drifts] {
+  animation: journey-veil 14s ease-in-out infinite alternate;
+}
+
+@keyframes journey-veil {
+  from {
+    transform: translateX(calc(-18 * var(--px)));
+  }
+
+  to {
+    transform: translateX(calc(18 * var(--px)));
+  }
+}
+
 /* What comes next can't be seen yet. */
 .journey-mist {
   position: absolute;

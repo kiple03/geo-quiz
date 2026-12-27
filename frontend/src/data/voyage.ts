@@ -37,6 +37,11 @@ export interface VoyageDay {
   picture: JourneyPicture;
   /** The same piece in ink lines only, for a day the player missed; null for the others. */
   ink: JourneyPicture | null;
+  /**
+   * The mist the crew rides through on its way here, see-through and in front of it. Null for none,
+   * and for a missed day, whose ink lines have it.
+   */
+  veil: JourneyPicture | null;
   missed: boolean;
   /** Missed, but a day off was used for it: the voyage goes on. */
   dayOff: boolean;

@@ -38,6 +38,7 @@ const wayReady = ({ day, scene, way, board }: VoyageArrival) =>
   picturesReady(
     [
       day.picture.url,
+      day.veil?.url,
       day.stamp?.url,
       paintingUrl(scene, board.length),
       ...ridePictures(way),

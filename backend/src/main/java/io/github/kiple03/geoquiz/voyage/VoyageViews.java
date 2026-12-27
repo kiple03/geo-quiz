@@ -31,6 +31,8 @@ final class VoyageViews {
    * A day behind the player.
    *
    * @param ink only for a missed day
+   * @param veil the mist before it, over the crew; null for none, and for a missed day, whose ink
+   *     has it
    * @param dayOff missed, but saved by a day off
    * @param early missed, but the player hadn't joined yet
    */
@@ -41,6 +43,7 @@ final class VoyageViews {
       int from,
       PictureView picture,
       PictureView ink,
+      PictureView veil,
       boolean missed,
       boolean dayOff,
       boolean early,

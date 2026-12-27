@@ -159,11 +159,16 @@ class VoyageApiTests {
     // A stormy one, which has more to give away.
     String before = player.get("/api/voyage").body();
     assertThat(before).contains("day-3-dark.webp");
-    assertThat(before).doesNotContain("day-3.webp", "Country 3", "IRL", "day-3-stamp", "scene");
+    assertThat(before)
+        .doesNotContain("day-3.webp", "Country 3", "IRL", "day-3-stamp", "day-3-veil", "scene");
 
     assertThat(finish(player, 3, 0).toString())
         .contains("day-3.webp", "Country 3", "IRL", "day-3-stamp", "\"scene\":\"sea\"");
     assertThat(player.get("/api/voyage").body()).contains("day-3.webp");
+    // Its own px, after the departure and two countries.
+    JsonNode veil = player.get("/api/voyage").json().at("/arrival/day/veil");
+    assertThat(veil.at("/url").asString()).endsWith("day-3-veil.webp");
+    assertThat(veil.at("/from").asInt()).isEqualTo(2200);
   }
 
   @Test
@@ -209,6 +214,9 @@ class VoyageApiTests {
     assertThat(voyage.at("/days")).hasSize(4);
     assertThat(voyage.at("/days/1/stamp/url").asString()).endsWith("day-2-stamp.webp");
     assertThat(voyage.at("/days/1/ink").isNull()).isTrue();
+    assertThat(voyage.at("/days/0/veil").isNull()).isTrue();
+    assertThat(voyage.at("/days/1/veil/url").asString()).endsWith("day-2-veil.webp");
+    assertThat(voyage.at("/days/3/veil").isNull()).isTrue();
     assertThat(voyage.at("/days/3/missed").asBoolean()).isTrue();
     assertThat(voyage.at("/days/3/stamp/url").asString()).endsWith("day-4-stamp.webp");
     assertThat(voyage.at("/days/3/ink/url").asString()).endsWith("day-4-ink.webp");

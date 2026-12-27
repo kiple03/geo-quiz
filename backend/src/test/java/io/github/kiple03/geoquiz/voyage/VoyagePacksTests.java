@@ -60,6 +60,9 @@ class VoyagePacksTests {
     assertThat(packs.picture("day-5.webp")).isPresent();
     assertThat(packs.picture("day-6.webp")).isEmpty();
     assertThat(packs.picture("day-6-stamp.webp")).isEmpty();
+    // Its mist has the light of the day.
+    assertThat(packs.picture("day-5-veil.webp")).isPresent();
+    assertThat(packs.picture("day-6-veil.webp")).isEmpty();
     // A file that is there, but not the voyage's.
     assertThat(packs.picture("../voyage.json")).isEmpty();
   }
@@ -131,6 +134,7 @@ class VoyagePacksTests {
     refuses(day -> day.put("countryId", "NOR"));
     refuses(day -> day.put("picture", Map.of("file", "none.webp", "from", 0, "width", 5)));
     refuses(day -> day.put("picture", Map.of("file", "../day-2.webp", "from", 0, "width", 5)));
+    refuses(day -> day.put("veil", Map.of("file", "none.webp", "from", 0, "width", 5)));
     refuses(day -> day.put("scene", "moon"));
     refuses(day -> day.put("rest", Map.of("ride", "rocket", "at", 1)));
     refuses(day -> day.put("places", Map.of("landmark", Map.of("name", "Tower"))));

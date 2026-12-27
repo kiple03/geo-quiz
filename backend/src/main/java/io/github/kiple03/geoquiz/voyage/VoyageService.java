@@ -378,6 +378,7 @@ class VoyageService {
         at,
         picture(day.picture(), at),
         missed && day.ink() != null ? picture(day.ink(), at) : null,
+        !missed && day.veil() != null ? picture(day.veil(), at) : null,
         missed,
         dayOff,
         early,

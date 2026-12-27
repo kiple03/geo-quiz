@@ -83,11 +83,14 @@ function Painting({ voyage, shown }: { voyage: Voyage; shown: number }) {
     ...days.filter((_, i) => !underInk(days, i)).map(({ picture }) => picture),
     ...(arrival ? [arrival.day.picture] : []),
   ].filter(inSight);
+  const veils = [...days, ...(arrival ? [arrival.day] : [])]
+    .flatMap(({ veil }) => veil ?? [])
+    .filter(inSight);
   const inks = days.flatMap((day, i) =>
     day.missed && day.ink && inSight(day.ink) ? [[day.ink, missedEdges(days, i)] as const] : [],
   );
   const ready = usePicturesReady([
-    ...pictures.map(({ url }) => url),
+    ...[...pictures, ...veils].map(({ url }) => url),
     ...inks.map(([{ url }]) => url),
     ...ridePictures([...way, ...left]),
     ...(danger ? dangerPictures(danger) : [mistUrl]),
@@ -109,6 +112,7 @@ function Painting({ voyage, shown }: { voyage: Voyage; shown: number }) {
         {inks.map(([picture, edges]) => piece(picture, edges))}
         <LeftBehind stops={left} />
         {way.length > 0 && <Crew way={way} arrived={arrival !== null} />}
+        {veils.map((veil) => piece(veil, 'journey-veil'))}
         {danger ? (
           <Storm voyage={voyage} danger={danger} way={way} />
         ) : (

@@ -204,6 +204,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   (`day-colours`) are dimmed by the variables at the top of `VoyageScreen.css`. Loading: a painting shows once all of it in view can be
   drawn (`picturesReady`, `Journey`'s `painted`), never piece by piece, and what is under it follows; new pictures go in that list.
   A player without yesterday (`joinsToday`) sees no crew before the round; after it `lastPart` of the way is shown, out of the mist.
+  A day's `veil` (null for none) is the mist before it, over the crew, on the page and the home strip; it drifts while in sight.
   Rides (`voyage/rides/`): before the round the crew rests where `Voyage.rest` says, on yesterday's ride, and mist hides the
   rest; `VoyageArrival.way` (a `Stretch` per ride, or on foot) is the way on, so the next ride is unknown until then.
   `trip.ts` (pure) makes the timetable, `film.ts` turns it into animations of `Crew`'s pictures, `rides.ts` has a ride's sheet,

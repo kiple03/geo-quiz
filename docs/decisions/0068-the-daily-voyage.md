@@ -35,6 +35,9 @@ everything the browser loads.
   the first time the journal is opened, noted in the browser.
 - **Without yesterday** (new, or back after missed days) the crew isn't seen before the round, only mist: they
   never stood in yesterday's country. After it they come out of the mist on the last part of the way.
+- **Between two countries can lie mist** (a day's `veil`): the crew rides into it, is gone for a moment and comes
+  out in the next country, so the paintings need not meet. It is a picture of the day it leads to, refused like
+  the others before it. A missed day's ink lines have it drawn in.
 - **At night** only the painting keeps its colours. The page is dark, with a lantern behind the leaderboard's figures;
   slips, ribbon and journal stay paper, a little dimmed.
 - **Logged out** one can play: the server answers with the arrival and saves nothing. The browser keeps the

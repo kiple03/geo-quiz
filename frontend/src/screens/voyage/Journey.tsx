@@ -150,6 +150,19 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
           )}
           <LeftBehind stops={voyage.left} />
           {way && <Crew way={way} arrived={phase === 'arrived'} />}
+          {[...voyage.days, ...(arrival ? [arrival.day] : [])].map(
+            (day) =>
+              day.veil && (
+                <Piece
+                  key={day.date}
+                  {...pieces}
+                  picture={day.veil}
+                  className={`journey-veil${day === arrival?.day ? ' journey-veil--today' : ''}`}
+                  now={day === arrival?.day}
+                  drifts
+                />
+              ),
+          )}
           {(!danger || now) && (
             <img
               ref={mistRef}
@@ -205,6 +218,7 @@ function Piece({
   alt = '',
   className = '',
   now = false,
+  drifts = false,
 }: {
   view: RefObject<HTMLDivElement | null>;
   painted: boolean;
@@ -215,6 +229,8 @@ function Piece({
   alt?: string;
   className?: string;
   now?: boolean;
+  /** Mist that moves a little, while it is in sight: many at once would be much for a phone. */
+  drifts?: boolean;
 }) {
   const ref = useRef<HTMLImageElement>(null);
   const [near, setNear] = useState(now || !DRAWS);
@@ -232,6 +248,19 @@ function Piece({
     observer.observe(ref.current);
     return () => observer.disconnect();
   }, [near, view, painted]);
+  useEffect(() => {
+    const piece = ref.current;
+    if (!drifts || !DRAWS || !piece) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        // Set here: nothing else changes with it.
+        piece.toggleAttribute('data-drifts', entries.at(-1)?.isIntersecting === true);
+      },
+      { root: view.current, rootMargin: '0px 25%' },
+    );
+    observer.observe(piece);
+    return () => observer.disconnect();
+  }, [drifts, view]);
   useEffect(() => {
     if (!near || under === undefined) return;
     let current = true;

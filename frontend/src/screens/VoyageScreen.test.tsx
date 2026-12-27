@@ -67,6 +67,32 @@ describe('VoyageScreen', () => {
     expect(container.querySelector('[data-part^="walker"]')).toBeNull();
   });
 
+  it('has mist between two countries in front of the crew, and today’s only after the round', async () => {
+    const trial = createTrialVoyageApi();
+    const week = (await trial.voyage())!;
+    const veil = (url: string) => ({ url, from: 10_800, width: 1800 });
+    const days = week.days.map((day, i) => (i === 5 ? { ...day, veil: veil('mist-6.webp') } : day));
+    const arrive = async () => {
+      const arrival = await trial.arrive(null);
+      return { ...arrival, day: { ...arrival.day, veil: veil('mist-7.webp') } };
+    };
+    const { container } = renderApp('/voyage', {
+      voyage: { voyage: () => Promise.resolve({ ...week, days }), arrive },
+    });
+    await screen.findByAltText('Guatemala, 6 Jan');
+    const veils = () => [...container.querySelectorAll('.journey-veil')];
+    expect(veils().map((mist) => mist.getAttribute('src'))).toEqual(['mist-6.webp']);
+    // Later in the page: over them.
+    const walker = container.querySelector('[data-part="walker-0"]')!;
+    expect(
+      walker.compareDocumentPosition(veils()[0]) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Start today’s voyage' }));
+    await screen.findByRole('dialog', undefined, WAIT);
+    expect(veils().map((mist) => mist.getAttribute('src'))).toEqual(['mist-6.webp', 'mist-7.webp']);
+  }, 15_000);
+
   it('is on day 1 again after missed days, without calling it their first', async () => {
     const week = (await createTrialVoyageApi().voyage())!;
     renderApp('/voyage', { voyage: { voyage: () => Promise.resolve({ ...week, streak: 0 }) } });

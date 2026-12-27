@@ -97,6 +97,8 @@ record VoyagePack(
   /**
    * @param width how far the next country begins after this one
    * @param ink the same piece in ink lines, for who missed it; null only in a voyage to try out
+   * @param veil the mist it rides through on its way here, see-through and in front of it; null for
+   *     none
    * @param rest where the crew rests at the end of the day
    * @param mist where the mist begins then
    * @param left the ride it left behind on the way; null for none
@@ -112,6 +114,7 @@ record VoyagePack(
       int width,
       Picture picture,
       Picture ink,
+      Picture veil,
       Stamp stamp,
       Stop rest,
       int mist,
@@ -148,6 +151,7 @@ record VoyagePack(
     return Stream.of(
             Optional.of(day.picture().file()),
             Optional.ofNullable(day.ink()).map(Picture::file),
+            Optional.ofNullable(day.veil()).map(Picture::file),
             Optional.of(day.stamp().file()),
             Optional.ofNullable(day.danger()).map(danger -> danger.dark().file()))
         .flatMap(Optional::stream);
@@ -180,6 +184,7 @@ record VoyagePack(
       require(day.width() > 0, which + " has no width");
       checkPicture(which, day.picture(), hasPicture);
       if (day.ink() != null) checkPicture(which + " in ink", day.ink(), hasPicture);
+      if (day.veil() != null) checkPicture(which + "'s veil", day.veil(), hasPicture);
       require(day.stamp() != null && day.stamp().outline() != null, which + " has no stamp");
       require(isPicture(day.stamp().file(), hasPicture), which + "'s stamp isn't there");
       require(day.rest() != null, which + " has no rest");

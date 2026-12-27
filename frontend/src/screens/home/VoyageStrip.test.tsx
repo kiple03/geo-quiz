@@ -28,6 +28,25 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
     expect(screen.queryByRole('button', { name: /Start/ })).toBeNull();
   });
 
+  it('has the mist between two countries in front of the crew', async () => {
+    const trial = createTrialVoyageApi();
+    const { day, ...arrival } = await trial.arrive('Ann');
+    const week = (await trial.voyage())!;
+    const veil = { url: 'mist-7.webp', from: 14_000, width: 1800 };
+    const { container } = renderApp('/', {
+      voyage: {
+        voyage: () => Promise.resolve({ ...week, arrival: { ...arrival, day: { ...day, veil } } }),
+      },
+    });
+    const mist = await waitFor(() => {
+      const found = container.querySelector('.journey-veil');
+      expect(found).toHaveAttribute('src', 'mist-7.webp');
+      return found!;
+    });
+    const walker = container.querySelector('[data-part="walker-0"]')!;
+    expect(walker.compareDocumentPosition(mist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('still leads there if the voyage can’t be had', async () => {
     renderApp('/', { voyage: { voyage: () => Promise.reject(new Error('boom')) } });
     await screen.findByRole('link', { name: 'Log in' });

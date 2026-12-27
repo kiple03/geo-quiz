@@ -67,6 +67,7 @@ const day = (
   from: picture.from,
   picture,
   ink,
+  veil: null,
   missed: ink !== null,
   storm: ink !== null,
   dayOff: false,
