@@ -3,21 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { BACK_FROM_AUTH } from '../../auth/returnTo';
 import type { AuthApi } from '../../data/auth';
 import type { FillBest, FillResultsApi } from '../../data/fillResults';
+import { fakeClock } from '../../test/clock';
 import { renderApp } from '../../test/renderApp';
 import { finish, newFillGame, startClock, addFound } from './fillGame';
 import { keepFinishedFill } from './keptGame';
 
-beforeEach(() => {
-  vi.useFakeTimers({
-    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
-  });
-  vi.stubGlobal('jest', { advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms) });
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-});
+fakeClock(['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date']);
 
 const ann: Partial<AuthApi> = { getSession: () => Promise.resolve({ username: 'Ann' }) };
 

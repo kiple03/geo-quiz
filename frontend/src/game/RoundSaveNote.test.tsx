@@ -10,6 +10,7 @@ import type { RoundsApi } from '../data/rounds';
 import { RoundsApiContext } from '../data/roundsContext';
 import type { LeaderboardsApi } from '../data/leaderboards';
 import { LeaderboardsApiContext } from '../data/leaderboardsContext';
+import { heldCall } from '../test/heldCall';
 import { fakeAuthApi, fakeLeaderboardsApi, fakeRoundsApi } from '../test/fixtures';
 import type { RoundResult } from './engine/types';
 import { keepPendingRound, pendingRoundFor } from './pendingRound';
@@ -150,14 +151,13 @@ describe('RoundSaveNote', () => {
   });
 
   it('waits for the session, then saves', async () => {
-    let resolveSession: (user: SessionUser) => void = () => {};
-    const getSession = () => new Promise<SessionUser>((resolve) => (resolveSession = resolve));
+    const { call: getSession, answer } = heldCall<SessionUser>();
     const { save, note } = renderNote({ auth: { getSession } });
 
     expect(note()).toBeEmptyDOMElement();
     expect(save).not.toHaveBeenCalled();
 
-    resolveSession(ann);
+    await answer(ann);
     expect(await screen.findByRole('link', { name: 'your scores' })).toBeInTheDocument();
     expect(save).toHaveBeenCalledTimes(1);
   });
