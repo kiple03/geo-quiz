@@ -5,7 +5,6 @@ import { useAuth } from '../../auth/authContext';
 import { authLinkState } from '../../auth/returnTo';
 import { ApiError } from '../../data/api';
 import type { Leaderboard, RegionRank } from '../../data/leaderboards';
-import type { HomeTile } from '../../game/modes/tiles';
 import Ink from '../../ui/Ink';
 import PageTitle from '../../ui/PageTitle';
 import RoughBorder from '../../ui/RoughBorder';
@@ -14,7 +13,7 @@ import '../MainMenu.css';
 import { REGION_OPTIONS, WORLD, regionChoice, regionsForChoice } from '../regionChoice';
 import BoardList from './BoardList';
 import BoardPeaks from './BoardPeaks';
-import { errorMessage, type BackFromBoard } from './boardsLinks';
+import { errorMessage, type BackFromBoard, type BoardGame } from './boardsLinks';
 import DrawnChoice, { type DrawnChoiceProps } from './DrawnChoice';
 import './GameBoards.css';
 import HillScene from './HillScene';
@@ -36,22 +35,26 @@ export interface ShownBoard {
 }
 
 interface GameBoardsProps {
-  tile: HomeTile;
+  game: BoardGame;
   /** The tab's title. */
   title: string;
   /** Names the board shown, for screen readers: "Name the capital, typing: Europe". */
   boardTitle: string;
   /** The kinds of the game, e.g. its question and how it is answered. */
   choices: readonly DrawnChoiceProps[];
-  /** The board's region, null for the world; undefined for several, which are on none. */
-  region: string | null | undefined;
-  onRegion: (regions: string[]) => void;
+  /**
+   * The board's region, null for the world; undefined for several, which are on none. Left out
+   * for a game without regions (ADR 0069).
+   */
+  regions?: { region: string | null | undefined; onChoose: (regions: string[]) => void };
   /** Loads the board; null while the session isn't known, or for several regions. */
   loadBoard: (() => Promise<ShownBoard>) | null;
   /** Loads the player's rank on each region's board; null for nobody. */
-  loadRanks: (() => Promise<RegionRank[]>) | null;
+  loadRanks?: (() => Promise<RegionRank[]>) | null;
   /** The game's start screen with the same settings. */
   play: To;
+  /** What its link says to play; the region by default. */
+  playLabel?: string;
 }
 
 /**
@@ -61,16 +64,17 @@ interface GameBoardsProps {
  * loads the last one stays, dimmed (ADR 0040). Shared by the rounds' games and Fill the map.
  */
 function GameBoards({
-  tile,
+  game,
   title,
   boardTitle,
   choices,
-  region,
-  onRegion,
+  regions,
   loadBoard,
-  loadRanks,
+  loadRanks = null,
   play,
+  playLabel,
 }: GameBoardsProps) {
+  const region = regions ? regions.region : null;
   const location = useLocation();
   const { state, sessionExpired } = useAuth();
   const username = state.status === 'user' ? state.user.username : null;
@@ -147,14 +151,15 @@ function GameBoards({
   const playButton = region !== undefined && (
     <Link to={play} className="boards-play ink-holder ink-holder--box">
       <Ink kind="box" seed={13} />
-      Play {region === null ? 'the whole world' : regionName} <span aria-hidden="true">→</span>
+      Play {playLabel ?? (region === null ? 'the whole world' : regionName)}{' '}
+      <span aria-hidden="true">→</span>
     </Link>
   );
 
   return (
     <section
-      className={`leaderboard-screen tint-${tile.tint}`}
-      style={{ '--rich': `var(--rich-${tile.tint})` } as CSSProperties}
+      className={`leaderboard-screen tint-${game.tint}`}
+      style={{ '--rich': `var(--rich-${game.tint})` } as CSSProperties}
     >
       <PageTitle title={title} />
       {/* Back to the first page, with the focus on this game's card. */}
@@ -162,23 +167,25 @@ function GameBoards({
         parent={{
           pathname: '/leaderboard',
           label: 'All leaderboards',
-          state: { board: tile.id } satisfies BackFromBoard,
+          state: { board: game.id } satisfies BackFromBoard,
         }}
       />
       <div className="boards-top">
         <h1 ref={headingRef} tabIndex={-1}>
-          {tile.title}
+          {game.title}
         </h1>
-        {!scenery && <GamePicture game={tile.id} plain />}
+        {!scenery && <GamePicture game={game.id} plain />}
         {!phone && playButton}
       </div>
-      <RegionScale
-        checked={region === undefined ? null : region === null ? WORLD : regionChoice([region])}
-        places={places}
-        onChoose={(value) => onRegion(regionsForChoice(value))}
-      />
+      {regions && (
+        <RegionScale
+          checked={region === undefined ? null : region === null ? WORLD : regionChoice([region])}
+          places={places}
+          onChoose={(value) => regions.onChoose(regionsForChoice(value))}
+        />
+      )}
       <section
-        className={`home-tile boards-sheet tint-${tile.tint}`}
+        className={`home-tile boards-sheet tint-${game.tint}`}
         aria-labelledby="leaderboard-board-heading"
       >
         <RoughBorder seed={7} />
@@ -191,7 +198,7 @@ function GameBoards({
           ))}
         </div>
         {scenery ? (
-          <HillScene game={tile.id}>{hills && dim(hills)}</HillScene>
+          <HillScene game={game.id}>{hills && dim(hills)}</HillScene>
         ) : (
           hills && dim(hills)
         )}

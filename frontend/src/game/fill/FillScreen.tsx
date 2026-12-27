@@ -3,13 +3,19 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { scrollToTop } from '../../app/pageScroll';
 import { useAuth } from '../../auth/authContext';
 import { isBackFromAuth } from '../../auth/returnTo';
-import { useGameData } from '../../data/gameDataContext';
+import { useGameData, type GameDataState } from '../../data/gameDataContext';
 import { warmPaper } from '../../map/paper/paperPress';
 import PageTitle from '../../ui/PageTitle';
 import { pageTitle } from '../../ui/titles';
 import FillPlay from './FillPlay';
 import { dropShownResults, shownMapAt } from '../shownResults';
-import { fillSearchFor, fillSettingsFromSearch, fillTitleParts } from './fillSettings';
+import type { FillSettings } from './fillGame';
+import {
+  fillSearchFor,
+  fillSettingsFromSearch,
+  fillTitleParts,
+  sameSettings,
+} from './fillSettings';
 import { dropFinishedFill, playingFillOwner } from './keptGame';
 import './FillScreen.css';
 
@@ -20,6 +26,16 @@ function FillScreen() {
   const search = searchParams.toString();
   const settings = useMemo(() => fillSettingsFromSearch(new URLSearchParams(search)), [search]);
   const dataState = useGameData(['world']);
+  return <FillPage settings={settings} dataState={dataState} />;
+}
+
+interface FillPageProps {
+  settings: FillSettings;
+  dataState: GameDataState;
+}
+
+/** The page of one game; also of one on counties or states (`areas/AreasScreen`). */
+export function FillPage({ settings, dataState }: FillPageProps) {
   const { state: auth } = useAuth();
   const [gameNumber, setGameNumber] = useState(0);
   const player = auth.status === 'user' ? auth.user.username : undefined;
@@ -56,13 +72,13 @@ function FillScreen() {
           player={player}
           resumeFor={gameNumber === 0 ? resumeFor : undefined}
           onNotTheirs={() => setGameNumber((n) => n + 1)}
-          onPlayAgain={(region) => {
+          onPlayAgain={(next) => {
             dropFinishedFill();
             dropShownResults();
             scrollToTop();
             // Another region is another key, so a new game by itself (ADR 0051).
-            if (region === settings.region) setGameNumber((n) => n + 1);
-            else navigate({ search: fillSearchFor({ ...settings, region }) }, { replace: true });
+            if (sameSettings(next, settings)) setGameNumber((n) => n + 1);
+            else navigate({ search: fillSearchFor(next) }, { replace: true });
           }}
         />
       )}

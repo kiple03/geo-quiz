@@ -74,3 +74,4 @@ supersede it with a new one.
 | [0066](0066-words-no-username-may-have.md)            | Words no username may have                                    | Accepted                                          |
 | [0067](0067-voyage-on-the-home-page.md)               | The Daily voyage on the home page                             | Accepted                                          |
 | [0068](0068-the-daily-voyage.md)                      | The Daily voyage's round, days and pictures                   | Accepted                                          |
+| [0069](0069-states-and-counties.md)                   | States and counties, a game of its own                        | Accepted                                          |

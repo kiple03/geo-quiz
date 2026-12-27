@@ -80,10 +80,11 @@ describe('App routing', () => {
       '/games/fill-the-map',
       '/games/capital',
       '/games/flag-name',
+      '/games/states-and-counties',
     ]);
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Capitals and flags' }),
-    ).toBeInTheDocument();
+    for (const name of ['Capitals and flags', 'Other modes']) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    }
   });
 
   it("shows a tile's best in the chosen region, over its questions and answer methods", async () => {

@@ -34,7 +34,7 @@ function landAt(play: readonly MapShape[], point: [number, number]): MapShape | 
 }
 
 function pick(play: readonly MapShape[], point: [number, number], scale: MapScale, touch: boolean) {
-  const small = play.filter(isSmallCountry);
+  const small = play.filter((s) => isSmallCountry(s));
   const dots = layoutDots(small, scale);
   return pickCountry({ ...scale, point, land: landAt(play, point), small, dots, touch });
 }
@@ -63,7 +63,7 @@ describe('layoutDots', () => {
   const europe = ['VAT', 'SMR', 'MCO', 'LIE', 'AND', 'MLT'].map(shape);
 
   it('never lets two dots overlap, at any zoom', () => {
-    const small = shapes.filter(isSmallCountry);
+    const small = shapes.filter((s) => isSmallCountry(s));
     for (const pxPerUnit of [0.3, 0.8, 1.6, 4, 10, 25]) {
       const dots = layoutDots(small, at(pxPerUnit));
       dots.forEach((a, i) => {
@@ -86,7 +86,10 @@ describe('layoutDots', () => {
   });
 
   it('keeps every country its own dot at the deepest zoom', () => {
-    const dots = layoutDots(shapes.filter(isSmallCountry), { pxPerUnit: 36.8, deepest: true });
+    const dots = layoutDots(
+      shapes.filter((s) => isSmallCountry(s)),
+      { pxPerUnit: 36.8, deepest: true },
+    );
     expect(dots.every((d) => d.shapes.length === 1)).toBe(true);
   });
 });
@@ -185,9 +188,10 @@ describe('pickCountry', () => {
           do {
             taps++;
             // What the player sees there: the country, its dot, or the crowd it is in.
-            const dot = layoutDots(playing.filter(isSmallCountry), scale).find((d) =>
-              d.shapes.includes(s),
-            );
+            const dot = layoutDots(
+              playing.filter((s) => isSmallCountry(s)),
+              scale,
+            ).find((d) => d.shapes.includes(s));
             const aim: [number, number] = dot ? [dot.x, dot.y] : (AIM[s.id] ?? s.labelPoint);
             answer = pick(playing, aim, scale, screen === 'phone');
             if (answer?.kind !== 'zoom') break;

@@ -13,7 +13,13 @@ export function useWaitingFill(): FillGame | undefined {
   const data = useGameData();
   if (auth.status === 'loading') return undefined;
   const game = waitingFill(auth.status === 'user' ? auth.user.username : undefined);
-  if (game && data.status === 'ready' && !canGoOnWithFill(game, data.data.countries)) {
+  // A country's counties or states are only loaded on their own page, which checks it.
+  if (
+    game &&
+    !game.country &&
+    data.status === 'ready' &&
+    !canGoOnWithFill(game, data.data.countries)
+  ) {
     return undefined;
   }
   return game;

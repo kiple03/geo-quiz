@@ -115,3 +115,8 @@
   font-variant-numeric: lining-nums;
   text-anchor: middle;
 }
+
+.scene-border {
+  opacity: 0.5;
+  stroke-dasharray: 12 4 2 4;
+}

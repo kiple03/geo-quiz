@@ -133,7 +133,7 @@ function RoundsLeaderboard({ mode, tile }: { mode: GameMode; tile: GameTile }) {
     mode.answerMethods.length > 1 ? `, ${ANSWER_METHOD_LABELS[answerMethod].toLowerCase()}` : '';
   return (
     <GameBoards
-      tile={tile}
+      game={tile}
       // Names the board like the game page's heading (ADR 0031); several regions are on none.
       title={pageTitle(
         'Leaderboard',
@@ -141,8 +141,7 @@ function RoundsLeaderboard({ mode, tile }: { mode: GameMode; tile: GameTile }) {
       )}
       boardTitle={`${mode.title}${method}: ${regionsText(regions)}`}
       choices={choices}
-      region={region}
-      onRegion={(chosen) => show({ regions: chosen })}
+      regions={{ region, onChoose: (chosen) => show({ regions: chosen }) }}
       // Waits for the session, so a logged-in player's board isn't loaded twice.
       loadBoard={state.status === 'loading' || region === undefined ? null : loadBoard}
       loadRanks={username === null ? null : loadRanks}

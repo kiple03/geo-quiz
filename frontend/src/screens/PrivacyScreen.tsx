@@ -42,10 +42,11 @@ function PrivacyScreen() {
         <dt>Your rounds</dt>
         <dd>
           The rounds you play while logged in: the questions, your answers and the times. For Fill
-          the map, the countries you found and your time. For the Daily voyage, also which days you
-          played. They make your scores, your globe, your voyage and the leaderboards, the daily one
-          too. <strong>Leaderboards are public</strong> and show your username, so don’t pick a name
-          you want to keep private.
+          the map, the countries you found and your time. For States and counties, how many you had
+          right, which ones and your time. For the Daily voyage, also which days you played. They
+          make your scores, your globe, your voyage and the leaderboards, the daily one too.{' '}
+          <strong>Leaderboards are public</strong> and show your username, so don’t pick a name you
+          want to keep private.
         </dd>
         <dt>Your player page</dt>
         <dd>
@@ -119,7 +120,7 @@ function PrivacyScreen() {
         or limit how it is used. Write to the address above. If you think your data is handled
         wrongly, you can also complain to the data protection authority where you live.
       </p>
-      <p className="note privacy-date">Last changed on 26 December 2026.</p>
+      <p className="note privacy-date">Last changed on 27 December 2026.</p>
     </article>
   );
 }

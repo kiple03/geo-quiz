@@ -56,15 +56,20 @@ const WIDE_CLOUDS = [
   [668, 60],
 ] as const;
 
+/** The dash-dotted borders of the states and counties behind the signposts. */
+const BORDER =
+  'M-240 140C-190 124-160 152-110 138S-30 128 0 142C40 126 60 150 110 138S190 128 230 142S330 132 380 146S430 132 460 138S560 150 610 134S670 140 700 136';
+
 interface SurroundingsProps {
   game: HomeTile['id'];
   /** The whole width, behind the hills of the top three. */
   wide?: boolean;
 }
 
-/** What is behind a game's things: hills and clouds, or trees. */
+/** What is behind a game's things: hills and clouds, trees, or a border. */
 export function Behind({ game, wide = false }: SurroundingsProps) {
   if (game === 'capitals') return <path className="scene-rich scene-line scene-far" d={TREES} />;
+  if (game === 'areas') return <path className="scene-outline scene-border" d={BORDER} />;
   if (game !== 'fill') return null;
   return (
     <>

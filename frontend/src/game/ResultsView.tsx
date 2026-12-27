@@ -9,6 +9,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { Link, useLocation } from 'react-router';
+import { useAtlasSearch } from '../app/atlasSearch';
 import { scrollToTop } from '../app/pageScroll';
 import { useAuth } from '../auth/authContext';
 import type { GameData } from '../data/load';
@@ -21,6 +22,8 @@ import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
 import Glide from '../ui/Glide';
 import ScaleBar from '../ui/ScaleBar';
+import AreaCountryPicker from './areas/AreaCountryPicker';
+import { AREA_WORDS } from './areas/areaGames';
 import type { AnswerMethod, AnswerRecord, RoundResult } from './engine/types';
 import type { GameMode } from './modes/types';
 import { regionsFrame, regionsLabel } from './regions';
@@ -50,7 +53,10 @@ interface ResultsViewProps {
   bestsSettled: boolean;
   /** Results the player came back to, as they were kept (ADR 0052). */
   shown?: ShownRound;
-  /** A new round with these settings, in the regions picked for it. */
+  /**
+   * A new round with these settings, in the regions picked for it; on counties or states (ADR
+   * 0069), of the one country picked (`AreaCountry`).
+   */
   onPlayAgain: (regions: readonly string[]) => void;
 }
 
@@ -112,14 +118,19 @@ function ResultsView({
   const { config } = result;
   // Where the next round is (ADR 0051): this one's regions until another is picked.
   const [nextRegions, setNextRegions] = useState(config.regions);
+  const area = data.areas?.country;
+  const [nextCountry, setNextCountry] = useState(area);
   // The round's board (ADR 0014), unless it's on none (several regions) or the API
   // can't be reached.
   const apiReachable = state.status === 'anonymous' || state.status === 'user';
-  const board = apiReachable
-    ? leaderboardLink(mode.id, config.answerMethod, config.regions, config.territories)
-    : undefined;
+  const board =
+    apiReachable && !area
+      ? leaderboardLink(mode.id, config.answerMethod, config.regions, config.territories)
+      : undefined;
   const time = formatClock(result.durationMs, { tenths: true });
-  const region = regionsLabel(config.regions) ?? 'the whole world';
+  const region = area
+    ? AREA_WORDS[area].label
+    : (regionsLabel(config.regions) ?? 'the whole world');
   // Only a best that is on record: once this round is saved.
   const before = shown?.saved ? shown.before : bests ? bestFor(bests, config) : undefined;
   const best = saved ? newBest(roundId, result, before) : null;
@@ -134,6 +145,7 @@ function ResultsView({
   // One frame per round, so the map isn't worked out again on each hover.
   const frame = useMemo(() => regionsFrame(config.regions), [config.regions]);
   const count = result.answers.length;
+  const atlasSearch = useAtlasSearch();
   // The results open at the top, on the score and the map. "Play again", at the end, has
   // the focus all the same, for keyboard and screen-reader players (ADR 0005).
   const playAgainRef = useRef<HTMLButtonElement>(null);
@@ -173,8 +185,8 @@ function ResultsView({
             </span>
           </h2>
           <p className="results-meta note">
-            <strong>{mode.title}</strong>, {region}, by{' '}
-            {ANSWER_METHOD_LABELS[config.answerMethod].toLowerCase()}
+            <strong>{mode.title}</strong>, {region}
+            {!area && `, by ${ANSWER_METHOD_LABELS[config.answerMethod].toLowerCase()}`}
           </p>
         </div>
         {/* Always there, so screen readers hear the cartouche when it appears. */}
@@ -192,6 +204,7 @@ function ResultsView({
       <div className="results-body">
         {world && (
           <RoundMap
+            data={data}
             world={world}
             frame={frame}
             answers={result.answers}
@@ -237,18 +250,27 @@ function ResultsView({
             owner={shown?.owner}
           />
         </Glide>
-        <RegionPicker
-          legend="Region for the next round"
-          regions={nextRegions}
-          onChoose={setNextRegions}
-          className="results-regions"
-        />
+        {nextCountry ? (
+          <AreaCountryPicker
+            legend="Country for the next round"
+            country={nextCountry}
+            onChoose={setNextCountry}
+            className="results-regions"
+          />
+        ) : (
+          <RegionPicker
+            legend="Region for the next round"
+            regions={nextRegions}
+            onChoose={setNextRegions}
+            className="results-regions"
+          />
+        )}
         <div className="results-actions">
           <button
             ref={playAgainRef}
             type="button"
             className="button button--map"
-            onClick={() => onPlayAgain(nextRegions)}
+            onClick={() => onPlayAgain(nextCountry ? [nextCountry] : nextRegions)}
           >
             Play again
           </button>
@@ -256,7 +278,9 @@ function ResultsView({
           <Link
             to={{
               pathname: '/',
-              search: roundSearchFor({ regions: nextRegions, territories: config.territories }),
+              search: area
+                ? atlasSearch
+                : roundSearchFor({ regions: nextRegions, territories: config.territories }),
             }}
             className="button"
           >

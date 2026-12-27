@@ -35,8 +35,11 @@ export const LOOK_ALIKE_FLAGS: readonly (readonly [string, string])[] = [
   ['IDN', 'MCO'], // Indonesia, Monaco: only the proportions differ, lost at 4:3
 ];
 
-/** Whether the country has a flag image to show next to its name. */
-export const hasFlagImage = (id: string) => !NO_FLAG.has(id);
+/**
+ * Whether the country has a flag image to show next to its name. Counties and states have none
+ * (ADR 0069): their ids have a hyphen ("NO-46"), a country's never.
+ */
+export const hasFlagImage = (id: string) => !NO_FLAG.has(id) && !id.includes('-');
 
 /**
  * Flags that are not rectangles (Nepal's two pennants): the rest of their 4:3 image is
