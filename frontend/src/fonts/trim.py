@@ -1,4 +1,4 @@
-"""Makes the font files here (ADR 0070): the package's, without the weights and widths no page uses.
+"""Makes the font files here (ADR 0073): the package's, without the weights and widths no page uses.
 
     pip install fonttools==4.69.1 brotli==1.2.1
     python src/fonts/trim.py        (from frontend/, after npm ci)
