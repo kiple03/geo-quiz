@@ -6,6 +6,7 @@ import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import { usePlayerBests } from '../game/usePlayerBests';
 import { roundProgress, useWaitingRound } from '../game/useWaitingRound';
 import { useVoyage } from '../game/voyage/useVoyage';
+import { useVoyagePlace } from '../game/voyage/voyagePlace';
 import { introSeen, markIntroSeen } from '../settings/intro';
 import { motionEnabled } from '../settings/motion';
 import RoughBorder from '../ui/RoughBorder';
@@ -83,7 +84,11 @@ function MainMenu() {
   useEffect(() => {
     if (asked !== undefined) navigate({ search: location.search }, { replace: true, state: null });
   }, [asked, navigate, location.search]);
-  const introOpen = intro !== null;
+  // The Daily voyage (ADR 0067). If it can't be had, the picture still leads to its page.
+  const voyage = useVoyage();
+  const place = useVoyagePlace(voyage.status);
+  // It lights parts of the page: once they are where they stay.
+  const introOpen = intro !== null && place.settled;
   useEffect(() => {
     if (introOpen) markIntroSeen();
   }, [introOpen]);
@@ -110,9 +115,6 @@ function MainMenu() {
       replace: true,
     });
 
-  // The Daily voyage (ADR 0067). If it can't be had, the picture still leads to its page.
-  const voyage = useVoyage();
-
   // The games are below the book on most screens: the title card has a way down to them
   // (ADR 0040). The focus goes along, so Tab goes on to the first game.
   const games = useRef<HTMLDivElement>(null);
@@ -126,7 +128,7 @@ function MainMenu() {
   };
 
   return (
-    <section className="home">
+    <section className={`home${place.settled ? '' : ' home--waiting'}`}>
       <div className="home-hero">
         <div className="home-card">
           <span className="home-card-ticks" aria-hidden="true" />
@@ -159,9 +161,7 @@ function MainMenu() {
             <span className="note">Scale 1 : 50 000 000</span>
           </div>
         </div>
-        {voyage.status !== 'none' && (
-          <VoyageStrip voyage={voyage.status === 'ready' ? voyage.voyage : null} />
-        )}
+        {place.here && <VoyageStrip voyage={voyage.status === 'ready' ? voyage.voyage : null} />}
         <RegionBook
           checked={checked}
           regions={regions}

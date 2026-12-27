@@ -178,7 +178,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   and so does `npm run dev` with the test addresses below. `game/voyage/`: `VoyageRoundScreen` at `/play/voyage` (ten
   questions of different games, drawn by `game/RoundQuestion`, shared with `RoundView`; its clock never stops),
   `keptVoyage` (the round in `localStorage`, played or finished), `loadVoyage` (sends a finished one first, else
-  reads the voyage), `useVoyage` (for the home page too), `pickRound` (only for `voyage-rounds.mjs`, docs/voyage.md).
+  reads the voyage), `useVoyage` (for the home page too), `voyagePlace` (whether the home page keeps a place for it), `pickRound` (only for `voyage-rounds.mjs`, docs/voyage.md).
   `Voyage.arrival` is today's result, null until the round is finished; right after it (`isArriving`) the way there
   is shown once. The way in is on the home
   page (ADR 0067): `home/VoyageStrip`, in a frame of its own between the title card and the book. `voyage/Journey` is plain pictures in a

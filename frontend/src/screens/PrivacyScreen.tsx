@@ -76,11 +76,11 @@ function PrivacyScreen() {
       <h2>In your browser</h2>
       <p>
         Two cookies, used only to keep you logged in and to protect forms. Your settings, the round
-        you are playing or last finished, the region you picked, the way back between pages and
-        whether you have seen the intro are kept in the browser’s own storage. None of it is sent
-        anywhere until you save a round, except what is needed to tell you its place, as above. A
-        Daily voyage you finish while logged out stays there until the next one, and is saved if you
-        log in before that.
+        you are playing or last finished, the region you picked, the way back between pages, whether
+        you have seen the intro and whether there was a Daily voyage are kept in the browser’s own
+        storage. None of it is sent anywhere until you save a round, except what is needed to tell
+        you its place, as above. A Daily voyage you finish while logged out stays there until the
+        next one, and is saved if you log in before that.
       </p>
 
       <h2>Who handles the data</h2>
@@ -119,7 +119,7 @@ function PrivacyScreen() {
         or limit how it is used. Write to the address above. If you think your data is handled
         wrongly, you can also complain to the data protection authority where you live.
       </p>
-      <p className="note privacy-date">Last changed on 26 December 2026.</p>
+      <p className="note privacy-date">Last changed on 27 December 2026.</p>
     </article>
   );
 }

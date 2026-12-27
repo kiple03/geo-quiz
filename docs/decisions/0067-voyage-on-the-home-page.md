@@ -22,6 +22,8 @@ would go.
   - After it: today's country, and a paper foot with the score and the hours and minutes left.
   - Days in a row are left out at none. If the voyage can't be had, it is bare paper and still leads
     to its page.
+- Without a voyage the home page has no place for it. Until the server has said so, what comes after the title
+  isn't seen (1.5 s at most), so nothing moves; the browser remembers the answer, "none" only for that day.
 - **The ribbon goes.** The counts under the book's globe are the link to Discoveries instead; logged out,
   "Start your globe" is in the same place, and "Your discoveries" where the counts can't be had. All are
   left out when the API can't be reached.

@@ -1,5 +1,6 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { Voyage } from '../../data/voyage';
 import { createTrialVoyageApi } from '../../data/voyageTrial/trialVoyage';
 import { renderApp } from '../../test/renderApp';
 
@@ -51,6 +52,45 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
     renderApp('/', { voyage: { voyage: () => Promise.reject(new Error('boom')) } });
     await screen.findByRole('link', { name: 'Log in' });
     expect(strip()).toHaveAttribute('href', '/voyage');
+  });
+
+  it('shows the page once it is known whether there is a voyage, then remembers it', async () => {
+    let answer: (voyage: Voyage | null) => void = () => {};
+    const asked = () => new Promise<Voyage | null>((resolve) => (answer = resolve));
+    const home = () => document.querySelector('.home');
+    const place = () => screen.queryByRole('link', { name: /^Daily voyage/ });
+
+    const first = renderApp('/', { voyage: { voyage: asked }, firstVisit: true });
+    await screen.findByRole('link', { name: 'Log in' });
+    expect(home()).toHaveClass('home--waiting');
+    // The intro lights what may still move.
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await act(async () => answer(null));
+    expect(home()).not.toHaveClass('home--waiting');
+    expect(place()).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Pick a region' })).toBeInTheDocument();
+    first.unmount();
+
+    // The same day there is no place for it, and nothing to wait for.
+    const second = renderApp('/', { voyage: { voyage: asked } });
+    expect(home()).not.toHaveClass('home--waiting');
+    expect(place()).toBeNull();
+    second.unmount();
+
+    // The next day there may be one.
+    localStorage.setItem('geo-quiz.voyageHere', 'none 2026-12-31');
+    const third = renderApp('/', { voyage: { voyage: asked } });
+    expect(home()).toHaveClass('home--waiting');
+    await screen.findByRole('link', { name: 'Log in' });
+    const voyage = await createTrialVoyageApi().voyage();
+    await act(async () => answer(voyage));
+    expect(home()).not.toHaveClass('home--waiting');
+    third.unmount();
+
+    renderApp('/', { voyage: { voyage: asked } });
+    expect(home()).not.toHaveClass('home--waiting');
+    expect(place()).toBeInTheDocument();
+    await screen.findByRole('link', { name: 'Log in' });
   });
 
   it('comes between the title and the book', async () => {
