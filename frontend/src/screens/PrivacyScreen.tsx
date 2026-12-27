@@ -22,8 +22,8 @@ function PrivacyScreen() {
         You can play without an account, and then your rounds are not saved on the server. When one
         could be on a leaderboard, only its game, how you answered, region, map (normal or hard),
         score and time are sent, to tell you the place it would get. For the Daily voyage, your
-        answers and times are sent, to score them and show you your place. There are no ads, no
-        trackers and no visitor statistics.
+        answers and times are sent, to score them and show you your place. There are no ads and no
+        trackers.
       </p>
 
       <h2>Who is responsible</h2>
@@ -60,6 +60,12 @@ function PrivacyScreen() {
         <dd>
           Only used to reset your password and to tell you when your password or address changes.
           Other players never see it. You can remove it at any time on your account page.
+        </dd>
+        <dt>Totals per day</dt>
+        <dd>
+          How many times the site was opened, and how many games were finished, accounts made and
+          rounds saved. Only the numbers, to see how the site is used: nothing about who, no IP
+          addresses, and no cookies for it.
         </dd>
         <dt>Server logs</dt>
         <dd>
@@ -107,6 +113,7 @@ function PrivacyScreen() {
         </li>
         <li>Backups: up to 15 days, so a deleted account is gone from them after that.</li>
         <li>Server logs: up to 14 days.</li>
+        <li>Totals per day: for good, as they are about no one.</li>
         <li>Sent mail: Lettermint keeps it for up to 28 days.</li>
         <li>
           A login: it ends after 90 days without a visit, also when you close the browser, or when

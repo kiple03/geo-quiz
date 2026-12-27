@@ -27,7 +27,7 @@ async function load(api: VoyageApi, username: string | undefined): Promise<Voyag
   const finished = finishedVoyage(username);
   if (finished) {
     try {
-      const voyage = await api.finish(finished.round);
+      const voyage = await api.finish(finished.round, finished.shownUntil !== undefined);
       // Saved meanwhile for a player who logged in: it must not come back for the next one.
       if (!isStillKept(finished)) return voyage;
       // The login may have ended meanwhile: then it wasn't saved for them.

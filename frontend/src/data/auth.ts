@@ -33,7 +33,8 @@ export interface AuthApi {
 
 export const authApi: AuthApi = {
   async getSession() {
-    const body = await apiFetch('/session');
+    // Asked once, when the site is opened: the server counts it as a visit (ADR 0070).
+    const body = await apiFetch('/session?visit=true');
     if (typeof body === 'object' && body !== null && 'user' in body) {
       if (body.user === null) return null;
       if (isUser(body.user)) return { username: body.user.username };

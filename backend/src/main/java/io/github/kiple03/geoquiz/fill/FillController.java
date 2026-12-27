@@ -12,6 +12,7 @@ import io.github.kiple03.geoquiz.fill.FillRequests.WouldBe;
 import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
 import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
+import io.github.kiple03.geoquiz.stats.DailyCounts;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.Locale;
@@ -36,10 +37,12 @@ class FillController {
 
   private final FillService fill;
   private final RateLimits limits;
+  private final DailyCounts counts;
 
-  FillController(FillService fill, RateLimits limits) {
+  FillController(FillService fill, RateLimits limits, DailyCounts counts) {
     this.fill = fill;
     this.limits = limits;
+    this.counts = counts;
   }
 
   /**
@@ -126,16 +129,19 @@ class FillController {
 
   /**
    * Where a game nobody saved would rank on the board of its region and hard setting ({@code
-   * ?region=Europe&hard=true&found=41&durationMs=272000}), ADR 0040.
+   * ?region=Europe&hard=true&found=41&durationMs=272000}), ADR 0040. Counts the game (ADR 0070).
    */
   @GetMapping("/leaderboards/fill-the-map/place")
   WouldBe place(
+      @AuthenticationPrincipal AccountUser user,
       @RequestParam(required = false) String region,
       @RequestParam(defaultValue = "false") boolean hard,
       @RequestParam(required = false) Integer found,
       @RequestParam(required = false) Long durationMs,
       HttpServletRequest request) {
     limits.leaderboards().take(ClientAddress.of(request));
-    return new WouldBe(fill.rankFor(region, hard, found, durationMs));
+    Integer rank = fill.rankFor(region, hard, found, durationMs);
+    if (user == null) counts.loggedOutGame("fill-the-map");
+    return new WouldBe(rank);
   }
 }

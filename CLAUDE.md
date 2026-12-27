@@ -725,6 +725,9 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
   limit. Nothing about today's country before its round is done, nor about a day to come, ever (`VoyageApiTests`).
   `Streaks` (pure) works out days in a row and days off from `voyage_rounds` (V12). Answers are checked by `round/AnswerChecks`,
   shared with `RoundRules`, and count for the globe.
+- Totals per day (ADR 0070): `stats/DailyCounts`, table `daily_counts` (V14): visits (`GET /api/session?visit=true`, asked once when the
+  site opens) and games finished logged out (the `/place` endpoints; `POST /api/voyage/round` unless `?again=true`), counted in memory,
+  saved every minute. Only numbers, never anything about who: the privacy page promises it. Saved games and accounts are counted from their own tables.
 - Players' pages (ADR 0060): `player/`, `GET /api/players/{username}` (public, its own address limit). `PlayerService.PlayerPage`
   is all that anyone may know of a player; `PlayerApiTests` lists its fields, and the privacy page says them.
   A hidden player gets the same 404 as an unknown one. Places come from `LeaderboardService.placesOf` and `FillService.placesOf`.

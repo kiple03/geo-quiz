@@ -3,6 +3,7 @@ package io.github.kiple03.geoquiz.voyage;
 import io.github.kiple03.geoquiz.account.AccountUser;
 import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
+import io.github.kiple03.geoquiz.stats.DailyCounts;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.FinishRequest;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.RoundView;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.VoyageView;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -36,11 +38,13 @@ class VoyageController {
   private final VoyageService voyage;
   private final VoyagePacks packs;
   private final RateLimits limits;
+  private final DailyCounts counts;
 
-  VoyageController(VoyageService voyage, VoyagePacks packs, RateLimits limits) {
+  VoyageController(VoyageService voyage, VoyagePacks packs, RateLimits limits, DailyCounts counts) {
     this.voyage = voyage;
     this.packs = packs;
     this.limits = limits;
+    this.counts = counts;
   }
 
   /** The voyage today, with the arrival if the logged-in player has finished the round. */
@@ -60,14 +64,20 @@ class VoyageController {
   /**
    * Finishes the day's round: the voyage of that day, with the arrival. Saved for a logged-in
    * player, once a day: the first one finished counts, and a second one gets the first's result.
+   *
+   * @param again whether the browser got an answer for this round before: a logged-out player's is
+   *     sent on every visit that day, but counted once (ADR 0070)
    */
   @PostMapping("/voyage/round")
   VoyageView finish(
       @AuthenticationPrincipal AccountUser user,
       @Valid @RequestBody FinishRequest body,
+      @RequestParam(defaultValue = "false") boolean again,
       HttpServletRequest request) {
     limits.voyage().take(ClientAddress.of(request));
-    return voyage.finish(user == null ? null : user.id(), body);
+    VoyageView view = voyage.finish(user == null ? null : user.id(), body);
+    if (user == null && !again) counts.loggedOutGame("daily-voyage");
+    return view;
   }
 
   /**
