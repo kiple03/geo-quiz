@@ -70,7 +70,7 @@ export const areaResultsApi: AreaResultsApi = {
         startedAt: iso(round.startedAt),
         finishedAt: iso(round.finishedAt),
         answers: round.answers.map(({ question, answer, askedAt, answeredAt }) => ({
-          asked: question.targetId,
+          targetId: question.targetId,
           answer,
           askedAt: iso(askedAt),
           answeredAt: iso(answeredAt),

@@ -167,8 +167,14 @@ export function readTyped(game: FillGame, index: NameIndex, text: string, final:
   // A longer name of a country still to find begins with it: Niger (Nigeria), Bosnia
   // (Bosnia and Herzegovina). Found ones don't count, so Niger waits for nothing once
   // Nigeria is found, and nothing happens at "niger" while Nigeria is being typed.
+  // A county's Sámi name often begins with the Norwegian one (Troms, Tromssa), which must not
+  // cost it two seconds: only another place's name is waited for there (ADR 0069).
   const longer = index.areaNames.some(
-    (name) => name.key.length > key.length && name.key.startsWith(key) && !found.has(name.id),
+    (name) =>
+      name.key.length > key.length &&
+      name.key.startsWith(key) &&
+      !found.has(name.id) &&
+      !(game.country && name.id === country.id),
   );
   if (longer && !final) return { kind: 'wait' };
   const typed = meaningOf(country, index, found);

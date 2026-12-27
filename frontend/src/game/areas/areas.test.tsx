@@ -52,17 +52,25 @@ describe('the start page', () => {
 });
 
 describe('Fill the map', () => {
-  it('counts counties by any of their names, and lists them newest first', async () => {
+  it('counts counties as soon as they are typed, and lists them newest first', async () => {
     const user = userEvent.setup();
     renderApp('/play/states-and-counties');
     const input = await field('Type a county');
-    for (const name of ['oslo', 'more og romsdal', 'finnmárku']) await user.type(input, name);
+    for (const name of ['oslo', 'more og romsdal', 'troms', 'finnmark'])
+      await user.type(input, name);
     const found = screen.getByRole('list', { name: /found/i });
     expect(
       within(found)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Finnmark', 'Møre og Romsdal', 'Oslo']);
+    ).toEqual(['Finnmark', 'Troms', 'Møre og Romsdal', 'Oslo']);
+  });
+
+  it('knows the Sámi names', async () => {
+    const user = userEvent.setup();
+    renderApp('/play/states-and-counties');
+    await user.type(await field('Type a county'), 'romsa');
+    expect(screen.getByRole('list', { name: /found/i })).toHaveTextContent('Troms');
   });
 
   it('takes states on every map, and D.C. on none', async () => {

@@ -126,13 +126,11 @@ function norwegianPlaces(source: Source): { places: Omit<Area, 'tint'>[]; shapes
 
 function americanPlaces(source: Source): { places: Omit<Area, 'tint'>[]; shapes: Shape[] } {
   const states = source.features.filter((f) => f.properties.adm0_a3 === 'USA');
-  const shapes = states.map(
-    ({ geometry, properties }): Shape => ({
-      type: 'Feature',
-      properties: { id: String(properties.iso_3166_2) },
-      geometry,
-    }),
-  );
+  const shapes = states.map(({ geometry, properties }): Shape => ({
+    type: 'Feature',
+    properties: { id: String(properties.iso_3166_2) },
+    geometry,
+  }));
   const places = states
     .map(({ properties }) => ({
       id: String(properties.iso_3166_2),
@@ -160,13 +158,11 @@ async function mapOf(spec: MapSpec, places: Shape[], land: Source, own: string):
   const around = land.features
     // Its own country only as far as other maps have it: Alaska, on the map of the rest.
     .filter((f) => f.properties.ADM0_A3 !== own)
-    .map(
-      ({ geometry, properties }): Shape => ({
-        type: 'Feature',
-        properties: { id: String(properties.ADM0_A3) },
-        geometry,
-      }),
-    );
+    .map(({ geometry, properties }): Shape => ({
+      type: 'Feature',
+      properties: { id: String(properties.ADM0_A3) },
+      geometry,
+    }));
   const elsewhere = places
     .filter((f) => !spec.has(f.properties.id) && spec.plane !== 'us/hawaii')
     .map((f): Shape => ({ ...f, properties: { id: own } }));
