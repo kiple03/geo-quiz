@@ -31,7 +31,7 @@ import {
 } from './rides/trip';
 import { dangerPictures, unknownBehind } from './storm/dangers';
 import Storm, { Falling } from './storm/Storm';
-import { WAVE_MS, onWaves } from './storm/swell';
+import { WAVE_MS, onWaves, wavesNow } from './storm/swell';
 
 /** `waiting` before the round, `sailing` to today's country, `arrived` after. */
 export type JourneyPhase = 'waiting' | 'sailing' | 'arrived';
@@ -181,7 +181,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
               {danger ? unknownBehind(danger.kind) : 'Today’s country, still unknown in the mist'}
             </p>
           )}
-          {danger && way && <Storm voyage={voyage} danger={danger} way={way} />}
+          {danger && way && <Storm voyage={voyage} danger={danger} way={way} resting={!now} />}
         </div>
       </div>
       {danger && painted && (
@@ -548,6 +548,9 @@ function useSailing(
   }, [arrival, voyage, viewRef, stripRef, mistRef]);
 }
 
+/** By a stylesheet, not by a script. */
+const isCss = (animation: Animation) => animation instanceof CSSAnimation;
+
 const shift = (x: number) => ({ transform: `translateX(${x}px)` });
 
 const part = (box: Element | null, name: string) =>
@@ -593,15 +596,6 @@ function throughStorm(
   const start = view.scrollLeft;
   const { danger, rest } = voyage;
   if (!danger) return 1;
-  if (rest.ride === 'boat') {
-    const waves = part(strip, 'waves')?.getAnimations()[0]?.currentTime;
-    const phase = typeof waves === 'number' ? waves / WAVE_MS : 0;
-    const shore = danger.water ?? danger.from;
-    film.move(strip.querySelector('.storm-swell .journey-boat'), (t) =>
-      onWaves(trip.rideAt(0, t * trip.length) - shore, phase + (t * duration) / WAVE_MS),
-    );
-  }
-
   // The page's width is crossed, of which the painting may be a part.
   const page = view.closest('.voyage') ?? view;
   const beside = view.getBoundingClientRect().x - page.getBoundingClientRect().x;
@@ -612,6 +606,35 @@ function throughStorm(
   const leaves = LEAVES_AT * pace;
   const leaving = (t: number) =>
     t < leaves ? 0 : across * Math.min(1, (t - leaves) / (pace - leaves)) ** 1.25;
+  if (danger.kind === 'sea' && rest.ride === 'boat') {
+    const phase = wavesNow();
+    const now = document.timeline.currentTime;
+    const shore = danger.water ?? danger.from;
+    // How much of the storm is still over the boat.
+    const stormy = (t: number) => {
+      const boat = trip.rideAt(0, t * trip.length) * unit - start - gone(t);
+      return t < leaves ? 1 : gently((boat + beside + SOFT - leaving(t)) / SOFT);
+    };
+    // It is there twice, on the waves and on the calm sea under them: as one, or it shows double.
+    const inStorm = strip.querySelector('.storm-swell .journey-boat');
+    const bob = inStorm?.getAnimations().find(isCss);
+    for (const boat of strip.querySelectorAll('[data-part="ride-0"] .journey-boat')) {
+      const own = boat.getAnimations().find(isCss);
+      if (own && bob?.startTime) own.startTime = bob.startTime;
+      const riding = film.move(
+        boat,
+        (t) =>
+          onWaves(
+            trip.rideAt(0, t * trip.length) - shore,
+            phase + (t * duration) / WAVE_MS,
+            stormy(t),
+          ),
+        'add',
+      );
+      // On the waves' clock from now, whenever the rest is first drawn.
+      if (riding) riding.startTime = now;
+    }
+  }
   film.move(part(strip, 'unknown'), (t) => ({ opacity: gently((leaves - t) / 0.08) }));
   const clear = (box: Element | null, by: (t: number) => number) => {
     film.move(box, (t) => shift(by(t)));

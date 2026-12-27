@@ -19,15 +19,19 @@ export function filmer(duration: number) {
   const timing = { duration, fill: 'both' as const };
   return {
     animations,
-    /** Something that changes all the time, like a place. */
-    move(element: Element | null, frame: (t: number) => Keyframe) {
+    /** Something that changes all the time, like a place. `add`: on top of how it moves by itself. */
+    move(
+      element: Element | null,
+      frame: (t: number) => Keyframe,
+      composite: CompositeOperation = 'replace',
+    ) {
       if (!element) return;
-      animations.push(
-        element.animate(
-          moments.map((t) => ({ ...frame(t), offset: t })),
-          timing,
-        ),
+      const animation = element.animate(
+        moments.map((t) => ({ ...frame(t), offset: t })),
+        { ...timing, composite },
       );
+      animations.push(animation);
+      return animation;
     },
     /** Something that stays for a while, like a picture: at once from one to the next. */
     switch(

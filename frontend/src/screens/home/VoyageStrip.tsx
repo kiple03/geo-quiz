@@ -114,7 +114,7 @@ function Painting({ voyage, shown }: { voyage: Voyage; shown: number }) {
         {way.length > 0 && <Crew way={way} arrived={arrival !== null} />}
         {veils.map((veil) => piece(veil, 'journey-veil'))}
         {danger ? (
-          <Storm voyage={voyage} danger={danger} way={way} />
+          <Storm voyage={voyage} danger={danger} way={way} resting />
         ) : (
           <img className="journey-mist" src={mistUrl} alt="" style={px({ '--from': mist })} />
         )}

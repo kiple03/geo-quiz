@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Stretch, Voyage, VoyageDanger } from '../../../data/voyage';
 import { useMotion } from '../../../settings/motion';
 import Crew from '../rides/Crew';
@@ -23,16 +23,19 @@ function Storm({
   voyage,
   danger,
   way,
+  resting,
 }: {
   voyage: Voyage;
   danger: VoyageDanger;
   /** Today's, or the crew at rest (`restingAt`). */
   way: readonly Stretch[];
+  /** The crew isn't on its way yet (`useSailing` moves the boat then). */
+  resting: boolean;
 }) {
   const { kind, from, dark, water } = danger;
   const { back, front, haze, wall, drift } = PICTURES[kind];
   const { mist: edge, rest } = voyage;
-  const ref = useSwell(rest.at - (water ?? from));
+  const ref = useSwell(resting ? rest.at - (water ?? from) : null);
   return (
     <span
       ref={ref}
@@ -116,25 +119,29 @@ function Storm({
   );
 }
 
-/** The boat goes up and down with the waves, in step with their picture, which begins `at` before it. */
-function useSwell(at: number) {
+/**
+ * The waves go by, and a boat at rest goes up and down with them, in step with their picture,
+ * which begins `at` before it. Null: something else moves the boat.
+ */
+function useSwell(at: number | null) {
   const ref = useRef<HTMLSpanElement>(null);
   const motion = useMotion();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const waves = ref.current?.querySelector('[data-part="waves"]');
     const swell = ref.current?.querySelector('.storm-swell .journey-boat');
-    if (!motion || !waves?.animate || !swell) return;
+    if (!motion || !waves?.animate) return;
     const timing = { duration: WAVE_MS, iterations: Infinity };
     const animations = [
       waves.animate(
         [{ transform: 'translateX(0)' }, { transform: `translateX(${-WAVES_SHARE}%)` }],
         timing,
       ),
-      swell.animate(roundOf(at), timing),
     ];
-    // On the same clock, whenever each is first drawn.
-    const now = document.timeline.currentTime;
-    for (const animation of animations) animation.startTime = now;
+    if (swell && at !== null) {
+      animations.push(swell.animate(roundOf(at), { ...timing, composite: 'add' }));
+    }
+    // On the page's own clock, whenever each is first drawn (`wavesNow`).
+    for (const animation of animations) animation.startTime = 0;
     return () => animations.forEach((animation) => animation.cancel());
   }, [at, motion]);
   return ref;
