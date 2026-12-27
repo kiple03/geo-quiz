@@ -396,7 +396,7 @@ Keep it modular; new features should be additive. In `frontend/src/`:
   links with `fillBoardLink`).
 - States and counties (ADR 0069): a game of its own in `game/areas/` on Norway's counties and the US states, in the
   group "Other modes": `/games/`, `/play/`, `/scores/` and `/leaderboard/states-and-counties`, with `country=us`
-  and `game=find` in the URL (`areaGames.ts`). Not in the registry nor `homeTiles`. `AreasScreen` plays it with
+  and `game=find` in the URL (`areaGames.ts`). Find it asks every place once (`AREA_WORDS` has the counts). Not in the registry nor `homeTiles`. `AreasScreen` plays it with
   the countries' own parts (`FillPage`, `RoundScreen`): `areaGameData` makes places into `Country`s, `GameData.areas`
   says it is this game, and `resultsApis.ts` puts its API (`data/areaResults.ts`; tests `renderApp(path, { areaResults })`)
   in place of theirs. `MapPanels` lays out a country's maps (Alaska and Hawaii in boxes, by container query).

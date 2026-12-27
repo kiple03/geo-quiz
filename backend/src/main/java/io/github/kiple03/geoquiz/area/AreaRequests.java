@@ -17,7 +17,7 @@ final class AreaRequests {
   private AreaRequests() {}
 
   /** More than any country has, so any honest map fits. */
-  static final int MAX_FOUND = 60;
+  static final int MAX_PLACES = 60;
 
   /**
    * A finished round of Find it. No score or time: the server works them out from the answers.
@@ -30,8 +30,7 @@ final class AreaRequests {
       @NotNull @Size(max = 10) String country,
       @NotNull Instant startedAt,
       @NotNull Instant finishedAt,
-      @NotNull @Size(min = AreaRules.QUESTIONS, max = AreaRules.QUESTIONS)
-          List<@NotNull @Valid AnswerRequest> answers) {}
+      @NotNull @Size(max = MAX_PLACES) List<@NotNull @Valid AnswerRequest> answers) {}
 
   /**
    * A finished map of Fill the map. No total: the server works it out from the country.
@@ -45,7 +44,7 @@ final class AreaRequests {
       @NotNull Instant startedAt,
       @NotNull Instant finishedAt,
       @NotNull Long durationMs,
-      @NotNull @Size(max = MAX_FOUND) List<@NotNull @Valid FoundRequest> found) {}
+      @NotNull @Size(max = MAX_PLACES) List<@NotNull @Valid FoundRequest> found) {}
 
   /**
    * A county or state found.

@@ -23,9 +23,6 @@ import org.springframework.stereotype.Component;
 @Component
 class AreaRules {
 
-  /** The questions of a round of Find it; the frontend's {@code DEFAULT_QUESTION_COUNT}. */
-  static final int QUESTIONS = 10;
-
   /** No name can be typed faster, as in Fill the map. */
   static final long MIN_GAP_MS = FillRules.MIN_GAP.toMillis();
 
@@ -69,6 +66,8 @@ class AreaRules {
       }
       if (answer.typed() != null) problems.put(field + "typed", "is only for typed answers");
     }
+    // With none asked twice: every place in the country once.
+    if (answers.size() != ids.size()) problems.put("answers", "must ask every place once");
     checks.checkTimes(round.startedAt(), round.finishedAt(), answers, problems);
     return problems;
   }

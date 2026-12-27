@@ -10,19 +10,19 @@ export const AREAS_TITLE = 'States and counties';
 /** The heading it is under, on the home page, the leaderboards and My scores. */
 export const OTHER_MODES = 'Other modes';
 
-/** Find it, ten questions like "Find the country"; and Fill the map. */
+/** Find it, like "Find the country" but asking every place once; and Fill the map. */
 export type AreaGame = 'find' | 'fill';
 export const AREA_GAMES: readonly { value: AreaGame; label: string }[] = [
   { value: 'find', label: 'Find it' },
   { value: 'fill', label: 'Fill the map' },
 ];
 
-/** The countries in words, Norway first. */
+/** The countries in words, Norway first, and how many places each has (as in its data). */
 export const AREA_WORDS: Readonly<
-  Record<AreaCountry, { label: string; one: string; many: string }>
+  Record<AreaCountry, { label: string; one: string; many: string; count: number }>
 > = {
-  no: { label: 'Norway', one: 'county', many: 'counties' },
-  us: { label: 'United States', one: 'state', many: 'states' },
+  no: { label: 'Norway', one: 'county', many: 'counties', count: 15 },
+  us: { label: 'United States', one: 'state', many: 'states', count: 50 },
 };
 export const AREA_COUNTRY_OPTIONS = (['no', 'us'] as const).map((value) => ({
   value,
@@ -66,8 +66,11 @@ export function areaOfMode(modeId: string | undefined): AreaCountry | undefined 
   return modeId === FIND_MODES.us ? 'us' : undefined;
 }
 
-export const areaRoundConfig = (country: AreaCountry): RoundConfig =>
-  defaultRoundConfig(findModeId(country), 'click');
+/** A round of Find it: every county or state once. */
+export const areaRoundConfig = (country: AreaCountry): RoundConfig => ({
+  ...defaultRoundConfig(findModeId(country), 'click'),
+  questionCount: AREA_WORDS[country].count,
+});
 
 /** A game in short: "Norway · Fill the map". */
 export const areaGameText = ({ country, game }: AreaSettings) =>

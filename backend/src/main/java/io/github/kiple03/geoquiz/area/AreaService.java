@@ -229,7 +229,7 @@ class AreaService {
                 FROM area_results
                 WHERE user_id = :userId
                 WINDOW kind AS (PARTITION BY country, game)
-                ORDER BY country, game, total - score, round(duration_ms / 100.0), saved_at, id
+                ORDER BY country, game, total DESC, total - score, round(duration_ms / 100.0), saved_at, id
                 """)
         .param("userId", userId)
         .query((rs, row) -> {

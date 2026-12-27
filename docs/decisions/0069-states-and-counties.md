@@ -16,8 +16,9 @@ drew only the world (backlog item 2): one projection, two copies side by side, o
   start page (`/games/states-and-counties`), where the player picks the country and the game. Norway comes
   first everywhere. It isn't in the mode registry or in `homeTiles`, so nothing that lists the countries'
   games (the mountains, the regions, the players' pages) sees it.
-- **Two games:** Find it, ten questions like "Find the country", and Fill the map, normal only. They are the
-  same screens, engine and map as the countries': a county is handed to them as a `Country` (`asCountry`),
+- **Two games:** Find it, like "Find the country" but asking every county or state once, not ten, and Fill
+  the map, normal only. Each goes through the whole country, as there are few enough. They are the same
+  screens, engine and map as the countries': a county is handed to them as a `Country` (`asCountry`),
   on its own map. Find it has a mode per country (`find-county`, `find-state`), so a round left in one is
   never gone on with in the other. Territories, regions, flags, capitals and hard maps don't exist here.
 - **Fill the map colours what is found** in four tints, neighbours apart, with the names lettered on the

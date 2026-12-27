@@ -28,15 +28,14 @@ class AreaApiTests {
 
   private static final Instant START = Instant.parse("2026-12-21T10:00:00Z");
   private static final String BOARD = "/api/leaderboards/states-and-counties";
-  private static final List<String> STATES =
-      List.of(
-          "US-AK", "US-HI", "US-TX", "US-CA", "US-NY", "US-RI", "US-ME", "US-OH", "US-NV", "US-FL");
 
   @LocalServerPort private int port;
   @Autowired private JdbcClient jdbc;
+  @Autowired private AreaData areas;
 
   private BrowserClient browser;
   private String name;
+  private List<String> states;
 
   @BeforeEach
   void loggedIn() {
@@ -45,6 +44,7 @@ class AreaApiTests {
     browser = new BrowserClient(port);
     name = uniqueName();
     browser.register(name, "correct horse");
+    states = areas.idsOf("us").stream().sorted().toList();
   }
 
   private static String uniqueName() {
@@ -78,11 +78,11 @@ class AreaApiTests {
       answers.add(
           Map.of(
               "targetId", asked.get(i),
-              "answer", right ? asked.get(i) : "US-UT",
+              "answer", right ? asked.get(i) : asked.get(0),
               "askedAt", START.plusSeconds(3L * i).toString(),
               "answeredAt", START.plusSeconds(3L * i + 2).toString()));
     }
-    Map<String, Object> body = game("us", 60);
+    Map<String, Object> body = game("us", 3L * asked.size());
     body.put("answers", answers);
     return body;
   }
@@ -128,12 +128,12 @@ class AreaApiTests {
 
   @Test
   void scoresAndTimesARoundOfFindItWhichIsOnNoLeaderboard() {
-    Response saved = browser.post("/api/area-results/find", find(STATES, 3));
+    Response saved = browser.post("/api/area-results/find", find(states, 3));
     assertThat(saved.status()).isEqualTo(201);
     JsonNode body = saved.json();
-    assertThat(body.at("/result/score").asInt()).isEqualTo(7);
-    assertThat(body.at("/result/total").asInt()).isEqualTo(10);
-    assertThat(body.at("/result/durationMs").asLong()).isEqualTo(20_000);
+    assertThat(body.at("/result/score").asInt()).isEqualTo(47);
+    assertThat(body.at("/result/total").asInt()).isEqualTo(50);
+    assertThat(body.at("/result/durationMs").asLong()).isEqualTo(100_000);
     assertThat(body.get("place").isNull()).isTrue();
     assertThat(namesOn("us")).isEmpty();
     // Nor does it count as a round on countries.
@@ -154,8 +154,8 @@ class AreaApiTests {
         .isEqualTo("is after the end of the game");
     assertThat(saveFill(fill("se", 30)).json().at("/errors/country").asString())
         .isEqualTo("is not in the game");
-    List<String> twice = new ArrayList<>(STATES);
-    twice.set(9, "US-AK");
+    List<String> twice = new ArrayList<>(states);
+    twice.set(9, states.get(0));
     assertThat(
             browser
                 .post("/api/area-results/find", find(twice, 0))
@@ -163,8 +163,14 @@ class AreaApiTests {
                 .at("/errors/answers[9].targetId")
                 .asString())
         .isEqualTo("is asked twice");
-    assertThat(browser.post("/api/area-results/find", find(STATES.subList(0, 9), 0)).status())
-        .isEqualTo(400);
+    // Every state is asked, not some of them.
+    assertThat(
+            browser
+                .post("/api/area-results/find", find(states.subList(0, 49), 0))
+                .json()
+                .at("/errors/answers")
+                .asString())
+        .isEqualTo("must ask every place once");
   }
 
   @Test
@@ -202,7 +208,7 @@ class AreaApiTests {
   void keepsTheBestPerCountryAndGame() {
     saveFill(fill("no", 30, "NO-03"));
     saveFill(fill("no", 90, "NO-03", "NO-46"));
-    browser.post("/api/area-results/find", find(STATES, 0));
+    browser.post("/api/area-results/find", find(states, 0));
     JsonNode bests = browser.get("/api/area-results/mine/bests").json().get("bests");
     assertThat(bests).hasSize(2);
     assertThat(bests.at("/0/country").asString()).isEqualTo("no");

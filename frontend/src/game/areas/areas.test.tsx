@@ -2,14 +2,19 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fakeAreaResultsApi, fixtureAreaLoaders } from '../../test/fixtures';
 import { renderApp } from '../../test/renderApp';
+import { areaRoundConfig } from './areaGames';
 
 const loggedIn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
 const field = (name: string) => screen.findByRole('textbox', { name });
 
 /** Answers the question shown, on the map: right, or with another place. */
-async function answer(user: ReturnType<typeof userEvent.setup>, right: boolean) {
+async function answer(
+  user: ReturnType<typeof userEvent.setup>,
+  right: boolean,
+  country: 'no' | 'us' = 'us',
+) {
   const asked = (await screen.findByText('Find')).parentElement!.textContent.replace('Find', '');
-  const areas = await fixtureAreaLoaders.country('us');
+  const areas = await fixtureAreaLoaders.country(country);
   const place = areas.places.find(({ name }) => (name === asked.trim()) === right)!;
   await user.click(document.querySelector(`path[data-id="${place.id}"]`)!);
   return asked.trim();
@@ -23,6 +28,7 @@ describe('the data', () => {
     ] as const) {
       const { places, maps } = await fixtureAreaLoaders.country(country);
       expect(places).toHaveLength(count);
+      expect(areaRoundConfig(country).questionCount).toBe(count);
       const drawn = new Set(
         maps.flatMap((map) => map.objects.world.geometries.map(({ id }) => id)),
       );
@@ -102,28 +108,28 @@ describe('Fill the map', () => {
 });
 
 describe('Find it', () => {
-  it('asks ten states, and saves the round on no leaderboard', async () => {
+  it('asks every county once, and saves the round on no leaderboard', async () => {
     const user = userEvent.setup();
     const api = fakeAreaResultsApi();
     const saveFind = vi.fn(api.saveFind);
     const save = vi.fn();
-    renderApp('/play/states-and-counties?country=us&game=find', {
+    renderApp('/play/states-and-counties?game=find', {
       auth: loggedIn,
       areaResults: { ...api, saveFind },
       rounds: { save },
     });
     const asked = new Set<string>();
-    for (let i = 0; i < 10; i++) {
-      asked.add(await answer(user, i > 0));
+    for (let i = 0; i < 15; i++) {
+      asked.add(await answer(user, i > 0, 'no'));
       await user.click(screen.getByRole('button', { name: /next|result/i }));
     }
-    expect(asked.size).toBe(10);
+    expect(asked.size).toBe(15);
     expect(
-      await screen.findByRole('heading', { name: /Round complete: 9 of 10 right/ }),
+      await screen.findByRole('heading', { name: /Round complete: 14 of 15 right/ }),
     ).toBeInTheDocument();
     await vi.waitFor(() => expect(saveFind).toHaveBeenCalledOnce());
-    expect(saveFind.mock.calls[0][1]).toBe('us');
-    expect(saveFind.mock.calls[0][2].score).toBe(9);
+    expect(saveFind.mock.calls[0][1]).toBe('no');
+    expect(saveFind.mock.calls[0][2].score).toBe(14);
     // Apart from the countries' rounds.
     expect(save).not.toHaveBeenCalled();
     expect(
