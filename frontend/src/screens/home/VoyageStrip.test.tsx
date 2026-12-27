@@ -1,7 +1,8 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Voyage } from '../../data/voyage';
 import { createTrialVoyageApi } from '../../data/voyageTrial/trialVoyage';
+import { logOutFromHeader } from '../../test/accountMenu';
 import { renderApp } from '../../test/renderApp';
 
 const strip = () => screen.getByRole('link', { name: /^Daily voyage/ });
@@ -91,6 +92,35 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
     expect(home()).not.toHaveClass('home--waiting');
     expect(place()).toBeInTheDocument();
     await screen.findByRole('link', { name: 'Log in' });
+  });
+
+  it('stays as it is while the voyage is asked for again after a logout', async () => {
+    let answer: (voyage: Voyage | null) => void = () => {};
+    const asked = vi.fn(() => new Promise<Voyage | null>((resolve) => (answer = resolve)));
+    const auth = { getSession: () => Promise.resolve({ username: 'Ann' }) };
+    renderApp('/', { voyage: { voyage: asked }, auth });
+    await waitFor(() => expect(asked).toHaveBeenCalledOnce());
+    await act(async () => answer(null));
+    await logOutFromHeader(userEvent.setup());
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
+    expect(document.querySelector('.home')).not.toHaveClass('home--waiting');
+    expect(screen.queryByRole('link', { name: /^Daily voyage/ })).toBeNull();
+    await act(async () => answer(null));
+  });
+
+  it('comes back for a player whose voyage was there before another’s failed', async () => {
+    const week = await createTrialVoyageApi().voyage();
+    const asked = vi.fn(() => Promise.resolve(week));
+    const getSession = vi.fn(() => Promise.reject<{ username: string }>(new Error('Down')));
+    renderApp('/', { voyage: { voyage: asked }, auth: { getSession } });
+    await waitFor(() => expect(strip()).toHaveAccessibleName(/^Daily voyage 6 days/));
+    asked.mockRejectedValueOnce(new Error('boom'));
+    getSession.mockResolvedValue({ username: 'Ann' });
+    fireEvent.focus(window);
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
+    await logOutFromHeader(userEvent.setup());
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(strip()).toHaveAccessibleName(/^Daily voyage 6 days/));
   });
 
   it('comes between the title and the book', async () => {

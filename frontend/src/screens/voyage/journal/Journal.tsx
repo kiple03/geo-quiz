@@ -96,6 +96,9 @@ const lying = (spread: Spread): Pages => ({ top: spread, low: spread, one: null,
 /** The small drawing gives way to the painted book while still small: larger, both globes show. */
 const FADE_MS = 120;
 
+/** Longest wait for a page's stamps before it turns. */
+const STAMPS_MS = 1500;
+
 type Step = 'moving' | 'reading' | 'ready' | 'pressed';
 
 /**
@@ -375,6 +378,9 @@ function Journal({
     const focused = book.contains(document.activeElement);
     const back = to === 'months' || (at !== 'months' && to < at);
     flushSync(() => setStep('moving'));
+    // A month's first week may be far from the pages prepared so far.
+    await Promise.race([journalReady(content, [to]), stage.wait(STAMPS_MS)]);
+    if (stage.stopped || shutting.current) return;
     await turnTo(stage, book, at, to);
     nextReady(to);
     if (stage.stopped || shutting.current) return;

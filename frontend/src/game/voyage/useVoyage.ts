@@ -34,7 +34,10 @@ export function useVoyage(): VoyageState {
         const expired = username !== undefined && voyage?.arrival?.board.some(({ guest }) => guest);
         if (current && expired) sessionExpired();
       },
-      () => show({ status: 'error' }),
+      () => {
+        if (current) had.current = undefined;
+        show({ status: 'error' });
+      },
     );
     return () => {
       current = false;

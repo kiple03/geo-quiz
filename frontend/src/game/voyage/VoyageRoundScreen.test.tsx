@@ -6,6 +6,7 @@ import { createTrialVoyageApi } from '../../data/voyageTrial/trialVoyage';
 import { fixtureCountries, fixtureLoaders } from '../../test/fixtures';
 import { renderApp } from '../../test/renderApp';
 import {
+  clearKeptVoyage,
   dropKeptVoyageOwnedBy,
   finishedVoyage,
   keepFinishedVoyage,
@@ -162,6 +163,29 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
       expect(finishedVoyage('Ann')).toBeUndefined();
     } finally {
       vi.restoreAllMocks();
+    }
+  });
+
+  it('goes on after a reload although storage took no more of the round', async () => {
+    const voyage = await server();
+    renderApp('/play/voyage', { voyage });
+    await screen.findByRole('button', { name: new RegExp(first.name) });
+    const kept = localStorage.getItem('geo-quiz.voyageRound')!;
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, text) {
+      if (text.length > kept.length) throw new DOMException('Full', 'QuotaExceededError');
+      setItem.call(this, key, text);
+    });
+    try {
+      await answerFirst();
+      await screen.findByText(/Question 2 of 2/);
+      // What a reload finds: the round as it was, not nothing.
+      expect(JSON.parse(localStorage.getItem('geo-quiz.voyageRound')!)).toEqual(JSON.parse(kept));
+      // This page goes on with the newest.
+      expect(playingVoyage(undefined)!.state.answers).toHaveLength(1);
+    } finally {
+      vi.restoreAllMocks();
+      clearKeptVoyage();
     }
   });
 

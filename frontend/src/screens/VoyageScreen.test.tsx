@@ -294,6 +294,33 @@ describe('VoyageScreen', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   }, 30_000);
 
+  it('has an earlier month’s stamps ready before its page turns', async () => {
+    const week = (await createTrialVoyageApi().voyage())!;
+    const days = Array.from({ length: 40 }, (_, i) => {
+      const day = week.days[i % week.days.length];
+      return { ...day, missed: false, stamp: { ...day.stamp, url: `stamp-${i}.webp` } };
+    });
+    let comes = () => {};
+    const stamp = new Promise<void>((resolve) => (comes = resolve));
+    HTMLImageElement.prototype.decode = function () {
+      return this.src.endsWith('stamp-3.webp') ? stamp : Promise.resolve();
+    };
+    try {
+      renderApp('/voyage', {
+        voyage: { voyage: () => Promise.resolve({ ...week, length: 60, days }) },
+      });
+      await userEvent.click(await screen.findByRole('button', { name: 'Your journal' }));
+      const journal = await screen.findByRole('dialog', { name: 'Your journal' });
+      await press(journal, 'January');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(journal.innerHTML).not.toContain('stamp-3.webp');
+      comes();
+      expect(await within(journal).findByRole('button', { name: /, 4 Jan$/ })).toBeInTheDocument();
+    } finally {
+      Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
+    }
+  }, 15_000);
+
   describe('on other weeks', () => {
     // The made-up weeks are chosen in the address.
     afterEach(() => window.history.replaceState(null, '', '/'));

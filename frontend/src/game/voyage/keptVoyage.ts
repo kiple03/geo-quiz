@@ -32,15 +32,33 @@ const VERSION = 1;
 let unstored: Slot | undefined;
 
 function writeSlot(slot: Slot): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ version: VERSION, ...slot }));
+  const text = JSON.stringify({ version: VERSION, ...slot });
+  if (store(text)) {
     unstored = undefined;
+    return;
+  }
+  // Again without the one from before, which must not come back instead of it: unless it is an
+  // earlier moment of the same round, so that a reload doesn't start the day's round anew.
+  const before = readStored();
+  clearKeptVoyage();
+  if (store(text)) return;
+  if (before?.kind === 'playing' && before.date === dateOf(slot)) {
+    store(JSON.stringify({ version: VERSION, ...before }));
+  }
+  unstored = slot;
+}
+
+/** Whether storage took it. */
+function store(text: string): boolean {
+  try {
+    localStorage.setItem(KEY, text);
+    return true;
   } catch {
-    // The one from before must not come back instead of it.
-    clearKeptVoyage();
-    unstored = slot;
+    return false;
   }
 }
+
+const dateOf = (slot: Slot) => (slot.kind === 'playing' ? slot.date : slot.round.date);
 
 export const keepPlayingVoyage = (playing: PlayingVoyage) =>
   writeSlot({ kind: 'playing', ...playing });
@@ -122,8 +140,9 @@ export function isStillKept({ round, owner }: FinishedVoyage): boolean {
   );
 }
 
-function readSlot(): Slot | undefined {
-  if (unstored) return unstored;
+const readSlot = () => unstored ?? readStored();
+
+function readStored(): Slot | undefined {
   try {
     const stored = localStorage.getItem(KEY);
     return stored === null ? undefined : parseSlot(JSON.parse(stored));
