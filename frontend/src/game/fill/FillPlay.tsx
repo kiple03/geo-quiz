@@ -20,7 +20,7 @@ import { AREA_WORDS } from '../areas/areaGames';
 import MapPanels from '../areas/MapPanels';
 import { randomUuid } from '../engine/random';
 import { findRegionByName, REGIONS } from '../regions';
-import { useOwnerLeft } from '../useOwner';
+import { useOwnerLeft, useRoundOwner } from '../useOwner';
 import { dropShownResults, keepShownResults, shownMapAt } from '../shownResults';
 import { clipTyped, TYPED_MAX_LENGTH } from '../typing/typedKey';
 import FillEnd from './FillEnd';
@@ -57,6 +57,8 @@ import { dropKeptFill, finishedFillFor, keepPlayingFill, playingFillFor } from '
 import FlagPanel from './FlagPanel';
 import FoundNames from './FoundNames';
 import { useFillBests } from './useFillBests';
+import { useKeptOnLeaving } from './useKeptOnLeaving';
+import { useTypingRoom } from './useTypingRoom';
 import WorldFlags, { type RegionFound } from './WorldFlags';
 
 interface FillPlayProps {
@@ -88,13 +90,6 @@ const clockNow = () => Date.now();
 
 /** How often the clock is drawn again, ms. */
 const TICK_MS = 250;
-
-/**
- * The phone layouts (FillScreen.css), upright and held sideways: the field on top, the header
- * hidden while the keyboard is open. Sideways only for fingers: a laptop's window may be made
- * as low, and has no keyboard to make room for.
- */
-const PHONE = '(max-width: 760px), (max-height: 500px) and (pointer: coarse)';
 
 /** Keeps the game in the tab, its clock stopped where it is now (ADR 0047). */
 function keepNow(game: FillGame, owner: string | undefined) {
@@ -149,16 +144,7 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
     if (finished) return finished.game;
     return kept ? resumeClock(kept.game, clockNow()) : newFillGame(settings, area.length);
   });
-  // Whose game it is, also while the server can't say who plays (ADR 0029).
-  const [owner, setOwner] = useState(shown?.owner ?? kept?.owner ?? player);
-  if (owner === undefined && player !== undefined) setOwner(player);
-  // The session may answer late, and name someone else.
-  const notTheirs =
-    owner !== undefined && player !== undefined && owner.toLowerCase() !== player.toLowerCase();
-  const leaveToOwner = useEffectEvent(onNotTheirs);
-  useEffect(() => {
-    if (notTheirs) leaveToOwner();
-  }, [notTheirs]);
+  const { owner, notTheirs } = useRoundOwner(shown?.owner ?? kept?.owner, player, onNotTheirs);
   // The id it is saved under: a new one each time a game is taken up (ADR 0029).
   const [resultId] = useState(() => finished?.resultId ?? randomUuid());
   // The best before this game, read once when it starts: "New best" is measured against it.
@@ -187,7 +173,6 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   const [pulse, setPulse] = useState<MapMark | undefined>();
   const [askingGiveUp, setAskingGiveUp] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [keyboard, setKeyboard] = useState(false);
   const [now, setNow] = useState(() => clockNow());
   const waitRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const keyRef = useRef(1);
@@ -196,39 +181,16 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   const keepGoingRef = useRef<HTMLButtonElement>(null);
   const fieldId = useId();
 
-  // Kept after every change, and when leaving: another page, a reload, the tab hidden
-  // (in case it is discarded). Hiding isn't leaving: the clock goes on (ADR 0029).
-  const keep = useEffectEvent(() => keepNow(gameRef.current, owner));
-  // The page left for another site and shown again as it was (the browser's back/forward
-  // cache): the time away doesn't count.
-  const comeBack = useEffectEvent((leftAt: number) => {
+  // Kept after every change, and when leaving. Time on another site doesn't count.
+  const keep = () => keepNow(gameRef.current, owner);
+  const keepAfterChange = useEffectEvent(keep);
+  useEffect(() => keepAfterChange(), [game]);
+  useKeptOnLeaving(keep, (leftAt) => {
     const back = clockNow();
     setGame(resumeClock(pauseClock(gameRef.current, leftAt), back));
     setNow(back);
   });
-  useEffect(() => keep(), [game]);
-  useEffect(() => {
-    let leftAt: number | undefined;
-    const onHide = () => {
-      leftAt = clockNow();
-      keep();
-    };
-    const onShow = (event: PageTransitionEvent) => {
-      if (event.persisted && leftAt !== undefined) comeBack(leftAt);
-      leftAt = undefined;
-    };
-    const onVisibility = () => document.visibilityState === 'hidden' && keep();
-    window.addEventListener('pagehide', onHide);
-    window.addEventListener('pageshow', onShow);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      window.removeEventListener('pagehide', onHide);
-      window.removeEventListener('pageshow', onShow);
-      document.removeEventListener('visibilitychange', onVisibility);
-      keep();
-      clearTimeout(waitRef.current);
-    };
-  }, []);
+  useEffect(() => () => clearTimeout(waitRef.current), []);
 
   // The end is kept for Back; the last results are history once another map has begun.
   const before = bestBefore?.best ?? undefined;
@@ -254,35 +216,8 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
     fieldRef.current?.focus({ preventScroll: true });
   }, []);
 
-  // A phone's keyboard: what is left above it, for the layout while typing.
   const sectionRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    const section = sectionRef.current;
-    if (!viewport || !section) return;
-    // The screen's full height at this width (a turned phone starts again).
-    let tallest = { width: viewport.width, height: viewport.height };
-    const measure = () => {
-      section.style.setProperty('--fill-room', `${viewport.height}px`);
-      // Where the visible part starts: Safari moves it down the page as the keyboard opens.
-      section.style.setProperty('--fill-top', `${viewport.offsetTop}px`);
-      if (viewport.width !== tallest.width) tallest = { width: viewport.width, height: 0 };
-      tallest.height = Math.max(tallest.height, viewport.height);
-      // The keyboard is open when it takes a good part of the screen. The field may have the
-      // focus with it closed (a phone doesn't open it for focus the page gives, or it was put
-      // away): then the page keeps its usual layout.
-      setKeyboard(
-        window.matchMedia?.(PHONE).matches === true && viewport.height < tallest.height * 0.8,
-      );
-    };
-    measure();
-    viewport.addEventListener('resize', measure);
-    viewport.addEventListener('scroll', measure);
-    return () => {
-      viewport.removeEventListener('resize', measure);
-      viewport.removeEventListener('scroll', measure);
-    };
-  }, []);
+  const keyboard = useTypingRoom(sectionRef);
 
   const nameOf = (country: Country) => country.name;
 

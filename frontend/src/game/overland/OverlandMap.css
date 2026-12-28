@@ -1,0 +1,209 @@
+/* Overland's map (ADR 0080), on top of FillMap.css: the route, its ends and stops, the names. */
+.overland-country--route {
+  fill: var(--tint-sand);
+}
+
+/* The results: a country named that isn't on the player's shortest way. */
+.overland-country--detour {
+  fill: color-mix(in srgb, var(--tint-sand) 38%, var(--color-sheet));
+}
+
+.overland-hatch-ground {
+  fill: color-mix(in srgb, var(--color-red) 14%, var(--color-sheet));
+}
+
+.overland-hatch-line {
+  fill: color-mix(in srgb, var(--color-red) 75%, transparent);
+}
+
+/* The line from capital to capital: dashed while travelling. */
+.overland-line,
+.overland-end,
+.overland-wrong {
+  pointer-events: none;
+}
+
+.overland-line path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.overland-line-edge {
+  stroke: var(--color-sheet);
+  stroke-opacity: 0.75;
+  stroke-width: 5.5;
+}
+
+.overland-line-ink {
+  stroke: var(--color-ink);
+  stroke-dasharray: 6 5.5;
+  stroke-width: 2.8;
+}
+
+.overland-leg {
+  animation: overland-appear 0.5s ease-out backwards;
+}
+
+@keyframes overland-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The results: one line at a time, the other only hinted at. A perfect one is green. */
+.overland-map--end .overland-line-ink {
+  stroke-dasharray: none;
+  stroke-width: 3.2;
+}
+
+.overland-line--perfect .overland-line-ink,
+.overland-results--perfect .overland-line-ink {
+  stroke: var(--color-ok);
+}
+
+.overland-line--faint {
+  opacity: 0.38;
+}
+
+.overland-line--perfect.overland-line--faint {
+  opacity: 0.6;
+}
+
+.overland-line--faint .overland-line-edge {
+  display: none;
+}
+
+.overland-line--faint .overland-line-ink {
+  stroke-dasharray: 0.5 5.5;
+  stroke-width: 2.4;
+}
+
+/* The ends and the stops. */
+.overland-start {
+  fill: var(--color-sheet);
+  stroke: var(--color-ink);
+  stroke-width: 2.4;
+}
+
+.overland-foot {
+  fill: var(--color-ink);
+}
+
+.overland-pole {
+  stroke: var(--color-ink);
+  stroke-linecap: round;
+  stroke-width: 2.4;
+}
+
+.overland-pennant {
+  fill: var(--color-ink);
+  stroke: var(--color-sheet);
+  stroke-width: 1;
+}
+
+.overland-dot {
+  fill: var(--color-ink);
+  stroke: var(--color-sheet);
+  stroke-width: 1.4;
+}
+
+.overland-number {
+  stroke: var(--color-paper);
+  stroke-width: 1.5;
+}
+
+.overland-number--mine,
+.overland-number--perfect {
+  fill: var(--color-ok);
+}
+
+.overland-number--off {
+  fill: var(--color-red);
+}
+
+.overland-number-text {
+  fill: var(--color-paper);
+  font-family: var(--font-text);
+  font-size: 11px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+.overland-name {
+  fill: var(--color-ink);
+  font-family: var(--font-letter);
+  font-size: 13.5px;
+  font-style: italic;
+  font-weight: 600;
+  paint-order: stroke;
+  pointer-events: none;
+  stroke: var(--color-sheet);
+  stroke-linejoin: round;
+  stroke-width: 3.5px;
+  text-anchor: middle;
+}
+
+.overland-name[data-hidden] {
+  display: none;
+}
+
+.overland-end .overland-name {
+  font-family: var(--font-text);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.overland-stop--wrong .overland-name {
+  fill: var(--color-red);
+}
+
+/* A country that didn't border flashes, so the player learns where it is. */
+.overland-wrong {
+  animation: overland-flash 3.4s ease-in-out forwards;
+}
+
+.overland-wrong-country {
+  stroke: var(--color-red);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.overland-wrong-mark .fill-map__outline {
+  display: none;
+}
+
+.overland-wrong-mark .fill-map__ring {
+  stroke: var(--color-red);
+}
+
+@keyframes overland-flash {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  20% {
+    opacity: 1;
+  }
+  28% {
+    opacity: 0.35;
+  }
+  38%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Animations off: no flash, but still shown for as long before it goes. */
+:root[data-motion='off'] .overland-wrong {
+  animation-delay: 3.4s !important;
+}
+
+.overland-map--end :is([data-id], .overland-stop) {
+  cursor: pointer;
+}

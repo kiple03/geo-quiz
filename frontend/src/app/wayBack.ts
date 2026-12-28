@@ -5,6 +5,8 @@ import { useWaitingCities } from '../game/cities/useWaitingCities';
 import { fillSettingsAt, sameSettings as sameFillSettings } from '../game/fill/fillSettings';
 import { useWaitingFill } from '../game/fill/useWaitingFill';
 import { gameTitleAt } from '../game/games';
+import { lengthFrom, OVERLAND_ID } from '../game/overland/overlandGames';
+import { useWaitingJourney } from '../game/overland/useWaitingJourney';
 import { sameSettings } from '../game/pendingRound';
 import { roundConfigFromSearch } from '../game/settings';
 import { shownResultsAt } from '../game/shownResults';
@@ -38,6 +40,7 @@ export function useHeaderWayBack(): WayBack | undefined {
   const round = useWaitingRound()?.state.config;
   const map = useWaitingFill();
   const cities = useWaitingCities()?.round;
+  const journey = useWaitingJourney()?.round;
   if (back || !from) return back;
   const id = matchPath('/play/:id', from.pathname)?.params.id;
   if (!id) return undefined;
@@ -50,6 +53,10 @@ export function useHeaderWayBack(): WayBack | undefined {
   if (id === CITIES_ID) {
     const waits = cities && sameCitySettings(cities, citySettingsFrom(params));
     return waits ? { from, label: 'Back to your round' } : undefined;
+  }
+  if (id === OVERLAND_ID) {
+    const waits = journey?.length === lengthFrom(params);
+    return waits ? { from, label: 'Back to your journey' } : undefined;
   }
   const waits = round && sameSettings(round, roundConfigFromSearch(id, params));
   return waits ? { from, label: 'Back to your round' } : undefined;
