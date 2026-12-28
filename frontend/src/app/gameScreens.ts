@@ -4,6 +4,7 @@ import AreasStartScreen from '../game/areas/AreasStartScreen';
 import FillScreen from '../game/fill/FillScreen';
 import FillStartScreen from '../game/fill/FillStartScreen';
 import type { OwnGameId } from '../game/games';
+import { CollectionScreen, LetterScreen } from '../game/letters/letterRoutes';
 import AreasLeaderboard from '../screens/leaderboard/AreasLeaderboard';
 import FillLeaderboard from '../screens/leaderboard/FillLeaderboard';
 import AreasScoresScreen from '../screens/scores/AreasScoresScreen';
@@ -13,8 +14,9 @@ import FillScoresScreen from '../screens/scores/FillScoresScreen';
 interface GameScreens {
   Start: ComponentType;
   Play: ComponentType;
-  Scores: ComponentType;
-  Leaderboard: ComponentType;
+  /** Left out by a collection (ADR 0077), as is its leaderboard. */
+  Scores?: ComponentType;
+  Leaderboard?: ComponentType;
 }
 
 /** The games of their own (ADR 0074); a game of rounds is played on the screens they share. */
@@ -31,4 +33,5 @@ export const gameScreens: Readonly<Record<OwnGameId, GameScreens>> = {
     Scores: AreasScoresScreen,
     Leaderboard: AreasLeaderboard,
   },
+  letters: { Start: CollectionScreen, Play: LetterScreen },
 };

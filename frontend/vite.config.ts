@@ -5,6 +5,15 @@ import { defineConfig } from 'vite';
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // All that every visit loads stays in one file, though a lazy screen shares parts of it:
+        // split, its stylesheets would come in another order, and other rules would win.
+        codeSplitting: { groups: [{ name: 'app', tags: ['$initial'] }] },
+      },
+    },
+  },
   server: {
     // The backend (backend/, port 8080) serves everything under /api. Proxying it
     // keeps the browser on one origin in dev: no CORS, and cookies just work (ADR 0010).

@@ -14,9 +14,10 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Totals per day of what no other table knows (ADR 0070): visits, and games finished logged out.
- * Only numbers: never who, from where or when on the day. Counted in memory and added to the
- * database every minute, so a visit never waits for it; a crash loses a minute at most.
+ * Totals per day of what no other table knows (ADR 0070): visits, games finished logged out, and
+ * those of A to Z. Only numbers: never who, from where or when on the day. Counted in memory and
+ * added to the database every minute, so a visit never waits for it; a crash loses a minute at
+ * most.
  */
 @Component
 public class DailyCounts {
@@ -49,6 +50,11 @@ public class DailyCounts {
    */
   public void loggedOutGame(String game) {
     add("logged-out:" + game);
+  }
+
+  /** A logged-in player finished a game that has no row of its own for each (ADR 0077). */
+  public void loggedInGame(String game) {
+    add("logged-in:" + game);
   }
 
   private void add(String what) {

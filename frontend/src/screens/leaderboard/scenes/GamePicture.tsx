@@ -1,4 +1,4 @@
-import type { GameId } from '../../../game/games';
+import type { RankedGameId } from '../../../game/games';
 import { BASE, HEIGHT, PLACES, PLACE_SIZE, PLACE_X, WIDTH } from './layout';
 import './scenes.css';
 import { pictures } from './pictures';
@@ -14,7 +14,7 @@ const TOP = 136;
  * and 3rd. On its card with its surroundings and the places' numbers; `plain` beside a board's
  * title, the things alone. Decoration: hidden from screen readers.
  */
-function GamePicture({ game, plain = false }: { game: GameId; plain?: boolean }) {
+function GamePicture({ game, plain = false }: { game: RankedGameId; plain?: boolean }) {
   const { Thing } = pictures[game];
   return (
     <svg

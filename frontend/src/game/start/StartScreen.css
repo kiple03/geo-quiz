@@ -27,6 +27,10 @@
   --start-tint: var(--tint-sky);
 }
 
+.start-screen.tint-mint {
+  --start-tint: var(--tint-mint);
+}
+
 .start-sheet {
   position: relative;
   overflow: clip;

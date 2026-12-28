@@ -209,6 +209,16 @@ describe('My scores contents (/scores)', () => {
     expect(document.querySelector('.scores-totals')).toHaveTextContent('rounds played0');
   });
 
+  it('counts the letters collected in A to Z, and leads to them (ADR 0077)', async () => {
+    renderApp('/scores', {
+      auth: loggedIn,
+      letterResults: { mine: () => Promise.resolve([{ letter: 'A', found: 1, collected: true }]) },
+    });
+    const line = await screen.findByRole('link', { name: 'A to Z' });
+    expect(line).toHaveAttribute('href', '/games/a-to-z');
+    await waitFor(() => expect(line.closest('tr')).toHaveTextContent('1 / 2'));
+  });
+
   it('still shows the latest rounds when the bests cannot be loaded', async () => {
     renderApp('/scores', {
       auth: loggedIn,

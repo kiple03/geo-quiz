@@ -98,6 +98,8 @@ need Docker running.
 - The statistics page (ADR 0071): `GET /api/statistics` is only for the admin's account
   (`geoquiz.admin.account-id`, set by `deploy/admin.sh`; empty: nobody). Anyone else gets the 404 of an
   unknown address. A new kind of game with a table of its own goes in `StatisticsService.GAMES`.
+- A to Z (ADR 0077) keeps a row per letter, not per game, so `POST /api/letters/games` counts its games, logged in
+  or not. Its results are on no leaderboard, so the server takes the browser's word for them.
 
 ## Rate limits (ADR 0015)
 

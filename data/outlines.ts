@@ -185,7 +185,7 @@ function enlarged(parts: Part[]): Part[] {
 }
 
 /** Douglas and Peucker's simplification of a closed ring. */
-function simplified(ring: Position[], tolerance: number): Position[] {
+export function simplified(ring: Position[], tolerance: number): Position[] {
   const last = ring.length - 1;
   const keep = new Set([0, last]);
   let far = 0;
@@ -218,7 +218,7 @@ function simplified(ring: Position[], tolerance: number): Position[] {
   return ring.filter((_, i) => keep.has(i));
 }
 
-const areaOf = (ring: Position[]) =>
+export const areaOf = (ring: Position[]) =>
   Math.abs(
     ring.reduce((sum, [x, y], i) => {
       const [x2, y2] = ring[(i + 1) % ring.length];
@@ -227,7 +227,7 @@ const areaOf = (ring: Position[]) =>
   );
 
 /** A closed ring as path data, in whole numbers from point to point: half the size of the plain one. */
-function pathOf(ring: Position[]): string {
+export function pathOf(ring: Position[]): string {
   const points = ring.slice(0, -1).map(([x, y]) => [Math.round(x), Math.round(y)]);
   let [x, y] = points[0];
   let d = `M${x} ${y}l`;

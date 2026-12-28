@@ -16,6 +16,7 @@
  *   - frontend/public/data/facts/<id>.json — what a country's page tells, from facts.json
  *   - frontend/public/data/areas/          — counties and states with their maps (areas.ts, ADR 0069)
  *   - frontend/public/data/outlines/       — each country's shape for the Outlines game (outlines.ts)
+ *   - frontend/public/data/a-to-z/         — the drawings of the A to Z game (letters.ts)
  *   - frontend/public/data/flags/<id>.svg  — one 4:3 flag per country, plus LICENSE.txt
  *
  * Run with: npm run build (from data/)
@@ -33,6 +34,7 @@ import { nameProblems } from '../frontend/src/game/typing/names.ts';
 import { WORLD_EAST, WORLD_WEST } from '../frontend/src/map/worldEdge.ts';
 import { parseFacts, type CountryFacts } from '../frontend/src/data/facts.ts';
 import { buildAreas } from './areas.ts';
+import { buildLetters } from './letters.ts';
 import { buildOutlines } from './outlines.ts';
 import { LOOK_ALIKE_FLAGS, NO_FLAG, SHARED_FLAGS } from '../frontend/src/data/flags.ts';
 
@@ -272,6 +274,7 @@ const OUT_DIR = path.join(ROOT, 'frontend', 'public', 'data');
 const FLAGS_OUT_DIR = path.join(OUT_DIR, 'flags');
 const AREAS_OUT_DIR = path.join(OUT_DIR, 'areas');
 const OUTLINES_OUT_DIR = path.join(OUT_DIR, 'outlines');
+const LETTERS_OUT_DIR = path.join(OUT_DIR, 'a-to-z');
 const FACTS_OUT_DIR = path.join(OUT_DIR, 'facts');
 const DETAIL_OUT_DIR = path.join(OUT_DIR, 'detail');
 /** flag-icons' 4:3 SVGs, named by lower-case ISO alpha-2 code (the version is in package.json). */
@@ -998,6 +1001,7 @@ const flags = await buildFlags(countries);
 const facts = await buildFacts(countries);
 const areas = await buildAreas(download);
 const outlines = await buildOutlines(countries, finest);
+const letters = buildLetters(countries, outlines.get('shapes.json')!);
 
 await mkdir(OUT_DIR, { recursive: true });
 await writeFile(path.join(OUT_DIR, 'countries.json'), countriesJson);
@@ -1021,6 +1025,8 @@ await mkdir(OUTLINES_OUT_DIR, { recursive: true });
 for (const [name, content] of outlines) {
   await writeFile(path.join(OUTLINES_OUT_DIR, name), content);
 }
+await mkdir(LETTERS_OUT_DIR, { recursive: true });
+for (const [name, content] of letters) await writeFile(path.join(LETTERS_OUT_DIR, name), content);
 
 console.log(
   `Countries: ${countries.length} (${countries.filter((c) => c.unMember).length} UN members, ` +
@@ -1046,3 +1052,4 @@ console.log(
 console.log(`facts/: ${facts.size} files, loaded one by one, when shown`);
 for (const [name, content] of areas) console.log(sizeReport(`areas/${name}`, content));
 for (const [name, content] of outlines) console.log(sizeReport(`outlines/${name}`, content));
+for (const [name, content] of letters) console.log(sizeReport(`a-to-z/${name}`, content));
