@@ -91,11 +91,8 @@ function VoyageRoundScreen() {
   );
 }
 
-/** Whether `username`, known late, goes on with the round on screen: not if they have their own. */
-function isFor({ owner }: PlayingVoyage, username: string) {
-  if (owner !== undefined) return owner.toLowerCase() === username.toLowerCase();
-  return (playingVoyage(username) ?? finishedVoyage(username))?.owner === undefined;
-}
+const isOf = (playing: PlayingVoyage | undefined, username: string) =>
+  playing?.owner?.toLowerCase() === username.toLowerCase();
 
 /** False also when the server can't say. */
 const hasArrived = (api: VoyageApi, username: string) =>
@@ -111,10 +108,11 @@ function useDayRound(canBegin: boolean, username: string | undefined) {
   const [playing, setPlaying] = useState<PlayingVoyage>();
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
-  // A session that ends in the round changes nothing; someone else gets a round of their own.
+  // A session that ends in the round changes nothing; someone else gets a round of their own. A
+  // player known late may have one, or have arrived: `load` looks again, also for a guest's round.
   const [player, setPlayer] = useState(username);
   if (username !== undefined && username !== player) {
-    if (player !== undefined || (playing && !isFor(playing, username))) setPlaying(undefined);
+    if (player !== undefined || !isOf(playing, username)) setPlaying(undefined);
     setPlayer(username);
   }
   const needed = canBegin && !playing;

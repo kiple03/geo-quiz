@@ -19,6 +19,7 @@ import type { AccountDetails } from '../data/account';
 import { useAccountApi } from '../data/accountContext';
 import { ApiError } from '../data/api';
 import { dropKeptCities } from '../game/cities/keptCities';
+import { dropKeptLettersOwnedBy } from '../game/letters/keptLetters';
 import { dropKeptFill } from '../game/fill/keptGame';
 import { clearPendingRound } from '../game/pendingRound';
 import { dropKeptVoyageOwnedBy } from '../game/voyage/keptVoyage';
@@ -686,6 +687,7 @@ function DeleteAccountForm({
     dropKeptCities();
     dropShownResults();
     dropKeptVoyageOwnedBy(username);
+    dropKeptLettersOwnedBy(username);
     onDeleted();
   }
 

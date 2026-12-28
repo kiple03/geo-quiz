@@ -132,6 +132,17 @@ export function keptLetterGame(letter: string, player: string | undefined): stri
   }
 }
 
+/** Who played `letter` before a reload, if known; not a player who pressed Log out (ADR 0079). */
+export function keptLetterOwner(letter: string | undefined): string | undefined {
+  try {
+    const kept = readGame();
+    if (kept?.version !== VERSION || kept.letter !== letter) return undefined;
+    return ownedBy(kept, undefined) ? kept.owner : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The letter isn't being played any more. */
 export function endLetterGame(): void {
   try {

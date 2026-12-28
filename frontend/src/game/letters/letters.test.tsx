@@ -181,6 +181,14 @@ describe('playing a letter', () => {
     expect(keptLetters('Bob')).toEqual({});
   });
 
+  it('keeps it theirs also when a reload comes after their login ended', async () => {
+    keepLetterGame({ letter: 'A', found: [] }, 'Ann');
+    renderApp('/play/a-to-z?letter=A', { loaders });
+    await type('Atlantis');
+    expect(keptLetters('Ann')).toEqual({ A: 1 });
+    expect(keptLetters('Bob')).toEqual({});
+  });
+
   it('leaves for the collection when its player logs out, which keeps what they found', async () => {
     renderApp('/play/a-to-z?letter=A', { loaders, auth: ann });
     await type('Alphaland');
