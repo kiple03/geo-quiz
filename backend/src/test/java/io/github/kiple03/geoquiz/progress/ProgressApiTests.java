@@ -129,6 +129,16 @@ class ProgressApiTests {
   }
 
   @Test
+  void anOutlineRoundIsSavedAndChangesNoGlobe() {
+    assertThat(save(round("outline-name", "FRA")).isNull()).isTrue();
+    assertThat(save(round("outline-pick", "FRA")).isNull()).isTrue();
+
+    for (String game : List.of("countries", "capitals", "flags")) {
+      assertThat(ids(globe(game).get("spotted"))).as(game).isEmpty();
+    }
+  }
+
+  @Test
   void aRoundSentAgainCountsOnceAndTellsTheSameChanges() {
     Map<String, Object> first = round("map-click", "FRA");
     save(first);

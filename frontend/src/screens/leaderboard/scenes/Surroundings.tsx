@@ -61,17 +61,36 @@ const WIDE_CLOUDS = [
 const BORDER =
   'M-240 140C-190 124-160 152-110 138S-30 128 0 142C40 126 60 150 110 138S190 128 230 142S330 132 380 146S430 132 460 138S560 150 610 134S670 140 700 136';
 
+const gull = ([x, y, w]: readonly [number, number, number]) =>
+  `M${x} ${y}q${w * 0.6}-5 ${w} 0q${w * 0.6}-5 ${w} 0`;
+const CARD_GULLS = [
+  [160, 34, 7],
+  [176, 46, 5],
+  [300, 30, 7],
+] as const;
+/** Clear of the hills' names. */
+const WIDE_GULLS = [
+  [-118, 30, 7],
+  [-102, 42, 5],
+  [520, 24, 7],
+] as const;
+
 interface SurroundingsProps {
   game: GameId;
   /** The whole width, behind the hills of the top three. */
   wide?: boolean;
 }
 
-/** What is behind a game's things: hills and clouds, trees, or a border. */
+/** What is behind a game's things: hills and clouds, trees, a border, or gulls. */
 export function Behind({ game, wide = false }: SurroundingsProps) {
   const { behind } = pictures[game];
   if (behind === 'trees') return <path className="scene-rich scene-line scene-far" d={TREES} />;
   if (behind === 'border') return <path className="scene-outline scene-border" d={BORDER} />;
+  if (behind === 'gulls') {
+    return (
+      <path className="scene-stroke" d={(wide ? WIDE_GULLS : CARD_GULLS).map(gull).join('')} />
+    );
+  }
   if (behind !== 'hills') return null;
   return (
     <>

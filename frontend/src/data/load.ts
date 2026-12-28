@@ -1,4 +1,5 @@
 import type { Areas } from './areas';
+import { parseOutlines, type Outlines } from './outlines';
 import type { Country, WorldTopology } from './types';
 import { parseCountries, parseWorld } from './validate';
 
@@ -12,6 +13,10 @@ export interface Datasets {
   countries: readonly Country[];
   /** The world map (ADR 0002), only loaded for modes that show it. */
   world: WorldTopology;
+  /** Every country's shape, for the Outlines game (ADR 0076). */
+  outlines: Outlines;
+  /** The few of them on the home page, drawn with fewer points. */
+  tileOutlines: Outlines;
 }
 
 export type DatasetId = keyof Datasets;
@@ -60,6 +65,8 @@ export const flagUrl = (id: string) => `${DATA_URL}flags/${encodeURIComponent(id
 export const datasetLoaders: DatasetLoaders = {
   countries: async () => parseCountries(await fetchJson('countries.json')),
   world: async () => parseWorld(await fetchJson('world.topo.json')),
+  outlines: async () => parseOutlines(await fetchJson('outlines/shapes.json')),
+  tileOutlines: async () => parseOutlines(await fetchJson('outlines/tiles.json')),
 };
 
 /** The display name for a country id; falls back to the id itself if it is unknown. */

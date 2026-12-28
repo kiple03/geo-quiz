@@ -32,7 +32,9 @@ public final class GameModes {
           "capital", List.of(PICK, TYPE),
           "capital-country", List.of(PICK, TYPE),
           "flag-name", List.of(PICK, TYPE),
-          "flag-pick", List.of(PICK));
+          "flag-pick", List.of(PICK),
+          "outline-name", List.of(PICK, TYPE),
+          "outline-pick", List.of(PICK));
 
   public static final Set<String> IDS = METHODS.keySet();
 

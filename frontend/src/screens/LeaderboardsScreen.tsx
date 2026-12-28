@@ -171,8 +171,9 @@ function Cards({
       </div>
       {/* Collections of their own, with no mountain in the landscape (ADR 0069). */}
       {gameGroups
-        .filter(({ group }) => group.apart)
-        .map(({ group, games: apart }) => (
+        .map(({ group, games: grouped }) => ({ group, apart: grouped.filter((g) => g.apart) }))
+        .filter(({ apart }) => apart.length > 0)
+        .map(({ group, apart }) => (
           <section key={group.id} className="board-others" aria-labelledby={`boards-${group.id}`}>
             <h2 id={`boards-${group.id}`} className="home-group-title">
               <span>{group.label}</span>

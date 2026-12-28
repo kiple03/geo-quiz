@@ -1,0 +1,27 @@
+import { countryName, type GameData } from '../../data/load';
+import { hasOutline } from '../../data/outlines';
+import { buildChoiceQuestions, isTargetAnswer } from '../choice/choices';
+import type { GameMode, GameModeInfo } from '../modes/types';
+import OutlineThumb from './OutlineThumb';
+
+const outlinePool = (data: GameData) => data.countries.filter(({ id }) => hasOutline(id));
+
+type OutlineModeSettings = GameModeInfo & Pick<GameMode, 'matchTyped' | 'Play'>;
+
+/** An outline mode (ADR 0076): everything but its texts and `Play` is shared. */
+export const outlineMode = (settings: OutlineModeSettings): GameMode => ({
+  ...settings,
+  datasets: ['outlines'],
+  offGlobe: true,
+  questionPool: outlinePool,
+  // The wrong options are nearby countries of any size: the shape doesn't tell how large it is.
+  buildQuestions: (pool, config, data, rng) =>
+    buildChoiceQuestions(pool, config, rng, {
+      candidates: outlinePool(data),
+      labelOf: (country) => country.name,
+    }),
+  isCorrect: isTargetAnswer,
+  describeQuestion: (question, data) => countryName(data, question.targetId),
+  describeAnswer: (answer, data) => countryName(data, answer),
+  LogPicture: OutlineThumb,
+});

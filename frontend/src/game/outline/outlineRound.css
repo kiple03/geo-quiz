@@ -1,0 +1,305 @@
+/*
+ * The outline rounds (ADR 0076). As in the other games the round fits on the screen (ADR 0036):
+ * the shapes take the height that is left, and everything else has a place of its own, so nothing
+ * moves while answering. These first rules are also the sample question's, on the start screen.
+ */
+.outline-question > .outline-sheet {
+  aspect-ratio: 3 / 2;
+  margin-bottom: var(--space-3);
+}
+
+.outline-pick .choice-picture .outline-sheet {
+  aspect-ratio: 1;
+}
+
+/* On the sheet's lower corner, where few shapes reach. */
+.outline-pick .choices--media .choice-key {
+  inset: auto 0 0 auto;
+}
+
+.outline-pick .choice--open:hover .outline-sheet {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.outline-pick .choice:focus-visible .outline-sheet {
+  outline: 3px solid var(--color-red);
+  outline-offset: 3px;
+}
+
+.outline-pick .choice--correct .outline-sheet {
+  outline: 3px solid var(--color-ok);
+  outline-offset: -1px;
+}
+
+/* Dashed as well as red, like a flag picked wrongly. */
+.outline-pick .choice--wrong .outline-sheet {
+  outline: 3px dashed var(--color-red);
+  outline-offset: -1px;
+}
+
+/* The round: one column that fills the card. */
+.game-screen:has(.round .outline-question) .round-card,
+.game-screen:has(.round .outline-question) .round-card-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.round:has(.outline-question) {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(9rem, 1fr) auto auto auto;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+
+.round .outline-question {
+  display: contents;
+}
+
+.round .outline-question > * {
+  grid-column: 1 / -1;
+  max-width: none;
+  margin: 0;
+}
+
+.round:has(.outline-question) .round-progress {
+  margin: 0;
+}
+
+.round .outline-question > .game-prompt {
+  grid-row: 2;
+}
+
+.round .outline-question > .outline-sheet {
+  grid-row: 3;
+  aspect-ratio: auto;
+}
+
+.round .outline-name > .choices,
+.round .outline-name > .typed-answer {
+  grid-row: 4;
+}
+
+.round .outline-name > .choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.round .outline-name .choice {
+  min-height: 3.25rem;
+  padding: var(--space-1) var(--space-2) var(--space-1) 0.375rem;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.round .outline-question .typed-answer-form {
+  flex-wrap: nowrap;
+}
+
+.round .outline-question .typed-answer-field {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 2.75rem;
+}
+
+.round .outline-question .typed-answer-button {
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+}
+
+.round .outline-question .typed-answer-below {
+  min-height: 3rem;
+  padding-top: var(--space-1);
+}
+
+.round .outline-question > .game-feedback {
+  grid-row: 5;
+  /* Two lines. */
+  min-height: 2.7em;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.round:has(.outline-question) .round-count,
+.round:has(.outline-question) .round-next {
+  grid-row: 6;
+}
+
+.round:has(.outline-question) .round-next {
+  min-height: 2.75rem;
+}
+
+/* Four sheets, two by two, each with its country's name under it once answered. */
+.round .outline-pick > .choices {
+  grid-row: 3 / 5;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
+}
+
+.round .outline-pick .choice {
+  gap: 0.125rem;
+}
+
+.round .outline-pick .choice-picture {
+  flex: 1;
+  position: relative;
+  min-height: 6rem;
+}
+
+.round .outline-pick .choice-picture .outline-sheet {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+}
+
+.round .outline-pick .choice-label {
+  min-height: 1.2em;
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) and (min-width: 20em) and (orientation: portrait) {
+  .round-card:has(.outline-question) {
+    max-height: 42rem;
+  }
+}
+
+/*
+ * A wide screen: a window in the middle of the page, like the capital and flag rounds (ADR 0041).
+ * The shape on the left and the answers beside it, or the four shapes in a row.
+ */
+@media (min-width: 760.01px), (orientation: landscape) {
+  .game-screen:has(.round .outline-question) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 62rem;
+    margin-inline: auto;
+  }
+
+  .game-screen:has(.round .outline-question)::before,
+  .game-screen:has(.round .outline-question)::after {
+    content: '';
+    flex: 1 0 0;
+  }
+
+  .game-screen:has(.round .outline-question) .round-card {
+    /* It grows first, and only then the space round it. */
+    flex: 1000 1 auto;
+    max-height: 38rem;
+  }
+
+  .round:has(.outline-question) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(9rem, 1fr) auto;
+    gap: var(--space-3) var(--space-6);
+  }
+
+  .round:has(.outline-question) .round-progress {
+    grid-column: 1 / -1;
+  }
+
+  .round .outline-question > .game-prompt strong {
+    font-size: clamp(1.5rem, 4.6svh, 2.5rem);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .round .outline-question > .outline-sheet {
+    grid-column: 1;
+  }
+
+  .round .outline-name > .choices,
+  .round .outline-name > .typed-answer {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .round .outline-name > .choices {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+    align-self: center;
+    height: min(100%, 22rem);
+  }
+
+  .round .outline-name .choice {
+    min-height: 2.75rem;
+    font-size: var(--text-lg);
+  }
+
+  .round .outline-name > .typed-answer {
+    align-self: center;
+  }
+
+  .round .outline-pick > .choices {
+    grid-row: 3;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-self: center;
+    width: 100%;
+    height: min(100%, 17rem);
+    gap: var(--space-3);
+  }
+
+  .round .outline-question > .game-feedback {
+    grid-column: 1;
+    grid-row: 4;
+    align-self: center;
+    font-size: var(--text-base);
+    min-height: 0;
+  }
+
+  .round:has(.outline-question) .round-next {
+    grid-column: 2;
+    grid-row: 4;
+    align-items: center;
+  }
+}
+
+/* A low screen gives the scale's numbers' height to the shapes. */
+@media (max-height: 45rem) and (orientation: landscape) {
+  .round:has(.outline-question) .round-scale-labels {
+    display: none;
+  }
+}
+
+/* A phone on its side. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .round:has(.outline-question) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto minmax(8rem, 1fr) auto;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .round .outline-question > .game-prompt {
+    font-size: var(--text-base);
+  }
+
+  .round .outline-question > .game-prompt strong {
+    display: inline;
+    font-size: 1.125rem;
+  }
+
+  .round .outline-name > .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .round .outline-name .choice {
+    font-size: 0.9375rem;
+  }
+
+  .round .outline-name .choice-key {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .round .outline-pick .choice-picture {
+    min-height: 5rem;
+  }
+}

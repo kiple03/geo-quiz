@@ -80,7 +80,7 @@ function stateFor(
   for (const id of extra) {
     const entry = entries[id];
     if (entry?.status !== 'ready') return LOADING;
-    datasets[id] = entry.value;
+    Object.assign(datasets, { [id]: entry.value });
   }
   return { status: 'ready', data: gameDataFor(countries.value, datasets, extra) };
 }

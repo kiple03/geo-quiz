@@ -201,6 +201,10 @@
   --tint: var(--tint-lilac);
 }
 
+.home-tile.tint-amber {
+  --tint: var(--tint-amber);
+}
+
 .home-tile.tint-sky {
   --tint: var(--tint-sky);
 }
@@ -581,7 +585,7 @@
 }
 
 /* "States and counties": two countries side by side, their many small places in finer lines. */
-.home-tile--areas .tile-picture--areas {
+.home-tile-wide .tile-picture--areas {
   height: 9.5rem;
 }
 
@@ -594,7 +598,7 @@
 }
 
 @media (max-width: 37.5rem) {
-  .home-tile--areas .home-tile-name {
+  .home-tile-wide .home-tile--areas .home-tile-name {
     font-size: 1.02rem;
     letter-spacing: 0.09em;
     white-space: nowrap;

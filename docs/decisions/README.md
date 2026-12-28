@@ -79,5 +79,6 @@ supersede it with a new one.
 | [0071](0071-statistics-page.md)                       | A statistics page for an admin account                        | Accepted                                          |
 | [0072](0072-a-site-that-catches-its-own-outages.md)   | A site that catches its own outages                           | Accepted                                          |
 | [0073](0073-smaller-font-files.md)                    | Font files with only the weights and widths the pages use     | Accepted                                          |
-| [0074](0074-one-list-of-games.md)                     | One list of games that every page reads                       | Accepted                                          |
+| [0074](0074-one-list-of-games.md)                     | One list of games that every page reads                       | Partly superseded by 0076                         |
 | [0075](0075-states-and-counties-board.md)             | The leaderboard of States and counties is for finding         | Accepted                                          |
+| [0076](0076-outlines.md)                              | Outlines: a country from its shape alone                      | Accepted                                          |

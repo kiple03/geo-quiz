@@ -111,6 +111,10 @@ export interface GameMode extends GameModeInfo {
   describeQuestion(question: Question, data: GameData): string;
   /** How an answer reads in the results list, e.g. a country name. */
   describeAnswer(answer: string, data: GameData): string;
+  /** Its right answers count on none of the player's globes (ADR 0057). */
+  offGlobe?: true;
+  /** Optional: the picture of what was asked in the results' log, instead of its flag. */
+  LogPicture?: ComponentType<{ data: GameData; id: string }>;
   /** Renders the prompt and the input for one question, plus its feedback. */
   Play: ComponentType<PlayProps>;
 }

@@ -55,7 +55,7 @@ describe('list of games (ADR 0074)', () => {
     expect(gameGroups.map(({ group, games }) => [group.label, games.map((g) => g.title)])).toEqual([
       ['Map modes', ['Find the country', 'Fill the map']],
       ['Capitals and flags', ['Capitals', 'Flags']],
-      ['Other modes', ['States and counties']],
+      ['Other modes', ['Outlines', 'States and counties']],
     ]);
   });
 

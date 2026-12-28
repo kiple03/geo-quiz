@@ -2,10 +2,11 @@ import { geoArea, geoGraticule, geoNaturalEarth1, geoPath } from 'd3-geo';
 import type { Feature } from 'geojson';
 import { findRegionBySlug } from '../../game/regions';
 import { useId, useMemo } from 'react';
-import { flagUrl, requireDataset } from '../../data/load';
+import { flagUrl, requireDataset, type ExtraDatasetId } from '../../data/load';
 import { useGameData } from '../../data/gameDataContext';
 import type { Country, WorldTopology } from '../../data/types';
 import type { TilePicture as Picture } from '../../game/games';
+import { OutlineShape } from '../../game/outline/OutlineSheet';
 import {
   CAPITAL_PLATE,
   countryAlone,
@@ -156,6 +157,15 @@ function Pin({ at }: { at: [number, number] }) {
   );
 }
 
+/** What each picture is drawn from, besides the countries. */
+const DATASETS: Readonly<Record<Picture['kind'], readonly ExtraDatasetId[]>> = {
+  map: ['world'],
+  capital: ['world'],
+  fill: ['world'],
+  flags: [],
+  outline: ['tileOutlines'],
+};
+
 interface TilePictureProps {
   picture: Picture;
   /** The region to picture (its slug; '' for the world; null pictures the world too). */
@@ -165,12 +175,12 @@ interface TilePictureProps {
 /**
  * A home tile's small drawing for the chosen region (ADR 0024): a country hatched among
  * its neighbours with a pin dropping on it (Find the country), another country alone with
- * its capital starred and named (Capitals), three of its flags fanned like cards (Flags). The maps show once the world map has loaded. Decoration: the tile's
+ * its capital starred and named (Capitals), three of its flags fanned like cards (Flags), a country's shape in ink (Outlines). The maps show once the world map has loaded. Decoration: the tile's
  * name says what the game is.
  */
 function TilePicture({ picture, choice }: TilePictureProps) {
   const sample = tileSample(choice);
-  const data = useGameData(picture.kind === 'flags' ? [] : ['world']);
+  const data = useGameData(DATASETS[picture.kind]);
   const ready = data.status === 'ready' ? data.data : null;
   const hatch = `tile-hatch-${useId().replace(/:/g, '')}`;
 
@@ -193,6 +203,16 @@ function TilePicture({ picture, choice }: TilePictureProps) {
           <img key={id} src={flagUrl(id)} alt="" />
         ))}
       </span>
+    );
+  }
+
+  if (picture.kind === 'outline') {
+    const outline = ready && requireDataset(ready, 'tileOutlines').get(sample.outline);
+    // Its room is kept while it loads.
+    return outline ? (
+      <OutlineShape outline={outline} className="tile-picture" />
+    ) : (
+      <span className="tile-picture" aria-hidden="true" />
     );
   }
 
