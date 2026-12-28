@@ -64,8 +64,9 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/voyage/round")
                 .permitAll()
-                // Counts a finished game of A to Z (ADR 0077); nothing is stored but the number.
-                .requestMatchers(HttpMethod.POST, "/api/letters/games")
+                // Count a finished game of A to Z or Find the city (ADRs 0077, 0078); nothing is
+                // stored but the number.
+                .requestMatchers(HttpMethod.POST, "/api/letters/games", "/api/cities/games")
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login")
                 .permitAll()

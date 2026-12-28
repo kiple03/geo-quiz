@@ -17,6 +17,7 @@
  *   - frontend/public/data/areas/          — counties and states with their maps (areas.ts, ADR 0069)
  *   - frontend/public/data/outlines/       — each country's shape for the Outlines game (outlines.ts)
  *   - frontend/public/data/a-to-z/         — the drawings of the A to Z game (letters.ts)
+ *   - frontend/public/data/cities.json     — the cities of the Find the city game (cities.ts)
  *   - frontend/public/data/flags/<id>.svg  — one 4:3 flag per country, plus LICENSE.txt
  *
  * Run with: npm run build (from data/)
@@ -34,6 +35,7 @@ import { nameProblems } from '../frontend/src/game/typing/names.ts';
 import { WORLD_EAST, WORLD_WEST } from '../frontend/src/map/worldEdge.ts';
 import { parseFacts, type CountryFacts } from '../frontend/src/data/facts.ts';
 import { buildAreas } from './areas.ts';
+import { buildCities } from './cities.ts';
 import { buildLetters } from './letters.ts';
 import { buildOutlines } from './outlines.ts';
 import { LOOK_ALIKE_FLAGS, NO_FLAG, SHARED_FLAGS } from '../frontend/src/data/flags.ts';
@@ -1002,10 +1004,12 @@ const facts = await buildFacts(countries);
 const areas = await buildAreas(download);
 const outlines = await buildOutlines(countries, finest);
 const letters = buildLetters(countries, outlines.get('shapes.json')!, topoJson);
+const cities = buildCities(countries, places, NE_TO_CCA3, topoJson, finest);
 
 await mkdir(OUT_DIR, { recursive: true });
 await writeFile(path.join(OUT_DIR, 'countries.json'), countriesJson);
 await writeFile(path.join(OUT_DIR, 'world.topo.json'), topoJson);
+await writeFile(path.join(OUT_DIR, 'cities.json'), cities);
 // Rewritten from scratch too, so a piece that is no longer cut out does not linger.
 await rm(DETAIL_OUT_DIR, { recursive: true, force: true });
 await mkdir(DETAIL_OUT_DIR);
@@ -1053,3 +1057,4 @@ console.log(`facts/: ${facts.size} files, loaded one by one, when shown`);
 for (const [name, content] of areas) console.log(sizeReport(`areas/${name}`, content));
 for (const [name, content] of outlines) console.log(sizeReport(`outlines/${name}`, content));
 for (const [name, content] of letters) console.log(sizeReport(`a-to-z/${name}`, content));
+console.log(sizeReport('cities.json', cities));
