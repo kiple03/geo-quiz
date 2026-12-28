@@ -13,7 +13,7 @@ import {
 import type { Country, WorldTopology } from '../../../data/types';
 import { useNight } from '../../../map/paper/paperColors';
 import { globeLand } from '../../../screens/progress/globe/globeLand';
-import { motionEnabled, useMotion } from '../../../settings/motion';
+import { motionEnabled } from '../../../settings/motion';
 import { OCEAN_NAMES } from '../../globe/oceanNames';
 import { BallRenderer, canDrawBall, giveUpBall, sheetWidth, type Ring } from './ballRenderer';
 import { drawPlainBall } from './plainBall';
@@ -39,18 +39,6 @@ interface PrintedGlobeProps {
 }
 
 const TURN_MS = 950;
-/** How long it rests before it turns by itself: after a drag, and after a turn to a country. */
-const REST_MS = 2500;
-const REST_AFTER_TURN_MS = 3200;
-/** Degrees a ms, and the parallel it goes back to. */
-const IDLE_SPEED = 0.0045;
-const IDLE_LAT = 14;
-/**
- * Turning by itself, it is drawn anew only when its middle has moved this far (CSS px), as the home
- * page's globe is, and at most every other frame; between that the phone rests.
- */
-const IDLE_STEP_PX = 0.35;
-const IDLE_STEP_MS = 20;
 const MAX_LAT = 75;
 /** Degrees a drag over the whole ball turns it. */
 const DRAG_DEGREES = 115;
@@ -65,21 +53,18 @@ type Centre = [number, number];
 interface Turning {
   centre: Centre;
   glide: { at: (t: number) => Centre; start: number } | null;
-  /** Turns by itself from then on. */
-  restUntil: number;
   drag: { x: number; y: number; from: Centre } | null;
-  last: number;
 }
 
 /**
  * The globe a letter is played on (ADR 0077): one printed ball, the countries found on it in the
- * letter's colour. It turns slowly, and can be dragged. Decoration: the names beside it say the same.
+ * letter's colour. It turns to a country and can be dragged, and is drawn only then. Decoration: the
+ * names beside it say the same.
  */
 function PrintedGlobe({ world, countries, marks, ringed, names, ref }: PrintedGlobeProps) {
   const holderRef = useRef<HTMLDivElement>(null);
   const plainRef = useRef<HTMLCanvasElement>(null);
   const night = useNight();
-  const motion = useMotion();
   const [plain, setPlain] = useState(() => !canDrawBall());
   const [attempt, setAttempt] = useState(0);
   const worker = useRef<Worker | null>(null);
@@ -89,9 +74,7 @@ function PrintedGlobe({ world, countries, marks, ringed, names, ref }: PrintedGl
   const turning = useRef<Turning>({
     centre: [15, 18],
     glide: null,
-    restUntil: 0,
     drag: null,
-    last: 0,
   });
   /** Has it drawn anew in the next frame; does nothing while it is out of sight. */
   const redraw = useRef(() => {});
@@ -133,7 +116,6 @@ function PrintedGlobe({ world, countries, marks, ringed, names, ref }: PrintedGl
         now.glide = { at: geoInterpolate(now.centre, to), start: performance.now() };
       } else {
         now.centre = to;
-        now.restUntil = performance.now() + REST_AFTER_TURN_MS;
       }
       redraw.current();
     },
@@ -191,38 +173,24 @@ function PrintedGlobe({ world, countries, marks, ringed, names, ref }: PrintedGl
     painter.postMessage(job, { transfer: labels.map(({ image }) => image) });
   }, [placed, night, names, world, plain, attempt]);
 
-  // The frames, while the globe is on screen.
+  // The frames: only when something changed, and while the globe is on screen.
   useEffect(() => {
     const holder = holderRef.current;
     // jsdom has neither.
     if (!holder || typeof IntersectionObserver !== 'function') return;
     if (typeof ResizeObserver !== 'function') return;
     let frame = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     let inSight = false;
-    const stop = () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-    };
     const nextFrame = () => {
-      stop();
+      cancelAnimationFrame(frame);
       if (inSight) frame = requestAnimationFrame(step);
     };
     const step = (time: number) => {
       const now = turning.current;
-      const past = Math.min(100, Math.max(0, time - now.last));
-      now.last = time;
-      const idle = !plain && !now.drag && motionEnabled();
       if (now.glide) {
         const t = Math.min(1, Math.max(0, (time - now.glide.start) / TURN_MS));
         now.centre = now.glide.at(ease(t));
-        if (t === 1) {
-          now.glide = null;
-          now.restUntil = time + REST_AFTER_TURN_MS;
-        }
-      } else if (idle && time > now.restUntil) {
-        const [lon, lat] = now.centre;
-        now.centre = [lon + past * IDLE_SPEED, lat + (IDLE_LAT - lat) * past * 0.0003];
+        if (t === 1) now.glide = null;
       }
       const { colors, ...rest } = latest.current;
       if (colors && plain) {
@@ -233,11 +201,7 @@ function PrintedGlobe({ world, countries, marks, ringed, names, ref }: PrintedGl
         const red = (colors.red.match(/[\d.]+/g) ?? []).slice(0, 3).map((part) => +part / 255);
         renderer.current?.draw(now.centre, { ring: rest.ring, red, night: rest.night });
       }
-      // A timer, not a look at every frame, so that the phone rests in between.
       if (now.glide) nextFrame();
-      else if (idle) {
-        timer = setTimeout(nextFrame, Math.max(now.restUntil - time, idleStepMs(holder)));
-      }
     };
     redraw.current = nextFrame;
     const onScreen = new IntersectionObserver((entries) => {
@@ -249,11 +213,11 @@ function PrintedGlobe({ world, countries, marks, ringed, names, ref }: PrintedGl
     resized.observe(holder);
     return () => {
       redraw.current = () => {};
-      stop();
+      cancelAnimationFrame(frame);
       onScreen.disconnect();
       resized.disconnect();
     };
-  }, [plain, attempt, motion]);
+  }, [plain, attempt]);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     // The focus stays in the field, or a phone's keyboard would close.
@@ -276,8 +240,6 @@ function PrintedGlobe({ world, countries, marks, ringed, names, ref }: PrintedGl
   };
   const onPointerUp = () => {
     turning.current.drag = null;
-    turning.current.restUntil = performance.now() + REST_MS;
-    redraw.current();
   };
 
   return (
@@ -295,10 +257,6 @@ function PrintedGlobe({ world, countries, marks, ringed, names, ref }: PrintedGl
     </div>
   );
 }
-
-/** How long the globe takes to move its middle by `IDLE_STEP_PX` when it turns by itself. */
-const idleStepMs = ({ clientWidth }: HTMLElement) =>
-  Math.max(IDLE_STEP_MS, IDLE_STEP_PX / ((IDLE_SPEED * Math.PI) / 180) / (clientWidth / 2 || 1));
 
 /** The colour tokens as a canvas takes them. */
 function readColors(holder: HTMLElement): SheetColors {

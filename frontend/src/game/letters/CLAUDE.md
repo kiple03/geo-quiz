@@ -13,6 +13,6 @@ A collection, a game of its own (`OwnGame` with `collection`): on no leaderboard
 - `LetterPlay` stays mounted from letter to letter, so the globe does too: a new letter resets its state.
 - The screens and `globe/` are a file of their own that the home page doesn't download (`loadLetterScreens`). Import from
   them only there; what the tile, My scores or `games.ts` need stays small and outside.
-- `globe/` prints in a worker. Its sizes are for a map 4096 px wide; phones get 2048. Turning by itself it is drawn 20 to 35
-  times a second, not in every frame, and not at all out of sight: ask for a drawing with `redraw`.
+- `globe/` prints in a worker. Its sizes are for a map 4096 px wide; phones get 2048. It doesn't turn by itself
+  (Marius's choice) and is drawn only when something changes: ask for a drawing with `redraw`.
 - Two layouts, at 56rem: the globe beside the field, or above it. Check S (26) and O (1) at 375×640 and 1280×650.
