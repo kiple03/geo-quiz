@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
+import { useAtlasSearch } from '../../app/atlasSearch';
 import { scrollToTop } from '../../app/pageScroll';
 import type { City } from '../../data/cities';
 import { countryName, requireDataset, type GameData } from '../../data/load';
@@ -13,6 +14,7 @@ import PageTitle from '../../ui/PageTitle';
 import ScaleBar from '../../ui/ScaleBar';
 import { pageTitle } from '../../ui/titles';
 import RegionPicker from '../RegionPicker';
+import { roundConfigFromSearch, roundSearchFor } from '../settings';
 import ResultsRow from '../results/ResultsRow';
 import '../results/results.css';
 import type { ShownCities } from '../shownResults';
@@ -89,6 +91,9 @@ function CityResults({
   const onSaved = useCallback(() => setSavedAfter((performance.now() - shownAt) / 1000), [shownAt]);
   const newBest = savedAfter !== null && before !== undefined && isBetterScore(score, before);
   const [nextRegion, setNextRegion] = useState(region);
+  // This game has no territories: the home page keeps the setting it had.
+  const atlasSearch = useAtlasSearch();
+  const { territories } = roundConfigFromSearch('', new URLSearchParams(atlasSearch));
 
   // They open at the top; "Play again" has the focus all the same (ADR 0005).
   const playAgainRef = useRef<HTMLButtonElement>(null);
@@ -242,6 +247,16 @@ function CityResults({
             }}
           >
             Change level
+          </Link>
+          {/* Back to the home page with the region picked above chosen, as in the other games. */}
+          <Link
+            className="button"
+            to={{
+              pathname: '/',
+              search: roundSearchFor({ regions: nextRegion ? [nextRegion] : [], territories }),
+            }}
+          >
+            Back to the atlas
           </Link>
         </div>
       </div>
