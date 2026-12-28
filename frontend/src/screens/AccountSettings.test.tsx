@@ -2,6 +2,7 @@ import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AccountDetails } from '../data/account';
 import { ApiError } from '../data/api';
+import { heldCall } from '../test/heldCall';
 import { renderApp } from '../test/renderApp';
 
 /** The email and password sections of the account screen (ADR 0017). */
@@ -317,15 +318,10 @@ describe('the password section', () => {
   });
 
   it('stays open while saving, so its answer is never lost', async () => {
-    let answer: (error: unknown) => void = () => {};
+    const { call: changePassword, fail } = heldCall<void>();
     renderApp('/account', {
       auth: { getSession: loggedIn },
-      account: {
-        changePassword: () =>
-          new Promise<void>((_, reject) => {
-            answer = reject;
-          }),
-      },
+      account: { changePassword },
     });
     const user = userEvent.setup();
     const section = await change('wrong one', 'battery staple');
@@ -338,9 +334,7 @@ describe('the password section', () => {
     expect(deleteButton).toHaveAttribute('aria-expanded', 'false');
     expect(section.getByLabelText('Current password')).toBeInTheDocument();
 
-    await act(async () => {
-      answer(apiError(400, 'Some fields are invalid.', { currentPassword: 'is wrong' }));
-    });
+    await fail(apiError(400, 'Some fields are invalid.', { currentPassword: 'is wrong' }));
     expect(await section.findByText('Current password is wrong.')).toBeInTheDocument();
     expect(deleteButton).not.toHaveAttribute('aria-disabled');
   });

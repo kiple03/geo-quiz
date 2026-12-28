@@ -95,7 +95,7 @@ class VoyageService {
     VoyagePack pack = pack();
     LocalDate date = round.date();
     // Asked first: a repeat, e.g. after an answer that got lost, is fine at any time.
-    if (userId != null && !date.isAfter(packs.today())) {
+    if (userId != null && !date.isBefore(pack.start()) && !date.isAfter(packs.today())) {
       Optional<Result> before = saved(userId, date);
       if (before.isPresent()) {
         Day day = pack.on(date).orElseThrow(NoVoyageException::new);
@@ -141,10 +141,11 @@ class VoyageService {
    * server gives out a day's questions only on that day.
    */
   private void requireOpen(FinishRequest round) {
-    if (round.date().equals(packs.today())) return;
-    Instant end = endOf(round.date());
-    Instant now = clock.instant();
-    if (!now.isBefore(end) && now.isBefore(end.plus(GRACE))) return;
+    LocalDate date = round.date();
+    LocalDate today = packs.today();
+    if (date.equals(today)) return;
+    if (date.equals(today.minusDays(1)) && clock.instant().isBefore(endOf(date).plus(GRACE)))
+      return;
     throw new InvalidFieldsException(Map.of("date", "is not a day that can be finished now"));
   }
 

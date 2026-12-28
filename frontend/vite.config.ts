@@ -19,5 +19,12 @@ export default defineConfig({
     setupFiles: './src/setupTests.ts',
     // Stylesheets are empty in tests, but for a test that reads one as text (fonts.test.ts).
     css: { include: [/\.css\?raw$/] },
+    // A fresh page per test file without a new worker for each: half the time of the default.
+    // The files' memory adds up in a worker, so it is replaced when it has used this much.
+    // Vitest's own limit is a share of all the machine's memory.
+    pool: 'vmThreads',
+    vmMemoryLimit: '500MB',
+    // Only ends a test that is stuck: on a busy machine a good one can take over 5 s.
+    testTimeout: 20_000,
   },
 });
