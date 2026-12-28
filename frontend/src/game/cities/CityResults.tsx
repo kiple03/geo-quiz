@@ -29,7 +29,7 @@ import CityMap from './CityMap';
 import { isBetterScore, isFound, kmOf, scoreOf, segmentsOf } from './cityRound';
 import type { CityRound, CityScore } from './cityRound';
 import CitySaveNote from './CitySaveNote';
-import { ignoreHeldEnter } from './heldEnter';
+import { ignoreHeldEnter } from '../heldEnter';
 import { kmText, triesAndKm } from './kmText';
 import { useRegionOnMap } from './useRegionOnMap';
 

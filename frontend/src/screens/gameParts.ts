@@ -7,6 +7,7 @@ import AreasHomeTile from './home/AreasHomeTile';
 import CitiesHomeTile from './home/CitiesHomeTile';
 import FillHomeTile from './home/FillHomeTile';
 import LettersHomeTile from './home/LettersHomeTile';
+import OverlandHomeTile from './home/OverlandHomeTile';
 import AreasCard from './leaderboard/AreasCard';
 import type { CardBoard } from './leaderboard/boardsLinks';
 import { cardOf } from './leaderboard/fillBoardShape';
@@ -14,6 +15,7 @@ import AreasLine from './scores/AreasLine';
 import CitiesLine from './scores/CitiesLine';
 import FillLine from './scores/FillLine';
 import LettersLine from './scores/LettersLine';
+import OverlandLine from './scores/OverlandLine';
 
 /**
  * What a game of its own shows on the pages that all games share (ADR 0074). A game of rounds
@@ -68,4 +70,5 @@ export const gameParts: Readonly<Record<OwnGameId, GameParts>> = {
   areas: { HomeTile: AreasHomeTile, ScoresLine: AreasLine, board: { Card: AreasCard } },
   letters: { HomeTile: LettersHomeTile, ScoresLine: LettersLine },
   cities: { HomeTile: CitiesHomeTile, ScoresLine: CitiesLine },
+  overland: { HomeTile: OverlandHomeTile, ScoresLine: OverlandLine },
 };

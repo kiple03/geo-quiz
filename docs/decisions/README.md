@@ -85,4 +85,5 @@ supersede it with a new one.
 | [0077](0077-a-to-z.md)                                | A to Z: collect the letters                                   | Accepted                                          |
 | [0078](0078-find-the-city.md)                         | Find the city: point at a city on the map                     | Accepted                                          |
 | [0079](0079-log-out-hides-the-round.md)               | Log out hides the player's unfinished round                   | Accepted                                          |
+| [0080](0080-overland.md)                              | Overland: travel by naming neighbouring countries             | Accepted                                          |
 | [0081](0081-no-http-3.md)                             | No HTTP/3 for now                                             | Accepted                                          |

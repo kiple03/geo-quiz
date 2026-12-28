@@ -102,6 +102,8 @@ need Docker running.
   or not. Its results are on no leaderboard, so the server takes the browser's word for them.
 - Find the city (ADR 0078) keeps a row per region and level: the best, scored here from the guesses. `POST
 /api/cities/games` counts its games in the same way. `CityLevel` holds the levels' distances, as `cityRules.ts` does.
+- Overland (ADR 0080) keeps the best per length. `OverlandService` makes the journey again from the countries named to score
+  it, so keep `Borders` and `JourneyLength` in step with `game/overland/routes.ts`. `POST /api/overland/games` counts its games.
 
 ## Rate limits (ADR 0015)
 

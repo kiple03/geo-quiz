@@ -241,6 +241,20 @@ class StatisticsApiTests {
   }
 
   @Test
+  void aPlayerOfOnlyOverlandIsPlayingToo() {
+    BrowserClient admin = admin();
+    long ida = player("Ida", startOf(TODAY));
+    jdbc.sql(
+            """
+            INSERT INTO overland_bests (user_id, length, extra, duration_ms)
+            VALUES (:user, 'long', 1, 90000)
+            """)
+        .param("user", ida)
+        .update();
+    assertThat(admin.get("/api/statistics").json().get("activePlayers").asInt()).isEqualTo(1);
+  }
+
+  @Test
   void theFirstAccountsDaysStayKnownWithoutIt() {
     BrowserClient admin = admin();
     LocalDate day = TODAY.minusDays(20);

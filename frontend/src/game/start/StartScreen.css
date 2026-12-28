@@ -31,6 +31,10 @@
   --start-tint: var(--tint-pink);
 }
 
+.start-screen.tint-sand {
+  --start-tint: var(--tint-sand);
+}
+
 .start-screen.tint-mint {
   --start-tint: var(--tint-mint);
 }
