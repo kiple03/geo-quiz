@@ -73,7 +73,7 @@ describe('Name the outline', () => {
     expect(await screen.findByText(/to save this round/)).not.toHaveTextContent('globe');
   });
 
-  it('names the country after a wrong answer', async () => {
+  it('shows both shapes and names after a wrong answer', async () => {
     const user = await start('/play/outline-name', 'Country with this outline');
     const asked = countryOf(sheet());
     const wrong = countries.find(
@@ -81,6 +81,23 @@ describe('Name the outline', () => {
     )!;
     await user.click(screen.getByRole('button', { name: wrong.name }));
     expect(screen.getByRole('status')).toHaveTextContent(`Not quite. The answer is ${asked.name}.`);
+    expect(sheet()).toHaveAccessibleName(
+      `Outline of ${asked.name}, beside your answer, ${wrong.name}`,
+    );
+    const [right, answered] = sheet().children;
+    expect([countryOf(right), right.textContent]).toEqual([asked, `✓ ${asked.name}`]);
+    expect([countryOf(answered), answered.textContent]).toEqual([wrong, `✗ ${wrong.name}`]);
+    // The next question has one shape again.
+    await user.keyboard('{Enter}');
+    expect(sheet()).toHaveAccessibleName('The outline to name');
+  });
+
+  it.each(['nowhere', 'Nauru'])('keeps the one shape after typing "%s"', async (text) => {
+    const user = await start('/play/outline-name?answer=type', 'Country with this outline');
+    const { name } = countryOf(sheet());
+    await user.type(screen.getByRole('textbox'), `${text}{Enter}`);
+    expect(screen.getByRole('status')).toHaveTextContent('Not quite.');
+    expect(sheet()).toHaveAccessibleName(`Outline of ${name}`);
   });
 
   it('takes a typed name', async () => {

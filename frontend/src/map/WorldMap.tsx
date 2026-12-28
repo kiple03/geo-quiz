@@ -23,6 +23,7 @@ import {
 } from './geometry';
 import { cull, culledPaths, playAgain, showSecondCopy } from './cull';
 import { ARROW_KEYS, nearestTo, nextInDirection } from './keyboardNav';
+import { resetLabelOf } from './phoneWorld';
 import PointedPicture from './PointedPicture';
 import {
   DOT_RADIUS,
@@ -954,7 +955,7 @@ function WorldMap({
       </p>
       {!fixed && (
         <ZoomButtons
-          resetLabel={homeArea ? 'Show the whole region' : 'Show the whole map'}
+          resetLabel={resetLabelOf(homeArea)}
           onZoomIn={zoom.zoomIn}
           onZoomOut={zoom.zoomOut}
           onReset={zoom.reset}

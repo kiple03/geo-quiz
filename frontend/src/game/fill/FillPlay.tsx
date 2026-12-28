@@ -16,6 +16,7 @@ import { fillBestFor, isBetterFill, type SavedFill } from '../../data/fillResult
 import { requireDataset, type GameData } from '../../data/load';
 import type { Country } from '../../data/types';
 import DegreeFrame from '../../ui/DegreeFrame';
+import { PHONE_WORLD_STYLE, usePhoneWorld } from '../../map/phoneWorld';
 import { AREA_WORDS } from '../areas/areaGames';
 import MapPanels from '../areas/MapPanels';
 import { randomUuid } from '../engine/random';
@@ -334,6 +335,7 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   const foundCount = game.found.length;
   const found = useMemo(() => game.found.map((f) => f.id), [game.found]);
   const isWorld = settings.region === null && !areas;
+  const phoneWorld = usePhoneWorld(isWorld);
   const regions = useMemo<RegionFound[]>(
     () =>
       REGIONS.map(({ name, label }) => ({
@@ -384,7 +386,12 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   if (ownerLeft && !ended) return <Navigate to={startPage} replace />;
   return (
     // Capture: d3-zoom stops the event at the map.
-    <div ref={sectionRef} className={classes} onMouseDownCapture={keepFocus}>
+    <div
+      ref={sectionRef}
+      className={classes}
+      style={phoneWorld && PHONE_WORLD_STYLE}
+      onMouseDownCapture={keepFocus}
+    >
       <header className="fill-head">
         <h1 className="fill-title">{FILL_TITLE}</h1>
         <p className="fill-area note">{fillAreaLabel(settings)}</p>
@@ -542,7 +549,7 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
               missed={missed}
               picked={picked}
               onPick={ended ? pick : undefined}
-              homeArea={settings.region ? findRegionByName(settings.region)?.frame : undefined}
+              homeArea={settings.region ? findRegionByName(settings.region)?.frame : phoneWorld}
               label={
                 boxed
                   ? 'More of your map'

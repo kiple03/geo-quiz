@@ -23,6 +23,7 @@ import {
   type GeoBox,
   type MapShape,
 } from '../../map/geometry';
+import { resetLabelOf } from '../../map/phoneWorld';
 import { useMapDetail } from '../../map/useMapDetail';
 import { useMapZoom, type MapView } from '../../map/useMapZoom';
 import { needsSecondCopy, nearestX } from '../../map/wrap';
@@ -528,7 +529,7 @@ function FillMap({
       )}
       {!fixed && (
         <ZoomButtons
-          resetLabel={homeArea ? 'Show the whole region' : 'Show the whole map'}
+          resetLabel={resetLabelOf(homeArea)}
           onZoomIn={zoom.zoomIn}
           onZoomOut={zoom.zoomOut}
           onReset={zoom.reset}
