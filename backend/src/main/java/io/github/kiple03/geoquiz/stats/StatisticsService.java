@@ -30,6 +30,14 @@ class StatisticsService {
        UNION ALL SELECT 'daily-voyage', user_id, saved_at FROM voyage_rounds) AS games
       """;
 
+  /** Those who played: also A to Z, which keeps no row per game (its games are counted apart). */
+  private static final String PLAYED =
+      """
+      (SELECT user_id, saved_at FROM %s
+       UNION ALL SELECT user_id, updated_at FROM letter_results) AS played
+      """
+          .formatted(GAMES);
+
   /**
    * How often something happened on a day.
    *
@@ -82,7 +90,7 @@ class StatisticsService {
             .list()
             .getFirst();
     long active =
-        jdbc.sql("SELECT count(DISTINCT user_id) FROM " + GAMES + " WHERE saved_at >= :from")
+        jdbc.sql("SELECT count(DISTINCT user_id) FROM " + PLAYED + " WHERE saved_at >= :from")
             .param("from", startOf(today.minusDays(ACTIVE_DAYS - 1)))
             .query(Long.class)
             .single();
