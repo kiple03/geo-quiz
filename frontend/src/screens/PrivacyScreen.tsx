@@ -84,11 +84,11 @@ function PrivacyScreen() {
       <h2>In your browser</h2>
       <p>
         Two cookies, used only to keep you logged in and to protect forms. Your settings, the round
-        you are playing or last finished, the region you picked, the way back between pages, whether
-        you have seen the intro and whether there was a Daily voyage are kept in the browser’s own
-        storage. None of it is sent anywhere until you save a round, except what is needed to tell
-        you its place, as above. A Daily voyage you finish while logged out stays there until the
-        next one, and is saved if you log in before that.
+        you are playing or last finished, who logged out in this tab, the region you picked, the way
+        back between pages, whether you have seen the intro and whether there was a Daily voyage are
+        kept in the browser’s own storage. None of it is sent anywhere until you save a round,
+        except what is needed to tell you its place, as above. A Daily voyage you finish while
+        logged out stays there until the next one, and is saved if you log in before that.
       </p>
 
       <h2>Who handles the data</h2>

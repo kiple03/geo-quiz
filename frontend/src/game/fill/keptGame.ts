@@ -1,3 +1,4 @@
+import { ownedBy } from '../pendingRound';
 import { sameSettings } from './fillSettings';
 import type { FillGame, FillSettings } from './fillGame';
 
@@ -52,16 +53,6 @@ export function keepFinishedFill(game: FillGame, resultId: string, owner?: strin
   write({ kind: 'finished', game, resultId, owner });
 }
 
-/**
- * Whether `player` may go on with a game: their own, one of nobody known, or any while it isn't
- * known who plays (the server can't be reached, a login that ended), like a round (ADR 0029).
- * Usernames match regardless of case, like logging in.
- */
-const ownedBy = (kept: KeptFill, player: string | undefined) =>
-  kept.owner === undefined ||
-  player === undefined ||
-  kept.owner.toLowerCase() === player.toLowerCase();
-
 /** The game left with these settings, for this player (undefined: not known). */
 export function playingFillFor(settings: FillSettings, player: string | undefined) {
   const kept = read();
@@ -102,6 +93,15 @@ export function finishedFillFor(settings: FillSettings, player: string) {
 export function dropFinishedFill(): void {
   if (read()?.kind === 'finished') dropKeptFill();
 }
+
+/** Drops this finished game if it is still the one kept: the player may have begun another. */
+export function dropFinishedFillOf(resultId: string): void {
+  const kept = read();
+  if (kept?.kind === 'finished' && kept.resultId === resultId) dropKeptFill();
+}
+
+/** Whether a game is being played, so one that ended before it isn't kept in its place. */
+export const isPlayingFill = () => read()?.kind === 'playing';
 
 /** Drops a game kept for this player: a new account of the same name isn't theirs. */
 export function dropKeptFillOwnedBy(username: string): void {

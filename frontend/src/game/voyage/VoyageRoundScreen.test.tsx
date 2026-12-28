@@ -7,6 +7,7 @@ import { createTrialVoyageApi } from '../../data/voyageTrial/trialVoyage';
 import '../../data/voyageTrial/trialArrival';
 import { fixtureCountries, fixtureLoaders } from '../../test/fixtures';
 import { fakeClock } from '../../test/clock';
+import { logOutFromHeader } from '../../test/accountMenu';
 import { renderApp } from '../../test/renderApp';
 import {
   clearKeptVoyage,
@@ -147,6 +148,16 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
     vi.restoreAllMocks();
     dropKeptVoyageOwnedBy('ANN');
     expect(playingVoyage('Ann')).toBeUndefined();
+  });
+
+  it('gives no second try to a player who logs out in it (ADR 0079)', async () => {
+    const voyage = await server();
+    renderApp('/play/voyage', { voyage, auth: ann });
+    await answerFirst();
+    await logOutFromHeader(user);
+    await screen.findByRole('link', { name: 'Log in' });
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+    expect(playingVoyage(undefined)?.owner).toBe('Ann');
   });
 
   it('gives no second round to a player who finished', async () => {

@@ -35,7 +35,7 @@ supersede it with a new one.
 | [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Partly superseded by 0061                         |
 | [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Partly superseded by 0046                         |
 | [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Partly superseded by 0040, 0051                   |
-| [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Partly superseded by 0052                         |
+| [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Partly superseded by 0052 and 0079                |
 | [0030](0030-favicon.md)                               | The favicon: a small atlas globe                              | Accepted                                          |
 | [0031](0031-page-titles-and-meta.md)                  | Page titles, description, theme-color, icons and share image  | Partly superseded by 0033                         |
 | [0032](0032-error-page.md)                            | The error page: run aground, Try again reloads                | Accepted                                          |
@@ -82,3 +82,4 @@ supersede it with a new one.
 | [0074](0074-one-list-of-games.md)                     | One list of games that every page reads                       | Accepted                                          |
 | [0075](0075-states-and-counties-board.md)             | The leaderboard of States and counties is for finding         | Accepted                                          |
 | [0076](0076-outlines.md)                              | Outlines: a country from its shape alone                      | Accepted                                          |
+| [0079](0079-log-out-hides-the-round.md)               | Log out hides the player's unfinished round                   | Accepted                                          |

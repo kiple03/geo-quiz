@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { authApi, type AuthApi, type SessionUser } from '../data/auth';
+import { noteLoggedIn, noteLoggedOut } from './loggedOut';
 import { AuthContext, type AuthContextValue, type AuthState } from './authContext';
 
 /**
@@ -35,7 +36,10 @@ export function AuthProvider({ children, api = authApi }: AuthProviderProps) {
         current.status === 'loading' || current.status === 'unavailable' ? next : current,
       );
     return initialApi.getSession().then(
-      (user) => settle(user ? { status: 'user', user } : { status: 'anonymous' }),
+      (user) => {
+        if (user) noteLoggedIn(user.username);
+        settle(user ? { status: 'user', user } : { status: 'anonymous' });
+      },
       () => settle({ status: 'unavailable' }),
     );
   }, [initialApi]);
@@ -79,6 +83,7 @@ export function AuthProvider({ children, api = authApi }: AuthProviderProps) {
 
   const value = useMemo<AuthContextValue>(() => {
     const loggedIn = (user: SessionUser) => {
+      noteLoggedIn(user.username);
       setState({ status: 'user', user });
       return user;
     };
@@ -88,6 +93,8 @@ export function AuthProvider({ children, api = authApi }: AuthProviderProps) {
       login: (credentials) => initialApi.login(credentials).then(loggedIn),
       logout: async () => {
         await initialApi.logout();
+        // Before the state changes: what is drawn then asks for it (ADR 0079).
+        if (state.status === 'user') noteLoggedOut(state.user.username);
         setState({ status: 'anonymous' });
       },
       deleteAccount: async (password) => {

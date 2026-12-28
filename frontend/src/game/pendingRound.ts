@@ -1,3 +1,4 @@
+import { hasLoggedOut } from '../auth/loggedOut';
 import type { RoundState } from './engine/round';
 import {
   isAnswerMethod,
@@ -144,8 +145,17 @@ export const sameSettings = (kept: RoundSettings, config: RoundSettings) =>
   kept.answerMethod === config.answerMethod &&
   roundSearchFor(kept) === roundSearchFor(config);
 
-/** A round with a known player is only for them; usernames match regardless of case. */
+/**
+ * Whether `username` (undefined: nobody is logged in, or it isn't known) may have what the tab
+ * keeps: their own, one of nobody known, or anyone's while nobody is logged in (a login that
+ * ended, a server that can't be reached), unless its player pressed Log out (ADR 0079).
+ */
 export const ownedBy = (slot: { owner?: string }, username: string | undefined) =>
+  notSomeoneElses(slot, username) &&
+  (username !== undefined || slot.owner === undefined || !hasLoggedOut(slot.owner));
+
+/** The same, also after Log out. Usernames match regardless of case. */
+export const notSomeoneElses = (slot: { owner?: string }, username: string | undefined) =>
   slot.owner === undefined ||
   username === undefined ||
   slot.owner.toLowerCase() === username.toLowerCase();
@@ -160,6 +170,12 @@ export function pendingRoundFor(config: RoundConfig, username: string): PendingR
   if (slot?.kind !== 'finished') return undefined;
   if (!sameSettings(slot.result.config, config) || !ownedBy(slot, username)) return undefined;
   return withoutKind(slot);
+}
+
+/** Whether the player has begun another round since this one: an answer to a save may be late. */
+export function hasBegunAnother(roundId: string): boolean {
+  const slot = readSlot();
+  return slot?.kind === 'playing' && slot.roundId !== roundId;
 }
 
 /**

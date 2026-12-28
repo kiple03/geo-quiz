@@ -1,13 +1,14 @@
 import type { FinishedVoyageRound, VoyageQuestion, VoyageRound } from '../../data/voyage';
 import type { RoundState } from '../engine/round';
 import { findGameMode } from '../modes/registry';
-import { isAnswerRecord, ownedBy, parseRoundState } from '../pendingRound';
+import { isAnswerRecord, notSomeoneElses, parseRoundState } from '../pendingRound';
 
 /**
  * The day's round of the Daily voyage, kept in this browser (ADR 0068): there is one try a day, so
  * closing the tab must not give a new one. One slot, which holds the round being played, or the
  * finished one until the server has saved it. A logged-out player's finished round stays: it
- * shows their arrival again, and is saved if they log in the same day.
+ * shows their arrival again, and is saved if they log in the same day. Log out doesn't hide it, as
+ * it does other rounds (ADR 0079): that would give a second try.
  */
 export interface PlayingVoyage extends VoyageRound {
   state: RoundState;
@@ -78,7 +79,7 @@ export function clearKeptVoyage(): void {
 /** The round `username` (undefined: not logged in) left, while it can still be finished. */
 export function playingVoyage(username: string | undefined): PlayingVoyage | undefined {
   const slot = readSlot();
-  return slot?.kind === 'playing' && ownedBy(slot, username) && Date.now() < slot.until
+  return slot?.kind === 'playing' && notSomeoneElses(slot, username) && Date.now() < slot.until
     ? slot
     : undefined;
 }
@@ -91,7 +92,7 @@ export function finishedVoyage(username: string | undefined): FinishedVoyage | u
   const slot = readSlot();
   const grace = username === undefined ? 0 : GRACE_MS;
   return slot?.kind === 'finished' &&
-    ownedBy(slot, username) &&
+    notSomeoneElses(slot, username) &&
     Date.now() < (slot.shownUntil ?? Infinity) + grace
     ? slot
     : undefined;
