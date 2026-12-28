@@ -26,10 +26,13 @@ class GameModesTests {
   private static final Pattern ID = Pattern.compile("^\s*id: '([^']+)',", Pattern.MULTILINE);
   private static final Pattern METHODS =
       Pattern.compile("^\\s*answerMethods: \\[([^\\]]*)\\],", Pattern.MULTILINE);
+  private static final Pattern RANKED =
+      Pattern.compile("^\\s*ranked: \\[([^\\]]*)\\],", Pattern.MULTILINE);
 
   @Test
   void listsEveryFrontendModeWithItsAnswerMethods() throws IOException {
     Map<String, List<String>> frontend = new HashMap<>();
+    Map<String, List<String>> ranked = new HashMap<>();
     try (Stream<Path> dirs = Files.list(MODES)) {
       for (Path mode : dirs.map(dir -> dir.resolve("mode.ts")).filter(Files::exists).toList()) {
         String source = Files.readString(mode);
@@ -37,15 +40,21 @@ class GameModesTests {
         Matcher methods = METHODS.matcher(source);
         assertThat(id.find()).as("an id in %s", mode).isTrue();
         assertThat(methods.find()).as("answerMethods in %s", mode).isTrue();
-        frontend.put(
-            id.group(1),
-            Arrays.stream(methods.group(1).split(","))
-                .map(method -> method.strip().replace("'", ""))
-                .toList());
+        frontend.put(id.group(1), namesIn(methods.group(1)));
+        Matcher some = RANKED.matcher(source);
+        if (some.find()) ranked.put(id.group(1), namesIn(some.group(1)));
       }
     }
 
     assertThat(frontend).hasSizeGreaterThanOrEqualTo(5);
     assertThat(GameModes.METHODS).isEqualTo(frontend);
+    assertThat(GameModes.RANKED).isEqualTo(ranked);
+  }
+
+  private static List<String> namesIn(String list) {
+    return Arrays.stream(list.split(","))
+        .map(name -> name.strip().replace("'", ""))
+        .filter(name -> !name.isEmpty())
+        .toList();
   }
 }

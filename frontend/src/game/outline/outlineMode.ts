@@ -16,9 +16,9 @@ export const outlineMode = (settings: OutlineModeSettings): GameMode => ({
   datasets: ['outlines'],
   offGlobe: true,
   questionPool: outlinePool,
-  // The home tile's country, and never a few dots as an option: the clearest of the shapes.
+  // The home tile's country (of several regions the first one's, as it has to be in one), and never a few dots as an option: the clearest of the shapes.
   example: (data, regions) => {
-    const region = regions.length === 1 ? findRegionByName(regions[0]) : undefined;
+    const region = regions.length > 0 ? findRegionByName(regions[0]) : undefined;
     const outlines = requireDataset(data, 'outlines');
     return {
       asked: tileSample(region?.slug ?? null).outline,

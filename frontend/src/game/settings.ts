@@ -11,7 +11,9 @@ import {
   type AnswerMethod,
   type RoundConfig,
 } from './engine/types';
+import type { RoundsGame } from './games';
 import { findGameMode } from './modes/registry';
+import type { GameModeInfo } from './modes/types';
 import { findRegionByName, findRegionBySlug, REGIONS } from './regions';
 
 /**
@@ -73,10 +75,26 @@ export const ANSWER_METHOD_LABELS: Readonly<Record<AnswerMethod, string>> = {
   type: 'Typing',
 };
 
+/** The answer methods of a mode that have leaderboards (ADR 0076). */
+export const rankedMethods = ({ ranked, answerMethods }: GameModeInfo): readonly AnswerMethod[] =>
+  ranked ?? answerMethods;
+
+/** The title of the one question of a game that has leaderboards; undefined if all of them have. */
+export function rankedTitle({ modes }: Pick<RoundsGame, 'modes'>): string | undefined {
+  const ranked = modes.filter((mode) => rankedMethods(mode).length > 0);
+  return ranked.length < modes.length ? ranked[0]?.title : undefined;
+}
+
+/** Whether rounds of a mode answered like this can be on a leaderboard; not for an unknown mode. */
+export function isRanked(modeId: string, answerMethod: AnswerMethod): boolean {
+  const mode = findGameMode(modeId);
+  return mode !== undefined && rankedMethods(mode).includes(answerMethod);
+}
+
 /**
  * The leaderboard for a round of `modeId` answered by `answerMethod` on `regions` (ADRs
  * 0014, 0022), e.g. `/leaderboard/capital?region=europe&answer=type`. Undefined for
- * several regions or with territories: such rounds are on no board (ADR 0046).
+ * several regions, with territories (ADR 0046) or a way to play without boards (ADR 0076).
  */
 export function leaderboardLink(
   modeId: string,
@@ -84,7 +102,7 @@ export function leaderboardLink(
   regions: readonly string[],
   territories = false,
 ): { pathname: string; search: string } | undefined {
-  if (regions.length > 1 || territories) return undefined;
+  if (regions.length > 1 || territories || !isRanked(modeId, answerMethod)) return undefined;
   return {
     pathname: `/leaderboard/${modeId}`,
     search: roundSearchFor({ modeId, answerMethod, regions }),

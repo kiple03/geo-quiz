@@ -30,8 +30,11 @@ points to fill a screen, and a country's far parts would make the rest of it tin
   - Nauru and nine territories have no good shape in either source and aren't in the game (`NO_OUTLINE`).
 - **It counts on no globe** ([0057](0057-my-page-and-the-progress-globe.md)): the globe keeps its three maps. The server
   answers a saved round with `globe: null`, and the results don't mention it.
-- **On the leaderboards** it has a mountain and boards per region like the other games on the world's countries,
-  with lighthouses as its picture. It is under "Other modes" on the home page, so `apart` is now the game's own.
+- **One leaderboard**, for the main way to play: naming the outline by picking from four, for the world and each region,
+  with a mountain of its own and lighthouses as its picture. The other ways to play count for the player's own bests only
+  (`ranked` on the frontend's modes, `RANKED` in the backend's `GameModes`). The owner wants this for new games in
+  general: one leaderboard at most, not one for every question and answer method. The game is among "Other modes" on the
+  home page, so `apart` (no mountain) is now the game's own.
 
 Rejected: OpenStreetMap for every country (its coasts are cut and its borders drawn otherwise than on our maps, and it is
 much larger), and finer shapes on the maps too, which every player would download.

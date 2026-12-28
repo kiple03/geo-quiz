@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useId, useMemo, type CSSProperties } from 'react';
 import { seededRng } from '../../game/engine/random';
 import { worldGames } from '../../game/games';
 import Ink from '../../ui/Ink';
@@ -85,7 +85,11 @@ function MountainRange({
   const { width, height, base } = drawing;
   const { far, mountains } = useMemo(() => engraveRange(drawing), [drawing]);
   return (
-    <div className="mountain-range" aria-hidden="true">
+    <div
+      className="mountain-range"
+      style={{ '--mountains': worldGames.length } as CSSProperties}
+      aria-hidden="true"
+    >
       <div className="mountain-range-picture">
         <svg viewBox={`0 0 ${width} ${height}`} focusable="false">
           <g className="mountain-far">

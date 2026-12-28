@@ -7,6 +7,7 @@ import { fakeClock } from '../../test/clock';
 import { fixtureCountries } from '../../test/fixtures';
 import { renderApp } from '../../test/renderApp';
 import { findGameMode } from '../modes/registry';
+import { leaderboardLink } from '../settings';
 
 fakeClock();
 
@@ -95,7 +96,7 @@ describe('The example on the start screen', () => {
     [[], 'ITA'],
     [['Africa'], 'ZAF'],
     [['Oceania'], 'NZL'],
-    [['Africa', 'Oceania'], 'ITA'],
+    [['Oceania', 'Africa'], 'NZL'],
   ])('asks about a country with a clear shape: %j', (regions, asked) => {
     const dots = { width: 9, height: 9, d: 'M0 0h1v1z', scattered: true } as const;
     const example = findGameMode('outline-pick')!.example!(
@@ -126,5 +127,29 @@ describe('Pick the outline', () => {
     expect(screen.getByRole('status')).toHaveTextContent(`Not quite: you picked ${name}.`);
     expect(screen.getByRole('button', { name: `${name}, your answer` })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: `${asked}, right answer` })).toBeInTheDocument();
+  });
+});
+
+describe('The leaderboard of Outlines', () => {
+  it('is only for naming, picking from four', () => {
+    expect(leaderboardLink('outline-name', 'pick', ['Asia'])?.pathname).toBe(
+      '/leaderboard/outline-name',
+    );
+    expect(leaderboardLink('outline-name', 'type', [])).toBeUndefined();
+    expect(leaderboardLink('outline-pick', 'pick', [])).toBeUndefined();
+  });
+
+  it('says on the start screen which rounds are on none', async () => {
+    renderApp('/games/outline-name?answer=type');
+    expect(await screen.findByText(/are on no leaderboard/)).toBeInTheDocument();
+  });
+
+  it('opens from a link to a question without one, and has no choices', async () => {
+    renderApp('/leaderboard/outline-pick');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Outlines Name the outline' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Typing' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Pick the outline' })).toBeNull();
   });
 });

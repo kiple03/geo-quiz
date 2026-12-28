@@ -38,6 +38,19 @@ public final class GameModes {
 
   public static final Set<String> IDS = METHODS.keySet();
 
+  /**
+   * The answer methods with leaderboards, for the modes where that isn't all of them (ADR 0076);
+   * rounds of the others only count for the player's own bests.
+   */
+  static final Map<String, List<String>> RANKED =
+      Map.of("outline-name", List.of(PICK), "outline-pick", List.of());
+
+  /** Whether rounds of {@code modeId} answered by {@code method} can be on a leaderboard. */
+  public static boolean isRanked(String modeId, String method) {
+    return offers(modeId, method)
+        && RANKED.getOrDefault(modeId, METHODS.get(modeId)).contains(method);
+  }
+
   /** Whether {@code modeId} is a known mode that offers {@code method}. */
   public static boolean offers(String modeId, String method) {
     return METHODS.getOrDefault(modeId, List.of()).contains(method);

@@ -23,6 +23,11 @@ export interface GameModeInfo {
    */
   answerMethods: readonly [AnswerMethod, ...AnswerMethod[]];
   /**
+   * The answer methods with leaderboards, all if left out; the others only count for the player's
+   * own bests (ADR 0076). In step with the backend's `GameModes.RANKED`.
+   */
+  ranked?: readonly AnswerMethod[];
+  /**
    * What a round is like with each answer method the mode offers, for its start screen,
    * e.g. "A country is named. Click it on the map." (one per method, tested).
    */

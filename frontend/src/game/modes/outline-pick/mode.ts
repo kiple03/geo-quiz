@@ -6,6 +6,7 @@ export const outlinePickMode = outlineMode({
   id: 'outline-pick',
   title: 'Pick the outline',
   answerMethods: ['pick'],
+  ranked: [],
   descriptions: { pick: 'A country is named. Pick its outline from four.' },
   Play: OutlinePickPlay,
 });
