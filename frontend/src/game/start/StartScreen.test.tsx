@@ -184,22 +184,6 @@ describe('StartScreen (ADR 0018, Screens)', () => {
     expect(within(specimen as HTMLElement).getByText(/Alphaland/)).toBeInTheDocument();
   });
 
-  it('leaves the sample question out on a phone, so the start button comes up', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('max-width'),
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
-    try {
-      const { container } = renderApp('/games/flag-pick');
-      await act(async () => {});
-      expect(container.querySelector('.specimen')).not.toBeInTheDocument();
-      expect(startLink()).toBeInTheDocument();
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
   it('names no territories on the start page of Outlines', async () => {
     const gammaland = { ...fixtureCountries[0], id: 'GGG', name: 'Gammaland', isCountry: false };
     renderApp('/games/outline-name?region=europe', {

@@ -22,7 +22,6 @@ import { formatScoreAndTime } from '../../screens/format';
 import { regionsLabel } from '../regions';
 import ChipPicker from '../../ui/ChipPicker';
 import Glide from '../../ui/Glide';
-import { useNarrow } from '../../ui/useNarrow';
 import AnswerChoice from './AnswerChoice';
 import CountriesChoice from './CountriesChoice';
 import RegionPicker from '../RegionPicker';
@@ -54,8 +53,6 @@ function StartScreen() {
   const bests = usePlayerBests();
   const waiting = useWaitingRound();
   const speedrun = useSpeedrun();
-  // A phone has no room for the sample question: it would push the start button far down.
-  const narrow = useNarrow();
 
   if (!mode || !game) {
     return (
@@ -209,9 +206,7 @@ function StartScreen() {
           />
           {specimen ? (
             <div className="start-columns">
-              {/* Left out on a phone, inside the same wrappers: crossing the width keeps the
-                  focus on a chip. */}
-              {!narrow && <Specimen mode={mode} answerMethod={answerMethod} regions={regions} />}
+              <Specimen mode={mode} answerMethod={answerMethod} regions={regions} />
               <div>
                 {choices}
                 {waitingNote}
