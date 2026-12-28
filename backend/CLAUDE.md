@@ -87,6 +87,14 @@ need Docker running.
   Oslo. `dev-voyage` is a made-up week without a `start`, which only `geoquiz.voyage.try-out` allows.
 - `Streaks` (pure) works out days in a row and days off.
 
+## Totals per day (ADR 0070)
+
+- `stats/DailyCounts` counts visits and games finished logged out, in memory, saved every minute to
+  `daily_counts`. Only numbers, never anything about who: the privacy page promises it.
+- A visit is `GET /api/session?visit=true`, asked once when the site opens. A logged-out game is counted
+  by the `/place` endpoints and by `POST /api/voyage/round` unless `?again=true`. Saved games and accounts
+  are counted from their own tables.
+
 ## Rate limits (ADR 0015)
 
 - `security/RequestLimitFilter` takes every request (but health checks and the voyage's pictures) from one roomy limit,

@@ -13,6 +13,7 @@ import io.github.kiple03.geoquiz.auth.AuthRequests.UserResponse;
 import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
 import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
+import io.github.kiple03.geoquiz.stats.DailyCounts;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -30,6 +31,7 @@ import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -46,6 +48,7 @@ class AuthController {
   private final RateLimits limits;
   private final UsernameRules usernames;
   private final PasswordRules passwords;
+  private final DailyCounts counts;
 
   AuthController(
       AccountService accounts,
@@ -53,13 +56,15 @@ class AuthController {
       SessionLogin sessionLogin,
       RateLimits limits,
       UsernameRules usernames,
-      PasswordRules passwords) {
+      PasswordRules passwords,
+      DailyCounts counts) {
     this.accounts = accounts;
     this.authenticationManager = authenticationManager;
     this.sessionLogin = sessionLogin;
     this.limits = limits;
     this.usernames = usernames;
     this.passwords = passwords;
+    this.counts = counts;
   }
 
   /**
@@ -67,9 +72,15 @@ class AuthController {
    * page load; only a request with a login can get a 503, when the database can't be reached to
    * check that its account still exists ({@code SessionAccountFilter}, ADR 0016). Also sets the
    * {@code XSRF-TOKEN} cookie the client needs for POSTs.
+   *
+   * @param visit whether the site was just opened: counted, as a number per day (ADR 0070)
    */
   @GetMapping("/session")
-  SessionResponse session(@AuthenticationPrincipal UserDetails user, CsrfToken csrfToken) {
+  SessionResponse session(
+      @AuthenticationPrincipal UserDetails user,
+      CsrfToken csrfToken,
+      @RequestParam(defaultValue = "false") boolean visit) {
+    if (visit) counts.visit();
     csrfToken.getToken(); // loads the deferred token, which writes its cookie
     return new SessionResponse(user == null ? null : new UserResponse(user.getUsername()));
   }

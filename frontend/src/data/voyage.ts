@@ -215,8 +215,9 @@ export interface VoyageApi {
   /**
    * Finishes a day's round: that day's voyage, with the arrival. It is saved for a logged-in
    * player; for one who finished that day before, the first round counts.
+   * `again`: the server has answered this round before, so it isn’t counted twice (ADR 0070).
    */
-  finish(round: FinishedVoyageRound): Promise<Voyage>;
+  finish(round: FinishedVoyageRound, again?: boolean): Promise<Voyage>;
   /** The player has seen the day off that was used for this day (YYYY-MM-DD). */
   dayOffSeen(date: string): void;
   /** The player has seen the storms of the days missed up to this one (YYYY-MM-DD). */

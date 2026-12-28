@@ -20,6 +20,7 @@ import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimit;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
 import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
+import io.github.kiple03.geoquiz.stats.DailyCounts;
 import java.time.Duration;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,7 +58,8 @@ class AuthRateLimitTests {
           mock(SessionLogin.class),
           limits,
           new UsernameRules(),
-          new PasswordRules());
+          new PasswordRules(),
+          mock(DailyCounts.class));
 
   @BeforeEach
   void limits() {

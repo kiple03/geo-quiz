@@ -75,5 +75,6 @@ supersede it with a new one.
 | [0067](0067-voyage-on-the-home-page.md)               | The Daily voyage on the home page                             | Accepted                                          |
 | [0068](0068-the-daily-voyage.md)                      | The Daily voyage's round, days and pictures                   | Accepted                                          |
 | [0069](0069-states-and-counties.md)                   | States and counties, a game of its own                        | Accepted                                          |
+| [0070](0070-totals-per-day.md)                        | Totals per day instead of visitor tracking                    | Accepted                                          |
 | [0072](0072-a-site-that-catches-its-own-outages.md)   | A site that catches its own outages                           | Accepted                                          |
 | [0073](0073-smaller-font-files.md)                    | Font files with only the weights and widths the pages use     | Accepted                                          |

@@ -12,6 +12,7 @@ import io.github.kiple03.geoquiz.area.AreaRequests.WouldBe;
 import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
 import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
+import io.github.kiple03.geoquiz.stats.DailyCounts;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.Locale;
@@ -37,10 +38,12 @@ class AreaController {
 
   private final AreaService areas;
   private final RateLimits limits;
+  private final DailyCounts counts;
 
-  AreaController(AreaService areas, RateLimits limits) {
+  AreaController(AreaService areas, RateLimits limits, DailyCounts counts) {
     this.areas = areas;
     this.limits = limits;
+    this.counts = counts;
   }
 
   /** Saves a finished round of Find it: 201, or 200 if this id was saved before. */
@@ -126,14 +129,18 @@ class AreaController {
 
   /**
    * Where a map nobody saved would rank ({@code ?country=no&found=12&durationMs=93000}), ADR 0040.
+   * Counts the game (ADR 0070).
    */
   @GetMapping("/leaderboards/states-and-counties/place")
   WouldBe place(
+      @AuthenticationPrincipal AccountUser user,
       @RequestParam String country,
       @RequestParam(required = false) Integer found,
       @RequestParam(required = false) Long durationMs,
       HttpServletRequest request) {
     limits.leaderboards().take(ClientAddress.of(request));
-    return new WouldBe(areas.rankFor(country, found, durationMs));
+    Integer rank = areas.rankFor(country, found, durationMs);
+    if (user == null) counts.loggedOutGame("states-and-counties");
+    return new WouldBe(rank);
   }
 }

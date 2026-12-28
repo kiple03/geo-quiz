@@ -280,7 +280,8 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
 
     const later = renderApp('/voyage', { voyage });
     expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();
-    expect(voyage.finish).toHaveBeenCalledTimes(2);
+    // Counted once: the server is told that it has answered this one.
+    expect(voyage.finish.mock.calls.map(([, again]) => again)).toEqual([false, true]);
     later.unmount();
 
     const saving = await server();

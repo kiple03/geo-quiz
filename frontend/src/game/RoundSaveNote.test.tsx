@@ -1,4 +1,4 @@
-import { cleanup, act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -327,7 +327,8 @@ describe('RoundSaveNote', () => {
         regions = [],
         total = 10,
         territories = false,
-      }: { regions?: string[]; total?: number; territories?: boolean } = {},
+        roundId = crypto.randomUUID(),
+      }: { regions?: string[]; total?: number; territories?: boolean; roundId?: string } = {},
     ) {
       const asked = vi.fn(wouldRank);
       const played = {
@@ -340,7 +341,7 @@ describe('RoundSaveNote', () => {
         <AuthProvider api={fakeAuthApi()}>
           <LeaderboardsApiContext value={{ ...fakeLeaderboardsApi(), wouldRank: asked }}>
             <MemoryRouter>
-              <RoundSaveNote roundId="round-1" result={played} />
+              <RoundSaveNote roundId={roundId} result={played} />
             </MemoryRouter>
           </LeaderboardsApiContext>
         </AuthProvider>,
@@ -359,6 +360,15 @@ describe('RoundSaveNote', () => {
         score: 9,
         durationMs: 1000,
       });
+    });
+
+    it('is asked once, also when the results are shown again (ADR 0070)', async () => {
+      const roundId = 'shown-again';
+      expect((await offer(() => Promise.resolve(4), { roundId })).asked).toHaveBeenCalledOnce();
+      cleanup();
+      const again = await offer(() => Promise.resolve(5), { roundId });
+      expect(again.asked).not.toHaveBeenCalled();
+      expect(again.note).toHaveTextContent('That would put you 4th');
     });
 
     it('is left out for a round too fast to rank, or if the server can’t say', async () => {
