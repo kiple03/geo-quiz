@@ -12,6 +12,7 @@ import { pageTitle } from '../../ui/titles';
 import { formatFillClock } from '../fill/fillSettings';
 import RegionGlobe from '../start/RegionGlobe';
 import '../start/StartScreen.css';
+import { countOf } from './journey';
 import { journeySlot } from './keptJourney';
 import {
   countriesText,
@@ -68,7 +69,10 @@ function OverlandStartScreen() {
               {OVERLAND_TITLE}
             </h1>
             <div className="start-description note">
-              <p>Travel from one country to another by land. Name the countries on the way.</p>
+              <p>
+                Travel by land from the first country to the second. Name each country on the way,
+                in order.
+              </p>
             </div>
           </div>
           <div className="start-choices">
@@ -90,7 +94,7 @@ function OverlandStartScreen() {
               <div className="start-waiting">
                 <p className="note">
                   Your journey from {nameOf(goOn.from)} to {nameOf(goOn.to)} is waiting, with{' '}
-                  {countriesText(goOn.named.length)} named.
+                  {countriesText(countOf(goOn))} named.
                 </p>
               </div>
             )}

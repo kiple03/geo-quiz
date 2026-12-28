@@ -83,8 +83,9 @@
   gap: 8px;
   min-height: var(--flag-height);
   max-height: 100%;
-  margin: var(--space-2) 0 0;
-  padding: 0;
+  margin: 2px 0 0;
+  /* Room for the "+1" outside a flag. */
+  padding: 6px 4px 0 0;
   overflow-y: auto;
   list-style: none;
 }
@@ -123,6 +124,38 @@
   );
 }
 
+/* Shown to the player, for one more. */
+.overland-named--shown::after {
+  content: '+1';
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--color-red);
+  color: var(--color-paper);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 14px;
+}
+
+.overland-game .fill-actions:not(:has(.fill-give-up-ask)) {
+  display: flex;
+  gap: 8px;
+}
+
+.overland-game .fill-actions > .button {
+  flex: 1 1 auto;
+  width: auto;
+  padding-inline: 0.6rem;
+  white-space: nowrap;
+}
+
+.overland-show b {
+  margin-left: 0.2rem;
+  color: var(--color-red);
+}
+
 /* The results. */
 .round-map-box .overland-map {
   position: absolute;
@@ -139,6 +172,25 @@
   height: 0.7em;
 }
 
+/* The time beside the two ends. */
+.overland-ends-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.2rem;
+  margin-top: var(--space-4);
+}
+
+.overland-ends-line .overland-ends {
+  margin: 0;
+}
+
+.overland-ends-line > .figure {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
 .overland-feedback {
   max-width: 44rem;
   margin: var(--space-3) 0 0;
@@ -146,11 +198,7 @@
   line-height: 1.4;
 }
 
-.overland-feedback strong {
-  color: var(--color-ink);
-}
-
-.overland-feedback--good strong {
+.overland-feedback--good {
   color: var(--color-ok);
 }
 
@@ -158,7 +206,7 @@
   flex-direction: column;
 }
 
-.overland-results :is(.overland-tabs, .overland-list-head, .overland-steps) button {
+.overland-results :is(.overland-tabs, .overland-steps) button {
   border: 0;
   background: none;
   color: inherit;
@@ -166,7 +214,7 @@
   cursor: pointer;
 }
 
-.overland-results :is(.overland-tabs, .overland-list-head, .overland-steps) button:focus-visible {
+.overland-results :is(.overland-tabs, .overland-steps) button:focus-visible {
   outline: 2px solid var(--color-red);
   outline-offset: 2px;
 }
@@ -194,27 +242,6 @@
 
 .overland-results .overland-tabs button:last-child[aria-pressed='true'] {
   background: var(--color-ok);
-}
-
-.overland-perfect {
-  margin-bottom: var(--space-4);
-}
-
-.overland-list-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 0.4rem;
-  margin: 0 0 var(--space-2);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-}
-
-.overland-results .overland-list-head > button {
-  padding: 0;
-  text-align: left;
-  text-transform: uppercase;
 }
 
 /* The perfect routes in one: the countries to choose from at each step, those on the map marked. */
@@ -304,6 +331,7 @@
     grid-area: leave;
     place-self: center start;
     margin: var(--space-3) 12px 0;
+    white-space: nowrap;
   }
 
   .overland-game .overland-ends {
@@ -357,7 +385,9 @@
     gap: 5px;
     max-width: calc(100% - 24px);
     margin-top: 0;
-    overflow: hidden;
+    padding-top: 0;
+    /* The "+1" stands out above. */
+    overflow: clip visible;
   }
 
   /* No room for all: the newest stay in view. */
@@ -397,8 +427,9 @@
   }
 
   .overland-game .fill-actions {
+    /* Beside "Leave journey", and no reason to take room from the flags above. */
+    grid-area: leave / 1 / leave / -1;
     justify-self: end;
-    width: 9.5rem;
     margin-top: var(--space-3);
   }
 
@@ -413,13 +444,40 @@
   }
 
   .overland-game.fill-game--typing {
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
     grid-template-areas:
       'ends ends'
       'map map'
       'message message'
       'regions score'
-      'field field';
+      'field field'
+      'actions actions';
+  }
+
+  /* Kept above the keyboard, or a stuck player would have to put it away to be shown a country. */
+  .overland-game.fill-game--typing .fill-actions {
+    display: flex;
+    grid-area: actions;
+    justify-self: stretch;
+    margin: 0 12px 8px;
+  }
+
+  .overland-game.fill-game--typing .fill-actions .button {
+    height: 36px;
+    min-height: 0;
+    padding-block: 0;
+    font-size: 0.875rem;
+  }
+
+  /* But not where the map would be left with next to nothing. */
+  .overland-game.fill-game--typing {
+    container: overland-typing / size;
+  }
+
+  @container overland-typing (height < 300px) {
+    .overland-game.fill-game--typing .fill-actions {
+      display: none;
+    }
   }
 
   .overland-game.fill-game--typing .fill-frame {
@@ -453,6 +511,18 @@
 
   .overland-results .results-figure-value {
     font-size: min(2.5rem, 9.1vw);
+  }
+}
+
+/* "Leave journey" and the two buttons on one line of the smallest phones. */
+@media (max-width: 370px) {
+  .overland-game .fill-leave,
+  .overland-game .fill-actions > .button {
+    font-size: 0.8rem;
+  }
+
+  .overland-game .fill-actions > .button {
+    padding-inline: 0.4rem;
   }
 }
 

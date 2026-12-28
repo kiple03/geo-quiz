@@ -10,7 +10,6 @@ import {
 } from '../../data/overlandResults';
 import { useOverlandResultsApi } from '../../data/overlandResultsContext';
 import { FlagImage } from '../../flags/CountryFlag';
-import ChipPicker from '../../ui/ChipPicker';
 import DegreeFrame from '../../ui/DegreeFrame';
 import Glide from '../../ui/Glide';
 import PageTitle from '../../ui/PageTitle';
@@ -22,13 +21,12 @@ import ResultsRow from '../results/ResultsRow';
 import '../results/results.css';
 import type { ShownJourney } from '../shownResults';
 import { feedbackOf, isEarly } from './feedback';
-import { reachedOf, scoreOf, type Journey } from './journey';
+import { countOf, reachedOf, scoreOf, shownIn, type Journey } from './journey';
 import JourneyEnds from './JourneyEnds';
 import { journeySlot } from './keptJourney';
 import {
   countriesText,
   extraText,
-  LENGTH_OPTIONS,
   OVERLAND_ID,
   OVERLAND_TITLE,
   overlandSearchFor,
@@ -36,9 +34,12 @@ import {
 } from './overlandGames';
 import OverlandMap, { type CountryLook, type MapLine, type StopNumber } from './OverlandMap';
 import {
+  countriesLeft,
   legsOf,
   legsTaken,
   lineOf,
+  longerThanPerfect,
+  onlyPerfectNamed,
   perfectSteps,
   routeBy,
   shortestRoute,
@@ -64,9 +65,10 @@ interface OverlandResultsProps {
 }
 
 /**
- * The end of a journey (ADR 0080), like the other games' (`game/ResultsView`): the count beside a
- * perfect route's, what cost countries, and the map with one route at a time: the player's own,
- * or a perfect one, which can be changed step by step.
+ * The end of a journey (ADR 0080), like the other games' (`game/ResultsView`) but calmer: the
+ * count beside a perfect route's and one sentence, or only how many were left after giving up.
+ * Then one route at a time, on the map and in the list: the player's own, or a perfect one, which
+ * can be changed step by step.
  */
 function OverlandResults({
   data,
@@ -86,18 +88,20 @@ function OverlandResults({
   const line = useMemo(() => lineOf(borders, journey), [borders, journey]);
   const steps = useMemo(() => perfectSteps(borders, from, to), [borders, from, to]);
   const feedback = useMemo(
-    () => feedbackOf(borders, journey, line, nameOf),
-    [borders, journey, line, nameOf],
+    () => (arrived ? feedbackOf(borders, journey, nameOf) : undefined),
+    [arrived, borders, journey, nameOf],
   );
-  const isPerfectRoute = feedback.good;
+  // Also one that was shown to them.
+  const onPerfectRoute =
+    arrived && longerThanPerfect(journey) === 0 && onlyPerfectNamed(borders, journey);
 
   const [showing, setShowing] = useState<'mine' | 'perfect'>(line ? 'mine' : 'perfect');
   // The perfect route on the map: at first the one most like theirs, or another if theirs is one.
   const [route, setRoute] = useState(() => {
     const perfect = steps.flat();
-    if (isPerfectRoute && perfect.length === steps.length) return undefined;
+    if (onPerfectRoute && perfect.length === steps.length) return undefined;
     const reached = reachedOf(journey);
-    const liked = isPerfectRoute ? new Set(perfect.filter((id) => !reached.has(id))) : reached;
+    const liked = onPerfectRoute ? new Set(perfect.filter((id) => !reached.has(id))) : reached;
     return shortestRoute(borders, from, to, { liked });
   });
   // The one shown first is first in every step, and they keep their places when another is picked.
@@ -186,7 +190,14 @@ function OverlandResults({
     const mine = scoreOf(journey);
     const { length, from, to } = journey;
     const named = journey.named.map(({ id }) => id);
-    const bests = await api.save({ length, from, to, named, durationMs: mine.durationMs });
+    const bests = await api.save({
+      length,
+      from,
+      to,
+      named,
+      durationMs: mine.durationMs,
+      shown: shownIn(journey),
+    });
     const best = journeyBestFor(bests, length);
     if (!best || !isBetterJourney(best, mine)) return undefined;
     return `Your best here is still ${scoreText(best)}.`;
@@ -196,8 +207,11 @@ function OverlandResults({
   const [savedAfter, setSavedAfter] = useState<number | null>(shown?.saved ? 0 : null);
   const onSaved = useCallback(() => setSavedAfter((performance.now() - shownAt) / 1000), [shownAt]);
   const newBest = savedAfter !== null && before !== undefined && isBetterJourney(score, before);
+  const left = useMemo(
+    () => (arrived ? 0 : countriesLeft(borders, journey)),
+    [arrived, borders, journey],
+  );
   const isPerfect = arrived && score.extra === 0;
-  const [nextLength, setNextLength] = useState(length);
 
   // They open at the top; "Play again" has the focus all the same (ADR 0005).
   const playAgainRef = useRef<HTMLButtonElement>(null);
@@ -206,19 +220,28 @@ function OverlandResults({
     scrollToTop();
   }, []);
 
+  const figures = arrived
+    ? [
+        { value: countOf(journey), label: countOf(journey) === 1 ? 'country' : 'countries' },
+        { value: perfect, label: 'perfect' },
+      ]
+    : [{ value: left, label: left === 1 ? 'country left' : 'countries left' }];
   const time = formatFillClock(score.durationMs);
   const kicker = `${OVERLAND_TITLE}, ${arrived ? 'you arrived' : 'given up'}`;
+  const told = arrived
+    ? `${countriesText(countOf(journey))}, a perfect route has ${perfect}`
+    : `${countriesText(left)} left`;
   const perfectLabel = steps.some((ids) => ids.length > 1) ? 'Perfect routes' : 'Perfect route';
 
   return (
     <section
-      className={`results overland-results${isPerfectRoute ? ' overland-results--perfect' : ''}`}
+      className="results overland-results"
       aria-labelledby="results-heading"
       style={{ '--count': named.length } as CSSProperties}
     >
       <PageTitle
         title={pageTitle(
-          arrived ? countriesText(named.length) : 'Given up',
+          arrived ? countriesText(countOf(journey)) : 'Given up',
           ...overlandTitleParts(length),
         )}
         over
@@ -231,27 +254,29 @@ function OverlandResults({
           <h2
             id="results-heading"
             className="results-figures"
-            aria-label={`${kicker}: ${countriesText(named.length)}, a perfect route has ${perfect}, in ${time}`}
+            aria-label={`${kicker}: ${told}, in ${time}`}
           >
-            <span className="results-figure">
-              <span className="results-figure-value">{named.length}</span>
-              <span className="results-figure-label">
-                {named.length === 1 ? 'country' : 'countries'}
+            {figures.map(({ value, label }) => (
+              <span key={label} className="results-figure">
+                <span className="results-figure-value">{value}</span>
+                <span className="results-figure-label">{label}</span>
               </span>
-            </span>
-            <span className="results-figure">
-              <span className="results-figure-value">{perfect}</span>
-              <span className="results-figure-label">perfect</span>
-            </span>
-            <span className="results-figure">
-              <span className="results-figure-value">{time}</span>
-              <span className="results-figure-label">time</span>
-            </span>
+            ))}
           </h2>
-          <JourneyEnds from={from} to={to} nameOf={nameOf} />
-          <p className={`overland-feedback note${feedback.good ? ' overland-feedback--good' : ''}`}>
-            <strong>{feedback.verdict}</strong> {feedback.rest}
-          </p>
+          <div className="overland-ends-line">
+            <JourneyEnds from={from} to={to} nameOf={nameOf} />
+            {/* In the heading's name already. */}
+            <span className="figure" aria-hidden="true">
+              {time}
+            </span>
+          </div>
+          {feedback && (
+            <p
+              className={`overland-feedback note${feedback.good ? ' overland-feedback--good' : ''}`}
+            >
+              {feedback.sentence}
+            </p>
+          )}
         </div>
         {/* Always there, so screen readers hear the cartouche when it appears. */}
         <div className="results-best-slot" aria-live="polite">
@@ -303,68 +328,57 @@ function OverlandResults({
           </DegreeFrame>
         </div>
         <div>
-          {route && (
-            <div className="overland-perfect">
-              <div className="overland-list-head">
-                <button type="button" onClick={() => showPerfect()}>
-                  {perfectLabel}
-                </button>
-              </div>
-              <ol className="overland-steps" aria-label={perfectLabel}>
-                {choices.map((ids, i) => (
-                  <li key={i}>
-                    <span className="overland-step-number">{i + 1}</span>
-                    <span className="overland-choices">
-                      {ids.map((id) => (
-                        <button
-                          key={id}
-                          type="button"
-                          aria-pressed={route.includes(id)}
-                          onClick={() => goBy(id)}
-                        >
-                          <FlagImage id={id} />
-                          {nameOf(id)}
-                        </button>
-                      ))}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </div>
+          {!onMine && (
+            <ol className="overland-steps" aria-label={perfectLabel}>
+              {choices.map((ids, i) => (
+                <li key={i}>
+                  <span className="overland-step-number">{i + 1}</span>
+                  <span className="overland-choices">
+                    {ids.map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={route.includes(id)}
+                        onClick={() => goBy(id)}
+                      >
+                        <FlagImage id={id} />
+                        {nameOf(id)}
+                      </button>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ol>
           )}
-          {named.length > 0 && (
-            <>
-              <div className="overland-list-head">
-                <button type="button" onClick={showMine}>
-                  Your countries
-                </button>
-              </div>
-              <ol className="results-log" aria-label="Your countries">
-                {named.map(({ id, ok }, i) => {
-                  const detour = ok && line !== undefined && !line.includes(id);
-                  const early = !ok && isEarly(id, reachedOf(journey), new Set(steps.flat()));
-                  return (
-                    <ResultsRow
-                      key={i}
-                      index={i}
-                      correct={ok && !detour}
-                      picture={<FlagImage id={id} />}
-                      active={onMine && active === i}
-                      selected={onMine && selected === i}
-                      onActive={setPointed}
-                      onSelect={select}
-                    >
-                      {nameOf(id)}
-                      {(detour || !ok) && (
-                        <span className="results-row-answer note">
-                          {detour ? 'A detour' : `Didn’t border your route${early ? ' yet' : ''}`}
-                        </span>
-                      )}
-                    </ResultsRow>
-                  );
-                })}
-              </ol>
-            </>
+          {onMine && named.length > 0 && (
+            <ol className="results-log" aria-label="Your countries">
+              {named.map(({ id, ok, shown: wasShown }, i) => {
+                const detour = ok && line !== undefined && !line.includes(id);
+                const early = !ok && isEarly(id, reachedOf(journey), new Set(steps.flat()));
+                const remarks = [
+                  !ok && `Didn’t border your route${early ? ' yet' : ''}`,
+                  wasShown && 'Shown to you, 1 extra',
+                  detour && 'A detour',
+                ].filter(Boolean);
+                return (
+                  <ResultsRow
+                    key={i}
+                    index={i}
+                    correct={ok && !detour}
+                    picture={<FlagImage id={id} />}
+                    active={active === i}
+                    selected={selected === i}
+                    onActive={setPointed}
+                    onSelect={select}
+                  >
+                    {nameOf(id)}
+                    {remarks.length > 0 && (
+                      <span className="results-row-answer note">{remarks.join('. ')}</span>
+                    )}
+                  </ResultsRow>
+                );
+              })}
+            </ol>
           )}
         </div>
       </div>
@@ -385,14 +399,6 @@ function OverlandResults({
             />
           </Glide>
         )}
-        <ChipPicker
-          className="results-regions"
-          legend="Next journey"
-          name="next"
-          options={LENGTH_OPTIONS}
-          checked={nextLength}
-          onChoose={(value) => setNextLength(value as JourneyLength)}
-        />
         <div className="results-actions">
           <button
             ref={playAgainRef}
@@ -400,15 +406,15 @@ function OverlandResults({
             className="button button--map"
             // Enter may still be down from the last country.
             onKeyDown={ignoreHeldEnter}
-            onClick={() => onPlayAgain(nextLength)}
+            onClick={() => onPlayAgain(length)}
           >
             Play again
           </button>
           <Link
             className="button"
-            to={{ pathname: `/games/${OVERLAND_ID}`, search: overlandSearchFor(nextLength) }}
+            to={{ pathname: `/games/${OVERLAND_ID}`, search: overlandSearchFor(length) }}
           >
-            Back to the start
+            Change length
           </Link>
         </div>
       </div>

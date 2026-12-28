@@ -23,6 +23,8 @@ export interface JourneyToSave {
   to: string;
   /** The ids of every country named, in order, also those that didn't border. */
   named: readonly string[];
+  /** How many of them were shown to the player, each for one extra. */
+  shown: number;
   durationMs: number;
 }
 

@@ -5,6 +5,7 @@ import { useGameData } from '../../data/gameDataContext';
 import { requireDataset, type GameData } from '../../data/load';
 import { topJourney } from '../../data/overlandResults';
 import { gameOf } from '../../game/games';
+import { countOf } from '../../game/overland/journey';
 import { preloadOverlandScreens } from '../../game/overland/loadOverlandScreens';
 import {
   countriesText,
@@ -139,7 +140,7 @@ function OverlandHomeTile({ seed }: HomeTileProps) {
       {waiting && (
         <span className="home-tile-pin figure">
           <span className="visually-hidden">Your journey is waiting with </span>
-          {countriesText(waiting.named.length)}
+          {countriesText(countOf(waiting))}
         </span>
       )}
     </Link>

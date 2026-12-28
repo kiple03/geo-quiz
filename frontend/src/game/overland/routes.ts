@@ -149,18 +149,54 @@ function shuffled<T>(list: readonly T[], random: () => number): T[] {
     .map(({ item }) => item);
 }
 
-/** Whether a journey left earlier can still be made: the borders may have changed since. */
-export const fitsBorders = (borders: Borders, { from, to, perfect, named }: Journey): boolean =>
-  named.every(({ id }) => borders.has(id)) && stepsFrom(borders, from).get(to) === perfect + 1;
+/**
+ * Whether a journey left earlier can still be made just as it was: the borders, or the rule, may
+ * have changed since.
+ */
+export function fitsBorders(borders: Borders, journey: Journey): boolean {
+  const { from, to, perfect, named } = journey;
+  if (!named.every(({ id }) => borders.has(id))) return false;
+  if (stepsFrom(borders, from).get(to) !== perfect + 1) return false;
+  const again = named.reduce<Journey>((so, { id }) => nameCountry(borders, so, id), {
+    ...journey,
+    named: [],
+  });
+  return again.named.every(({ ok }, i) => ok === named[i].ok);
+}
 
 /**
  * The journey after naming a country not on the route yet: it is on it if it borders what is
- * reached, from either end.
+ * reached from the start. Bordering only the destination isn't enough.
  */
 export function nameCountry(borders: Borders, journey: Journey, id: string): Journey {
   const reached = reachedOf(journey);
-  const ok = [...borders.get(id)!].some((other) => reached.has(other));
+  const ok = [...borders.get(id)!].some((other) => other !== journey.to && reached.has(other));
   return { ...journey, named: [...journey.named, { id, ok }] };
+}
+
+/**
+ * The country to show a player who is stuck: the next one on a shortest way on from what they
+ * have reached. Of several, one on a perfect route, and one that goes on from the country named last.
+ */
+export function countryToShow(borders: Borders, journey: Journey): string {
+  const reached = reachedOf(journey);
+  const left = stepsFrom(borders, journey.to);
+  const perfect = new Set(perfectSteps(borders, journey.from, journey.to).flat());
+  return [...reached]
+    .filter((id) => id !== journey.to)
+    .reverse()
+    .flatMap((id) => [...borders.get(id)!])
+    .filter((id) => !reached.has(id))
+    .reduce((best, id) => {
+      const nearer = left.get(best)! - left.get(id)! || +perfect.has(id) - +perfect.has(best);
+      return nearer > 0 ? id : best;
+    });
+}
+
+/** The journey after showing them that country. */
+export function showCountry(borders: Borders, journey: Journey): Journey {
+  const shown = { id: countryToShow(borders, journey), ok: true, shown: true as const };
+  return { ...journey, named: [...journey.named, shown] };
 }
 
 /** How many countries the player's route has more than a perfect one, detours too. */
@@ -188,35 +224,22 @@ export const legsOf = (route: readonly string[]): Leg[] =>
 
 /**
  * The way the player went, detours too: to every country named from the neighbour named last
- * before it, and on to the other end's part once they meet. So a leg never changes as more
+ * before it, and on to the destination from the last. So a leg never changes as more
  * countries are named, and no shorter way is shown than the one taken.
  */
 export function legsTaken(borders: Borders, { from, to, named }: Journey): Leg[] {
   const legs: Leg[] = [];
-  // What is reached from each end, in the order it was named.
-  let parts = [[from], [to]];
+  const reached = [from];
   for (const { id, ok } of named) {
     if (!ok) continue;
     const near = borders.get(id)!;
-    const joined = parts.filter((part) => part.some((other) => near.has(other)));
-    for (const part of joined) legs.push([part.findLast((other) => near.has(other))!, id]);
-    parts = [...parts.filter((part) => !joined.includes(part)), [...joined.flat(), id]];
+    legs.push([reached.findLast((other) => near.has(other))!, id]);
+    if (near.has(to)) legs.push([id, to]);
+    reached.push(id);
   }
   return legs;
 }
 
-/** How many countries are still missing between the two ends. */
-export function countriesLeft(borders: Borders, journey: Journey): number {
-  const reached = reachedOf(journey);
-  const missing = new Map([[journey.from, 0]]);
-  const queue = [journey.from];
-  for (const at of queue) {
-    for (const next of borders.get(at)!) {
-      const n = missing.get(at)! + (reached.has(next) ? 0 : 1);
-      if (n >= (missing.get(next) ?? Infinity)) continue;
-      missing.set(next, n);
-      queue.push(next);
-    }
-  }
-  return missing.get(journey.to)!;
-}
+/** How many countries are still missing on the shortest way on. */
+export const countriesLeft = (borders: Borders, journey: Journey): number =>
+  stepsFrom(borders, journey.to).get(countryToShow(borders, journey))!;

@@ -26,6 +26,7 @@ import {
   overlandSearchFor,
   overlandTitleParts,
 } from '../game/overland/overlandGames';
+import { countOf } from '../game/overland/journey';
 import { useWaitingJourney } from '../game/overland/useWaitingJourney';
 import { sameSettings } from '../game/pendingRound';
 import { roundTitleParts } from '../game/roundTitle';
@@ -97,11 +98,11 @@ function useWaiting(): Waiting | undefined {
     journey?.keptAt ?? 0,
   );
   if (journey?.keptAt === lastKept) {
-    const { length, named } = journey.round;
+    const { length } = journey.round;
     return {
       what: 'journey',
       title: overlandTitleParts(length).join(' · '),
-      at: countriesText(named.length),
+      at: countriesText(countOf(journey.round)),
       to: { pathname: `/play/${OVERLAND_ID}`, search: overlandSearchFor(length) },
       onItsStart: start === OVERLAND_ID && length === lengthFrom(params),
     };
