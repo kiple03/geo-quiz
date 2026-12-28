@@ -207,18 +207,24 @@ describe('the leaderboard and My scores', () => {
     renderApp('/leaderboard', { areaResults: { board } });
     const section = await screen.findByRole('region', { name: 'Other modes' });
     expect(await within(section).findByText('Ida')).toBeInTheDocument();
+    const title = within(section).getByRole('heading', { level: 3 });
+    expect(title).toHaveTextContent('States and counties Find the county');
     await user.click(within(section).getByRole('radio', { name: 'United States' }));
     expect(await within(section).findByText('Bo')).toBeInTheDocument();
+    expect(title).toHaveTextContent('States and counties Find the state');
     await user.click(
       within(section).getByRole('link', { name: 'States and counties, whole list' }),
     );
     expect(screen.getByRole('radio', { name: 'United States' })).toBeChecked();
     expect(
-      await screen.findByRole('list', { name: 'States and counties: United States' }),
+      await screen.findByRole('list', { name: 'Find the state: United States' }),
     ).toHaveTextContent('48/50');
     expect(screen.getByRole('link', { name: 'Play United States' })).toHaveAttribute(
       'href',
       '/games/states-and-counties?country=us',
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'States and counties Find the state',
     );
     // A list of its own, without the regions of the other games.
     expect(screen.queryByRole('radio', { name: /Europe/ })).not.toBeInTheDocument();

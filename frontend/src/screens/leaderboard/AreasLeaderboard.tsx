@@ -5,9 +5,9 @@ import { useAreaResultsApi } from '../../data/areaResultsContext';
 import type { AreaCountry } from '../../data/areas';
 import {
   AREAS_ID,
-  AREAS_TITLE,
   AREA_COUNTRY_OPTIONS,
   AREA_WORDS,
+  areaGameLabel,
   areaSearchFor,
   areaSettingsFromSearch,
 } from '../../game/areas/areaGames';
@@ -32,13 +32,15 @@ function AreasLeaderboard() {
     [api, country, username],
   );
   const { label } = AREA_WORDS[country];
+  const ranked = areaGameLabel(country, 'find');
   // Finding is the only game ranked, and the default: only the country is in the URL.
   const search = (next: AreaCountry) => areaSearchFor({ country: next });
   return (
     <GameBoards
       game={AREAS_BOARD}
-      title={pageTitle('Leaderboard', AREAS_TITLE, label)}
-      boardTitle={`${AREAS_TITLE}: ${label}`}
+      ranked={ranked}
+      title={pageTitle('Leaderboard', ranked, label)}
+      boardTitle={`${ranked}: ${label}`}
       choices={[
         {
           legend: 'Country',

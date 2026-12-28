@@ -3,6 +3,7 @@ import { useAreaResultsApi } from '../../data/areaResultsContext';
 import type { AreaCountry } from '../../data/areas';
 import {
   areaBoardLink,
+  areaGameLabel,
   AREAS_ID,
   AREA_COUNTRY_OPTIONS,
   areaSearchFor,
@@ -35,6 +36,7 @@ function AreasCard({ username, waiting }: { username: string | null; waiting: bo
     <GameCard
       game={AREAS_BOARD}
       seed={9}
+      ranked={areaGameLabel(country, 'find')}
       board={shown === null ? undefined : shown.status === 'ready' ? shown.value.card : null}
       username={username}
       to={areaBoardLink(country)}

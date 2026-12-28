@@ -1,0 +1,11 @@
+.game-title-over {
+  display: block;
+  font-size: 0.78em;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+/* On one line beside the picture on a phone, where the title is large. */
+h1 > .game-title-over {
+  font-size: 0.55em;
+}

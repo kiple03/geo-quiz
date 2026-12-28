@@ -18,6 +18,8 @@ finds the name "Find it" odd.
   saved before count too. Maps are on no leaderboard; they are still saved, and in My scores.
 - **Finding is first**, and what a link without `game` opens; Fill the map is `?game=fill`.
 - **The name follows the country:** "Find the county" and "Find the state", like "Find the country".
+- **The leaderboard says so:** on its card and its own page the game ranked is the title, with "States and
+  counties" small over it.
 - The API keeps its paths and the board's shape. `/leaderboards/states-and-counties/place` takes `game`; for a
   map it only counts the game ([ADR 0070](0070-totals-per-day.md)) and gives no rank. Rounds of finding
   finished logged out are now counted as well.

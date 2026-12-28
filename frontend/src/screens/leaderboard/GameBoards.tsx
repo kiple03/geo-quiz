@@ -16,6 +16,7 @@ import BoardPeaks from './BoardPeaks';
 import { errorMessage, type BackFromBoard, type BoardGame } from './boardsLinks';
 import DrawnChoice, { type DrawnChoiceProps } from './DrawnChoice';
 import './GameBoards.css';
+import GameTitle from './GameTitle';
 import HillScene from './HillScene';
 import { isPlayer } from './isPlayer';
 import RegionScale from './RegionScale';
@@ -36,6 +37,8 @@ export interface ShownBoard {
 
 interface GameBoardsProps {
   game: BoardGame;
+  /** Which of its games the board ranks, if it has several, as on its card. */
+  ranked?: string;
   /** The tab's title. */
   title: string;
   /** Names the board shown, for screen readers: "Name the capital, typing: Europe". */
@@ -65,6 +68,7 @@ interface GameBoardsProps {
  */
 function GameBoards({
   game,
+  ranked,
   title,
   boardTitle,
   choices,
@@ -172,7 +176,7 @@ function GameBoards({
       />
       <div className="boards-top">
         <h1 ref={headingRef} tabIndex={-1}>
-          {game.title}
+          <GameTitle game={game} ranked={ranked} />
         </h1>
         {!scenery && <GamePicture game={game.id} plain />}
         {!phone && playButton}
