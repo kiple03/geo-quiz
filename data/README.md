@@ -29,6 +29,7 @@ download them again. Commit the regenerated files in `frontend/public/data/`.
 | `flags/<id>.svg`  | One 4:3 flag per country id (not Antarctica), plus `LICENSE.txt` (ADR 0008)  |
 | `areas/`          | Counties and states with their maps, and small sketches (ADR 0069)           |
 | `outlines/`       | Each country's shape for the Outlines game, as ready SVG paths (ADR 0076)    |
+| `a-to-z/`         | The letters' small globes and the hemispheres behind them (ADR 0077)         |
 | `facts/<id>.json` | What a country's "About" page tells, from the hand-kept `facts.json`         |
 
 Shapes whose `id` is not in `countries.json` are neutral land (e.g. Somaliland): drawn,
