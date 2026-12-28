@@ -22,6 +22,7 @@ import { formatScoreAndTime } from '../../screens/format';
 import { regionsLabel } from '../regions';
 import ChipPicker from '../../ui/ChipPicker';
 import Glide from '../../ui/Glide';
+import { useNarrow } from '../../ui/useNarrow';
 import AnswerChoice from './AnswerChoice';
 import CountriesChoice from './CountriesChoice';
 import RegionPicker from '../RegionPicker';
@@ -53,6 +54,8 @@ function StartScreen() {
   const bests = usePlayerBests();
   const waiting = useWaitingRound();
   const speedrun = useSpeedrun();
+  // A phone has no room for the sample question: it would push the start button far down.
+  const narrow = useNarrow();
 
   if (!mode || !game) {
     return (
@@ -105,6 +108,7 @@ function StartScreen() {
       )}
       <AnswerChoice mode={mode} answerMethod={answerMethod} onChoose={chooseMethod} />
       <CountriesChoice
+        named={game.namesTerritories !== false}
         mode={mode}
         regions={regions}
         territories={territories}
@@ -203,7 +207,7 @@ function StartScreen() {
             counts={{ mode, territories }}
             onChoose={chooseRegions}
           />
-          {specimen ? (
+          {specimen && !narrow ? (
             <div className="start-columns">
               <Specimen mode={mode} answerMethod={answerMethod} regions={regions} />
               <div>

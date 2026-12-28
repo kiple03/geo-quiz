@@ -29,6 +29,7 @@ describe('the collection', () => {
     renderApp('/games/a-to-z', { loaders });
     expect(await cell('A, 2 countries')).toHaveAttribute('href', '/play/a-to-z?letter=A');
     expect(await cell('B, 1 country')).toBeInTheDocument();
+    expect(screen.getByText('Pick a letter, name its countries.')).toBeInTheDocument();
     expect(screen.queryByText('The whole world')).not.toBeInTheDocument();
     expect(screen.queryByText(/to keep your letters/)).not.toBeInTheDocument();
   });
