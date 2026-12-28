@@ -207,9 +207,11 @@ function StartScreen() {
             counts={{ mode, territories }}
             onChoose={chooseRegions}
           />
-          {specimen && !narrow ? (
+          {specimen ? (
             <div className="start-columns">
-              <Specimen mode={mode} answerMethod={answerMethod} regions={regions} />
+              {/* Left out on a phone, inside the same wrappers: crossing the width keeps the
+                  focus on a chip. */}
+              {!narrow && <Specimen mode={mode} answerMethod={answerMethod} regions={regions} />}
               <div>
                 {choices}
                 {waitingNote}
