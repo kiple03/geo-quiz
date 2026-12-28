@@ -9,11 +9,15 @@ import type { AreaResultsApi } from '../data/areaResults';
 import { AreaResultsApiContext } from '../data/areaResultsContext';
 import { AreaLoadersContext, type AreaLoaders } from '../data/areasData';
 import type { AuthApi } from '../data/auth';
+import type { CityResultsApi } from '../data/cityResults';
+import { CityResultsApiContext } from '../data/cityResultsContext';
 import type { FillResultsApi } from '../data/fillResults';
 import { FillResultsApiContext } from '../data/fillResultsContext';
 import { GameDataProvider } from '../data/GameDataProvider';
 import type { LeaderboardsApi } from '../data/leaderboards';
 import { LeaderboardsApiContext } from '../data/leaderboardsContext';
+import type { LetterResultsApi } from '../data/letterResults';
+import { LetterResultsApiContext } from '../data/letterResultsContext';
 import type { DatasetLoaders } from '../data/load';
 import type { PlayersApi } from '../data/players';
 import { PlayersApiContext } from '../data/playersContext';
@@ -32,8 +36,10 @@ import {
   fakeAreaResultsApi,
   fixtureAreaLoaders,
   fakeAuthApi,
+  fakeCityResultsApi,
   fakeFillResultsApi,
   fakeLeaderboardsApi,
+  fakeLetterResultsApi,
   fakePlayersApi,
   fakeProgressApi,
   fakeRoundsApi,
@@ -58,6 +64,10 @@ interface RenderAppOptions {
   areaLoaders?: Partial<AreaLoaders>;
   /** Replaces some calls of "States and counties"; by default saving works, no board has anyone. */
   areaResults?: Partial<AreaResultsApi>;
+  /** Replaces some calls of A to Z; by default no letter has been played. */
+  letterResults?: Partial<LetterResultsApi>;
+  /** Replaces some calls of Find the city; by default saving works. */
+  cityResults?: Partial<CityResultsApi>;
   /** Replaces the player's globe; by default nothing is found yet. */
   progress?: Partial<ProgressApi>;
   /** Replaces other players' pages; by default there is no player. */
@@ -84,6 +94,8 @@ export function renderApp(
     fill,
     areaLoaders,
     areaResults,
+    letterResults,
+    cityResults,
     progress,
     players,
     statistics,
@@ -106,10 +118,18 @@ export function renderApp(
                       <AreaLoadersContext value={{ ...fixtureAreaLoaders, ...areaLoaders }}>
                         <AreaResultsApiContext value={{ ...fakeAreaResultsApi(), ...areaResults }}>
                           <StatisticsApiContext value={{ ...fakeStatisticsApi(), ...statistics }}>
-                            <MemoryRouter initialEntries={[path]}>
-                              <App />
-                              {beside}
-                            </MemoryRouter>
+                            <LetterResultsApiContext
+                              value={{ ...fakeLetterResultsApi(), ...letterResults }}
+                            >
+                              <CityResultsApiContext
+                                value={{ ...fakeCityResultsApi(), ...cityResults }}
+                              >
+                                <MemoryRouter initialEntries={[path]}>
+                                  <App />
+                                  {beside}
+                                </MemoryRouter>
+                              </CityResultsApiContext>
+                            </LetterResultsApiContext>
                           </StatisticsApiContext>
                         </AreaResultsApiContext>
                       </AreaLoadersContext>

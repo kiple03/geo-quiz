@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { ApiError } from '../data/api';
 import type { FillResultsApi } from '../data/fillResults';
 import type { BoardSummary, LeaderboardEntry, LeaderboardsApi } from '../data/leaderboards';
+import { worldGames } from '../game/games';
 import { renderApp } from '../test/renderApp';
 
 const loggedIn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
@@ -67,7 +68,12 @@ describe('LeaderboardsScreen (ADR 0063)', () => {
     expect(boards).toHaveBeenCalledOnce();
     expect(
       screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
-    ).toEqual(['Find the country', 'Fill the map', 'Capitals', 'Flags', 'States and counties']);
+    ).toEqual([
+      ...worldGames.map(({ id, title }) =>
+        id === 'outlines' ? `${title} Name the outline` : title,
+      ),
+      'States and counties Find the county',
+    ]);
     expect(rows('Find the country')).toEqual(['1 ann (you) 0:23.4', '2 Bo 0:30.0']);
     expect(rows('Capitals')).toEqual([
       '1 Olle 9/10 · 0:52.6',

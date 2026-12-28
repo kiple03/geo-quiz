@@ -32,13 +32,13 @@ async function load(api: VoyageApi, username: string | undefined): Promise<Voyag
       if (!isStillKept(finished)) return voyage;
       // The login may have ended meanwhile: then it wasn't saved for them.
       const saved = username !== undefined && !voyage.arrival?.board.some(({ guest }) => guest);
-      if (saved) clearKeptVoyage();
+      if (saved) clearKeptVoyage(finished.owner);
       else keepFinishedVoyage({ ...finished, shownUntil: voyage.arrival?.nextAt });
       return voyage;
     } catch (error) {
       // Refused, e.g. its day is over: it will never be saved. Anything else is tried again.
       if (!(error instanceof ApiError && error.reachedApi && error.status === 400)) throw error;
-      if (isStillKept(finished)) clearKeptVoyage();
+      if (isStillKept(finished)) clearKeptVoyage(finished.owner);
     }
   }
   return api.voyage();

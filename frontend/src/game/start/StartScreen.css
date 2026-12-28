@@ -19,8 +19,20 @@
   --start-tint: var(--tint-lilac);
 }
 
+.start-screen.tint-amber {
+  --start-tint: var(--tint-amber);
+}
+
 .start-screen.tint-sky {
   --start-tint: var(--tint-sky);
+}
+
+.start-screen.tint-pink {
+  --start-tint: var(--tint-pink);
+}
+
+.start-screen.tint-mint {
+  --start-tint: var(--tint-mint);
 }
 
 .start-sheet {

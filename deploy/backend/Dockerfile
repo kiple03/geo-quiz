@@ -11,7 +11,7 @@ RUN ./mvnw -B -q dependency:go-offline
 COPY backend/src/main src/main
 # The build copies these files onto the classpath, to check saved rounds (ADRs 0012, 0069): the same
 # ones as in pom.xml, which skips a missing one without a word.
-COPY frontend/public/data/countries.json /src/frontend/public/data/countries.json
+COPY frontend/public/data/countries.json frontend/public/data/cities.json /src/frontend/public/data/
 COPY frontend/public/data/areas/no.json frontend/public/data/areas/us.json /src/frontend/public/data/areas/
 # Tests run in CI before this image is built.
 RUN ./mvnw -B -q package -DskipTests \

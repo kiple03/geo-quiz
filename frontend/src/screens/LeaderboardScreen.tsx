@@ -1,23 +1,24 @@
 import { useCallback, type ReactNode } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { useLeaderboardsApi } from '../data/leaderboardsContext';
 import type { AnswerMethod } from '../game/engine/types';
-import { FILL_ID } from '../game/fill/fillSettings';
 import { findGameMode } from '../game/modes/registry';
-import { tileOf, type GameTile } from '../game/modes/tiles';
+import { roundsGameOf, type RoundsGame } from '../game/games';
 import type { GameMode } from '../game/modes/types';
 import { roundTitleParts } from '../game/roundTitle';
 import {
   ANSWER_METHOD_LABELS,
   defaultAnswerMethod,
+  leaderboardLink,
+  rankedMethods,
+  rankedTitle,
   roundConfigFromSearch,
   roundSearchFor,
 } from '../game/settings';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
 import type { DrawnChoiceProps } from './leaderboard/DrawnChoice';
-import FillLeaderboard from './leaderboard/FillLeaderboard';
 import GameBoards from './leaderboard/GameBoards';
 import { regionsText } from './scores/scoresLinks';
 
@@ -30,19 +31,26 @@ const METHOD_WORDS: Readonly<Record<AnswerMethod, string>> = {
 
 /**
  * A game's leaderboards (ADRs 0014, 0063): each player's best round, on the whole world or one
- * region. The page is a home tile's, so its two questions are on it together, but its URL is
+ * region. The page is a game's, so its two questions are on it together, but its URL is
  * one board's (`/leaderboard/capital?region=europe&answer=type`): choosing the other question
  * changes the mode. Only rounds without territories are on a board (ADR 0046): an old link with
  * `?territories=on` shows the board without. Public.
  */
 function LeaderboardScreen() {
   const { modeId = '' } = useParams();
-  // Fill the map has boards of its own (ADR 0047).
-  if (modeId === FILL_ID) return <FillLeaderboard />;
   const mode = findGameMode(modeId);
-  const tile = tileOf(modeId);
-  if (!mode || !tile) return <NoGame>There is no game called “{modeId}”.</NoGame>;
-  return <RoundsLeaderboard mode={mode} tile={tile} />;
+  const game = roundsGameOf(modeId);
+  if (!mode || !game) return <NoGame>There is no game called “{modeId}”.</NoGame>;
+  // A question without boards (ADR 0076): the game's own.
+  if (rankedMethods(mode).length === 0) {
+    return (
+      <Navigate
+        to={leaderboardLink(game.modes[0].id, defaultAnswerMethod(game.modes[0].id), [])!}
+        replace
+      />
+    );
+  }
+  return <RoundsLeaderboard mode={mode} game={game} />;
 }
 
 function NoGame({ children }: { children: ReactNode }) {
@@ -78,11 +86,14 @@ function useLoaders(
   return { loadBoard, loadRanks };
 }
 
-function RoundsLeaderboard({ mode, tile }: { mode: GameMode; tile: GameTile }) {
+function RoundsLeaderboard({ mode, game }: { mode: GameMode; game: RoundsGame }) {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { state } = useAuth();
-  const { regions, answerMethod } = roundConfigFromSearch(mode.id, searchParams);
+  const { regions, answerMethod: asked } = roundConfigFromSearch(mode.id, searchParams);
+  const methods = rankedMethods(mode);
+  const answerMethod = methods.includes(asked) ? asked : methods[0];
+  const modes = game.modes.filter((m) => rankedMethods(m).length > 0);
   // Undefined for several regions: no board stands for them.
   const region = regions.length > 1 ? undefined : (regions[0] ?? null);
   const username = state.status === 'user' ? state.user.username : null;
@@ -109,20 +120,20 @@ function RoundsLeaderboard({ mode, tile }: { mode: GameMode; tile: GameTile }) {
   };
 
   const choices: DrawnChoiceProps[] = [];
-  if (tile.modes.length > 1) {
+  if (modes.length > 1) {
     choices.push({
       legend: 'Question',
       name: 'question',
-      options: tile.modes.map(({ id, title }) => ({ value: id, label: title })),
+      options: modes.map(({ id, title }) => ({ value: id, label: title })),
       checked: modeId,
       onChoose: (id) => show({ modeId: id }),
     });
   }
-  if (mode.answerMethods.length > 1) {
+  if (methods.length > 1) {
     choices.push({
       legend: 'Answer by',
       name: 'answer',
-      options: mode.answerMethods.map((method) => ({ value: method, label: METHOD_WORDS[method] })),
+      options: methods.map((method) => ({ value: method, label: METHOD_WORDS[method] })),
       checked: answerMethod,
       onChoose: (method) => show({ answerMethod: method as AnswerMethod }),
     });
@@ -133,7 +144,8 @@ function RoundsLeaderboard({ mode, tile }: { mode: GameMode; tile: GameTile }) {
     mode.answerMethods.length > 1 ? `, ${ANSWER_METHOD_LABELS[answerMethod].toLowerCase()}` : '';
   return (
     <GameBoards
-      game={tile}
+      game={game}
+      ranked={rankedTitle(game)}
       // Names the board like the game page's heading (ADR 0031); several regions are on none.
       title={pageTitle(
         'Leaderboard',

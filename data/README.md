@@ -28,6 +28,9 @@ download them again. Commit the regenerated files in `frontend/public/data/`.
 | `detail/`         | Finer shapes, loaded when the map is zoomed in (ADR 0042); see below         |
 | `flags/<id>.svg`  | One 4:3 flag per country id (not Antarctica), plus `LICENSE.txt` (ADR 0008)  |
 | `areas/`          | Counties and states with their maps, and small sketches (ADR 0069)           |
+| `outlines/`       | Each country's shape for the Outlines game, as ready SVG paths (ADR 0076)    |
+| `a-to-z/`         | The land on the letters' small globes (ADR 0077)                             |
+| `cities.json`     | The cities of Find the city, picked by hand in `cities.ts` (ADR 0078)        |
 | `facts/<id>.json` | What a country's "About" page tells, from the hand-kept `facts.json`         |
 
 Shapes whose `id` is not in `countries.json` are neutral land (e.g. Somaliland): drawn,
@@ -54,16 +57,19 @@ if a country hasn't as many places as it should, or if a name means two of them.
 
 ## Sources and licenses
 
-| Source                                                                                                                              | Used for                     | License                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------- |
-| [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0, `v5.1.2`                                                          | Country shapes               | Public domain                                             |
-| Natural Earth 1:10m populated places, `v5.1.2`                                                                                      | Capital places               | Public domain                                             |
-| Natural Earth 1:10m admin-1 and lakes, `v5.1.2`                                                                                     | US states                    | Public domain                                             |
-| [Kartverket](https://www.kartverket.no/), through [fylker-og-kommuner](https://github.com/robhop/fylker-og-kommuner), pinned commit | Norway's counties since 2024 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [mledoze/countries](https://github.com/mledoze/countries), pinned commit                                                            | Country metadata             | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)    |
-| [flag-icons](https://github.com/lipis/flag-icons), exact npm version                                                                | Flag SVGs                    | MIT                                                       |
+| Source                                                                                                                                      | Used for                     | License                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------- |
+| [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0, `v5.1.2`                                                                  | Country shapes               | Public domain                                             |
+| Natural Earth 1:10m populated places, `v5.1.2`                                                                                              | Capital and city places      | Public domain                                             |
+| Natural Earth 1:10m admin-1 and lakes, `v5.1.2`                                                                                             | US states                    | Public domain                                             |
+| [Kartverket](https://www.kartverket.no/), through [fylker-og-kommuner](https://github.com/robhop/fylker-og-kommuner), pinned commit         | Norway's counties since 2024 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright), through `@geo-maps/countries-land-10m` 0.6.0 (npm) and, for Monaco, `monaco.json` | Outlines of small countries  | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)    |
+| [mledoze/countries](https://github.com/mledoze/countries), pinned commit                                                                    | Country metadata             | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)    |
+| [flag-icons](https://github.com/lipis/flag-icons), exact npm version                                                                        | Flag SVGs                    | MIT                                                       |
 
-Versions are pinned at the top of `build.ts` and `areas.ts`, and flag-icons in `package.json`.
+Versions are pinned at the top of `build.ts` and `areas.ts`, and flag-icons and the OpenStreetMap
+shapes in `package.json`. `monaco.json` is a copy of
+[Data:Monaco/Monaco.map](https://commons.wikimedia.org/wiki/Data:Monaco/Monaco.map), as the package's Monaco is broken.
 
 ## When the build fails
 
@@ -83,6 +89,9 @@ would mean two countries, or if a listed name counts already by the spelling rul
 The flag step stops if a country has no flag in flag-icons, or if two flags are identical.
 Fix it in `frontend/src/data/flags.ts`: `NO_FLAG` for a country without a flag,
 `SHARED_FLAGS` for one that flies another country's flag.
+
+The outlines stop if a place has no shape: give it a source in `outlines.ts`, or leave it out of the game with
+`NO_OUTLINE` in `frontend/src/data/outlines.ts`.
 
 Every capital gets a `[longitude, latitude]` in `capitalPositions`: Natural Earth's
 populated place of that name in that country. The capital step stops if a capital has no

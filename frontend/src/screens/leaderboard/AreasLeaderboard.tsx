@@ -5,21 +5,21 @@ import { useAreaResultsApi } from '../../data/areaResultsContext';
 import type { AreaCountry } from '../../data/areas';
 import {
   AREAS_ID,
-  AREAS_TITLE,
   AREA_COUNTRY_OPTIONS,
   AREA_WORDS,
+  areaGameLabel,
   areaSearchFor,
   areaSettingsFromSearch,
 } from '../../game/areas/areaGames';
+import { gameOf } from '../../game/games';
 import { pageTitle } from '../../ui/titles';
-import { AREAS_BOARD } from './boardsLinks';
 import { inBoardShape } from './fillBoardShape';
 import GameBoards from './GameBoards';
 
 /**
  * The one leaderboard of "States and counties" (ADR 0069),
- * `/leaderboard/states-and-counties?country=us`: each player's best map of a country, the most
- * counties or states first, then the fastest. The same page as the other games', without regions.
+ * `/leaderboard/states-and-counties?country=us`: each player's best round of finding (ADR 0075), the
+ * most right first, then the fastest. The same page as the other games', without regions.
  */
 function AreasLeaderboard() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -32,13 +32,15 @@ function AreasLeaderboard() {
     [api, country, username],
   );
   const { label } = AREA_WORDS[country];
-  // Fill the map is the only game ranked, and the default: only the country is in the URL.
-  const search = (next: AreaCountry) => areaSearchFor({ country: next, game: 'fill' });
+  const ranked = areaGameLabel(country, 'find');
+  // Finding is the only game ranked, and the default: only the country is in the URL.
+  const search = (next: AreaCountry) => areaSearchFor({ country: next });
   return (
     <GameBoards
-      game={AREAS_BOARD}
-      title={pageTitle('Leaderboard', AREAS_TITLE, label)}
-      boardTitle={`${AREAS_TITLE}: ${label}`}
+      game={gameOf('areas')}
+      ranked={ranked}
+      title={pageTitle('Leaderboard', ranked, label)}
+      boardTitle={`${ranked}: ${label}`}
       choices={[
         {
           legend: 'Country',

@@ -91,6 +91,8 @@ export interface MapZoomControls {
    * (ADR 0044: never zooms by itself). Bounds larger than the view are centred.
    */
   nudge(bounds: MapBounds): void;
+  /** Zooms out for the next question, on a map that stays (ADR 0062); `'return'` does it itself. */
+  nextQuestion(): void;
 }
 
 /** What the map shows right now. */
@@ -505,7 +507,7 @@ export function useMapZoom(
     };
   }, [svgRef, layerRef, mapKey, width, height, around, fixed]);
 
-  const controls = useMemo((): MapZoomControls & { nextQuestion(): void } => {
+  const controls = useMemo((): MapZoomControls => {
     /** Moves to the view `next` computes from the current one, animated if allowed. */
     const moveTo = (
       next: (current: ZoomTransform) => ZoomTransform | null,

@@ -4,13 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kiple03.geoquiz.round.GameModes;
 import java.util.Arrays;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class GlobeGameTests {
 
   @Test
-  void everyModeIsOnOneGlobe() {
-    assertThat(Arrays.stream(GlobeGame.values()).flatMap(game -> game.modes.stream()))
+  void everyModeIsOnOneGlobeOrOnNone() {
+    assertThat(
+            Stream.concat(
+                Arrays.stream(GlobeGame.values()).flatMap(game -> game.modes.stream()),
+                GlobeGame.OFF_GLOBE.stream()))
         .containsExactlyInAnyOrderElementsOf(GameModes.IDS);
   }
 

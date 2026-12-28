@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The results of "States and counties" (ADR 0069). Saving and the player's own games need a login;
- * the leaderboard and the place a map would have are public (SecurityConfig), rate limited by
+ * the leaderboard and the place a round would have are public (SecurityConfig), rate limited by
  * address like the other boards (ADR 0015).
  */
 @RestController
@@ -46,7 +46,7 @@ class AreaController {
     this.counts = counts;
   }
 
-  /** Saves a finished round of Find it: 201, or 200 if this id was saved before. */
+  /** Saves a finished round of finding: 201, or 200 if this id was saved before; with its place. */
   @PostMapping("/area-results/find")
   ResponseEntity<SavedAreaResponse> save(
       @AuthenticationPrincipal AccountUser user,
@@ -55,7 +55,7 @@ class AreaController {
     return save(user, body.id(), () -> areas.save(user.id(), body), request);
   }
 
-  /** Saves a finished map: 201, or 200 if this id was saved before; with the player's place. */
+  /** Saves a finished map: 201, or 200 if this id was saved before. */
   @PostMapping("/area-results/fill")
   ResponseEntity<SavedAreaResponse> save(
       @AuthenticationPrincipal AccountUser user,
@@ -128,18 +128,21 @@ class AreaController {
   }
 
   /**
-   * Where a map nobody saved would rank ({@code ?country=no&found=12&durationMs=93000}), ADR 0040.
-   * Counts the game (ADR 0070).
+   * Where a round nobody saved would rank ({@code
+   * ?country=no&game=find&score=12&durationMs=93000}), ADR 0040. Counts the game (ADR 0070), also a
+   * map ({@code game=fill}), which has no rank (ADR 0075). Without a game it is a map: pages opened
+   * before then ask so.
    */
   @GetMapping("/leaderboards/states-and-counties/place")
   WouldBe place(
       @AuthenticationPrincipal AccountUser user,
       @RequestParam String country,
-      @RequestParam(required = false) Integer found,
+      @RequestParam(defaultValue = AreaService.FILL) String game,
+      @RequestParam(required = false) Integer score,
       @RequestParam(required = false) Long durationMs,
       HttpServletRequest request) {
     limits.leaderboards().take(ClientAddress.of(request));
-    Integer rank = areas.rankFor(country, found, durationMs);
+    Integer rank = areas.rankFor(country, game, score, durationMs);
     if (user == null) counts.loggedOutGame("states-and-counties");
     return new WouldBe(rank);
   }

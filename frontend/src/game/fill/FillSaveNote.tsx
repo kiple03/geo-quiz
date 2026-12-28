@@ -2,15 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useAuth } from '../../auth/authContext';
 import { authLinkState } from '../../auth/returnTo';
-import { ApiError } from '../../data/api';
 import type { FillPlace, FillToSave } from '../../data/fillResults';
 import { useFillResultsApi } from '../../data/fillResultsContext';
 import { ordinal } from '../../screens/format';
 import { durationOf, type FillGame } from './fillGame';
 import { fillBoardName, fillIdOf } from './fillSettings';
 import { markShownSaved } from '../shownResults';
+import { saveFailure } from '../saveFailure';
 import { askPlaceOnce } from '../askPlaceOnce';
-import { dropKeptFill, keepFinishedFill } from './keptGame';
+import { dropFinishedFillOf, isPlayingFill, keepFinishedFill } from './keptGame';
 
 interface FillSaveNoteProps {
   /** The id the game is saved under, made once per game shown. */
@@ -21,7 +21,7 @@ interface FillSaveNoteProps {
   onSaved: () => void;
   /** A map shown again that was saved before (ADR 0052), with its place: not saved twice. */
   saved?: { place: FillPlace | null };
-  /** Whose results shown again are, if known: kept for them only, also for saving later. */
+  /** Whose game it is, if known, also when their login ended: kept for them only. */
   owner?: string;
 }
 
@@ -65,19 +65,19 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
   const send = useCallback(() => {
     api.save(resultId, toSave(game)).then(
       ({ place }) => {
-        dropKeptFill();
+        dropFinishedFillOf(resultId);
         markShownSaved(resultId, { place });
         setSave({ status: 'saved', place });
         onSaved();
       },
       (error: unknown) => {
-        const failed = failure(error);
+        const failed = saveFailure(error, 'map');
         setSave({ status: 'failed', ...failed });
         if (failed.loggedOut) {
-          keepFinishedFill(game, resultId, savingFor.current);
+          if (!isPlayingFill()) keepFinishedFill(game, resultId, savingFor.current);
           sessionExpired();
         } else if (!failed.canRetry) {
-          dropKeptFill();
+          dropFinishedFillOf(resultId);
         }
       },
     );
@@ -108,10 +108,17 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
       <Link to="/login" state={authLinkState(location)}>
         Log in
       </Link>{' '}
-      or{' '}
-      <Link to="/register" state={authLinkState(location)}>
-        register
-      </Link>
+      {owner === undefined ? (
+        <>
+          or{' '}
+          <Link to="/register" state={authLinkState(location)}>
+            register
+          </Link>
+        </>
+      ) : (
+        // Only its player can.
+        'again'
+      )}
     </>
   );
 
@@ -187,23 +194,6 @@ function useWouldBe(ask: boolean, id: string, game: FillGame) {
     };
   }, [api, ask, id, region, hard, found, durationMs]);
   return rank;
-}
-
-function failure(error: unknown) {
-  const failed = (message: string, canRetry: boolean, loggedOut = false) => ({
-    message,
-    canRetry,
-    loggedOut,
-  });
-  if (error instanceof ApiError) {
-    if (!error.reachedApi) return failed('Couldn’t save: can’t reach the server.', true);
-    if (error.status === 401)
-      return failed('Couldn’t save: you’re no longer logged in.', false, true);
-    if (error.status === 400)
-      return failed('Couldn’t save: the server didn’t accept this map.', false);
-    if (error.status === 429) return failed(`Couldn’t save right now. ${error.message}`, true);
-  }
-  return failed('Couldn’t save: something went wrong on the server.', true);
 }
 
 export default FillSaveNote;

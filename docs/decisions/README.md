@@ -30,12 +30,12 @@ supersede it with a new one.
 | [0021](0021-compass-without-swing-north.md)           | The login compass doesn't swing north                         | Accepted                                          |
 | [0022](0022-answer-methods.md)                        | Answer methods: saved with rounds, own boards and bests       | Accepted                                          |
 | [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Partly superseded by 0039                         |
-| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028, 0050, 0051             |
+| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028, 0050, 0051, 0074       |
 | [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Partly superseded by 0038                         |
 | [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Partly superseded by 0061                         |
 | [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Partly superseded by 0046                         |
 | [0028](0028-region-book-key-and-globe.md)             | The region book: a map key and the turning globe              | Partly superseded by 0040, 0051                   |
-| [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Partly superseded by 0052                         |
+| [0029](0029-leaving-a-round-and-coming-back.md)       | Leaving a round and coming back to it                         | Partly superseded by 0052 and 0079                |
 | [0030](0030-favicon.md)                               | The favicon: a small atlas globe                              | Accepted                                          |
 | [0031](0031-page-titles-and-meta.md)                  | Page titles, description, theme-color, icons and share image  | Partly superseded by 0033                         |
 | [0032](0032-error-page.md)                            | The error page: run aground, Try again reloads                | Accepted                                          |
@@ -50,7 +50,7 @@ supersede it with a new one.
 | [0041](0041-round-window-on-wide-screens.md)          | Capital and flag rounds: a window in the middle, plain flags  | Accepted                                          |
 | [0042](0042-finer-map-shapes.md)                      | Finer map shapes from 1:10m, loaded per country when zoomed   | Partly superseded by 0043                         |
 | [0043](0043-round-the-world-map.md)                   | The map goes all the way round, on the Miller projection      | Accepted                                          |
-| [0044](0044-fill-the-map.md)                          | Fill the map: type every country until the map is full        | Partly superseded by 0054                         |
+| [0044](0044-fill-the-map.md)                          | Fill the map: type every country until the map is full        | Partly superseded by 0054, 0076                   |
 | [0045](0045-logins-that-last.md)                      | Logins last 90 days without a visit, and outlast the browser  | Accepted                                          |
 | [0046](0046-fewer-leaderboards.md)                    | Fewer leaderboards, and a first page with the world's nine    | Partly superseded by 0063                         |
 | [0047](0047-fill-the-map-build.md)                    | Fill the map: a game of its own, its table and its board      | Partly superseded by 0050, 0054                   |
@@ -74,8 +74,14 @@ supersede it with a new one.
 | [0066](0066-words-no-username-may-have.md)            | Words no username may have                                    | Accepted                                          |
 | [0067](0067-voyage-on-the-home-page.md)               | The Daily voyage on the home page                             | Accepted                                          |
 | [0068](0068-the-daily-voyage.md)                      | The Daily voyage's round, days and pictures                   | Accepted                                          |
-| [0069](0069-states-and-counties.md)                   | States and counties, a game of its own                        | Accepted                                          |
+| [0069](0069-states-and-counties.md)                   | States and counties, a game of its own                        | Partly superseded by 0074, 0075                   |
 | [0070](0070-totals-per-day.md)                        | Totals per day instead of visitor tracking                    | Accepted                                          |
 | [0071](0071-statistics-page.md)                       | A statistics page for an admin account                        | Accepted                                          |
 | [0072](0072-a-site-that-catches-its-own-outages.md)   | A site that catches its own outages                           | Accepted                                          |
 | [0073](0073-smaller-font-files.md)                    | Font files with only the weights and widths the pages use     | Accepted                                          |
+| [0074](0074-one-list-of-games.md)                     | One list of games that every page reads                       | Accepted                                          |
+| [0075](0075-states-and-counties-board.md)             | The leaderboard of States and counties is for finding         | Accepted                                          |
+| [0076](0076-outlines.md)                              | Outlines: a country from its shape alone                      | Accepted                                          |
+| [0077](0077-a-to-z.md)                                | A to Z: collect the letters                                   | Accepted                                          |
+| [0078](0078-find-the-city.md)                         | Find the city: point at a city on the map                     | Accepted                                          |
+| [0079](0079-log-out-hides-the-round.md)               | Log out hides the player's unfinished round                   | Accepted                                          |

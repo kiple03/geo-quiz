@@ -214,6 +214,33 @@ class StatisticsApiTests {
   }
 
   @Test
+  void aPlayerOfOnlyAToZIsPlayingToo() {
+    BrowserClient admin = admin();
+    long ida = player("Ida", startOf(TODAY));
+    jdbc.sql("INSERT INTO letter_results (user_id, letter, found) VALUES (:user, 'S', 7)")
+        .param("user", ida)
+        .update();
+    JsonNode statistics = admin.get("/api/statistics").json();
+    assertThat(statistics.get("activePlayers").asInt()).isEqualTo(1);
+    // Its games are counted as they are finished, not by the letters.
+    assertThat(lines(statistics)).containsExactly(TODAY + " new-player 2");
+  }
+
+  @Test
+  void aPlayerOfOnlyFindTheCityIsPlayingToo() {
+    BrowserClient admin = admin();
+    long ida = player("Ida", startOf(TODAY));
+    jdbc.sql(
+            """
+            INSERT INTO city_bests (user_id, region, level, found, tries, km)
+            VALUES (:user, 'World', 'easy', 7, 18, 2400)
+            """)
+        .param("user", ida)
+        .update();
+    assertThat(admin.get("/api/statistics").json().get("activePlayers").asInt()).isEqualTo(1);
+  }
+
+  @Test
   void theFirstAccountsDaysStayKnownWithoutIt() {
     BrowserClient admin = admin();
     LocalDate day = TODAY.minusDays(20);

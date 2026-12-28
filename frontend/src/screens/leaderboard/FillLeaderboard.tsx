@@ -10,7 +10,7 @@ import {
   fillSettingsFromSearch,
   fillTitleParts,
 } from '../../game/fill/fillSettings';
-import { fillTile } from '../../game/modes/tiles';
+import { gameOf } from '../../game/games';
 import { pageTitle } from '../../ui/titles';
 import { regionsText } from '../scores/scoresLinks';
 import { inBoardShape } from './fillBoardShape';
@@ -55,7 +55,7 @@ function FillLeaderboard() {
   const map = hard ? 'hard' : 'normal';
   return (
     <GameBoards
-      game={fillTile}
+      game={gameOf('fill')}
       title={pageTitle('Leaderboard', ...fillTitleParts(settings))}
       boardTitle={`${FILL_TITLE}, ${map}: ${regionsText(region === null ? [] : [region])}`}
       choices={[

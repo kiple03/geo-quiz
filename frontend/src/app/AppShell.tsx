@@ -9,9 +9,7 @@ import HatchPatterns from './HatchPatterns';
 import { usePageScroll } from './pageScroll';
 import ContourPaper from '../ui/ContourPaper';
 import SeaChart from '../ui/SeaChart';
-import { AREAS_ID } from '../game/areas/areaGames';
-import { FILL_ID } from '../game/fill/fillSettings';
-import { findGameMode } from '../game/modes/registry';
+import { gameTitleAt } from '../game/games';
 import { VOYAGE_ID } from '../game/voyage/voyageId';
 import { IntroContext } from '../screens/home/introState';
 
@@ -37,10 +35,7 @@ function AppShell() {
     matchPath('/games/:modeId', location.pathname) ?? matchPath('/play/:modeId', location.pathname);
   const inGame =
     game !== null &&
-    (findGameMode(game.params.modeId) !== undefined ||
-      game.params.modeId === FILL_ID ||
-      game.params.modeId === AREAS_ID ||
-      location.pathname === `/play/${VOYAGE_ID}`);
+    (gameTitleAt(game.params.modeId) !== undefined || location.pathname === `/play/${VOYAGE_ID}`);
   // The player's page is one page with two tabs (ADR 0057): the same paper under both, and
   // under other players' pages (ADR 0060) and the admin's statistics (ADR 0071).
   const oldPaper =
@@ -79,7 +74,9 @@ function AppShell() {
               </p>
               <p className="app-colophon-sources">
                 Maps: <a href="https://www.naturalearthdata.com/">Natural Earth</a>,{' '}
-                <a href="https://www.kartverket.no/">Kartverket</a> (CC BY 4.0) · Countries:{' '}
+                <a href="https://www.kartverket.no/">Kartverket</a> (CC BY 4.0),{' '}
+                <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>{' '}
+                (ODbL) · Countries:{' '}
                 <a href="https://github.com/mledoze/countries">mledoze/countries</a> (ODbL) · Flags:{' '}
                 <a href="https://github.com/lipis/flag-icons">flag-icons</a>
               </p>

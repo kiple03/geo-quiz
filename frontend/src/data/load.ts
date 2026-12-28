@@ -1,4 +1,7 @@
 import type { Areas } from './areas';
+import { parseCities, type City } from './cities';
+import { parseLetterArt, type LetterArt } from './letters';
+import { parseOutlines, type Outlines } from './outlines';
 import type { Country, WorldTopology } from './types';
 import { parseCountries, parseWorld } from './validate';
 
@@ -12,6 +15,16 @@ export interface Datasets {
   countries: readonly Country[];
   /** The world map (ADR 0002), only loaded for modes that show it. */
   world: WorldTopology;
+  /** Every country's shape, for the Outlines game (ADR 0076). */
+  outlines: Outlines;
+  /** The few of them on the home page, drawn with fewer points. */
+  tileOutlines: Outlines;
+  /** The land of every letter's small globe, for A to Z (ADR 0077). */
+  letterArt: LetterArt;
+  /** The few of them on the home page. */
+  tileLetters: LetterArt;
+  /** The cities of Find the city (ADR 0078). */
+  cities: readonly City[];
 }
 
 export type DatasetId = keyof Datasets;
@@ -60,6 +73,11 @@ export const flagUrl = (id: string) => `${DATA_URL}flags/${encodeURIComponent(id
 export const datasetLoaders: DatasetLoaders = {
   countries: async () => parseCountries(await fetchJson('countries.json')),
   world: async () => parseWorld(await fetchJson('world.topo.json')),
+  outlines: async () => parseOutlines(await fetchJson('outlines/shapes.json')),
+  tileOutlines: async () => parseOutlines(await fetchJson('outlines/tiles.json')),
+  letterArt: async () => parseLetterArt(await fetchJson('a-to-z/letters.json')),
+  tileLetters: async () => parseLetterArt(await fetchJson('a-to-z/tile.json')),
+  cities: async () => parseCities(await fetchJson('cities.json')),
 };
 
 /** The display name for a country id; falls back to the id itself if it is unknown. */

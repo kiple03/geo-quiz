@@ -22,7 +22,7 @@ import './MapClickPlay.css';
  * the player clicked; right, the country fills green as its border inks in; wrong, a
  * dashed line to the right country, how far off, and which way. Typing (ADR 0023): the
  * map marks a country and the player types its name; the answer is shown the same way,
- * from the country the text named. Also "Find it", on counties and states (ADR 0069).
+ * from the country the text named. Also "Find the county" and "Find the state" (ADR 0069).
  */
 function MapClickPlay({
   data,

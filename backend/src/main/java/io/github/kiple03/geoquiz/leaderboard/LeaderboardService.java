@@ -32,7 +32,7 @@ public class LeaderboardService implements BoardPlaces {
   static final int QUESTIONS = 10;
 
   /** Rounds faster than this per question are saved but not ranked. */
-  static final Duration MIN_TIME_PER_QUESTION = Duration.ofMillis(500);
+  public static final Duration MIN_TIME_PER_QUESTION = Duration.ofMillis(500);
 
   /** How many entries a board shows. */
   static final int TOP = 20;
@@ -162,6 +162,8 @@ public class LeaderboardService implements BoardPlaces {
       problems.put("method", "is required");
     } else if (!GameModes.offers(modeId, method)) {
       problems.put("method", "is not an answer method of this game mode");
+    } else if (!GameModes.isRanked(modeId, method)) {
+      problems.put("method", "has no leaderboard in this game mode");
     }
     // A region with fewer places to ask (Antarctic) can't have a round that counts.
     if (region != null && countries.countIn(region, false) < QUESTIONS) {
@@ -175,10 +177,14 @@ public class LeaderboardService implements BoardPlaces {
    * what saving it is worth. The score and time are the browser's word; nothing is stored, so a
    * made-up one only fools whoever sent it.
    *
-   * @return null when the round is too fast to be ranked
+   * @return null when the round is too fast to be ranked, or its way to play has no leaderboard (it
+   *     is asked all the same, as that counts the game)
    * @throws InvalidFieldsException as {@link #board}, or for a score or time that can't be
    */
   Integer rankFor(String modeId, String method, String region, Integer score, Long durationMs) {
+    if (method != null && GameModes.offers(modeId, method) && !GameModes.isRanked(modeId, method)) {
+      return null;
+    }
     Map<String, String> problems = boardProblems(modeId, method, region);
     if (score == null || score < 0 || score > QUESTIONS) {
       problems.put("score", "must be from 0 to " + QUESTIONS);
@@ -216,7 +222,7 @@ public class LeaderboardService implements BoardPlaces {
         && !round.territories()
         && round.total() == QUESTIONS
         && round.time().compareTo(MIN_TIME_PER_QUESTION.multipliedBy(QUESTIONS)) >= 0
-        && GameModes.offers(round.modeId(), round.method());
+        && GameModes.isRanked(round.modeId(), round.method());
   }
 
   @Override
@@ -398,6 +404,7 @@ public class LeaderboardService implements BoardPlaces {
             .collect(Collectors.groupingBy(Row::board, LinkedHashMap::new, Collectors.toList()));
     List<BoardSummary> boards = new ArrayList<>();
     rows.forEach((board, placed) -> {
+      if (!GameModes.isRanked(board.modeId(), board.method())) return;
       List<Entry> top =
           placed.stream().filter(r -> r.place() <= SUMMARY_TOP).map(Row::entry).toList();
       // Below the top there is only the player's own row.

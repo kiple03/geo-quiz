@@ -10,9 +10,10 @@
   yesterday's.
 - `data/facts.json` is sorted by id, never in the voyage's order. It is loaded only after the round, and a fact a country
   lacks is left out.
-- The round's clock never stops, unlike other rounds'. It is kept in `localStorage` (`keptVoyage`), and
+- The round's clock never stops, unlike other rounds', also after Log out. It is kept in `localStorage`, one for each
+  player and one for a guest (`keptVoyage`, ADR 0079), and
   `loadVoyage` sends a finished one before it reads the voyage.
-- A logged-out player's round is saved if they log in the same day.
+- A guest's round is saved if they log in the same day.
 - Everyone's journal starts on the voyage's first day, missed days included.
 
 ## Trying it

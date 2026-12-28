@@ -2,6 +2,8 @@ import { freshVisit } from '../app/pageScroll';
 import type { FillPlace, SavedFill } from '../data/fillResults';
 import type { GlobeChanges } from '../data/progress';
 import type { BoardPlace, SettingsBest } from '../data/rounds';
+import { sameCitySettings, type CitySettings } from './cities/cityGames';
+import type { CityRound, CityScore } from './cities/cityRound';
 import type { RoundConfig, RoundResult } from './engine/types';
 import type { FillGame, FillSettings } from './fill/fillGame';
 import { sameSettings as sameFillSettings } from './fill/fillSettings';
@@ -39,21 +41,34 @@ export interface ShownMap extends Shown {
   saved?: { place: FillPlace | null };
 }
 
+export interface ShownCities extends Shown {
+  kind: 'cities';
+  round: CityRound;
+  before?: CityScore;
+  saved?: true;
+}
+
+type ShownResults = ShownRound | ShownMap | ShownCities;
+
 const KEY = 'geo-quiz.shownResults';
-const VERSION = 1;
+/** Up when what is kept no longer reads the same, e.g. a place on a board that is gone. */
+const VERSION = 2;
 /** The key of the first entry of every visit, which therefore names none by itself. */
 const FIRST_ENTRY = 'default';
 /** Whether results were shown since the page was loaded. */
 let shownHere = false;
 
-function read(): ShownRound | ShownMap | undefined {
+function read(): ShownResults | undefined {
   try {
     const value = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as
-      (Partial<ShownRound | ShownMap> & { version?: number }) | null;
+      (Partial<ShownResults> & { version?: number }) | null;
     if (value?.version !== VERSION || !Array.isArray(value.entries)) return undefined;
     if (value.kind === 'round') {
       const result = parseRoundResult(value.result);
       return result && ({ ...value, result } as ShownRound);
+    }
+    if (value.kind === 'cities') {
+      return Array.isArray(value.round?.answers) ? (value as ShownCities) : undefined;
     }
     const { game } = value as Partial<ShownMap>;
     return Array.isArray(game?.found) ? (value as ShownMap) : undefined;
@@ -62,7 +77,7 @@ function read(): ShownRound | ShownMap | undefined {
   }
 }
 
-function write(shown: ShownRound | ShownMap) {
+function write(shown: ShownResults) {
   try {
     sessionStorage.setItem(KEY, JSON.stringify({ ...shown, version: VERSION }));
   } catch {
@@ -74,7 +89,10 @@ function write(shown: ShownRound | ShownMap) {
 type ToKeep<T extends Shown> = Omit<T, 'entries' | 'saved'> & { entry: string };
 
 /** Keeps results as they show; shown before, what is known of them stays. */
-export function keepShownResults({ entry, ...results }: ToKeep<ShownRound> | ToKeep<ShownMap>) {
+export function keepShownResults({
+  entry,
+  ...results
+}: ToKeep<ShownRound> | ToKeep<ShownMap> | ToKeep<ShownCities>) {
   shownHere = true;
   const old = read();
   const same = old?.id === results.id ? old : undefined;
@@ -84,16 +102,16 @@ export function keepShownResults({ entry, ...results }: ToKeep<ShownRound> | ToK
     owner: results.owner ?? same?.owner,
     before: results.before ?? same?.before,
     entries: [...new Set([...(same?.entries ?? []), entry])],
-  } as ShownRound | ShownMap);
+  } as ShownResults);
 }
 
 /** Notes that the results with this id are saved, and what the server said of them. */
 export function markShownSaved(
   id: string,
-  saved: NonNullable<ShownRound['saved']> | NonNullable<ShownMap['saved']>,
+  saved: NonNullable<ShownRound['saved']> | NonNullable<ShownMap['saved']> | true,
 ) {
   const shown = read();
-  if (shown?.id === id) write({ ...shown, saved } as ShownRound | ShownMap);
+  if (shown?.id === id) write({ ...shown, saved } as ShownResults);
 }
 
 /**
@@ -116,6 +134,12 @@ export function shownRoundAt(entry: string, config: RoundConfig, username: strin
 export function shownMapAt(entry: string, settings: FillSettings, username: string | undefined) {
   const shown = shownResultsAt(entry, username);
   return shown?.kind === 'map' && sameFillSettings(shown.game, settings) ? shown : undefined;
+}
+
+/** A finished round of Find the city shown on this entry, with these settings. */
+export function shownCitiesAt(entry: string, settings: CitySettings, username: string | undefined) {
+  const shown = shownResultsAt(entry, username);
+  return shown?.kind === 'cities' && sameCitySettings(shown.round, settings) ? shown : undefined;
 }
 
 /** Forgets the results: a new round began. */

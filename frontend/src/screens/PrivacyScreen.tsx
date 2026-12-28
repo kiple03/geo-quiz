@@ -21,9 +21,11 @@ function PrivacyScreen() {
       <p className="note privacy-lede">
         You can play without an account, and then your rounds are not saved on the server. When one
         could be on a leaderboard, only its game, how you answered, region, map (normal or hard),
-        score and time are sent, to tell you the place it would get. For the Daily voyage, your
-        answers and times are sent, to score them and show you your place. There are no ads and no
-        trackers.
+        score and time are sent, to tell you the place it would get. For Fill the map in States and
+        counties, which has no leaderboard, only the country is sent, to count the game. For A to Z,
+        only that a letter was finished, and for Find the city, only that a round was. For the Daily
+        voyage, your answers and times are sent, to score them and show you your place. There are no
+        ads and no trackers.
       </p>
 
       <h2>Who is responsible</h2>
@@ -43,10 +45,12 @@ function PrivacyScreen() {
         <dd>
           The rounds you play while logged in: the questions, your answers and the times. For Fill
           the map, the countries you found and your time. For States and counties, how many you had
-          right, which ones and your time. For the Daily voyage, also which days you played. They
-          make your scores, your globe, your voyage and the leaderboards, the daily one too.{' '}
-          <strong>Leaderboards are public</strong> and show your username, so don’t pick a name you
-          want to keep private.
+          right, which ones and your time. For A to Z, the most countries you found of each letter
+          and when you collected it. For Find the city, your best round in each region and level:
+          how many you found, in how many tries, how far off you were and when. For the Daily
+          voyage, also which days you played. They make your scores, your globe, your voyage and the
+          leaderboards, the daily one too. <strong>Leaderboards are public</strong> and show your
+          username, so don’t pick a name you want to keep private.
         </dd>
         <dt>Your player page</dt>
         <dd>
@@ -83,11 +87,13 @@ function PrivacyScreen() {
       <h2>In your browser</h2>
       <p>
         Two cookies, used only to keep you logged in and to protect forms. Your settings, the round
-        you are playing or last finished, the region you picked, the way back between pages, whether
-        you have seen the intro and whether there was a Daily voyage are kept in the browser’s own
-        storage. None of it is sent anywhere until you save a round, except what is needed to tell
-        you its place, as above. A Daily voyage you finish while logged out stays there until the
-        next one, and is saved if you log in before that.
+        you are playing or last finished, who logged out here, the region you picked, the way back
+        between pages, whether you have seen the intro and whether there was a Daily voyage are kept
+        in the browser’s own storage. None of it is sent anywhere until you save a round, except
+        what is needed to tell you its place, as above. A Daily voyage you finish while logged out
+        stays there until the next one, and is saved if you log in before that. The letters you play
+        in A to Z while logged out stay there until someone logs in, and are then saved in that
+        account.
       </p>
 
       <h2>Who handles the data</h2>

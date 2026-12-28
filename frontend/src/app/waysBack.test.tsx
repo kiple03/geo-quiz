@@ -1,10 +1,13 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useNavigate, type InitialEntry } from 'react-router';
+import { hasLoggedOut, noteLoggedIn } from '../auth/loggedOut';
 import { ApiError } from '../data/api';
 import { addFound, newFillGame, pauseClock } from '../game/fill/fillGame';
 import { keepPlayingFill } from '../game/fill/keptGame';
 import { fixtureCountries, fakeRoundsApi, fakeFillResultsApi } from '../test/fixtures';
+import { logOutFromHeader } from '../test/accountMenu';
+import { heldCall } from '../test/heldCall';
 import { renderApp } from '../test/renderApp';
 
 const asAnn = { getSession: () => Promise.resolve({ username: 'Ann' }) };
@@ -128,6 +131,163 @@ describe('The strip with the waiting round (ADR 0052)', () => {
       'href',
       '/play/fill-the-map',
     );
+  });
+});
+
+describe('After pressing Log out (ADR 0079)', () => {
+  const logIn = async (user: ReturnType<typeof userEvent.setup>, username: string) => {
+    await click(user, 'Log in');
+    await user.type(await screen.findByLabelText('Username'), username);
+    await user.type(screen.getByLabelText('Password'), 'correct horse battery');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    await screen.findByRole('button', { name: `${username}, account menu` });
+    // Back on the page before: it follows a moment after the name.
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Log in' })).not.toBeInTheDocument(),
+    );
+  };
+  const login = ({ username }: { username: string }) => Promise.resolve({ username });
+
+  it('hides the player’s round everywhere until they log in again', async () => {
+    const user = open('/play/map-click', { auth: { ...asAnn, login } });
+    await answer(user);
+    await clickNext();
+    await click(user, 'Settings');
+    expect(strip()).toHaveTextContent('Waiting at question 2 of 2');
+
+    await logOutFromHeader(user);
+    await screen.findByRole('link', { name: 'Log in' });
+    expect(strip()).not.toBeInTheDocument();
+    cleanup();
+    // Also after a reload, and when the server can't be reached then.
+    open('/settings', { auth: { getSession: () => Promise.reject(new Error('down')) } });
+    await act(async () => {});
+    expect(strip()).not.toBeInTheDocument();
+    cleanup();
+    const again = open('/games/map-click', { auth: { login } });
+    expect(await screen.findByRole('link', { name: 'Start the round' })).toBeInTheDocument();
+
+    await logIn(again, 'Bo');
+    expect(strip()).not.toBeInTheDocument();
+    await logOutFromHeader(again, 'Bo');
+    await logIn(again, 'Ann');
+    await click(again, 'Settings');
+    expect(strip()).toHaveTextContent('Waiting at question 2 of 2');
+  });
+
+  it('starts anew at the address of the round', async () => {
+    const user = open('/play/map-click', { auth: asAnn });
+    await answer(user);
+    await clickNext();
+    await click(user, 'Settings');
+    await logOutFromHeader(user);
+    await screen.findByRole('link', { name: 'Log in' });
+    cleanup();
+    open('/play/map-click');
+    expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument();
+  });
+
+  it('leaves the round on screen for its start page, and keeps it for its player', async () => {
+    const user = open('/play/map-click', { auth: { ...asAnn, login } });
+    await answer(user);
+    await clickNext();
+    await logOutFromHeader(user);
+    expect(await screen.findByRole('link', { name: 'Start the round' })).toBeInTheDocument();
+    expect(strip()).not.toBeInTheDocument();
+    await logIn(user, 'Ann');
+    expect(await screen.findByText(/^Your round is waiting at/)).toHaveTextContent(
+      'question 2 of 2',
+    );
+  });
+
+  it('does the same with a map', async () => {
+    const user = open('/play/fill-the-map', { auth: { ...asAnn, login } });
+    await user.type(await screen.findByRole('textbox', { name: 'Type a country' }), 'alphaland');
+    await logOutFromHeader(user);
+    expect(await screen.findByRole('link', { name: 'Start the map' })).toBeInTheDocument();
+    await click(user, 'Settings');
+    expect(strip()).not.toBeInTheDocument();
+    await logIn(user, 'Ann');
+    expect(strip()).toHaveTextContent('Fill the map Waiting at 1 of');
+  });
+
+  it('keeps a round begun logged out', async () => {
+    const user = open('/play/map-click', { auth: asAnn });
+    await screen.findByRole('application', { name: 'World map' });
+    await logOutFromHeader(user);
+    await user.click(await screen.findByRole('link', { name: 'Start the round' }));
+    await screen.findByRole('application', { name: 'World map' });
+    await click(user, 'Settings');
+    expect(strip()).toHaveTextContent('Waiting at question 1 of 2');
+  });
+
+  it('gives the round back after a login in another tab', async () => {
+    const user = open('/play/map-click', { auth: asAnn });
+    await answer(user);
+    await clickNext();
+    await logOutFromHeader(user);
+    await screen.findByRole('link', { name: 'Start the round' });
+    cleanup();
+    // The other tab: the login is the browser's, the round this tab's.
+    noteLoggedIn('Ann');
+    open('/play/map-click', { auth: asAnn });
+    expect(await screen.findByText('Question 2 of 2')).toBeInTheDocument();
+  });
+
+  it('stays logged out when the session asked for at first answers late', async () => {
+    const session = heldCall<{ username: string } | null>();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    open('/login', { auth: { getSession: session.call, login } });
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    vi.useRealTimers();
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Username'), 'Ann');
+    await user.type(screen.getByLabelText('Password'), 'correct horse battery');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Log in' })).not.toBeInTheDocument(),
+    );
+    await logOutFromHeader(user);
+    await screen.findByRole('link', { name: 'Log in' });
+    await session.answer({ username: 'Ann' });
+    expect(hasLoggedOut('Ann')).toBe(true);
+  });
+
+  it('leaves finished results on screen', async () => {
+    const user = open('/play/map-click?region=europe', { auth: asAnn });
+    await finish(user);
+    await screen.findByText(/^Saved to/);
+    await logOutFromHeader(user);
+    await screen.findByRole('link', { name: 'Log in' });
+    expect(screen.getByRole('heading', { name: /^Round complete/ })).toBeInTheDocument();
+  });
+});
+
+describe('A login that ended in the middle (ADR 0029)', () => {
+  const ended = () =>
+    Promise.reject(new ApiError('Log in first.', { status: 401, reachedApi: true }));
+  const ownerIn = (key: string) =>
+    (JSON.parse(sessionStorage.getItem(key)!) as { owner?: string }).owner;
+
+  it('leaves a round finished after it to its player', async () => {
+    const user = open('/play/map-click?region=europe', { auth: asAnn, rounds: { bests: ended } });
+    await finish(user);
+    // Another account couldn't save it, so it doesn't offer to register.
+    expect(await screen.findByText(/to save this round/)).toHaveTextContent(
+      'Log in again to save this round',
+    );
+    expect(ownerIn('geo-quiz.pendingRound')).toBe('Ann');
+    expect(ownerIn('geo-quiz.shownResults')).toBe('Ann');
+  });
+
+  it('leaves a map finished after it to its player', async () => {
+    const user = open('/play/fill-the-map?region=europe', { auth: asAnn, fill: { bests: ended } });
+    await user.type(await screen.findByRole('textbox', { name: 'Type a country' }), 'alphaland');
+    expect(await screen.findByText(/to save this map/)).toHaveTextContent(
+      'Log in again to save this map.',
+    );
+    expect(ownerIn('geo-quiz.fillGame')).toBe('Ann');
+    expect(ownerIn('geo-quiz.shownResults')).toBe('Ann');
   });
 });
 

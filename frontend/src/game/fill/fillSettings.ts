@@ -1,4 +1,5 @@
 import { areaSearchFor, areaSettingsFromSearch, AREA_WORDS, AREAS_ID } from '../areas/areaGames';
+import type { FillBoardSettings } from '../../data/fillResults';
 import { findRegionByName, findRegionBySlug } from '../regions';
 import type { FillSettings } from './fillGame';
 
@@ -51,7 +52,7 @@ export const fillIdOf = ({ country }: Partial<FillSettings>) => (country ? AREAS
 
 /** The search params for `settings`, without "?"; empty for the whole world, normal. */
 export function fillSearchFor({ region, hard, country }: Partial<FillSettings>): string {
-  if (country) return areaSearchFor({ country });
+  if (country) return areaSearchFor({ country, game: 'fill' });
   const params = new URLSearchParams();
   const found = region ? findRegionByName(region) : undefined;
   if (found) params.set(REGION_PARAM, found.slug);
@@ -76,15 +77,14 @@ export function fillTitleParts({ region, hard, country }: FillSettings): string[
   return [FILL_TITLE, ...(where ? [where] : []), ...(hard ? ['Hard'] : [])];
 }
 
-/** The board of these settings (ADR 0054), for a link. */
-export const fillBoardLink = (settings: FillSettings) => ({
-  pathname: `/leaderboard/${fillIdOf(settings)}`,
+/** The board of these settings (ADR 0054), for a link; not of counties or states, on none. */
+export const fillBoardLink = (settings: FillBoardSettings) => ({
+  pathname: `/leaderboard/${FILL_ID}`,
   search: fillSearchFor(settings),
 });
 
 /** "the world leaderboard", "the hard Europe leaderboard". */
-export function fillBoardName({ region, hard, country }: FillSettings): string {
-  if (country) return `the ${AREA_WORDS[country].label} leaderboard`;
+export function fillBoardName({ region, hard }: FillBoardSettings): string {
   const where = region ? (findRegionByName(region)?.label ?? region) : 'world';
   return `the ${hard ? 'hard ' : ''}${where} leaderboard`;
 }

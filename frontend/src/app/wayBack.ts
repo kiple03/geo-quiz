@@ -1,14 +1,10 @@
 import { matchPath } from 'react-router';
 import { useAuth } from '../auth/authContext';
-import { AREAS_ID, AREAS_TITLE } from '../game/areas/areaGames';
-import {
-  fillSettingsAt,
-  FILL_ID,
-  FILL_TITLE,
-  sameSettings as sameFillSettings,
-} from '../game/fill/fillSettings';
+import { CITIES_ID, citySettingsFrom, sameCitySettings } from '../game/cities/cityGames';
+import { useWaitingCities } from '../game/cities/useWaitingCities';
+import { fillSettingsAt, sameSettings as sameFillSettings } from '../game/fill/fillSettings';
 import { useWaitingFill } from '../game/fill/useWaitingFill';
-import { findGameMode } from '../game/modes/registry';
+import { gameTitleAt } from '../game/games';
 import { sameSettings } from '../game/pendingRound';
 import { roundConfigFromSearch } from '../game/settings';
 import { shownResultsAt } from '../game/shownResults';
@@ -41,6 +37,7 @@ export function useHeaderWayBack(): WayBack | undefined {
   const from = useCameFrom();
   const round = useWaitingRound()?.state.config;
   const map = useWaitingFill();
+  const cities = useWaitingCities()?.round;
   if (back || !from) return back;
   const id = matchPath('/play/:id', from.pathname)?.params.id;
   if (!id) return undefined;
@@ -49,6 +46,10 @@ export function useHeaderWayBack(): WayBack | undefined {
   if (fill) {
     const waits = map && sameFillSettings(map, fill);
     return waits ? { from, label: 'Back to your map' } : undefined;
+  }
+  if (id === CITIES_ID) {
+    const waits = cities && sameCitySettings(cities, citySettingsFrom(params));
+    return waits ? { from, label: 'Back to your round' } : undefined;
   }
   const waits = round && sameSettings(round, roundConfigFromSearch(id, params));
   return waits ? { from, label: 'Back to your round' } : undefined;
@@ -74,8 +75,7 @@ function labelFor({ key, pathname }: CameFrom, username: string | undefined) {
   }
   const game = matchPath('/games/:id', pathname)?.params.id;
   if (game) {
-    const title =
-      game === FILL_ID ? FILL_TITLE : game === AREAS_ID ? AREAS_TITLE : findGameMode(game)?.title;
+    const title = gameTitleAt(game);
     return title && `Back to ${title}`;
   }
   const player = matchPath('/players/:username', pathname)?.params.username;

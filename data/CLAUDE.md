@@ -12,5 +12,7 @@
 - The world is cut at 168.6° W, not 180° (ADR 0043), so longitudes go up to 191.4 and Russia and Fiji are whole.
 - `world.topo.json` is the whole map, light; `detail/` is finer, a file per country or piece (ADR 0042). Watch the size
   of the first: every player downloads it.
+- `outlines/` (`outlines.ts`, ADR 0076) is not cut from the map: look at every changed shape, as the rules for far parts and
+  small islands work on each country differently.
 - The code it shares with the frontend is imported from `frontend/src/` with `.ts` extensions, so a change there can
   change the data: build again after one.

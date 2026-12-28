@@ -7,7 +7,7 @@ import { defaultAnswerMethod } from './settings';
 /**
  * How a round is named on the game page's heading and in titles (ADR 0031): the game,
  * its regions (none for the whole world) and "typing" when that isn't the game's own
- * answer method: ["Find the country", "Europe", "typing"]; ["Find it", "Norway"].
+ * answer method: ["Find the country", "Europe", "typing"]; ["Find the county", "Norway"].
  */
 export function roundTitleParts(
   mode: Pick<GameMode, 'id' | 'title'>,

@@ -1,8 +1,7 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { bestAmong, type SettingsBest } from '../data/rounds';
-import { OTHER_MODES } from '../game/areas/areaGames';
-import { homeTiles, isFillTile, tileGroups, type GameTile } from '../game/modes/tiles';
+import { gameGroups, games, isOwnGame, type RoundsGame } from '../game/games';
 import { roundConfigFromSearch, roundSearchFor } from '../game/settings';
 import { usePlayerBests } from '../game/usePlayerBests';
 import { roundProgress, useWaitingRound } from '../game/useWaitingRound';
@@ -13,8 +12,7 @@ import { motionEnabled } from '../settings/motion';
 import RoughBorder from '../ui/RoughBorder';
 import { isAccountDeleted } from './accountDeleted';
 import { formatScoreAndTime } from './format';
-import AreasHomeTile from './home/AreasHomeTile';
-import FillHomeTile from './home/FillHomeTile';
+import { gameParts } from './gameParts';
 import Intro from './home/Intro';
 import { introAsked } from './home/introState';
 import RegionBook from './home/RegionBook';
@@ -31,12 +29,12 @@ import { HOME_TITLE } from '../ui/titles';
  */
 function tileBest(
   bests: readonly SettingsBest[],
-  tile: GameTile,
+  game: RoundsGame,
   regions: readonly string[],
   territories: boolean,
 ) {
   const wanted = [...regions].sort().join('\n');
-  const modeIds = new Set(tile.modes.map((mode) => mode.id));
+  const modeIds = new Set(game.modes.map((mode) => mode.id));
   return bestAmong(
     bests,
     (best) =>
@@ -119,11 +117,11 @@ function MainMenu() {
 
   // The games are below the book on most screens: the title card has a way down to them
   // (ADR 0040). The focus goes along, so Tab goes on to the first game.
-  const games = useRef<HTMLDivElement>(null);
+  const gamesRef = useRef<HTMLDivElement>(null);
   const toGames = () => {
-    games.current?.focus({ preventScroll: true });
+    gamesRef.current?.focus({ preventScroll: true });
     // jsdom has no scrollIntoView.
-    games.current?.scrollIntoView?.({
+    gamesRef.current?.scrollIntoView?.({
       behavior: motionEnabled() ? 'smooth' : 'auto',
       block: 'start',
     });
@@ -174,38 +172,47 @@ function MainMenu() {
       <div
         className="home-groups"
         data-intro="games"
-        ref={games}
+        ref={gamesRef}
         tabIndex={-1}
         role="group"
         aria-label="Games"
       >
-        {tileGroups().map(({ group, tiles }) => (
-          <section key={group.id} className="home-group" aria-labelledby={`group-${group.id}`}>
+        {gameGroups.map(({ group, games: grouped }) => (
+          <section
+            key={group.id}
+            className={`home-group home-group--${group.id}`}
+            aria-labelledby={`group-${group.id}`}
+          >
             <h2 id={`group-${group.id}`} className="home-group-title">
               <span>{group.label}</span>
             </h2>
             <ul className="home-tiles">
-              {tiles.map((tile) => {
-                if (isFillTile(tile)) {
+              {grouped.map((game) => {
+                const seed = games.indexOf(game);
+                if (isOwnGame(game)) {
+                  const { HomeTile } = gameParts[game.id];
                   return (
-                    <li key={tile.id} className={tiles.length === 1 ? 'home-tile-wide' : undefined}>
-                      <FillHomeTile tile={tile} regions={regions} pictured={pictured} />
+                    <li
+                      key={game.id}
+                      className={grouped.length === 1 ? 'home-tile-wide' : undefined}
+                    >
+                      <HomeTile seed={seed} regions={regions} pictured={pictured} />
                     </li>
                   );
                 }
-                const best = bests && tileBest(bests, tile, regions, territories);
+                const best = bests && tileBest(bests, game, regions, territories);
                 const round = pinned?.state.config;
-                const pin = round && tile.modes.some((m) => m.id === round.modeId) && pinned;
+                const pin = round && game.modes.some((m) => m.id === round.modeId) && pinned;
                 const to =
                   round && pin
                     ? { pathname: `/games/${round.modeId}`, search: roundSearchFor(round) }
-                    : { pathname: `/games/${tile.modes[0].id}`, search };
+                    : { pathname: `/games/${game.modes[0].id}`, search };
                 return (
-                  <li key={tile.id} className={tiles.length === 1 ? 'home-tile-wide' : undefined}>
-                    <Link className={`home-tile tint-${tile.tint}`} to={to}>
-                      <RoughBorder seed={homeTiles.indexOf(tile)} />
-                      <TilePicture picture={tile.picture} choice={pictured} />
-                      <span className="home-tile-name">{tile.title}</span>
+                  <li key={game.id} className={grouped.length === 1 ? 'home-tile-wide' : undefined}>
+                    <Link className={`home-tile tint-${game.tint}`} to={to}>
+                      <RoughBorder seed={seed} />
+                      <TilePicture picture={game.picture} choice={pictured} />
+                      <span className="home-tile-name">{game.title}</span>
                       {bests !== null && (
                         <span className="home-tile-best note">
                           {best ? `Best ${formatScoreAndTime(best)}` : 'Not played here yet'}
@@ -219,17 +226,6 @@ function MainMenu() {
             </ul>
           </section>
         ))}
-        {/* Games apart from the countries', which take no region (ADR 0069). */}
-        <section className="home-group" aria-labelledby="group-other">
-          <h2 id="group-other" className="home-group-title">
-            <span>{OTHER_MODES}</span>
-          </h2>
-          <ul className="home-tiles">
-            <li className="home-tile-wide">
-              <AreasHomeTile />
-            </li>
-          </ul>
-        </section>
       </div>
       {introOpen && <Intro key={intro} onClose={() => setIntro(null)} />}
     </section>

@@ -2,7 +2,7 @@ import type { GameData } from '../../data/load';
 import type { VoyageQuestion } from '../../data/voyage';
 import { shuffle, type Rng } from '../engine/random';
 import { defaultRoundConfig } from '../engine/types';
-import { findGameMode, gameModes } from '../modes/registry';
+import { findGameMode } from '../modes/registry';
 import type { GameMode } from '../modes/types';
 import { applyRoundFilters } from '../setup';
 
@@ -11,10 +11,17 @@ import { applyRoundFilters } from '../setup';
  * uses it, when a voyage is made: the browser gets the questions from the server, so nobody
  * can work out a day to come.
  */
-/** How often each game comes in a round. A new game goes in here. */
-const TIMES: Readonly<Record<string, number>> = Object.fromEntries(
-  gameModes.map(({ id }) => [id, 2]),
-);
+/**
+ * The games of a round, by mode, and how often each comes: ten questions together. A list of its
+ * own (ADR 0074), so that a new game doesn't change the voyage.
+ */
+const TIMES: Readonly<Record<string, number>> = {
+  'map-click': 2,
+  capital: 2,
+  'capital-country': 2,
+  'flag-name': 2,
+  'flag-pick': 2,
+};
 /** The last questions are typed on any day, on a stormy one all of them. */
 const TYPED_LAST = 2;
 /** A game doesn't ask about a country again for so many days. */

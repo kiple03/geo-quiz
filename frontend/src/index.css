@@ -50,17 +50,22 @@
   --tint-rose: light-dark(#e3b9a6, #6f4a3e);
   --tint-ochre: light-dark(#e4cd8c, #6e5f33);
   --tint-sage: light-dark(#bccd95, #4d5a36);
+  --tint-pink: light-dark(#e0a9ba, #6a4752);
   --tint-lilac: light-dark(#c9b8d6, #574a62);
   /* Two more, so each region has its own (game/regions.ts, the home page's region book). */
   --tint-amber: light-dark(#eaad78, #7a5231);
   --tint-sky: light-dark(#a9c6dc, #3d5664);
+  /* A to Z's own: no region has it. */
+  --tint-mint: light-dark(#a2ccba, #3e5a4e);
 
   /* The tiles' tints, darker: the leaderboards' pictures and the player's own row (ADR 0063). */
   --rich-rose: light-dark(#cf8f76, #8f5c4b);
   --rich-ochre: light-dark(#cda94c, #8f7b41);
   --rich-sage: light-dark(#97ae66, #6b7d47);
   --rich-lilac: light-dark(#a78fbd, #74628a);
+  --rich-amber: light-dark(#cf8446, #9a6a40);
   --rich-sky: light-dark(#7ea5c2, #587a8d);
+  --rich-mint: light-dark(#72a993, #5e7c6f);
 }
 
 :root {

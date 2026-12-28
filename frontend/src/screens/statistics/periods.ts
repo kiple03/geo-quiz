@@ -1,7 +1,5 @@
 import type { DayCount, Statistics } from '../../data/statistics';
-import { AREAS_ID, AREAS_TITLE } from '../../game/areas/areaGames';
-import { FILL_ID, FILL_TITLE } from '../../game/fill/fillSettings';
-import { gameTiles } from '../../game/modes/tiles';
+import { ownGames, roundsGames } from '../../game/games';
 
 /** The numbers of the statistics page (ADR 0071), worked out for a period. Pure. */
 
@@ -89,12 +87,11 @@ export function bandHeight(highest: number): number {
   }
 }
 
-/** The games as the home page has them, and the ids they are counted by. */
+/** The games by their titles on the home page, and the ids they are counted by. */
 const GAMES: readonly { title: string; ids: readonly string[] }[] = [
   { title: 'Daily voyage', ids: [VOYAGE] },
-  ...gameTiles.map(({ title, modes }) => ({ title, ids: modes.map(({ id }) => id) })),
-  { title: FILL_TITLE, ids: [FILL_ID] },
-  { title: AREAS_TITLE, ids: [AREAS_ID] },
+  ...roundsGames.map(({ title, modes }) => ({ title, ids: modes.map(({ id }) => id) })),
+  ...ownGames.map(({ title, page }) => ({ title, ids: [page] })),
 ];
 
 export interface GameCount {

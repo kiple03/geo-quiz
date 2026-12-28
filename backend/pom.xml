@@ -147,6 +147,8 @@
                     <!-- The counties and states of "States and counties" (ADR 0069). -->
                     <include>areas/no.json</include>
                     <include>areas/us.json</include>
+                    <!-- Those of "Find the city" (ADR 0078). -->
+                    <include>cities.json</include>
                   </includes>
                 </resource>
               </resources>

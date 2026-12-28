@@ -1,0 +1,45 @@
+.outline-shape {
+  display: block;
+  overflow: visible;
+  color: var(--color-ink);
+}
+
+.outline-shape > path {
+  stroke: currentcolor;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.outline-shape--scattered > path {
+  stroke-width: 2.2;
+}
+
+/* The shape takes the sheet's size, never the other way round: a wide country and a tall one
+   get the same sheet, so nothing moves from question to question. */
+.outline-sheet {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  border: 1.5px solid var(--color-frame);
+  /* Whiter than the page, for the contrast with the shape. */
+  background: light-dark(#fffaed, #2b271e);
+}
+
+/* Paper and nothing on it, so only the shape speaks: the page's own grain, and its blots by day. */
+.outline-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain), var(--grain-blot);
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
+  pointer-events: none;
+}
+
+.outline-sheet .outline-shape {
+  position: absolute;
+  inset: 0.375rem;
+  width: calc(100% - 0.75rem);
+  height: calc(100% - 0.75rem);
+}

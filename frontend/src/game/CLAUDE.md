@@ -1,19 +1,25 @@
 # Rounds of questions
 
 `engine/` is the round itself (pure, no React), `modes/` the games, `GameScreen` → `RoundView` →
-`ResultsView` the screens. Fill the map (`fill/`), States and counties (`areas/`) and the Daily voyage
+`ResultsView` the screens. Fill the map (`fill/`), States and counties (`areas/`), A to Z (`letters/`), Find the city (`cities/`) and the Daily voyage
 (`voyage/`, guide in `screens/voyage/`) are games of their own.
 
 ## Modes and settings
 
-- A mode is a folder in `modes/`, an entry in `registry.ts` and a tile in `tiles.ts` (ADR 0024; reverse pairs
-  share one, neighbours differ in tint): nothing in the screens. The backend's part is in the root guide.
+- `games.ts` lists every game (ADR 0074), and the shared pages read it: never name a game in one of them.
+- A game of rounds is a mode's folder in `modes/`, an entry in `games.ts` (reverse pairs share one, neighbours differ
+  in tint) and a picture in `screens/leaderboard/scenes/pictures.ts`. The backend's part is in the root guide.
+- A game of its own (`OwnGame`) has instead its parts in `screens/gameParts.ts` and its screens in `app/gameScreens.ts`.
+  The typecheck fails while one is missing. An `unranked` game (ADRs 0077, 0078) has no leaderboard and no scores page. Don't import a screen or a part into `games.ts`: the header and every page
+  load it, and `settings.ts` needs it, so it would be an import cycle too.
 - A filter for every mode goes in `setup.ts`, not in a mode.
 - Settings are in the URL (`settings.ts`), and written only when they aren't the default: `?region=`,
   `?answer=type` (the first of a mode's `answerMethods` is the default), `?territories=on`. The speedrun setting isn't.
 - Each answer method, and rounds with territories, have their own bests (ADRs 0022, 0027). Rounds with
   territories or several regions are on no leaderboard (ADR 0046).
 - Each country has one region, the source's: Turkey is in Asia, Russia in Europe (ADR 0050).
+- Outlines (`outline/`, ADR 0076): nothing may tell how large the country is (no scale, no map before the results). Places
+  without a good shape are in `NO_OUTLINE` (`data/outlines.ts`).
 - A mode lists the datasets it needs besides the countries in `GameMode.datasets`. `world` is loaded for every
   round; if only that fails, the round goes on without its maps.
 - Multiple choice (`choice/`): wrong options are drawn from nearby, never two with the same label, and no
@@ -45,6 +51,10 @@
 - Leaving while a question is asked stops its clock; hiding the tab isn't leaving.
 - `GameScreen` waits for the session (5 s at most) before a round with a known player goes on. One whose save
   got a 401 is kept for that player only.
+- Log out hides what the tab keeps of a player until they log in again; a login that ended by itself doesn't (ADR
+  0079). A game that keeps something in the tab asks `ownedBy`, takes its owner from `useOwner`, and leaves for its start
+  page when `useOwnerLeft`.
+- A save may answer after the next round began: drop or replace only what is kept under its own id.
 - `RoundView` makes the round id once, with `randomUuid()` (which works on plain HTTP too), so a retry or StrictMode
   never saves twice. Finished results show again on Back and reload, never saved twice (`shownResults.ts`).
 - The save waits for the bests read when the round started, or "New best" would compare with itself.

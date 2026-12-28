@@ -1,7 +1,7 @@
-import type { HomeTile } from '../../../game/modes/tiles';
+import type { RankedGameId } from '../../../game/games';
 import { BASE, HEIGHT, PLACES, PLACE_SIZE, PLACE_X, WIDTH } from './layout';
 import './scenes.css';
-import SceneThing from './SceneThing';
+import { pictures } from './pictures';
 import { Behind, Ground } from './Surroundings';
 
 /** The 1st goes over the others where they meet, so it is drawn last. */
@@ -14,7 +14,8 @@ const TOP = 136;
  * and 3rd. On its card with its surroundings and the places' numbers; `plain` beside a board's
  * title, the things alone. Decoration: hidden from screen readers.
  */
-function GamePicture({ game, plain = false }: { game: HomeTile['id']; plain?: boolean }) {
+function GamePicture({ game, plain = false }: { game: RankedGameId; plain?: boolean }) {
+  const { Thing } = pictures[game];
   return (
     <svg
       className={`game-picture${plain ? ' game-picture--plain' : ''}`}
@@ -24,7 +25,7 @@ function GamePicture({ game, plain = false }: { game: HomeTile['id']; plain?: bo
     >
       {!plain && <Behind game={game} />}
       {DRAWN.map((place) => (
-        <SceneThing key={place} game={game} place={place} />
+        <Thing key={place} place={place} />
       ))}
       {plain ? (
         <path className="scene-outline" d={`M20 ${BASE}H440`} />

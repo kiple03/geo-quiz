@@ -23,19 +23,20 @@ import { pageTitle } from '../ui/titles';
 import Glide from '../ui/Glide';
 import ScaleBar from '../ui/ScaleBar';
 import AreaCountryPicker from './areas/AreaCountryPicker';
-import { AREA_WORDS } from './areas/areaGames';
+import { areaBoardLink, AREA_WORDS } from './areas/areaGames';
 import type { AnswerMethod, AnswerRecord, RoundResult } from './engine/types';
 import type { GameMode } from './modes/types';
 import { regionsFrame, regionsLabel } from './regions';
 import GlobeChangesNote from './results/GlobeChangesNote';
 import { newBest, type NewBest } from './results/newBest';
-import { pointsAt } from './results/pointsAt';
+import ResultsRow from './results/ResultsRow';
 import RoundMap from './results/RoundMap';
 import RegionPicker from './RegionPicker';
 import RoundSaveNote from './RoundSaveNote';
 import { roundTitleParts } from './roundTitle';
 import { keepShownResults, type ShownRound } from './shownResults';
 import { ANSWER_METHOD_LABELS, leaderboardLink, roundSearchFor } from './settings';
+import { useOwner } from './useOwner';
 import './results/results.css';
 
 interface ResultsViewProps {
@@ -51,6 +52,8 @@ interface ResultsViewProps {
    * never read after its own save (a kept round's results show as the player logs in).
    */
   bestsSettled: boolean;
+  /** Whose round it is, if known: also when their login ended. */
+  owner?: string;
   /** Results the player came back to, as they were kept (ADR 0052). */
   shown?: ShownRound;
   /**
@@ -81,6 +84,7 @@ function ResultsView({
   data,
   bests,
   bestsSettled,
+  owner: leftBy,
   shown,
   onPlayAgain,
 }: ResultsViewProps) {
@@ -123,10 +127,11 @@ function ResultsView({
   // The round's board (ADR 0014), unless it's on none (several regions) or the API
   // can't be reached.
   const apiReachable = state.status === 'anonymous' || state.status === 'user';
-  const board =
-    apiReachable && !area
-      ? leaderboardLink(mode.id, config.answerMethod, config.regions, config.territories)
-      : undefined;
+  const board = !apiReachable
+    ? undefined
+    : area
+      ? areaBoardLink(area)
+      : leaderboardLink(mode.id, config.answerMethod, config.regions, config.territories);
   const time = formatClock(result.durationMs, { tenths: true });
   const region = area
     ? AREA_WORDS[area].label
@@ -136,10 +141,10 @@ function ResultsView({
   const best = saved ? newBest(roundId, result, before) : null;
   // Back on this page, the results show again (ADR 0052).
   const { key: entry } = useLocation();
-  const username = state.status === 'user' ? state.user.username : undefined;
+  const owner = useOwner(leftBy);
   useEffect(() => {
-    keepShownResults({ kind: 'round', entry, id: roundId, result, owner: username, before });
-  }, [entry, roundId, result, username, before]);
+    keepShownResults({ kind: 'round', entry, id: roundId, result, owner, before });
+  }, [entry, roundId, result, owner, before]);
   const world = data.datasets.world;
   const hintId = useId();
   // One frame per round, so the map isn't worked out again on each hover.
@@ -247,7 +252,7 @@ function ResultsView({
             ready={bestsSettled}
             onSaved={onSaved}
             saved={shown?.saved}
-            owner={shown?.owner}
+            owner={owner}
           />
         </Glide>
         {nextCountry ? (
@@ -329,83 +334,40 @@ interface LogRowProps {
   onSelect: (index: number) => void;
 }
 
-/**
- * One question in the log: its number (as on the map), flag, what was asked and, for a
- * wrong answer, what the player answered, struck through. Pointing at it or tabbing to
- * it picks out its country on the map; a click, or Enter or Space, selects it, so it stays
- * picked out until it is clicked again.
- */
-function LogRow({
-  index,
-  record,
-  mode,
-  data,
-  method,
-  active,
-  selected,
-  onActive,
-  onSelect,
-}: LogRowProps) {
+/** One question in the log: what was asked and, for a wrong answer, what was answered. */
+function LogRow({ record, mode, data, method, ...row }: LogRowProps) {
   const { question, answer, typed, correct } = record;
-  const pressed = useRef(false);
   return (
-    <li
-      className={`results-row results-row--${correct ? 'right' : 'wrong'}${active ? ' results-row--on' : ''}`}
-      // Focusable, so keyboard players can pick out its country too.
-      tabIndex={0}
-      style={{ '--i': index } as CSSProperties}
-      aria-current={selected || undefined}
-      onPointerEnter={(e) => pointsAt(e) && onActive(index)}
-      onPointerLeave={() => onActive(null)}
-      // Not the focus a click or tap gives: the click selects, and a second one undoes it.
-      onMouseDown={() => (pressed.current = true)}
-      onFocus={() => {
-        if (!pressed.current) onActive(index);
-        pressed.current = false;
-      }}
-      onBlur={() => {
-        pressed.current = false; // a press that never became a click, e.g. a right-click
-        onActive(null);
-      }}
-      onClick={() => {
-        pressed.current = false; // no focus came: the row had it already
-        onSelect(index);
-      }}
-      onKeyDown={(e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault(); // Space would scroll the page
-        if (!e.repeat) onSelect(index);
-      }}
+    <ResultsRow
+      {...row}
+      correct={correct}
+      // The round is over, so flags give nothing away (ADR 0008).
+      picture={
+        mode.LogPicture ? (
+          <mode.LogPicture data={data} id={question.targetId} />
+        ) : (
+          <CountryFlag data={data} id={question.targetId} />
+        )
+      }
     >
-      <span className="results-row-number">{index + 1}</span>
-      {/* The round is over, so flags give nothing away (ADR 0008). */}
-      <span className="results-row-flag">
-        <CountryFlag data={data} id={question.targetId} />
-      </span>
-      <span className="results-row-question">
-        {mode.describeQuestion(question, data)}
-        {!correct && (
-          <span className="results-row-answer note">
-            {ANSWER_VERBS[method]}{' '}
-            <s>
-              {typed !== undefined ? (
-                // What was typed, as typed (ADR 0022): also when it named no country.
-                `“${typed}”`
-              ) : (
-                <>
-                  <CountryFlag data={data} id={answer} />
-                  {mode.describeAnswer(answer, data)}
-                </>
-              )}
-            </s>
-          </span>
-        )}
-      </span>
-      <span className="results-row-mark" aria-hidden="true">
-        {correct ? '✓' : '✗'}
-      </span>
-      <span className="visually-hidden">{correct ? ', right' : ', wrong'}</span>
-    </li>
+      {mode.describeQuestion(question, data)}
+      {!correct && (
+        <span className="results-row-answer note">
+          {ANSWER_VERBS[method]}{' '}
+          <s>
+            {typed !== undefined ? (
+              // What was typed, as typed (ADR 0022): also when it named no country.
+              `“${typed}”`
+            ) : (
+              <>
+                <CountryFlag data={data} id={answer} />
+                {mode.describeAnswer(answer, data)}
+              </>
+            )}
+          </s>
+        </span>
+      )}
+    </ResultsRow>
   );
 }
 

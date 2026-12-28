@@ -1,6 +1,6 @@
-import { useId, useMemo } from 'react';
+import { useId, useMemo, type CSSProperties } from 'react';
 import { seededRng } from '../../game/engine/random';
-import { homeTiles } from '../../game/modes/tiles';
+import { worldGames } from '../../game/games';
 import Ink from '../../ui/Ink';
 import { IslandMark } from '../../ui/Island';
 import { useNarrow } from '../../ui/useNarrow';
@@ -37,7 +37,7 @@ const PHONE: Drawing = {
 
 function engraveRange({ width, base, heights, halfWidths, far }: Drawing) {
   const rng = seededRng(88);
-  const step = width / homeTiles.length;
+  const step = width / worldGames.length;
   return {
     far: Array.from({ length: far.count }, (_, i) =>
       engraveMountain(
@@ -48,7 +48,7 @@ function engraveRange({ width, base, heights, halfWidths, far }: Drawing) {
         far.halfWidth + rng() * 30,
       ),
     ),
-    mountains: homeTiles.map((tile, i) => {
+    mountains: worldGames.map((game, i) => {
       const height = heights[i % heights.length];
       const x = (i + 0.5) * step;
       const drawn = engraveMountain(
@@ -58,7 +58,7 @@ function engraveRange({ width, base, heights, halfWidths, far }: Drawing) {
         height,
         halfWidths[i % halfWidths.length],
       );
-      return { tile, x, height, drawn };
+      return { game, x, height, drawn };
     }),
   };
 }
@@ -70,14 +70,14 @@ const inDepth = <T,>(mountains: readonly T[]) => [
 ];
 
 /**
- * One landscape with a mountain for every game, in the home page's colours, and on top of each
- * who is 1st on its world board (ADR 0063); the player's own name on gold. A picture of the
- * cards below, so it is hidden from screen readers.
+ * One landscape with a mountain for every game on the world's countries, in the home page's
+ * colours, and on top of each who is 1st on its world board (ADR 0063); the player's own name on
+ * gold. A picture of the cards below, so it is hidden from screen readers.
  */
 function MountainRange({
   leaders,
 }: {
-  /** By tile id: who is 1st, and whether that is the player. None while loading or on an empty board. */
+  /** By game id: who is 1st, and whether that is the player. None while loading or on an empty board. */
   leaders: ReadonlyMap<string, { username: string; you: boolean }>;
 }) {
   const clip = useId();
@@ -85,7 +85,11 @@ function MountainRange({
   const { width, height, base } = drawing;
   const { far, mountains } = useMemo(() => engraveRange(drawing), [drawing]);
   return (
-    <div className="mountain-range" aria-hidden="true">
+    <div
+      className="mountain-range"
+      style={{ '--mountains': worldGames.length } as CSSProperties}
+      aria-hidden="true"
+    >
       <div className="mountain-range-picture">
         <svg viewBox={`0 0 ${width} ${height}`} focusable="false">
           <g className="mountain-far">
@@ -97,15 +101,15 @@ function MountainRange({
               </g>
             ))}
           </g>
-          {inDepth(mountains).map(({ tile, drawn }) => (
-            <g key={tile.id} style={{ fill: `var(--rich-${tile.tint})` }}>
+          {inDepth(mountains).map(({ game, drawn }) => (
+            <g key={game.id} style={{ fill: `var(--rich-${game.tint})` }}>
               <path d={drawn.area} />
-              <clipPath id={`${clip}${tile.id}`}>
+              <clipPath id={`${clip}${game.id}`}>
                 <path d={drawn.area} />
               </clipPath>
               <path
                 className="mountain-strokes"
-                clipPath={`url(#${clip}${tile.id})`}
+                clipPath={`url(#${clip}${game.id})`}
                 d={drawn.strokes}
               />
               <path className="mountain-ridge" d={drawn.ridge} />
@@ -114,12 +118,12 @@ function MountainRange({
           ))}
           <path className="mountain-outline" d={`M-14 ${base}H${width + 8}`} />
         </svg>
-        {mountains.map(({ tile, x, height: high }) => {
-          const leader = leaders.get(tile.id);
+        {mountains.map(({ game, x, height: high }) => {
+          const leader = leaders.get(game.id);
           return (
             leader && (
               <div
-                key={tile.id}
+                key={game.id}
                 className="mountain-leader"
                 style={{
                   left: `${(100 * x) / width}%`,
@@ -137,8 +141,8 @@ function MountainRange({
         })}
       </div>
       <div className="mountain-games">
-        {homeTiles.map((tile) => (
-          <span key={tile.id}>{tile.title}</span>
+        {worldGames.map((game) => (
+          <span key={game.id}>{game.title}</span>
         ))}
       </div>
     </div>

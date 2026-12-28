@@ -3,6 +3,8 @@ import { ApiError } from '../data/api';
 import type { AreaResultsApi, SavedArea } from '../data/areaResults';
 import { parseAreas } from '../data/areas';
 import type { AreaLoaders } from '../data/areasData';
+import type { City, LonLat } from '../data/cities';
+import type { CityBest, CityResultsApi } from '../data/cityResults';
 import type { AuthApi } from '../data/auth';
 import {
   isBetterFill,
@@ -11,7 +13,10 @@ import {
   type SavedFill,
 } from '../data/fillResults';
 import type { LeaderboardsApi } from '../data/leaderboards';
+import type { LetterResult, LetterResultsApi } from '../data/letterResults';
+import type { LetterArt } from '../data/letters';
 import { createGameData, type DatasetLoaders } from '../data/load';
+import { TILE_OUTLINES, type Outlines } from '../data/outlines';
 import type { PlayersApi } from '../data/players';
 import type { ProgressApi } from '../data/progress';
 import type { BoardPlace, RoundsApi, SavedRound, SettingsBest } from '../data/rounds';
@@ -83,13 +88,45 @@ export const fixtureWorldJson = {
 
 export const fixtureWorld = parseWorld(fixtureWorldJson);
 
+/** Every country a square. */
+export const fixtureOutlines: Outlines = new Map(
+  [...fixtureCountries.map(({ id }) => id), ...TILE_OUTLINES].map((id) => [
+    id,
+    { width: 1000, height: 1000, d: 'M0 0h1000v1000h-1000z' },
+  ]),
+);
+
+/** The land of each letter's globe: a square. */
+export const fixtureLetterArt: LetterArt = new Map(
+  ['A', 'B', 'K', 'Z'].map((letter) => [letter, 'M0 0h1000v1000h-1000z']),
+);
+
+/** Ten cities of each level in Alphaland, a degree apart. */
+export const fixtureCities: City[] = (['easy', 'hard', 'extreme'] as const).flatMap((level, row) =>
+  Array.from({ length: 10 }, (_, i) => ({
+    name: `${level[0].toUpperCase()}ville ${i + 1}`,
+    country: 'AAA',
+    level,
+    at: [0.5 + i * 0.9, 2 + row * 2] satisfies LonLat as LonLat,
+    radius: 10,
+  })),
+);
+
 /** The fixture data with every dataset loaded. */
-export const fixtureGameData = createGameData(fixtureCountries, { world: fixtureWorld });
+export const fixtureGameData = createGameData(fixtureCountries, {
+  world: fixtureWorld,
+  outlines: fixtureOutlines,
+});
 
 /** Loaders that resolve with the fixture data, for `<GameDataProvider loaders>`. */
 export const fixtureLoaders: DatasetLoaders = {
   countries: () => Promise.resolve(fixtureCountries),
   world: () => Promise.resolve(fixtureWorld),
+  outlines: () => Promise.resolve(fixtureOutlines),
+  tileOutlines: () => Promise.resolve(fixtureOutlines),
+  letterArt: () => Promise.resolve(fixtureLetterArt),
+  tileLetters: () => Promise.resolve(fixtureLetterArt),
+  cities: () => Promise.resolve(fixtureCities),
 };
 
 /**
@@ -329,7 +366,7 @@ export const fixtureAreaLoaders: AreaLoaders = {
 
 /**
  * The calls of "States and counties" for tests, for `renderApp(path, { areaResults })`: saving
- * works and is kept, bests follow, every board is empty and every map would be 1st.
+ * works and is kept, bests follow, every board is empty and every round would be 1st.
  */
 export function fakeAreaResultsApi(): AreaResultsApi {
   const saved: SavedArea[] = [];
@@ -340,8 +377,8 @@ export function fakeAreaResultsApi(): AreaResultsApi {
   };
   return {
     saveFind: (id, country, round) =>
-      Promise.resolve(
-        keep({
+      Promise.resolve({
+        result: keep({
           id,
           country,
           game: 'find',
@@ -352,10 +389,11 @@ export function fakeAreaResultsApi(): AreaResultsApi {
           finishedAt: round.finishedAt,
           savedAt: Date.now(),
         }),
-      ),
+        place: { rank: 1, players: 1, thisRound: true },
+      }),
     saveFill: (id, country, game) =>
-      Promise.resolve({
-        result: keep({
+      Promise.resolve(
+        keep({
           id,
           country,
           game: 'fill',
@@ -366,8 +404,7 @@ export function fakeAreaResultsApi(): AreaResultsApi {
           finishedAt: game.finishedAt,
           savedAt: Date.now(),
         }),
-        place: { rank: 1, players: 1 },
-      }),
+      ),
     listMine: () => Promise.resolve({ results: [...saved], next: null }),
     bests: () => {
       const groups = new Map<string, SavedArea[]>();
@@ -389,5 +426,53 @@ export function fakeAreaResultsApi(): AreaResultsApi {
     },
     board: () => Promise.resolve({ entries: [], you: null, players: 0 }),
     wouldRank: () => Promise.resolve(1),
+    countMap: () => Promise.resolve(),
+  };
+}
+
+/** Find the city's calls: every round saved is found whole at the first try, 100 km off, and kept. */
+export function fakeCityResultsApi(): CityResultsApi {
+  let bests: CityBest[] = [];
+  return {
+    bests: () => Promise.resolve(bests),
+    save: ({ region, level, cities }) => {
+      if (!bests.some((best) => best.region === region && best.level === level)) {
+        const best = {
+          region,
+          level,
+          found: cities.length,
+          tries: 10,
+          km: 100,
+          savedAt: Date.now(),
+        };
+        bests = [...bests, best];
+      }
+      return Promise.resolve(bests);
+    },
+    countGame: () => Promise.resolve(),
+  };
+}
+
+/** The letters kept for as long as the test runs; one is collected when `total` are found. */
+export function fakeLetterResultsApi(
+  kept: readonly LetterResult[] = [],
+  total: (letter: string) => number = () => 1,
+): LetterResultsApi {
+  const byLetter = new Map(kept.map((result) => [result.letter, result]));
+  const all = () => Promise.resolve([...byLetter.values()]);
+  return {
+    mine: all,
+    add: (found) => {
+      for (const [letter, count] of Object.entries(found)) {
+        const before = byLetter.get(letter);
+        byLetter.set(letter, {
+          letter,
+          found: Math.max(count, before?.found ?? 0),
+          collected: before?.collected === true || count >= total(letter),
+        });
+      }
+      return all();
+    },
+    countGame: () => Promise.resolve(),
   };
 }

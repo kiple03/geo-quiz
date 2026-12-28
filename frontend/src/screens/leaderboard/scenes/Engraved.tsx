@@ -12,10 +12,21 @@ interface EngravedProps {
   from?: number;
   /** Between the shade's lines. */
   gap?: number;
+  /** In the game's light colour instead. */
+  pale?: boolean;
 }
 
 /** A shape in the game's darker colour, its right side shaded with lines like an engraving. */
-export default function Engraved({ d, x, y, width, height, from = 0.6, gap = 2.6 }: EngravedProps) {
+export default function Engraved({
+  d,
+  x,
+  y,
+  width,
+  height,
+  from = 0.6,
+  gap = 2.6,
+  pale = false,
+}: EngravedProps) {
   const id = useId();
   const left = x + width * from;
   const lines = Array.from(
@@ -27,9 +38,15 @@ export default function Engraved({ d, x, y, width, height, from = 0.6, gap = 2.6
       <clipPath id={id}>
         <path d={d} />
       </clipPath>
-      <path className="scene-rich" d={d} />
+      <path className={pale ? 'scene-pale' : 'scene-rich'} d={d} />
       <g clipPath={`url(#${id})`}>
-        <rect className="scene-shade" x={left} y={y} width={width} height={height} />
+        <rect
+          className={pale ? 'scene-shade scene-shade--light' : 'scene-shade'}
+          x={left}
+          y={y}
+          width={width}
+          height={height}
+        />
         <path className="scene-stroke" d={lines.join('')} />
       </g>
       <path className="scene-line" d={d} />

@@ -8,11 +8,12 @@ import type { GlobeChanges } from '../data/progress';
 import type { BoardPlace } from '../data/rounds';
 import { useRoundsApi } from '../data/roundsContext';
 import { ordinal } from '../screens/format';
-import { areaOfMode } from './areas/areaGames';
+import { areaOfMode, AREA_WORDS } from './areas/areaGames';
+import { findGameMode } from './modes/registry';
 import { askPlaceOnce } from './askPlaceOnce';
 import { regionsLabel } from './regions';
-import { DEFAULT_QUESTION_COUNT, type RoundResult } from './engine/types';
-import { clearPendingRound, keepPendingRound } from './pendingRound';
+import { DEFAULT_QUESTION_COUNT, type RoundConfig, type RoundResult } from './engine/types';
+import { clearPendingRound, hasBegunAnother, keepPendingRound } from './pendingRound';
 import { markShownSaved } from './shownResults';
 
 interface RoundSaveNoteProps {
@@ -28,7 +29,7 @@ interface RoundSaveNoteProps {
   ready?: boolean;
   /** Results shown again that were saved before (ADR 0052), with their place: not saved twice. */
   saved?: { place: BoardPlace | null };
-  /** Whose results shown again are, if known: kept for them only, also for saving later. */
+  /** Whose round it is, if known, also when their login ended: kept for them only. */
   owner?: string;
 }
 
@@ -80,7 +81,7 @@ function RoundSaveNote({
         if (failed.loggedOut) {
           // Keep the round for after logging in again, and show the player as logged
           // out everywhere: the session ended on the server.
-          keepPendingRound(roundId, result, savingFor.current);
+          if (!hasBegunAnother(roundId)) keepPendingRound(roundId, result, savingFor.current);
           sessionExpired();
         } else if (!failed.canRetry) {
           // The server rejected it: this round can never be saved.
@@ -110,6 +111,9 @@ function RoundSaveNote({
   }, [offerLogin, roundId, result, owner]);
   const wouldBe = useWouldBe(offerLogin, roundId, result);
 
+  const board = boardName(result.config);
+  const { modeId } = result.config;
+
   function retry() {
     // "Try again" is about to disappear: keep focus on the note instead of the page.
     noteRef.current?.focus();
@@ -124,7 +128,7 @@ function RoundSaveNote({
       {save.status === 'saved' && (
         <>
           Saved to <Link to="/scores">your scores</Link>.
-          {save.place?.thisRound && <> {placeText(save.place)}</>}
+          {save.place?.thisRound && <> {placeText(save.place, board)}</>}
           {result.config.territories && <> With territories, it’s on no leaderboard.</>}
         </>
       )}
@@ -155,19 +159,25 @@ function RoundSaveNote({
         <>
           {wouldBe !== null && (
             <>
-              That would put you <strong>{ordinal(wouldBe)}</strong> on{' '}
-              {boardName(result.config.regions[0] ?? null)}.{' '}
+              That would put you <strong>{ordinal(wouldBe)}</strong> on {board}.{' '}
             </>
           )}
           <Link to="/login" state={authLinkState(location)}>
             Log in
           </Link>{' '}
-          or{' '}
-          <Link to="/register" state={authLinkState(location)}>
-            register
-          </Link>{' '}
+          {owner === undefined ? (
+            <>
+              or{' '}
+              <Link to="/register" state={authLinkState(location)}>
+                register
+              </Link>
+            </>
+          ) : (
+            // Only its player can.
+            'again'
+          )}{' '}
           to save this round
-          {result.score > 0 && !areaOfMode(result.config.modeId) && (
+          {result.score > 0 && !areaOfMode(modeId) && !findGameMode(modeId)?.offGlobe && (
             <> and put the countries you got right on your globe</>
           )}
           .
@@ -177,9 +187,12 @@ function RoundSaveNote({
   );
 }
 
-/** "the Europe leaderboard"; a null region is the whole world. */
-const boardName = (region: string | null) =>
-  `the ${region === null ? 'world' : regionsLabel([region])} leaderboard`;
+/** "the Europe leaderboard", "the world leaderboard", "the Norway leaderboard". */
+function boardName({ modeId, regions }: RoundConfig) {
+  const country = areaOfMode(modeId);
+  const where = country ? AREA_WORDS[country].label : (regionsLabel(regions) ?? 'world');
+  return `the ${where} leaderboard`;
+}
 
 /**
  * The rank the round would have if it were saved; null while not asked or not known, and
@@ -190,10 +203,12 @@ function useWouldBe(ask: boolean, id: string, { config, score, total, durationMs
   const api = useLeaderboardsApi();
   const [rank, setRank] = useState<number | null>(null);
   const { modeId, answerMethod, regions, territories } = config;
-  // Rounds with territories are on no board (ADR 0046), nor are those on counties or states
-  // (ADR 0069).
+  // Rounds with territories are on no board (ADR 0046). One on counties or states always asks
+  // them all (ADR 0069).
   const onABoard =
-    regions.length <= 1 && !territories && !areaOfMode(modeId) && total === DEFAULT_QUESTION_COUNT;
+    regions.length <= 1 &&
+    !territories &&
+    (total === DEFAULT_QUESTION_COUNT || areaOfMode(modeId) !== undefined);
   const region = regions[0] ?? null;
   useEffect(() => {
     if (!ask || !onABoard) return;
@@ -215,10 +230,10 @@ function useWouldBe(ask: boolean, id: string, { config, score, total, durationMs
  * Where the saved round put the player on its board (ADR 0022): "That puts you 4th on
  * the Europe leaderboard." Not said when an earlier round of theirs ranks higher (ADR 0063).
  */
-function placeText(place: BoardPlace) {
+function placeText(place: BoardPlace, board: string) {
   return (
     <>
-      That puts you <strong>{ordinal(place.rank)}</strong> on {boardName(place.region)}.
+      That puts you <strong>{ordinal(place.rank)}</strong> on {board}.
     </>
   );
 }

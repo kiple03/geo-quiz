@@ -1,0 +1,477 @@
+/* The atlas of A to Z (LetterBook.tsx). The home page has a book of its own (RegionBook.css). */
+.letter-book {
+  --cover: light-dark(#5b3322, #3f2418);
+  --cover-light: light-dark(#7d4b30, #5a3524);
+  --cover-edge: light-dark(#371d11, #1f1009);
+  --gilt: light-dark(#c9a25a, #a8864a);
+  --page: light-dark(#efe3c8, #2f291f);
+  --fox: light-dark(rgb(150 105 40 / 0.13), rgb(0 0 0 / 0.2));
+  --crest: light-dark(rgb(255 252 240 / 0.6), rgb(255 252 240 / 0.04));
+  --leather: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='turbulence' baseFrequency='.35' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .05 0 0 0 0 .02 0 0 0 .8 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
+
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.letter-book-cover {
+  position: relative;
+  z-index: 0;
+  padding: 12px 14px 18px 13px;
+  border-radius: 7px 7px 9px 9px;
+  background:
+    var(--leather), radial-gradient(110% 80% at 28% 18%, var(--cover-light), transparent 62%),
+    radial-gradient(60% 50% at 80% 90%, rgb(0 0 0 / 0.25), transparent), var(--cover);
+  background-blend-mode: multiply, normal, normal, normal;
+  box-shadow:
+    inset 0 0 0 1px var(--cover-edge),
+    inset 0 0 0 6px var(--cover),
+    inset 0 0 0 7px color-mix(in srgb, var(--gilt) 75%, transparent),
+    0 4px 0 var(--cover-edge),
+    0 18px 26px -10px rgb(0 0 0 / 0.4);
+}
+
+.letter-book-corner {
+  position: absolute;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  border-top-left-radius: 7px;
+  background: linear-gradient(
+    135deg,
+    var(--cover-edge) 0 49%,
+    color-mix(in srgb, var(--gilt) 60%, var(--cover-edge)) 49% 53%,
+    transparent 53%
+  );
+  pointer-events: none;
+}
+
+.letter-book-corner--tl {
+  top: 0;
+  left: 0;
+}
+
+.letter-book-corner--tr {
+  top: 0;
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.letter-book-corner--bl {
+  bottom: 0;
+  left: 0;
+  transform: scaleY(-1);
+}
+
+.letter-book-corner--br {
+  right: 0;
+  bottom: 0;
+  transform: scale(-1);
+}
+
+.letter-book-leaves {
+  position: relative;
+}
+
+/* The pages under it: their edges show. */
+.letter-book-under {
+  position: absolute;
+  inset: 0;
+  background: var(--page);
+}
+
+.letter-book-under--1 {
+  filter: brightness(0.8);
+}
+
+.letter-book-under--2 {
+  filter: brightness(0.97);
+}
+
+.letter-book-under--3 {
+  filter: brightness(0.72);
+}
+
+/* One flat page, the book's spine at its left. */
+.letter-book-hinge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 15px;
+  border-radius: 7px 0 0 9px;
+  background: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0.35),
+    rgb(255 220 170 / 0.16) 35%,
+    transparent 60%,
+    rgb(0 0 0 / 0.4)
+  );
+}
+
+.letter-book-under--one {
+  border-radius: 0 3px 4px 0;
+}
+
+.letter-book-under--one.letter-book-under--1 {
+  translate: 2.5px 2.5px;
+}
+
+.letter-book-under--one.letter-book-under--2 {
+  translate: 5px 5px;
+}
+
+.letter-book-under--one.letter-book-under--3 {
+  translate: 7.5px 7.5px;
+}
+
+.letter-book-page {
+  position: relative;
+}
+
+.letter-book-page--one {
+  padding: 10px 8px;
+  border-radius: 0 3px 4px 0;
+  background:
+    radial-gradient(circle at 88% 8%, var(--fox), transparent 8%),
+    radial-gradient(circle at 20% 90%, var(--fox), transparent 11%),
+    linear-gradient(
+      90deg,
+      rgb(60 34 12 / 0.42),
+      rgb(95 58 22 / 0.16) 2.5%,
+      var(--crest) 9%,
+      transparent 24% 95%,
+      rgb(90 55 20 / 0.12)
+    ),
+    var(--page);
+}
+
+.letter-book-count {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.letter-book-count .figure {
+  color: var(--color-ink);
+  font-size: 1.25rem;
+}
+
+.letter-case {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A letter is pressed to play it: it lifts under the pointer. */
+.letter-cell {
+  position: relative;
+  display: block;
+  height: 100%;
+  color: var(--color-ink);
+  transition:
+    translate 0.15s,
+    box-shadow 0.15s;
+}
+
+.letter-book-page--one .letter-cell {
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* The border lies over the print. */
+.letter-cell::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1px solid
+    light-dark(
+      color-mix(in srgb, var(--color-ink) 48%, transparent),
+      color-mix(in srgb, var(--color-ink) 58%, transparent)
+    );
+}
+
+.letter-cell--collected::after {
+  border-color: var(--color-ink);
+}
+
+.letter-cell > .letter-globe {
+  position: absolute;
+  inset: 0;
+}
+
+/* Half a pixel under its border, or paper shows between them. */
+.letter-cell--collected > .letter-globe {
+  inset: -0.5px;
+  width: calc(100% + 1px);
+  height: calc(100% + 1px);
+}
+
+@media (hover: hover) {
+  .letter-cell:hover {
+    background: var(--page);
+    box-shadow: 0 6px 9px -3px rgb(50 28 8 / 0.5);
+    translate: 0 -3px;
+  }
+
+  .letter-cell:hover::after {
+    border-color: var(--color-ink);
+  }
+}
+
+.letter-cell:active {
+  box-shadow: none;
+  translate: 0 1px;
+}
+
+.letter-cell:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--color-red);
+  outline-offset: 2px;
+}
+
+.letter-cell-count {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 1px 2px;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  /* At night the letter behind it is pale. */
+  text-shadow:
+    0 0 2px light-dark(transparent, var(--page)),
+    0 0 3px light-dark(transparent, var(--page)),
+    0 0 4px light-dark(transparent, var(--page));
+}
+
+@media (min-width: 65.01rem) {
+  .letter-book {
+    --page-height: 478px;
+
+    width: 902px;
+    max-width: none;
+  }
+
+  .letter-book-cover {
+    padding: 16px 23px 26px;
+  }
+
+  .letter-book-spine {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 64px;
+    margin-left: -32px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(0 0 0 / 0.42) 14%,
+      rgb(255 220 170 / 0.13) 27%,
+      transparent 40% 60%,
+      rgb(255 220 170 / 0.13) 73%,
+      rgb(0 0 0 / 0.42) 86%,
+      transparent
+    );
+  }
+
+  /* The bands the pages are sewn to. */
+  .letter-book-spine::before,
+  .letter-book-spine::after {
+    content: '';
+    position: absolute;
+    right: 19px;
+    left: 19px;
+    height: 9px;
+    background: repeating-linear-gradient(90deg, #a3301c 0 3px, #e6d3a6 3px 6px);
+  }
+
+  .letter-book-spine::before {
+    top: 12px;
+    border-radius: 4px 4px 0 0;
+  }
+
+  .letter-book-spine::after {
+    bottom: 9px;
+    border-radius: 0 0 4px 4px;
+  }
+
+  .letter-book-leaves--open {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: var(--page-height);
+  }
+
+  /* Each a step further out, still from the fold. */
+  .letter-book-under--left {
+    right: calc(50% - var(--out));
+    clip-path: var(--left-page);
+    translate: calc(-1 * var(--out)) var(--out);
+  }
+
+  .letter-book-under--right {
+    left: calc(50% - var(--out));
+    clip-path: var(--right-page);
+    translate: var(--out) var(--out);
+  }
+
+  .letter-book-under--1 {
+    --out: 3px;
+  }
+
+  .letter-book-under--2 {
+    --out: 6px;
+  }
+
+  .letter-book-under--3 {
+    --out: 9px;
+  }
+
+  .letter-book-page--left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 22px 34px 27px 30px;
+    background:
+      radial-gradient(circle at 12% 14%, var(--fox), transparent 8%),
+      radial-gradient(circle at 66% 90%, var(--fox), transparent 11%),
+      linear-gradient(
+        90deg,
+        rgb(90 55 20 / 0.13),
+        transparent 5% 50%,
+        var(--crest) 76%,
+        rgb(120 80 35 / 0.07) 87%,
+        rgb(95 58 22 / 0.24) 95%,
+        rgb(60 34 12 / 0.55)
+      ),
+      var(--page);
+    clip-path: var(--left-page);
+  }
+
+  .letter-book-page--right {
+    padding: 24px 15px 0 23px;
+    background:
+      radial-gradient(circle at 88% 12%, var(--fox), transparent 8%),
+      radial-gradient(circle at 24% 86%, var(--fox), transparent 10%),
+      linear-gradient(
+        270deg,
+        rgb(90 55 20 / 0.13),
+        transparent 5% 50%,
+        var(--crest) 76%,
+        rgb(120 80 35 / 0.07) 87%,
+        rgb(95 58 22 / 0.24) 95%,
+        rgb(60 34 12 / 0.55)
+      ),
+      var(--page);
+    clip-path: var(--right-page);
+  }
+
+  /* The page's light falls on the prints too. */
+  .letter-book-page--right::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      270deg,
+      rgb(60 34 12 / 0.1),
+      transparent 7% 52%,
+      rgb(255 250 232 / 0.13) 76%,
+      transparent 84%,
+      rgb(60 34 12 / 0.2) 95%,
+      rgb(50 28 8 / 0.4)
+    );
+    pointer-events: none;
+  }
+
+  /* Narrower by the fold, where the paper turns away. */
+  .letter-book-page--right .letter-case {
+    grid-template-columns: 69px 74px repeat(3, 75px);
+    grid-auto-rows: 75px;
+    gap: 8.5px;
+    justify-content: center;
+  }
+
+  .letter-cell-count {
+    font-size: 0.8125rem;
+  }
+
+  .letter-case-rose svg {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 9px;
+    opacity: 0.62;
+  }
+
+  .book-emblem {
+    width: 275px;
+    height: 275px;
+  }
+
+  .book-emblem-sea {
+    fill: light-dark(#d9c9a2, #4b4231);
+  }
+
+  .book-emblem-grid {
+    fill: none;
+    stroke: light-dark(rgb(169 127 63 / 0.6), rgb(205 178 122 / 0.45));
+    stroke-width: 1.8;
+  }
+
+  .book-emblem-land {
+    fill: light-dark(rgb(195 154 92 / 0.62), rgb(201 161 98 / 0.9));
+    stroke: light-dark(rgb(67 56 42 / 0.75), rgb(240 223 184 / 0.7));
+    stroke-width: 2.6;
+  }
+
+  .book-emblem-rim {
+    fill: none;
+    stroke: light-dark(#43382a, #dcc99d);
+    stroke-width: 5;
+  }
+
+  .book-emblem-rim + .book-emblem-rim {
+    stroke-width: 1;
+  }
+
+  .letter-book-page--left .letter-book-count {
+    margin-top: 20px;
+    font-size: 0.9375rem;
+  }
+
+  .letter-book-page--left .letter-book-count .figure {
+    font-size: 1.5625rem;
+  }
+}
+
+/* A low screen: all of the book fits in it. */
+@media (min-width: 65.01rem) and (max-height: 45rem) {
+  .letter-book {
+    --page-height: 422px;
+
+    width: 850px;
+  }
+
+  .letter-book-page--right {
+    padding-top: 19px;
+  }
+
+  .letter-book-page--right .letter-case {
+    grid-template-columns: 62px 67px repeat(3, 68px);
+    grid-auto-rows: 67px;
+    gap: 7px;
+  }
+
+  .book-emblem {
+    width: 240px;
+    height: 240px;
+  }
+}

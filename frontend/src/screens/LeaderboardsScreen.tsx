@@ -2,18 +2,26 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigationType, type To } from 'react-router';
 import BackLine from '../app/BackLine';
 import { useAuth } from '../auth/authContext';
-import { useFillResultsApi } from '../data/fillResultsContext';
 import { useLeaderboardsApi } from '../data/leaderboardsContext';
-import { OTHER_MODES } from '../game/areas/areaGames';
-import { FILL_ID, fillBoardLink } from '../game/fill/fillSettings';
-import { homeTiles, isFillTile, type HomeTile } from '../game/modes/tiles';
-import { defaultAnswerMethod, leaderboardLink } from '../game/settings';
+import { useOwnResultsApis } from '../data/ownResultsApis';
+import {
+  gameGroups,
+  games,
+  isOwnGame,
+  isRanked,
+  ownGames,
+  roundsGames,
+  worldGames,
+  type Game,
+  type GameId,
+  type RoundsGame,
+} from '../game/games';
+import { defaultAnswerMethod, leaderboardLink, rankedTitle } from '../game/settings';
 import { focusInPlace } from '../ui/focusInPlace';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
-import AreasCard from './leaderboard/AreasCard';
+import { gameParts } from './gameParts';
 import { errorMessage, type BackFromBoard, type CardBoard } from './leaderboard/boardsLinks';
-import { cardOf } from './leaderboard/fillBoardShape';
 import GameCard from './leaderboard/GameCard';
 import Hemispheres from './leaderboard/Hemispheres';
 import { isPlayer } from './leaderboard/isPlayer';
@@ -33,30 +41,32 @@ const EMPTY: CardBoard = { top: [], you: null };
 function LeaderboardsScreen() {
   const { state } = useAuth();
   const api = useLeaderboardsApi();
-  const fillApi = useFillResultsApi();
+  const ownApis = useOwnResultsApis();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const username = state.status === 'user' ? state.user.username : null;
   const waiting = state.status === 'loading';
 
-  // Waits for the session, so a logged-in player's places aren't loaded twice. If only Fill the
-  // map's board fails, its card says so.
+  // Waits for the session, so a logged-in player's places aren't loaded twice. If only the
+  // board of a game of its own fails, its card says so.
   const load = useCallback(async () => {
-    const [boards, fill] = await Promise.all([
+    const [boards, own] = await Promise.all([
       api.boards(),
-      fillApi.board({ region: null, hard: false }).catch(() => null),
+      Promise.all(
+        ownGames.map(async ({ id }) => {
+          const { board } = gameParts[id];
+          if (!board || 'Card' in board) return [];
+          return [[id, await board.load(ownApis, username).catch(() => null)] as const];
+        }),
+      ),
     ]);
-    const byTile = new Map<string, CardBoard | null>();
-    for (const tile of homeTiles) {
-      if (isFillTile(tile)) {
-        byTile.set(tile.id, fill && cardOf(fill, username));
-        continue;
-      }
-      const { id } = tile.modes[0];
+    const byGame = new Map<GameId, CardBoard | null>(own.flat());
+    for (const game of roundsGames) {
+      const { id } = game.modes[0];
       const board = boards.find((b) => b.modeId === id && b.method === defaultAnswerMethod(id));
-      byTile.set(tile.id, board ?? EMPTY);
+      byGame.set(game.id, board ?? EMPTY);
     }
-    return byTile;
-  }, [api, fillApi, username]);
+    return byGame;
+  }, [api, ownApis, username]);
   const { result, retry } = useLoad(waiting ? null : load);
 
   const isYou = isPlayer(username);
@@ -112,8 +122,8 @@ function Cards({
   username,
   waiting,
 }: {
-  /** By tile id; null for one that couldn't be loaded. All null while loading. */
-  boards: ReadonlyMap<string, CardBoard | null> | null;
+  /** By game id; null for one that couldn't be loaded. All null while loading. */
+  boards: ReadonlyMap<GameId, CardBoard | null> | null;
   username: string | null;
   /** Whether the session isn't known yet. */
   waiting: boolean;
@@ -133,45 +143,52 @@ function Cards({
     else focusInPlace(card ?? null);
   }, [backFrom, navigationType]);
 
+  const cardFor = (game: Game) => {
+    const board = isOwnGame(game) ? gameParts[game.id].board : roundsLinks(game);
+    if (!board || !isRanked(game)) return null;
+    if ('Card' in board) return <board.Card key={game.id} username={username} waiting={waiting} />;
+    return (
+      <GameCard
+        key={game.id}
+        game={game}
+        seed={games.indexOf(game)}
+        ranked={isOwnGame(game) ? undefined : rankedTitle(game)}
+        board={boards === null ? undefined : (boards.get(game.id) ?? null)}
+        username={username}
+        more="All regions"
+        to={board.to}
+        play={board.play}
+      />
+    );
+  };
+
   return (
     <div ref={listRef}>
-      <div className="board-cards" aria-busy={boards === null}>
+      <div className="board-cards board-cards--main" aria-busy={boards === null}>
         {boards === null && (
           <p className="visually-hidden" role="status">
             Loading the leaderboards…
           </p>
         )}
-        {homeTiles.map((tile, i) => (
-          <GameCard
-            key={tile.id}
-            game={tile}
-            seed={i}
-            board={boards === null ? undefined : (boards.get(tile.id) ?? null)}
-            username={username}
-            more="All regions"
-            {...linksOf(tile)}
-          />
-        ))}
+        {worldGames.map(cardFor)}
       </div>
-      {/* A collection of its own, with no mountain in the landscape (ADR 0069). */}
-      <section className="board-others" aria-labelledby="boards-other">
-        <h2 id="boards-other" className="home-group-title">
-          <span>{OTHER_MODES}</span>
-        </h2>
-        <div className="board-cards">
-          <AreasCard username={username} waiting={waiting} />
-        </div>
-      </section>
+      {/* Collections of their own, with no mountain in the landscape (ADR 0069). */}
+      {gameGroups
+        .filter(({ group }) => group.apart)
+        .map(({ group, games: apart }) => (
+          <section key={group.id} className="board-others" aria-labelledby={`boards-${group.id}`}>
+            <h2 id={`boards-${group.id}`} className="home-group-title">
+              <span>{group.label}</span>
+            </h2>
+            <div className="board-cards">{apart.map(cardFor)}</div>
+          </section>
+        ))}
     </div>
   );
 }
 
-/** Where a game's card leads, and its game: its first question, on the whole world. */
-function linksOf(tile: HomeTile): { to: To; play: To } {
-  if (isFillTile(tile)) {
-    return { to: fillBoardLink({ region: null, hard: false }), play: `/games/${FILL_ID}` };
-  }
-  const { id } = tile.modes[0];
+/** Where the card of a game of rounds leads: its first question, on the whole world. */
+function roundsLinks({ modes: [{ id }] }: RoundsGame): { to: To; play: To } {
   return { to: leaderboardLink(id, defaultAnswerMethod(id), [])!, play: `/games/${id}` };
 }
 

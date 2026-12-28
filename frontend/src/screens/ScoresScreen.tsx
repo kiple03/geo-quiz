@@ -3,21 +3,17 @@ import { Link, useLocation, useNavigationType } from 'react-router';
 import BackLine from '../app/BackLine';
 import { useAtlasSearch } from '../app/atlasSearch';
 import { useAuth } from '../auth/authContext';
-import type { AreaBest } from '../data/areaResults';
-import type { FillBest } from '../data/fillResults';
 import { bestAmong, type SavedRound, type SettingsBest } from '../data/rounds';
-import { AREAS_ID, AREAS_TITLE, OTHER_MODES, areaGameText } from '../game/areas/areaGames';
-import { useAreaBests } from '../game/areas/useAreaBests';
-import { FILL_ID, FILL_TITLE, formatFillClock } from '../game/fill/fillSettings';
-import { useFillBests } from '../game/fill/useFillBests';
-import { gameModes } from '../game/modes/registry';
-import { isFillTile, tileGroups } from '../game/modes/tiles';
-import { findRegionByName } from '../game/regions';
+import { gameGroups, isOwnGame } from '../game/games';
+import type { GameMode } from '../game/modes/types';
+import { gameParts } from './gameParts';
 import './ScoresScreen.css';
 import './scoresTable.css';
+import GameLine from './scores/GameLine';
+import { sumOf } from './scores/bestLines';
 import MyPageHead from './progress/MyPageHead';
 import PlayerLine from './progress/PlayerLine';
-import { Duration, RoundsTable, Score, ScoresNotReady } from './scores/ScoresParts';
+import { Duration, RoundsTable, ScoresNotReady } from './scores/ScoresParts';
 import { BY_METHOD, regionsText, type BackFromGame } from './scores/scoresLinks';
 import { useMyScores } from './scores/useMyScores';
 import { focusInPlace } from '../ui/focusInPlace';
@@ -90,8 +86,6 @@ function Contents({
     else focusInPlace(line ?? null);
   }, [backFrom, navigationType]);
 
-  const fillBests = useFillBests().bests;
-  const areaBests = useAreaBests().bests;
   return (
     <>
       <section className="scores-section" aria-labelledby="scores-games-heading">
@@ -100,20 +94,19 @@ function Contents({
           <p>Your best rounds can’t be shown right now.</p>
         ) : (
           <div ref={gamesRef}>
-            {tileGroups().map(({ group, tiles }) => (
+            {gameGroups.map(({ group, games }) => (
               <GameGroup key={group.id} id={group.id} label={group.label}>
-                {tiles.map((tile) =>
-                  isFillTile(tile) ? (
-                    <FillLine key={tile.id} bests={fillBests} />
-                  ) : (
-                    tile.modes.map(({ id }) => <ModeLine key={id} modeId={id} bests={bests} />)
-                  ),
-                )}
+                {games.map((game) => {
+                  if (!isOwnGame(game)) {
+                    return game.modes.map((mode) => (
+                      <ModeLine key={mode.id} mode={mode} bests={bests} />
+                    ));
+                  }
+                  const { ScoresLine } = gameParts[game.id];
+                  return <ScoresLine key={game.id} />;
+                })}
               </GameGroup>
             ))}
-            <GameGroup id="other" label={OTHER_MODES}>
-              <AreasLine bests={areaBests} />
-            </GameGroup>
           </div>
         )}
       </section>
@@ -184,60 +177,15 @@ function GameGroup({
   );
 }
 
-/** A game's line: its best, with what it was played on, and how many were played. */
-function GameLine({
-  id,
-  title,
-  best,
-  played,
-  loaded = true,
-}: {
-  id: string;
-  title: string;
-  best?: { score: number; total: number; time: ReactNode; on: string };
-  played: number;
-  /** Whether the bests are there: else nothing is said of them. */
-  loaded?: boolean;
-}) {
-  return (
-    <tr>
-      <td className="scores-lead">
-        <span className="scores-lead-line">
-          <Link to={`/scores/${id}`} className="scores-lead-text scores-game-link" data-mode={id}>
-            {title}
-          </Link>
-        </span>
-        {best && <span className="scores-sub">best: {best.on}</span>}
-      </td>
-      {best ? (
-        <>
-          <td className="scores-number">
-            <Score round={best} />
-          </td>
-          <td className="scores-number scores-time">{best.time}</td>
-          <td className="scores-number scores-wide">{played}</td>
-        </>
-      ) : (
-        <>
-          <td colSpan={2} className="scores-number scores-none">
-            {loaded ? 'not played yet' : ''}
-          </td>
-          <td className="scores-wide" />
-        </>
-      )}
-    </tr>
-  );
-}
-
 /** The line of a game of rounds: its best round over every setting. */
-function ModeLine({ modeId, bests }: { modeId: string; bests: readonly SettingsBest[] }) {
-  const own = bests.filter((b) => b.modeId === modeId);
+function ModeLine({ mode, bests }: { mode: GameMode; bests: readonly SettingsBest[] }) {
+  const own = bests.filter((b) => b.modeId === mode.id);
   const best = bestAmong(own, () => true);
   const settings = best && own.find((b) => b.best.id === best.id);
   return (
     <GameLine
-      id={modeId}
-      title={gameModes.find((m) => m.id === modeId)?.title ?? modeId}
+      id={mode.id}
+      title={mode.title}
       played={sumOf(own)}
       best={
         best &&
@@ -248,54 +196,6 @@ function ModeLine({ modeId, bests }: { modeId: string; bests: readonly SettingsB
           on: `${regionsText(best.regions, best.territories)}, ${BY_METHOD[settings.method]}`,
         }
       }
-    />
-  );
-}
-
-const sumOf = (bests: readonly { played: number }[]) => bests.reduce((sum, b) => sum + b.played, 0);
-
-/** The one with the largest share right or found, then the fastest. */
-const topShare = <T extends { score: number; total: number; durationMs: number }>(
-  bests: readonly T[],
-) =>
-  bests.reduce<T | undefined>((a, b) => {
-    if (!a) return b;
-    const share = b.score * a.total - a.score * b.total;
-    if (share !== 0) return share > 0 ? b : a;
-    return b.durationMs < a.durationMs ? b : a;
-  }, undefined);
-
-/** Fill the map's line (ADR 0047): its best map over every setting. */
-function FillLine({ bests }: { bests: readonly FillBest[] | null }) {
-  const best = topShare((bests ?? []).map((b) => ({ ...b.best, score: b.best.found })));
-  const area = best?.region ? findRegionByName(best.region)?.label : 'Whole world';
-  return (
-    <GameLine
-      id={FILL_ID}
-      title={FILL_TITLE}
-      loaded={bests !== null}
-      played={sumOf(bests ?? [])}
-      best={
-        best && {
-          ...best,
-          time: formatFillClock(best.durationMs),
-          on: `${area}, ${best.hard ? 'hard' : 'normal'}`,
-        }
-      }
-    />
-  );
-}
-
-/** The line of "States and counties" (ADR 0069): its best over both countries and games. */
-function AreasLine({ bests }: { bests: readonly AreaBest[] | null }) {
-  const best = topShare((bests ?? []).map((b) => b.best));
-  return (
-    <GameLine
-      id={AREAS_ID}
-      title={AREAS_TITLE}
-      loaded={bests !== null}
-      played={sumOf(bests ?? [])}
-      best={best && { ...best, time: formatFillClock(best.durationMs), on: areaGameText(best) }}
     />
   );
 }

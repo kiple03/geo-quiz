@@ -8,17 +8,17 @@ Paper Globe: a browser geography quiz (country names, capitals, flags, locations
 "Geo Quiz" until ADR 0033; the repo, packages, settings and storage keys keep that name. It is a
 personal learning project. Repo: `github.com/kiple03/geo-quiz` (public), default branch `main`.
 
-| Path              | Contents                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------- |
-| `frontend/`       | Vite 8 + React 19 + TypeScript 6.0, ESLint, Prettier, Vitest + RTL                          |
-| `data/`           | `build.ts` generates `frontend/public/data/` (countries, world map, areas/, flags/, facts/) |
-| `backend/`        | Spring Boot 4.1, Java 25, Maven wrapper (ADR 0010): accounts, scores, the Daily voyage      |
-| `deploy/`         | Images, compose file, server setup, deploy and backup scripts (ADR 0033)                    |
-| `docs/hosting.md` | How the site is hosted: setup, deploys, restore                                             |
-| `docs/voyage.md`  | The Daily voyage's folder: format, adding days (never the real one here)                    |
-| `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it                      |
-| `docs/backlog.md` | Deferred design items for planned features; check it before starting one                    |
-| `docs/previews/`  | Agreed mock-ups of planned screens, one folder per feature (with its ADR)                   |
+| Path              | Contents                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `frontend/`       | Vite 8 + React 19 + TypeScript 6.0, ESLint, Prettier, Vitest + RTL                                     |
+| `data/`           | `build.ts` generates `frontend/public/data/` (countries, world map, areas/, flags/, outlines/, facts/) |
+| `backend/`        | Spring Boot 4.1, Java 25, Maven wrapper (ADR 0010): accounts, scores, the Daily voyage                 |
+| `deploy/`         | Images, compose file, server setup, deploy and backup scripts (ADR 0033)                               |
+| `docs/hosting.md` | How the site is hosted: setup, deploys, restore                                                        |
+| `docs/voyage.md`  | The Daily voyage's folder: format, adding days (never the real one here)                               |
+| `docs/decisions/` | ADRs (`NNNN-short-title.md`). Never rewrite a merged ADR; supersede it                                 |
+| `docs/backlog.md` | Deferred design items for planned features; check it before starting one                               |
+| `docs/previews/`  | Agreed mock-ups of planned screens, one folder per feature (with its ADR)                              |
 
 ## The guides
 
@@ -32,6 +32,8 @@ read the guide yourself first then.
 | `frontend/src/game/`                | Rounds: modes, start screens, answering, results, saving                  |
 | `frontend/src/game/fill/`           | Fill the map                                                              |
 | `frontend/src/game/areas/`          | States and counties                                                       |
+| `frontend/src/game/letters/`        | A to Z                                                                    |
+| `frontend/src/game/cities/`         | Find the city                                                             |
 | `frontend/src/map/`                 | The flat maps: zoom, detail, small countries, paper                       |
 | `frontend/src/screens/home/`        | The home page and the intro                                               |
 | `frontend/src/screens/leaderboard/` | The leaderboards                                                          |
@@ -68,10 +70,10 @@ that is there rather than add one beside it.
 
 ## Rules that cross folders
 
-- **A new game mode** needs its folder and entry in `frontend/src/game/modes/registry.ts`, a tile in
-  `tiles.ts`, its id and methods in the backend's `round/GameModes` (or its rounds can't be saved;
-  `GameModesTests`), and its globe in `progress/GlobeGame`. `game/voyage/pickRound` takes two questions of every
-  mode, so a sixth one makes the voyage's round too long unless that is changed too.
+- **A new game** is its folder and an entry in `frontend/src/game/games.ts` (ADR 0074; the rest is in
+  `frontend/src/game/CLAUDE.md`). A mode also needs its id and methods in the backend's `round/GameModes` (or its
+  rounds can't be saved; `GameModesTests`), and its globe, or that it has none, in `progress/GlobeGame`. The Daily voyage names its own
+  games (`game/voyage/pickRound`), so a new one isn't in it.
 - **Privacy page** (`PrivacyScreen`, ADR 0033): a promise. A new stored field, provider or keeping time
   changes it, and its date.
 - **The Daily voyage's days to come are secret.** Never put the real voyage, or a hint of it, in this
