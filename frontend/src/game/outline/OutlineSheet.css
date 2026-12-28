@@ -1,17 +1,17 @@
 .outline-shape {
   display: block;
   overflow: visible;
+  color: var(--color-ink);
 }
 
-.outline-shape path {
-  fill: var(--color-ink);
-  stroke: var(--color-ink);
+.outline-shape > path {
+  stroke: currentcolor;
   stroke-width: 1;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
-.outline-shape--scattered path {
+.outline-shape--scattered > path {
   stroke-width: 2.2;
 }
 
@@ -22,7 +22,19 @@
   display: block;
   box-sizing: border-box;
   border: 1.5px solid var(--color-frame);
-  background: var(--color-sheet);
+  /* Whiter than the page, for the contrast with the shape. */
+  background: light-dark(#fffaed, #2b271e);
+}
+
+/* Paper and nothing on it, so only the shape speaks: the page's own grain, and its blots by day. */
+.outline-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain), var(--grain-blot);
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
+  pointer-events: none;
 }
 
 .outline-sheet .outline-shape {

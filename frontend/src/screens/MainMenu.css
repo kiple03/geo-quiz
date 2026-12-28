@@ -336,6 +336,17 @@
   stroke-width: 1.1;
 }
 
+/* Outlines: shaded like an engraving, as solid ink stood out from the tiles beside it. */
+.tile-engraved-ground {
+  fill: color-mix(in srgb, currentcolor 62%, var(--tint));
+}
+
+.tile-engraved-line {
+  stroke: var(--tint);
+  stroke-width: 8;
+  stroke-opacity: 0.7;
+}
+
 .tile-picture-graticule {
   fill: none;
   stroke: currentcolor;

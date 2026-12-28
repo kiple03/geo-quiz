@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Outline } from '../../data/outlines';
 import './OutlineSheet.css';
 
@@ -8,13 +9,21 @@ const SCATTERED_ROOM = 30;
 interface OutlineShapeProps {
   outline: Outline;
   className?: string;
+  /** Solid ink unless a pattern is given, whose `defs` are the children. */
+  fill?: string;
+  children?: ReactNode;
 }
 
 /**
  * A country's shape in solid ink (ADR 0076). Only its form: no scale, so nothing tells a large
  * country from a small one. Decoration: what it is, is said beside it.
  */
-export function OutlineShape({ outline, className = '' }: OutlineShapeProps) {
+export function OutlineShape({
+  outline,
+  className = '',
+  fill = 'currentcolor',
+  children,
+}: OutlineShapeProps) {
   const { width, height, d, scattered } = outline;
   const room = scattered ? SCATTERED_ROOM : ROOM;
   return (
@@ -24,7 +33,8 @@ export function OutlineShape({ outline, className = '' }: OutlineShapeProps) {
       aria-hidden="true"
       focusable="false"
     >
-      <path d={d} />
+      {children}
+      <path d={d} fill={fill} />
     </svg>
   );
 }

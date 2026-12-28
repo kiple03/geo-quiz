@@ -14,12 +14,13 @@ points to fill a screen, and a country's far parts would make the rest of it tin
 
 - **Two questions on one tile**, like Flags: "Name the outline" (four names, or typing) and "Pick the outline" (four
   shapes). Regions, territories, ten questions and wrong options from nearby work as in the other games.
-- **Only the shape, in solid ink, north up.** No scale and no globe: every shape is as large, so the player
+- **Only the shape, in solid ink on plain, whiter paper, north up.** No scale and no globe: every shape is as large, so the player
   can't tell a large country from a small one, and wrong options may be of any size. This replaces the scale bar and the
   globe that the issue asked for. The shape stays after the answer; the map comes with the results, whose log
   shows the shapes.
 - **Shapes of its own**, made by `data/outlines.ts` in `outlines/shapes.json` (about 144 KB gzipped, loaded only by this
-  game), and the six on the home tile in `tiles.json` (7 KB), so the home page doesn't load the rest.
+  game), and the six on the home tile in `tiles.json` (7 KB), so the home page doesn't load the rest. On the tile
+  the shape is shaded like an engraving: solid ink stood out from the tiles beside it.
   - Most come from Natural Earth's 1:10m, as fine as the zoomed-in map. 29 small countries and most territories come from
     OpenStreetMap (ODbL, credited in the footer): Natural Earth is too coarse for them.
   - A part is left out when it is far from the rest: more than 35% of the size of what is kept, and more than 180 km. So

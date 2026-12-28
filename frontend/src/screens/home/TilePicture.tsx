@@ -210,7 +210,21 @@ function TilePicture({ picture, choice }: TilePictureProps) {
     const outline = ready && requireDataset(ready, 'tileOutlines').get(sample.outline);
     // Its room is kept while it loads.
     return outline ? (
-      <OutlineShape outline={outline} className="tile-picture" />
+      <OutlineShape outline={outline} className="tile-picture" fill={`url(#${hatch})`}>
+        <defs>
+          {/* In the shape's own units, about nine to a pixel here. */}
+          <pattern
+            id={hatch}
+            width="28"
+            height="28"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(-41)"
+          >
+            <rect className="tile-engraved-ground" width="28" height="28" />
+            <line className="tile-engraved-line" x1="4" y1="0" x2="4" y2="28" />
+          </pattern>
+        </defs>
+      </OutlineShape>
     ) : (
       <span className="tile-picture" aria-hidden="true" />
     );
