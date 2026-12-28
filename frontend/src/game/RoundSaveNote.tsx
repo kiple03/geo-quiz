@@ -165,10 +165,17 @@ function RoundSaveNote({
           <Link to="/login" state={authLinkState(location)}>
             Log in
           </Link>{' '}
-          or{' '}
-          <Link to="/register" state={authLinkState(location)}>
-            register
-          </Link>{' '}
+          {owner === undefined ? (
+            <>
+              or{' '}
+              <Link to="/register" state={authLinkState(location)}>
+                register
+              </Link>
+            </>
+          ) : (
+            // Only its player can.
+            'again'
+          )}{' '}
           to save this round
           {result.score > 0 && !areaOfMode(modeId) && !findGameMode(modeId)?.offGlobe && (
             <> and put the countries you got right on your globe</>

@@ -108,10 +108,17 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
       <Link to="/login" state={authLinkState(location)}>
         Log in
       </Link>{' '}
-      or{' '}
-      <Link to="/register" state={authLinkState(location)}>
-        register
-      </Link>
+      {owner === undefined ? (
+        <>
+          or{' '}
+          <Link to="/register" state={authLinkState(location)}>
+            register
+          </Link>
+        </>
+      ) : (
+        // Only its player can.
+        'again'
+      )}
     </>
   );
 

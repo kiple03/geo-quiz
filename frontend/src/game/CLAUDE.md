@@ -53,7 +53,7 @@
   got a 401 is kept for that player only.
 - Log out hides what the tab keeps of a player until they log in again; a login that ended by itself doesn't (ADR
   0079). A game that keeps something in the tab asks `ownedBy`, takes its owner from `useOwner`, and leaves for its start
-  page when `useOwnerLeft`. The voyage is the exception: one try a day.
+  page when `useOwnerLeft`.
 - A save may answer after the next round began: drop or replace only what is kept under its own id.
 - `RoundView` makes the round id once, with `randomUuid()` (which works on plain HTTP too), so a retry or StrictMode
   never saves twice. Finished results show again on Back and reload, never saved twice (`shownResults.ts`).

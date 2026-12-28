@@ -36,10 +36,7 @@ export function AuthProvider({ children, api = authApi }: AuthProviderProps) {
         current.status === 'loading' || current.status === 'unavailable' ? next : current,
       );
     return initialApi.getSession().then(
-      (user) => {
-        if (user) noteLoggedIn(user.username);
-        settle(user ? { status: 'user', user } : { status: 'anonymous' });
-      },
+      (user) => settle(user ? { status: 'user', user } : { status: 'anonymous' }),
       () => settle({ status: 'unavailable' }),
     );
   }, [initialApi]);

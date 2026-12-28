@@ -20,6 +20,7 @@ import { useAccountApi } from '../data/accountContext';
 import { ApiError } from '../data/api';
 import { dropKeptFill } from '../game/fill/keptGame';
 import { clearPendingRound } from '../game/pendingRound';
+import { dropKeptVoyageOwnedBy } from '../game/voyage/keptVoyage';
 import { dropShownResults } from '../game/shownResults';
 import Glide from '../ui/Glide';
 import { Island } from '../ui/Island';
@@ -682,6 +683,7 @@ function DeleteAccountForm({
     clearPendingRound();
     dropKeptFill();
     dropShownResults();
+    dropKeptVoyageOwnedBy(username);
     onDeleted();
   }
 

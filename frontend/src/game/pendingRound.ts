@@ -149,16 +149,13 @@ export const sameSettings = (kept: RoundSettings, config: RoundSettings) =>
  * Whether `username` (undefined: nobody is logged in, or it isn't known) may have what the tab
  * keeps: their own, one of nobody known, or anyone's while nobody is logged in (a login that
  * ended, a server that can't be reached), unless its player pressed Log out (ADR 0079).
+ * Usernames match regardless of case.
  */
-export const ownedBy = (slot: { owner?: string }, username: string | undefined) =>
-  notSomeoneElses(slot, username) &&
-  (username !== undefined || slot.owner === undefined || !hasLoggedOut(slot.owner));
-
-/** The same, also after Log out. Usernames match regardless of case. */
-export const notSomeoneElses = (slot: { owner?: string }, username: string | undefined) =>
-  slot.owner === undefined ||
-  username === undefined ||
-  slot.owner.toLowerCase() === username.toLowerCase();
+export const ownedBy = ({ owner }: { owner?: string }, username: string | undefined) => {
+  if (owner === undefined) return true;
+  if (username === undefined) return !hasLoggedOut(owner);
+  return owner.toLowerCase() === username.toLowerCase();
+};
 
 /**
  * The kept round for `username` to save, if it was played with these settings (same

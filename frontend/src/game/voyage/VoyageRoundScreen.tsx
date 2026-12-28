@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/authContext';
 import { useGameData } from '../../data/gameDataContext';
 import type { GameData } from '../../data/load';
@@ -15,6 +15,7 @@ import { defaultRoundConfig } from '../engine/types';
 import '../game.css';
 import { findGameMode } from '../modes/registry';
 import RoundQuestion from '../RoundQuestion';
+import { useOwnerLeft } from '../useOwner';
 import {
   finishedVoyage,
   keepFinishedVoyage,
@@ -39,11 +40,14 @@ function VoyageRoundScreen() {
   const game = useGameData(['world']);
   const { state: auth } = useAuth();
   const username = auth.status === 'user' ? auth.user.username : undefined;
-  const { playing, failed, retry } = useDayRound(
+  const { playing, player, failed, retry } = useDayRound(
     // The clock runs from the first question on: not while the map is still loading.
     auth.status !== 'loading' && game.status === 'ready',
     username,
   );
+  const ownerLeft = useOwnerLeft(playing?.owner ?? player);
+  // Another player, or a guest, gets a round of their own (ADR 0079).
+  if (ownerLeft) return <Navigate to={VOYAGE} replace />;
   const error = failed || game.status === 'error';
   return (
     <section className="game-screen">
@@ -130,7 +134,7 @@ function useDayRound(canBegin: boolean, username: string | undefined) {
     setFailed(false);
     setTries((n) => n + 1);
   }, []);
-  return { playing, failed, retry };
+  return { playing, player, failed, retry };
 }
 
 interface DayRoundProps {
