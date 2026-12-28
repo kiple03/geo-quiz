@@ -247,6 +247,18 @@ describe('Find the city', () => {
     expect(await screen.findByRole('heading', { name: 'Main games' })).toBeInTheDocument();
   });
 
+  it('keeps the territories setting on the way back to the atlas', async () => {
+    sessionStorage.setItem('geo-quiz.atlasSearch', 'territories=on');
+    const user = userEvent.setup();
+    renderApp(PLAY);
+    await playToTheEnd(user);
+    await user.click(screen.getByRole('radio', { name: /^Europe/ }));
+    expect(screen.getByRole('link', { name: 'Back to the atlas' })).toHaveAttribute(
+      'href',
+      '/?region=europe&territories=on',
+    );
+  });
+
   it('shows the results again on Back, and starts anew with Play again', async () => {
     const user = userEvent.setup();
     const Beside = () => {
