@@ -151,6 +151,67 @@ describe('RegionBook (ADR 0028)', () => {
     }
   });
 
+  it('rests between two drawings of the spin, and while out of sight', async () => {
+    let see: (seen: boolean) => void = () => {};
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(tell: (entries: { isIntersecting: boolean }[]) => void) {
+          see = (seen) => tell([{ isIntersecting: seen }]);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const frames = new Map<number, FrameRequestCallback>();
+    let id = 0;
+    vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
+      frames.set(++id, frame);
+      return id;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (frame: number) => frames.delete(frame));
+    const runFrames = (at: number) => {
+      const waiting = [...frames.values()];
+      frames.clear();
+      for (const frame of waiting) frame(at);
+    };
+    const land = () => document.querySelector('.book-globe [data-part="tinted"]')?.outerHTML;
+    saveMotionChoice('on');
+    try {
+      render(
+        <GameDataProvider loaders={fixtureLoaders}>
+          <BookGlobe regions={[]} territories={false} name="Whole world" />
+        </GameDataProvider>,
+      );
+      await vi.waitFor(() => expect(frames.size).toBe(1));
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const start = performance.now() + 10_000;
+      runFrames(start);
+      const first = land();
+      // Nothing is asked of the browser until it is time for the next drawing.
+      expect(frames.size).toBe(0);
+      vi.advanceTimersByTime(100);
+      expect(frames.size).toBe(1);
+      runFrames(start + 1_000);
+      const second = land();
+      expect(second).not.toBe(first);
+
+      see(false);
+      vi.advanceTimersByTime(1_000);
+      expect(frames.size).toBe(0);
+
+      // Back in sight it goes on from where it was, however long that took.
+      see(true);
+      expect(frames.size).toBe(1);
+      runFrames(start + 20_000);
+      expect(land()).toBe(second);
+    } finally {
+      vi.useRealTimers();
+      saveMotionChoice('device');
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('has a way down to the games on the title card (ADR 0040)', async () => {
     const user = userEvent.setup();
     renderApp('/');
