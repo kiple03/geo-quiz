@@ -11,5 +11,6 @@ A game of its own, `unranked`. `OverlandStartScreen`, then `OverlandScreen` → 
 - What `feedbackOf` says must account for every country named (there is a test on random journeys).
 - `OverlandMap`: the names, dots and pins are in screen px and placed by `placeNames` on every frame, outside React. A border
   that is only at a far part of a country gets a point in `BY_WAY_OF`, or its line crosses a third country.
+- On an upright phone the field is under the map, right above the keyboard, whether it is open or not.
 - Laid out by `fill/FillScreen.css` and `results/results.css`: a change there shows here too.
 - Tests use the real countries (`countries.json?raw`), as the fixture's have no borders.

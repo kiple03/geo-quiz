@@ -286,101 +286,173 @@
   opacity: 0.75;
 }
 
-/* A phone upright, as FillScreen.css has it. */
+/*
+ * A phone upright: the field under the map, as the keyboard comes up from below. The same with it
+ * open, but for the line with "Give up". All but the map has a fixed height, so nothing moves.
+ */
 @media (max-width: 560px), (max-width: 760px) and (min-height: 500.02px) {
   .overland-game {
-    grid-template-rows: none;
     grid-template-areas:
-      'head head'
       'ends ends'
-      'score score'
-      'field field'
-      'message message'
-      'regions regions'
       'map map'
-      'actions actions';
+      'message message'
+      'regions score'
+      'field field'
+      'leave actions';
+  }
+
+  /* The map has the journey's name; "Leave journey" goes down to "Give up". */
+  .overland-game .fill-head {
+    display: contents;
+  }
+
+  .overland-game :is(.fill-title, .fill-area) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .overland-game .fill-leave {
+    grid-area: leave;
+    place-self: center start;
+    margin: var(--space-3) 12px 0;
   }
 
   .overland-game .overland-ends {
-    margin-top: 0.6rem;
-    font-size: 1.05rem;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    margin-top: 4px;
+    white-space: nowrap;
   }
 
-  .overland-game .fill-score {
-    margin: 0.5rem 12px;
+  .overland-game .overland-ends span {
+    min-width: 0;
   }
 
+  .overland-game .overland-ends b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .overland-game .overland-ends :is(svg, .flag) {
+    flex: none;
+  }
+
+  /* With its bars, outside its box. */
   .overland-game .fill-frame {
-    height: max(300px, 100svh - var(--header-height) - 392px);
-    margin-top: var(--space-3);
+    height: max(200px, 100svh - var(--header-height) - 270px);
+    margin: 20px 23px 17px;
   }
 
-  .overland-game .fill-actions {
-    margin-top: var(--space-3);
+  .overland-game .fill-frame .degree-frame-bars {
+    display: block;
+  }
+
+  .overland-game .fill-message {
+    height: 24px;
+    min-height: 0;
+    margin-block: 0;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 24px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .overland-named {
     --flag-width: 30px;
     --flag-height: 22px;
 
-    gap: 6px;
-    margin-top: 0;
-  }
-
-  /* The keyboard is open: one line each, and the map in what is left. */
-  .overland-game.fill-game--typing {
-    grid-template-rows: auto auto auto auto minmax(0, 1fr);
-    grid-template-areas:
-      'ends ends'
-      'field score'
-      'message message'
-      'regions regions'
-      'map map';
-  }
-
-  .overland-game.fill-game--typing .overland-ends {
     flex-wrap: nowrap;
-    gap: 0.5rem;
-    margin: 7px 8px 0;
-    font-size: 0.98rem;
-    white-space: nowrap;
-  }
-
-  .overland-game.fill-game--typing .overland-ends span {
-    min-width: 0;
-  }
-
-  .overland-game.fill-game--typing .overland-ends b {
+    place-self: center start;
+    justify-content: flex-end;
+    gap: 5px;
+    max-width: calc(100% - 24px);
+    margin-top: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
   }
 
-  .overland-game.fill-game--typing .overland-ends :is(svg, .flag) {
-    flex: none;
+  /* No room for all: the newest stay in view. */
+  .overland-named li {
+    flex-shrink: 0;
   }
 
-  .overland-game.fill-game--typing .fill-score {
-    margin: 6px 8px 0 0.6rem;
+  .overland-game .fill-score {
+    align-items: baseline;
+    gap: 0.75rem;
+    margin: 0 12px 0 0;
   }
 
-  .overland-game.fill-game--typing .fill-count {
+  .overland-game .fill-count {
     white-space: nowrap;
   }
 
-  .overland-game.fill-game--typing .overland-count {
-    margin-left: 0.35rem;
+  .overland-game .fill-count-n {
+    font-size: 1.3rem;
+  }
+
+  .overland-game .overland-count {
+    margin-left: 0.3rem;
     font-size: 0.8rem;
   }
 
-  .overland-game.fill-game--typing .overland-named {
-    flex-wrap: nowrap;
-    margin: 0 8px;
-    overflow: hidden;
+  .overland-game .fill-clock {
+    font-size: 1.05rem;
+  }
+
+  .overland-game .fill-form {
+    margin-block: 8px 0;
+  }
+
+  .overland-game .fill-field {
+    height: 46px;
+  }
+
+  .overland-game .fill-actions {
+    justify-self: end;
+    width: 9.5rem;
+    margin-top: var(--space-3);
+  }
+
+  .overland-game:has(.fill-give-up-ask) .fill-leave {
+    display: none;
+  }
+
+  .overland-game .fill-actions:has(.fill-give-up-ask) {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    width: auto;
+  }
+
+  .overland-game.fill-game--typing {
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      'ends ends'
+      'map map'
+      'message message'
+      'regions score'
+      'field field';
   }
 
   .overland-game.fill-game--typing .fill-frame {
     height: auto;
-    margin-top: 6px;
+    margin: 18px 13px 14px;
+  }
+
+  .overland-game.fill-game--typing .fill-score {
+    flex-direction: row;
+    margin: 0 12px 0 0;
+  }
+
+  .overland-game.fill-game--typing :is(.fill-title, .fill-area, .fill-leave) {
+    display: none;
+  }
+
+  .overland-game.fill-game--typing .fill-form {
+    margin: 6px 12px 8px;
   }
 }
 

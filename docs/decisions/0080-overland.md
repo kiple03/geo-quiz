@@ -27,6 +27,8 @@ by land by naming the countries on the way.
 - **The map** (`OverlandMap`) is blank land, as the hard map of Fill the map, on which the countries named appear with a
   straight line from capital to capital. It goes round by Cabinda, Kaliningrad or Nakhchivan where two countries meet
   only there. It never zooms in on one country, and a huge end doesn't fill it.
+- **On an upright phone the field is under the map**, unlike in Fill the map: the keyboard comes up from below, so the field
+  stays by it and the map isn't covered. The title gives its room to the map.
 - **The results** say in words what every extra country was: too early, not bordering, or a detour. The map shows one route
   at a time, and all the perfect routes can be gone through, the first few as different as can be. There are 140 at most.
 - **The account keeps the best per length** (`overland_bests`): the fewest extra, then the fastest. The client sends the
