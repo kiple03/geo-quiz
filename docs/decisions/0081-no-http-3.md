@@ -29,5 +29,6 @@ that a site has HTTP/3. The `site` check in CI looks for that header.
 
 - HTTP/3 is a little faster on a bad mobile connection. The site is small and its files are cached, so
   little is lost.
-- If the hangs go on, HTTP/3 wasn't all of it, and this can be taken back.
+- It is a pause: once the fault is found and can be fixed, HTTP/3 goes on again, with a new ADR.
+- If the hangs go on, HTTP/3 wasn't all of it.
 - The firewall still lets in UDP on port 443. Nothing listens there.
