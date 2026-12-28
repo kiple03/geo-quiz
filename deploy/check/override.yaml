@@ -1,0 +1,13 @@
+# What start.sh changes in compose.yaml: as little as it can.
+services:
+  web:
+    pull_policy: never # built here
+  backend:
+    pull_policy: never
+    environment:
+      # The made-up week ends today, so there is a voyage on any day.
+      GEOQUIZ_VOYAGE_TRYOUT: 'true'
+    volumes: !override
+      - ${REPO}/backend/dev-voyage:/voyage:ro
+      # Where its voyage.json says the pictures are: ../../frontend/src/data/voyageTrial
+      - ${REPO}/frontend/src/data/voyageTrial:/frontend/src/data/voyageTrial:ro

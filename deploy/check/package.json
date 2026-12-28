@@ -1,0 +1,11 @@
+{
+  "name": "geo-quiz-check",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.63.0"
+  }
+}
