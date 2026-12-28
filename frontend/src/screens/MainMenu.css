@@ -214,6 +214,10 @@
   --tint: var(--tint-pink);
 }
 
+.home-tile.tint-mint {
+  --tint: var(--tint-mint);
+}
+
 .home-tile:hover {
   box-shadow: 3px 3px 0 color-mix(in srgb, var(--color-frame) 30%, transparent);
 }

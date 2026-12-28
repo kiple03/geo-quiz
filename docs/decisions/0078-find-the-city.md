@@ -12,8 +12,8 @@ is no shape to recognise, and being close is worth something. The game gives a c
 ## Decision
 
 - **A game of its own** (ADR 0074), `/games/find-the-city` and `/play/find-the-city?region=europe&level=hard`, under
-  Other modes: ten cities, for the whole world or a region. It is `unranked` like A to Z (the flag was `collection`,
-  which this isn't): on no leaderboard, as it is there to get better at by yourself.
+  Other modes: ten cities, for the whole world or a region. It is `unranked`, as
+  A to Z is: on no leaderboard, as it is there to get better at by yourself.
 - **You place a marker, then guess.** It has an area round it, and the city is found if it is inside. A miss says how far
   off it was and which way to go, and there are three tries. After the last the map shows the city. A ring at that
   distance would give the city away: it is where two of them cross. The country can be shown after a miss, for free.

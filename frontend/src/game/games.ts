@@ -19,7 +19,7 @@ import type { GameMode } from './modes/types';
  */
 
 /** The atlas tints (`--tint-*` in index.css), like countries on a political map. */
-export type Tint = 'rose' | 'ochre' | 'sage' | 'lilac' | 'amber' | 'sky' | 'pink';
+export type Tint = 'rose' | 'ochre' | 'sage' | 'lilac' | 'amber' | 'sky' | 'mint' | 'pink';
 
 /**
  * What a home tile's small drawing shows, for the region chosen on the home page (the
@@ -77,6 +77,8 @@ interface OwnGameEntry extends GameBase {
   regions: boolean;
   /** On no leaderboard, and with no list of its games (ADRs 0077, 0078). */
   unranked?: true;
+  /** The player's own collection (ADR 0077): its start page is a book on the atlas. */
+  collection?: true;
 }
 
 /** What there is to know of a country (ADR 0076): where it is, its capital, its flag, its shape. */
@@ -141,10 +143,11 @@ const LIST = [
     id: 'letters',
     title: LETTERS_TITLE,
     group: OTHER_MODES,
-    tint: 'lilac',
+    tint: 'mint',
     page: LETTERS_ID,
     regions: false,
     unranked: true,
+    collection: true,
   },
   {
     id: 'cities',

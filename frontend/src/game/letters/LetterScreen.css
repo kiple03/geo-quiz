@@ -278,39 +278,92 @@
   font-size: var(--text-sm);
 }
 
-.letter-main {
+/* After a letter: what to do next, the first in the red of the Daily voyage's band. */
+.letter-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin: 14px 0;
+}
+
+.letter-play--collected .letter-actions {
+  margin-top: 26px;
+}
+
+.letter-go {
+  --band: light-dark(#a3301c, #8f2c1b);
+
   display: flex;
-  width: fit-content;
-  margin: 14px auto 8px;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  grid-column: 1 / -1;
+  min-height: 50px;
+  padding: 0 22px;
+  border: 0;
+  background: var(--band);
+  box-shadow:
+    inset 0 0 0 3px var(--band),
+    inset 0 0 0 4.2px #fffaf099;
+  color: #fffaf0;
+  font-family: var(--font-letter);
+  font-size: 1.0625rem;
+  font-stretch: var(--letter-stretch);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.letter-go:hover {
+  filter: brightness(1.08);
+}
+
+.letter-go:focus-visible {
+  outline: 2px solid var(--color-red);
+  outline-offset: 3px;
+}
+
+.letter-go span {
+  font-family: var(--font-text);
+  font-size: 1.3125rem;
+  font-stretch: 100%;
+  font-weight: 800;
+}
+
+.letter-actions .button {
+  min-height: 46px;
   background: var(--color-paper);
 }
 
-.letter-printed {
-  width: 200px;
-  height: 200px;
-  margin: 14px auto 0;
+.letter-actions .button:hover {
+  background: var(--color-sheet);
 }
 
-.letter-more {
-  display: flex;
-  justify-content: center;
-  gap: 14px;
-  margin-bottom: 8px;
+/* The only one beside the band. */
+.letter-go + .button:last-child {
+  grid-column: 1 / -1;
 }
 
-.letter-more button {
-  min-height: 44px;
-  padding: 0 6px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--color-line);
-  text-underline-offset: 4px;
-  cursor: pointer;
+/* The collected letter, pressed over the globe's corner. */
+.letter-window {
+  position: relative;
+}
+
+.letter-stamp {
+  position: absolute;
+  z-index: 2;
+  bottom: -14px;
+  left: 12px;
+  width: 104px;
+  height: 104px;
+  box-shadow:
+    0 0 0 3px var(--color-paper),
+    0 0 0 4px var(--color-ink),
+    2px 6px 10px rgb(0 0 0 / 0.35);
+  rotate: -6deg;
 }
 
 /* "Leave S?", over the card. */
@@ -353,13 +406,6 @@
   display: flex;
   justify-content: center;
   gap: 8px;
-}
-
-@media (max-width: 56rem) {
-  /* The large letter is there instead of the globe. */
-  .letter-play--collected .letter-window {
-    display: none;
-  }
 }
 
 @media (max-width: 32.5rem) {
@@ -430,9 +476,52 @@
   .letter-places {
     --columns: 5;
 
-    padding: 4px 2px 0 0;
+    /* A long name goes a little past its place. */
+    margin-left: -4px;
+    padding: 4px 2px 0 4px;
     overflow-y: auto;
-    scrollbar-width: thin;
+  }
+
+  /* Where they don't all fit: a ruled line with an ink block on it, and they fade out at the edge. */
+  .letter-places[data-scrolls] {
+    --fade: 26px;
+    --above: #000;
+    --below: #000;
+
+    padding-right: 12px;
+    mask: linear-gradient(var(--above), #000 var(--fade) calc(100% - var(--fade)), var(--below));
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  .letter-places[data-above] {
+    --above: transparent;
+  }
+
+  .letter-places[data-below] {
+    --below: transparent;
+  }
+
+  .letter-places::-webkit-scrollbar {
+    width: 9px;
+  }
+
+  .letter-places::-webkit-scrollbar-track {
+    background: linear-gradient(90deg, transparent 4px, var(--color-line) 4px 5px, transparent 5px);
+  }
+
+  .letter-places::-webkit-scrollbar-thumb {
+    border: solid transparent;
+    border-width: 0 2px;
+    background: var(--color-ink);
+    background-clip: padding-box;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .letter-places[data-scrolls] {
+      scrollbar-color: var(--color-ink) transparent;
+      scrollbar-width: thin;
+    }
   }
 
   .letter-places--2 {
@@ -473,11 +562,16 @@
     gap: 2px 5px;
   }
 
-  /* Room for the countries under it. */
-  .letter-play:has(.letter-places) .letter-printed {
-    width: clamp(120px, calc(100svh - 31rem), 200px);
-    height: auto;
-    aspect-ratio: 1;
+  .letter-actions,
+  .letter-play--collected .letter-actions {
+    margin: 12px 0;
+  }
+
+  .letter-stamp {
+    bottom: 10px;
+    left: -9px;
+    width: calc(var(--window) * 0.39);
+    height: calc(var(--window) * 0.39);
   }
 
   .letter-leave {

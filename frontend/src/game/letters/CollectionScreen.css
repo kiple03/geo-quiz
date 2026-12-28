@@ -1,220 +1,28 @@
-/* The collection of A to Z (CollectionScreen.tsx): the title, and the case of letters. */
+/* The start page of A to Z (CollectionScreen.tsx): its book is LetterBook.css. */
 .app-main:has(.collection-screen) {
-  padding-block: var(--space-4) var(--space-6);
-}
-
-.collection-screen {
-  position: relative;
-  text-align: center;
+  padding-block: var(--space-3) 1.75rem;
 }
 
 .collection-screen .back-line {
-  text-align: start;
+  margin: 0 0 var(--space-2);
 }
 
-/* Beside the title. */
-@media (min-width: 47.51rem) {
-  .collection-screen .back-line {
-    position: absolute;
-    top: 0;
-    left: 0;
-    margin: 0;
-  }
-}
-
-/* Two halves of the world, engraved behind the case. */
-.collection-halves {
-  position: absolute;
-  inset: 0 50%;
-  z-index: -1;
-  width: 100vw;
-  margin-left: -50vw;
-  overflow: clip;
-  pointer-events: none;
-}
-
-.collection-half {
-  position: absolute;
-  top: 50px;
-  left: calc(50% - 640px);
-  width: 640px;
-  aspect-ratio: 1;
-  background: var(--map-land-glow);
-  opacity: 0.55;
-  mask: url('/data/a-to-z/west.svg') center / contain no-repeat;
-}
-
-.collection-half--east {
-  left: auto;
-  right: calc(50% - 640px);
-  mask-image: url('/data/a-to-z/east.svg');
-}
-
-.engraved-title {
-  display: block;
-  width: min(300px, 100%);
-  margin: 0 auto;
-}
-
-.engraved-title-letters {
-  font-family: var(--font-letter);
-  font-size: 70px;
-  font-stretch: var(--letter-stretch);
-  font-weight: 850;
-  text-anchor: middle;
-}
-
-.engraved-title-shadow {
-  fill: var(--color-ink);
-}
-
-.engraved-title-face {
-  fill: var(--color-paper);
-  stroke: var(--color-ink);
-  stroke-width: 3;
-  paint-order: stroke;
-}
-
-.engraved-title-shade {
-  stroke: var(--color-ink);
-  stroke-width: 1.25;
-}
-
-.engraved-title-to {
-  fill: var(--color-red);
-  font-family: var(--font-letter);
-  font-size: 32px;
-  font-style: italic;
-  font-weight: 500;
-  text-anchor: middle;
-}
-
-.engraved-title-curls {
-  fill: none;
-  stroke: var(--color-ink);
-  stroke-linecap: round;
-  stroke-width: 1.7;
-}
-
-.collection-count {
-  margin: 0.25rem 0 0.4rem;
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-
-.collection-count .figure {
-  color: var(--color-ink);
-  font-size: 1.25rem;
-}
-
-/* A map's grid on water. */
-.collection-case {
-  --grid-line: color-mix(in srgb, var(--color-coast) 45%, transparent);
-
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 8px;
-  list-style: none;
-  background:
-    repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px 42px),
-    repeating-linear-gradient(var(--grid-line) 0 1px, transparent 1px 42px), var(--color-water);
-}
-
-.letter-cell {
-  position: relative;
-  display: block;
-  /* With the button under the case on a laptop's screen. */
-  height: clamp(92px, calc((100svh - var(--header-height) - 17.5rem) / 3), 122px);
-  outline: 1px solid var(--color-coast);
-  background: var(--color-sheet);
-}
-
-.letter-cell--collected {
-  outline-color: var(--color-frame);
-  background: none;
-}
-
-.letter-cell--next {
-  z-index: 1;
-  outline: 3px solid var(--color-red);
-  outline-offset: -1px;
-}
-
-.letter-cell:hover {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-frame) 35%, transparent);
-}
-
-.letter-cell:focus-visible {
-  z-index: 2;
-  outline: 3px solid var(--color-red);
-  outline-offset: 3px;
-}
-
-.letter-cell-count {
-  position: absolute;
-  right: 4px;
-  bottom: 3px;
-  padding: 1px 2px;
-  background: var(--color-sheet);
-  color: var(--color-ink);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.collection-play {
-  margin: 0.75rem 0;
-  background: var(--color-paper);
+.collection > :not(.letter-book) {
+  text-align: center;
 }
 
 .collection-whole {
-  margin: 1.1rem 0;
-  font-size: 1.25rem;
+  margin: 1.5rem 0 0;
+  font-size: 1.125rem;
 }
 
 /* Which are collected isn't known yet: no letter changes in sight. */
-.collection--waiting :is(.letter-cell > *, .collection-count, .collection-play, .collection-whole) {
+.collection--waiting :is(.letter-cell > *, .letter-book-count, .collection-whole) {
   visibility: hidden;
 }
 
 @media (max-width: 47.5rem) {
   .app-main:has(.collection-screen) {
-    padding: var(--space-3) var(--space-2);
-  }
-
-  .collection-half {
-    top: -70px;
-    left: calc(50% - 377px);
-    width: 470px;
-  }
-
-  .collection-half--east {
-    top: 330px;
-    right: calc(50% - 377px);
-    left: auto;
-  }
-
-  .collection-frame {
-    max-width: 30rem;
-    margin-inline: max(11px, calc(50% - 15rem));
-  }
-
-  .collection-case {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-    padding: 6px;
-  }
-
-  .letter-cell {
-    height: auto;
-    aspect-ratio: 1;
-  }
-
-  .letter-cell-count {
-    font-size: 0.72rem;
+    padding-inline: var(--space-2);
   }
 }

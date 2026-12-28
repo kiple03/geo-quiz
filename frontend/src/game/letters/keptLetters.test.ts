@@ -6,7 +6,6 @@ import {
   keepLetterGame,
   keptLetterGame,
   keptLetters,
-  lastLetter,
 } from './keptLetters';
 
 describe('letters kept in the browser', () => {
@@ -53,8 +52,7 @@ describe('letters kept in the browser', () => {
     expect(keptLetterGame('S', 'ann')).toEqual(['ESP']);
     expect(keptLetterGame('S', 'Bob')).toEqual([]);
     expect(keptLetterGame('T', 'Ann')).toEqual([]);
-    endLetterGame('S');
+    endLetterGame();
     expect(keptLetterGame('S', 'Ann')).toEqual([]);
-    expect(lastLetter()).toBe('S');
   });
 });

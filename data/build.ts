@@ -1003,7 +1003,7 @@ const flags = await buildFlags(countries);
 const facts = await buildFacts(countries);
 const areas = await buildAreas(download);
 const outlines = await buildOutlines(countries, finest);
-const letters = buildLetters(countries, outlines.get('shapes.json')!, topoJson);
+const letters = buildLetters(countries, outlines.get('shapes.json')!);
 const cities = buildCities(countries, places, NE_TO_CCA3, topoJson, finest);
 
 await mkdir(OUT_DIR, { recursive: true });

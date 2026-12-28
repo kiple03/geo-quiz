@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { Letter } from '../../data/letters';
-import { INKS } from './letterInks';
+import { FADED } from './letterInks';
 import './LetterGlobe.css';
 
 const GRID = 'M50 6V94M6 50H94M12 28Q50 38 88 28M12 72Q50 62 88 72';
@@ -20,7 +20,7 @@ interface LetterGlobeProps {
  */
 function LetterGlobe({ letter, land, collected, pressed = false }: LetterGlobeProps) {
   const id = `letter-${useId().replace(/[^\w-]/g, '')}`;
-  const [ground, engraving] = INKS[letter.index % INKS.length];
+  const [ground, engraving] = FADED[letter.index % FADED.length];
   // The tail of the Q needs room.
   const size = letter.letter === 'Q' ? 64 : 74;
   const initial = {
@@ -42,6 +42,8 @@ function LetterGlobe({ letter, land, collected, pressed = false }: LetterGlobePr
     <svg
       className={`letter-globe${pressed ? ' letter-globe--pressed' : ''}`}
       viewBox="0 0 100 100"
+      // A box in the book isn't quite square, and the print fills it.
+      preserveAspectRatio="none"
       aria-hidden="true"
       focusable="false"
     >
