@@ -30,32 +30,30 @@ const ARRIVED_KEY = 'geo-quiz.voyageArrived';
 /** 2: a list, in the order they were last kept; 1 was a single round, which is still read. */
 const VERSION = 2;
 
-/** What storage didn't take (blocked or full): kept for as long as the page is open. */
-let unstored: Slot | undefined;
+/** What storage didn't take (blocked or full), by `nameOf`: kept for as long as the page is open. */
+const unstored = new Map<string, Slot>();
 
 const nameOf = (owner: string | undefined) => owner?.toLowerCase() ?? '';
 const ownerIs = (owner: string | undefined) => (slot: Slot) => nameOf(slot.owner) === nameOf(owner);
 
 function writeSlot(slot: Slot): void {
   const before = readStored();
+  const guests = unstored.get('');
+  if (guests && isSameRound(guests, slot)) unstored.delete('');
+  // Last again, if it isn't taken now either.
+  unstored.delete(nameOf(slot.owner));
   // A guest's round that a login took over moves to its player.
   const isReplaced = (old: Slot) =>
     ownerIs(slot.owner)(old) || (old.owner === undefined && isSameRound(old, slot));
   const others = before.filter((old) => !isReplaced(old) && isOfUse(old));
-  if (store([...others, slot])) {
-    unstored = undefined;
-    return;
-  }
+  if (store([...others, slot])) return;
   // Again without the one from before, which must not come back instead of it: unless it is an
   // earlier moment of the same round, so that a reload doesn't start the day's round anew.
   store(others);
-  if (store([...others, slot])) {
-    unstored = undefined;
-    return;
-  }
+  if (store([...others, slot])) return;
   const earlier = before.find((old) => old.kind === 'playing' && isSameRound(old, slot));
   if (earlier) store([...others, earlier]);
-  unstored = slot;
+  unstored.set(nameOf(slot.owner), slot);
 }
 
 const isSameRound = (a: Slot, b: Slot) => dateOf(a) === dateOf(b) && startOf(a) === startOf(b);
@@ -89,7 +87,7 @@ export const keepFinishedVoyage = (finished: FinishedVoyage) =>
 
 /** Forgets the round of `owner`; undefined: of nobody known. */
 export function clearKeptVoyage(owner: string | undefined): void {
-  if (unstored && ownerIs(owner)(unstored)) unstored = undefined;
+  unstored.delete(nameOf(owner));
   const kept = readStored();
   const others = kept.filter((slot) => !ownerIs(owner)(slot));
   if (others.length < kept.length) store(others);
@@ -158,9 +156,8 @@ export function isStillKept({ round, owner }: FinishedVoyage): boolean {
 
 /** What storage didn't take is newer than what it has of the same round. */
 function readSlots(): Slot[] {
-  const newest = unstored;
-  if (!newest) return readStored();
-  return [...readStored().filter((slot) => !ownerIs(newest.owner)(slot)), newest];
+  const stored = readStored().filter((slot) => !unstored.has(nameOf(slot.owner)));
+  return [...stored, ...unstored.values()];
 }
 
 function readStored(): Slot[] {

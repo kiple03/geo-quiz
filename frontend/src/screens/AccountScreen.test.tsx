@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { AuthProvider } from '../auth/AuthProvider';
 import { ApiError } from '../data/api';
+import { keepLetter } from '../game/letters/keptLetters';
 import { keepPendingRound } from '../game/pendingRound';
 import type { RoundResult } from '../game/engine/types';
 import { openAccountMenu } from '../test/accountMenu';
@@ -181,6 +182,7 @@ describe('AccountScreen', () => {
   it('forgets a round kept for the player to save', async () => {
     keepPendingRound('round-1', {} as RoundResult, 'Ann');
     sessionStorage.setItem('geo-quiz.cityRound', '{}');
+    keepLetter('S', 7, 'Ann');
     renderApp('/account', { auth: { getSession: loggedIn } });
 
     await deleteWith('secret12');
@@ -188,6 +190,7 @@ describe('AccountScreen', () => {
     await screen.findByText('Your account was deleted.');
     expect(sessionStorage.getItem('geo-quiz.pendingRound')).toBeNull();
     expect(sessionStorage.getItem('geo-quiz.cityRound')).toBeNull();
+    expect(localStorage.getItem('geo-quiz.letters')).toBeNull();
   });
 
   it('shows a wrong password on the field, and keeps the player logged in', async () => {

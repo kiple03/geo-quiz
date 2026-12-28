@@ -229,6 +229,37 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
       expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();
     });
 
+    it('leaves a guest’s round alone when the player known late has arrived', async () => {
+      const { voyage } = await annThenGuest();
+      dropKeptVoyageOwnedBy('Ann');
+      noteLoggedIn('Ann');
+      const session = heldCall<{ username: string }>();
+      renderApp('/play/voyage', { voyage, auth: { getSession: session.call } });
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(await screen.findByText(/Question 1 of 2/)).toBeInTheDocument();
+      voyage.voyage.mockResolvedValue(voyage.after);
+      await session.answer({ username: 'Ann' });
+      expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();
+      expect(playingVoyage('Ann')?.owner).toBeUndefined();
+      expect(playingVoyage('Bo')).toBeDefined();
+    });
+
+    it('keeps a round for each player also when storage takes none', async () => {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('Full', 'QuotaExceededError');
+      });
+      try {
+        const { left } = await annThenGuest();
+        noteLoggedIn('Ann');
+        expect(playingVoyage('Ann')).toMatchObject({ owner: 'Ann', state: left });
+        expect(playingVoyage('Bo')?.state.answers).toEqual([]);
+      } finally {
+        vi.restoreAllMocks();
+        clearKeptVoyage('Ann');
+        clearKeptVoyage(undefined);
+      }
+    });
+
     it('drops the round when its day is over: nothing is sent, and there is no stamp', async () => {
       const { voyage } = await annThenGuest();
       vi.setSystemTime(Date.now() + 2 * HOUR);

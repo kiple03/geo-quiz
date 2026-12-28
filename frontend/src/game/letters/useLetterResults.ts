@@ -27,15 +27,16 @@ let asked = 0;
 /**
  * The player's letters (ADR 0077): the server's, and what it doesn't have yet. Opening a page of
  * the game sends that, what was found while logged out too. `results` is null until they are
- * known; `failed` when the server's can't be had, and what this browser has is shown.
+ * known; `failed` when the server's can't be had, and what this browser has is shown. `leftBy`:
+ * who played the letter that a reload goes on with, if known.
  */
-export function useLetterResults(letters: readonly Letter[] | null) {
+export function useLetterResults(letters: readonly Letter[] | null, leftBy?: string) {
   const { state: auth, sessionExpired } = useAuth();
   const api = useLetterResultsApi();
   const user = auth.status === 'user' ? auth.user : null;
   const username = user?.username;
   /** Whose the letter being played is: still the player's if their login ends meanwhile. */
-  const owner = useOwner(undefined);
+  const owner = useOwner(leftBy);
   const [server, setServer] = useState<{ user: SessionUser; failed: boolean } | null>(null);
   /** What is kept in the browser is read anew. */
   const [, readAgain] = useReducer((n: number) => n + 1, 0);

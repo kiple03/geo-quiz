@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { useGameData } from '../../data/gameDataContext';
 import { lettersOf } from '../../data/letters';
@@ -6,6 +7,7 @@ import PageTitle from '../../ui/PageTitle';
 import { pageTitle } from '../../ui/titles';
 import '../game.css';
 import { COLLECTION_PATH, LETTERS_TITLE } from './letterGames';
+import { keptLetterOwner } from './keptLetters';
 import LetterPlay from './LetterPlay';
 import './LetterScreen.css';
 import { useLetterResults } from './useLetterResults';
@@ -16,8 +18,9 @@ function LetterScreen() {
   const dataState = useGameData(['world', 'letterArt']);
   const data = dataState.status === 'ready' ? dataState.data : null;
   const letters = data && lettersOf(data.countries);
-  const { results, owner, keep, send, finished } = useLetterResults(letters);
   const wanted = searchParams.get('letter')?.toUpperCase();
+  const [leftBy] = useState(() => keptLetterOwner(wanted));
+  const { results, owner, keep, send, finished } = useLetterResults(letters, leftBy);
   const letter = letters?.find((entry) => entry.letter === wanted);
   if (letters && !letter) return <Navigate to={COLLECTION_PATH} replace />;
 
