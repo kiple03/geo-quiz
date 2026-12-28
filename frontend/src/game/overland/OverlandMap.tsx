@@ -340,13 +340,17 @@ function OverlandMap({
   const shownId = shown?.id;
   const shownKey = shown?.key;
   const isWrong = shown !== undefined && shown === wrong;
+  // Whether the map is on its way back from a wrong country, so what is in view now says nothing.
+  const goesBack = useRef(false);
   useEffect(() => {
     if (!shownId || shownKey === undefined || !shapeById.has(shownId)) return;
+    const isGoingBack = goesBack.current;
+    goesBack.current = false;
     const { transform: t, extent } = viewRef.current;
     const [[left, top], [right, bottom]] = extent;
     const [sx, sy] = stopOf(shownId);
     const [x, y] = t.apply([nearestX(sx, t.invertX((left + right) / 2), around), sy]);
-    if (x >= left && x <= right && y >= top && y <= bottom) return;
+    if (!isGoingBack && x >= left && x <= right && y >= top && y <= bottom) return;
     const showJourney = () => zoom.reveal(unionBounds(journeyRef.current, around)!);
     if (!isWrong) return showJourney();
     // A look at where the wrong one is, with the journey still in view; then back.
@@ -361,6 +365,7 @@ function OverlandMap({
     const timer = setTimeout(goBack, WRONG_MS);
     return () => {
       clearTimeout(timer);
+      goesBack.current = !isBack;
       goBack();
     };
   }, [shownId, shownKey, isWrong, shapeById, zoom, around, stopOf, home]);

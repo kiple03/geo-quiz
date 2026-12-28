@@ -137,7 +137,8 @@ function OverlandResults({
   };
   const pickOnMap = (id: string) => {
     if (!onMine) return setPicked(id === picked ? undefined : id);
-    const index = named.findIndex((country) => country.id === id);
+    // The number on the map is of the last time it was named.
+    const index = named.findLastIndex((country) => country.id === id);
     if (index >= 0) select(index);
   };
 
@@ -175,7 +176,10 @@ function OverlandResults({
       ]),
     );
   }, [onMine, route, named, looks]);
-  const frame = useMemo(() => [...new Set([...(line ?? []), ...(route ?? [])])], [line, route]);
+  const frame = useMemo(
+    () => [...new Set([...reachedOf(journey), ...(route ?? [])])],
+    [journey, route],
+  );
 
   const api = useOverlandResultsApi();
   const send = useCallback(async () => {

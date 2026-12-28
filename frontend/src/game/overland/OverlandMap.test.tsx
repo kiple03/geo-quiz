@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import countriesRaw from '../../../public/data/countries.json?raw';
 import worldRaw from '../../../public/data/world.topo.json?raw';
@@ -60,4 +60,44 @@ describe('the map of Overland', () => {
     await user.click(screen.getByRole('button', { name: /whole|reset|all/i }));
     expect(zoomOf(container)).toBeLessThan(home);
   });
+
+  it('shows where a second wrong country is, named while the map still shows the first', async () => {
+    // With animations.
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const travelling = (wrong?: { id: string; key: number }) => (
+      <OverlandMap
+        world={world}
+        ends={['ESP', 'GRC']}
+        looks={
+          new Map([
+            ['ESP', 'route'],
+            ['GRC', 'route'],
+          ])
+        }
+        lines={[]}
+        capitalOf={capitalOf}
+        nameOf={nameOf}
+        wrong={wrong}
+        label="The way"
+      />
+    );
+    const { container, rerender } = render(travelling());
+    const home = zoomOf(container);
+    rerender(travelling({ id: 'BRA', key: 1 }));
+    await waitFor(() => expect(zoomOf(container)).toBeLessThan(home / 2));
+    const out = await settled(container);
+    rerender(travelling({ id: 'ARG', key: 2 }));
+    expect(await settled(container)).toBeLessThanOrEqual(out);
+    vi.unstubAllGlobals();
+  });
 });
+
+/** The zoom once the map has stopped moving. */
+async function settled(container: HTMLElement): Promise<number> {
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  return zoomOf(container);
+}

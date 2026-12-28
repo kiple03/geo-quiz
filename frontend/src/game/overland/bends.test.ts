@@ -49,4 +49,14 @@ describe('the lines of Overland that would lie on top of each other', () => {
     ];
     expect(bent(line, [line[1], line[0]])).toEqual([false, true]);
   });
+
+  it('keeps two lines apart that both lie on the same earlier one', () => {
+    const line: Segment = [
+      [0, 0],
+      [10, 0],
+    ];
+    const [, second, third] = bendsOf([line, line, line]);
+    // On its two sides.
+    expect(second![1] * third![1]).toBeLessThan(0);
+  });
 });

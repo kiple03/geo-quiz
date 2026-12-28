@@ -72,6 +72,7 @@ const ADDRESSES = {
   '/area-results/mine/bests': '',
   '/letters/mine': '',
   '/cities/mine': '',
+  '/overland/mine': '',
   '/progress/mine': '',
   '/players/{username}': '',
   '/leaderboards': '',

@@ -2,9 +2,10 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { Link, useNavigate } from 'react-router';
 import countriesRaw from '../../../public/data/countries.json?raw';
+import worldRaw from '../../../public/data/world.topo.json?raw';
 import { ApiError } from '../../data/api';
 import type { JourneyToSave } from '../../data/overlandResults';
-import { parseCountries } from '../../data/validate';
+import { parseCountries, parseWorld } from '../../data/validate';
 import { logOutFromHeader } from '../../test/accountMenu';
 import { renderApp } from '../../test/renderApp';
 import type { Journey } from './journey';
@@ -123,6 +124,31 @@ describe('Overland', () => {
     // With the detour theirs isn't a perfect one, so that is shown beside it.
     expect(screen.getByRole('button', { name: 'Perfect route', pressed: false })).toBeVisible();
     expect(countGame).toHaveBeenCalledOnce();
+  });
+
+  it('selects the last time a country was named when its number on the map is clicked', async () => {
+    const user = userEvent.setup();
+    journeySlot.keep(
+      { ...portugalToGermany([{ id: 'FRA', ok: false }]), to: 'POL', perfect: 3 },
+      undefined,
+      'old',
+    );
+    // The real map: the fixture's has none of these countries.
+    render(PLAY, {
+      loaders: {
+        countries: () => Promise.resolve(countries),
+        world: () => Promise.resolve(parseWorld(JSON.parse(worldRaw))),
+      },
+    });
+    // France was named too early: it bordered nothing then.
+    for (const country of ['Spain', 'France', 'Germany']) await name(user, country);
+    await results();
+    const rows = within(screen.getByRole('list', { name: 'Your countries' })).getAllByRole(
+      'listitem',
+    );
+    await user.click(document.querySelector('.overland-map [data-at="FRA"]')!);
+    expect(rows[2]).toHaveAttribute('aria-current', 'true');
+    expect(rows[0]).not.toHaveAttribute('aria-current');
   });
 
   it('shows all the perfect routes in one list, to choose the way by', async () => {

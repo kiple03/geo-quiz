@@ -50,6 +50,23 @@ const NOTHING_FOUND = newFillGame({ region: null, hard: true }, 0);
 /** How often the clock is drawn again, ms. */
 const TICK_MS = 250;
 
+/** The time so far. On its own, so its ticks don't draw the map again. */
+function JourneyClock({ journey }: { journey: Journey }) {
+  const over = journey.end !== undefined;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (over) return;
+    const timer = setInterval(() => setNow(Date.now()), TICK_MS);
+    return () => clearInterval(timer);
+  }, [over]);
+  // Ticking, so hidden from screen readers: the results have the time.
+  return (
+    <p className="fill-clock figure" aria-hidden="true">
+      {formatFillClock(playingMs(journey, now))}
+    </p>
+  );
+}
+
 /**
  * Travelling (ADR 0080), laid out as Fill the map: the ends, the count and the clock, the field,
  * the countries named, and the map. A name counts only on Enter, as each costs a country. How
@@ -71,13 +88,6 @@ function OverlandRound({ data, borders, journey, onChange }: OverlandRoundProps)
   const fieldId = useId();
   const sectionRef = useRef<HTMLDivElement>(null);
   const keyboard = useTypingRoom(sectionRef);
-
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (over) return;
-    const timer = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(timer);
-  }, [over]);
 
   // The field keeps the focus (ADR 0044), without moving the page.
   const focusField = () => fieldRef.current?.focus({ preventScroll: true });
@@ -175,10 +185,7 @@ function OverlandRound({ data, borders, journey, onChange }: OverlandRoundProps)
             {named.length === 1 ? 'country' : 'countries'}
           </span>
         </p>
-        {/* Ticking, so hidden from screen readers: the results have the time. */}
-        <p className="fill-clock figure" aria-hidden="true">
-          {formatFillClock(playingMs(journey, now))}
-        </p>
+        <JourneyClock journey={journey} />
       </div>
       <form className="fill-form" onSubmit={handleSubmit}>
         <label htmlFor={fieldId} className="visually-hidden">
