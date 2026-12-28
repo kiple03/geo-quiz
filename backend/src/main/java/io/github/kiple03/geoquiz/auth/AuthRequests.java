@@ -39,7 +39,11 @@ final class AuthRequests {
   record LoginRequest(
       @NotBlank @Size(max = 100) String username, @NotEmpty @Size(max = 1000) String password) {}
 
-  record UserResponse(String username) {}
+  /**
+   * @param admin whether it is the site's admin (ADR 0071), who gets a link to the statistics; the
+   *     server checks it again there
+   */
+  record UserResponse(String username, boolean admin) {}
 
   /** {@code user} is null for an anonymous visitor. */
   record SessionResponse(UserResponse user) {}

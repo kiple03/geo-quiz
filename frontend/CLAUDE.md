@@ -62,6 +62,8 @@ and `src/screens/voyage/`.
   `setSearchParams` would drop the focus from a chip just picked.
 - My scores (`screens/scores/`) splits a game's bests by the territories setting, and opens on the one the
   player has played: rounds saved before ADR 0027 all count as with territories.
+- Statistics (ADR 0071): `/statistics` is for the admin only (`SessionUser.admin`), else `NotFound`. A new
+  kind of game goes in `GAMES` in `screens/statistics/periods.ts`. Tests: `renderApp(path, { auth, statistics })`.
 
 ## Data and the API
 

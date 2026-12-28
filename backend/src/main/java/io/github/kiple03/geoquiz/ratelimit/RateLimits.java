@@ -17,6 +17,7 @@ public class RateLimits {
   private final AddressLimit voyage;
   private final AddressLimit voyagePictures;
   private final RateLimit progress;
+  private final RateLimit statistics;
   private final RateLimit savingRounds;
   private final AddressLimit resetAddress;
   private final RateLimit resetMail;
@@ -41,6 +42,7 @@ public class RateLimits {
     voyage = new AddressLimit(properties.voyage(), nanoTime);
     voyagePictures = new AddressLimit(properties.voyagePictures(), nanoTime);
     progress = new RateLimit(properties.progress(), nanoTime);
+    statistics = new RateLimit(properties.statistics(), nanoTime);
     savingRounds = new RateLimit(properties.savingRounds(), nanoTime);
     resetAddress = new AddressLimit(properties.resetAddress(), nanoTime);
     resetMail = new RateLimit(properties.resetMail(), nanoTime);
@@ -97,6 +99,11 @@ public class RateLimits {
   /** Reading one's own globe (ADR 0057), by lower-cased username. */
   public RateLimit progress() {
     return progress;
+  }
+
+  /** The admin's statistics (ADR 0071), by lower-cased username. */
+  public RateLimit statistics() {
+    return statistics;
   }
 
   /** Rounds saved, by lower-cased username. */
@@ -159,6 +166,7 @@ public class RateLimits {
     voyage.clear();
     voyagePictures.clear();
     progress.clear();
+    statistics.clear();
     savingRounds.clear();
     resetAddress.clear();
     resetMail.clear();

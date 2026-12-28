@@ -106,6 +106,7 @@ deploy() {
   # Only now: after going back, the nightly backup must still fit the version that runs.
   install -m 755 incoming/backup.sh backup.sh
   install -m 755 incoming/names.sh names.sh
+  install -m 755 incoming/admin.sh admin.sh
   install -m 755 incoming/voyage.sh voyage.sh
   install -m 755 incoming/watch.sh watch.sh
   mkdir -p good

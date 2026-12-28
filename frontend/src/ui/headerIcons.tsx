@@ -77,6 +77,17 @@ export function AccountIcon({ className }: IconProps) {
   );
 }
 
+/** Statistics: a height profile, green low land and a brown peak. */
+export function ProfileIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M3 20v-5l4.5-3.5 4 3 5-9.5 4.5 7V20Z" fill="var(--tint-sage)" stroke="none" />
+      <path d="m12.9 12 3.6-7 4.5 7Z" fill="var(--tint-amber)" stroke="none" />
+      <path d="m3 15 4.5-3.500 4 3 5-9.5 4.5 7M3 20h18" />
+    </Icon>
+  );
+}
+
 /** Log out: an arrow out of a door. */
 export function LogOutIcon({ className }: IconProps) {
   return (

@@ -43,6 +43,7 @@ const PAGES_LOGGED_IN = [
   '/scores/flag-pick',
   '/scores/fill-the-map',
   '/account',
+  '/statistics',
   '/leaderboard/flag-pick',
   `/players/${PLAYER.username}`,
   '/voyage',
@@ -72,6 +73,8 @@ const ADDRESSES = {
   '/leaderboards/fill-the-map/place': '?found=100&durationMs=600000',
   '/leaderboards/states-and-counties': '?country=us',
   '/leaderboards/states-and-counties/place': '?country=us&found=40&durationMs=600000',
+  // The admin's (start.sh makes it the first account); see `tryAddresses`.
+  '/statistics': '',
   '/voyage': '',
   '/voyage/round': '',
   '/voyage/pictures/{name}': '',
@@ -216,6 +219,9 @@ async function tryAddresses(cookie) {
   const { body } = await ask('/api/voyage', '127.0.1.1', '');
   // The first in the answer: of a day that has been.
   const picture = body.match(/\/api\/voyage\/pictures\/([^"]+)/)?.[1];
+  // On a second run on the same copy the player isn't the first account, so not the admin.
+  const session = await ask('/api/session', '127.0.1.1', cookie);
+  const { admin } = JSON.parse(session.body).user;
   let host = 1;
   for (const address of addressesInTheCode()) {
     if (!(address in ADDRESSES)) {
@@ -226,10 +232,11 @@ async function tryAddresses(cookie) {
       .replace('{username}', PLAYER.username)
       .replace('{modeId}', 'flag-pick')
       .replace('{name}', picture);
+    const expected = address === '/statistics' && !admin ? 404 : 200;
     host++;
     for (let time = 1; time <= TIMES; time++) {
       const { status } = await ask(path, `127.0.1.${host}`, cookie);
-      if (status === 200) continue;
+      if (status === expected) continue;
       problems.push(`${path} answered ${status} at request ${time} of ${TIMES}`);
       break;
     }

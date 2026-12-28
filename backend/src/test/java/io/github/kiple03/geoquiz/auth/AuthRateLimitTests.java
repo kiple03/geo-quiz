@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.github.kiple03.geoquiz.account.AccountService;
+import io.github.kiple03.geoquiz.account.AdminProperties;
 import io.github.kiple03.geoquiz.account.PasswordRules;
 import io.github.kiple03.geoquiz.account.UsernameRules;
 import io.github.kiple03.geoquiz.account.UsernameTakenException;
@@ -59,7 +60,8 @@ class AuthRateLimitTests {
           limits,
           new UsernameRules(),
           new PasswordRules(),
-          mock(DailyCounts.class));
+          mock(DailyCounts.class),
+          new AdminProperties(null));
 
   @BeforeEach
   void limits() {

@@ -13,9 +13,10 @@ repo="$(cd "$(dirname "$0")/../.." && pwd)"
 
 mkdir -p "$folder/incoming"
 cp "$repo"/deploy/compose.yaml "$repo"/deploy/*.sh "$folder/incoming/"
+# The check's player is the first account, so the admin (ADR 0071): it can ask for the statistics.
 # The later of two lines counts, and these settings are read by Docker Compose alone.
 sed -E 's/^(SITE_DOMAIN)=.*/\1=localhost/; s/^(DB_PASSWORD|MAIL_PASSWORD)=.*/\1=only-for-this-check/;
-  s/^MAIL_HOST=.*/MAIL_HOST=localhost/' "$repo/deploy/.env.example" >"$folder/.env"
+  s/^MAIL_HOST=.*/MAIL_HOST=localhost/; s/^ADMIN_ACCOUNT_ID=.*/ADMIN_ACCOUNT_ID=1/' "$repo/deploy/.env.example" >"$folder/.env"
 cat >>"$folder/.env" <<SETTINGS
 COMPOSE_FILE=compose.yaml:$repo/deploy/check/override.yaml${CHECK_OVERRIDE:+:$CHECK_OVERRIDE}
 REPO=$repo

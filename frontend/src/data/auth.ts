@@ -3,6 +3,8 @@ import { apiFetch, unreachable } from './api';
 /** The logged-in player, as the API returns it (ADR 0011). */
 export interface SessionUser {
   username: string;
+  /** The site's admin (ADR 0071), who may open the statistics. The server checks it there. */
+  admin?: boolean;
 }
 
 export interface Credentials {
@@ -48,7 +50,7 @@ export const authApi: AuthApi = {
     );
     if (typeof body === 'object' && body !== null && 'user' in body) {
       if (body.user === null) return null;
-      if (isUser(body.user)) return { username: body.user.username };
+      if (isUser(body.user)) return sessionUser(body.user);
     }
     throw unreachable(200);
   },
@@ -71,8 +73,11 @@ export const authApi: AuthApi = {
 async function postForUser(path: string, { username, password }: Credentials) {
   const body = await apiFetch(path, { method: 'POST', body: { username, password } });
   if (!isUser(body)) throw unreachable(200);
-  return { username: body.username };
+  return sessionUser(body);
 }
+
+const sessionUser = ({ username, admin }: SessionUser): SessionUser =>
+  admin === true ? { username, admin } : { username };
 
 function isUser(value: unknown): value is SessionUser {
   return (

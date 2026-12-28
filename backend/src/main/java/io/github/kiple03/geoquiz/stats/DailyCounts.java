@@ -24,7 +24,7 @@ public class DailyCounts {
   private static final Logger log = LoggerFactory.getLogger(DailyCounts.class);
 
   /** The site's days, as the voyage's. */
-  private static final ZoneId ZONE = ZoneId.of("Europe/Oslo");
+  static final ZoneId ZONE = ZoneId.of("Europe/Oslo");
 
   private record Key(LocalDate day, String what) {}
 
