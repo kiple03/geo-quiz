@@ -26,6 +26,13 @@
   stroke: var(--color-ok);
 }
 
+/* The city itself, as large as it is; a small one is under its pin. */
+.city-area--city {
+  fill: color-mix(in srgb, var(--color-ink) 22%, transparent);
+  stroke: var(--color-ink);
+  stroke-width: 1;
+}
+
 .city-area--missed {
   stroke: var(--color-red);
   stroke-dasharray: 5 4;
@@ -240,4 +247,13 @@
   :is(.start-screen.tint-pink, .city-results) .region-chips {
     grid-template-columns: 1.3fr 1fr 1.1fr;
   }
+}
+
+/* On a phone the labels have one line or two: the numbers stay level. */
+.city-results .results-figures {
+  align-items: stretch;
+}
+
+.city-results .results-figure {
+  align-content: start;
 }

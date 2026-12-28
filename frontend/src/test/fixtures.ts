@@ -108,6 +108,7 @@ export const fixtureCities: City[] = (['easy', 'hard', 'extreme'] as const).flat
     country: 'AAA',
     level,
     at: [0.5 + i * 0.9, 2 + row * 2] satisfies LonLat as LonLat,
+    radius: 10,
   })),
 );
 
@@ -429,14 +430,21 @@ export function fakeAreaResultsApi(): AreaResultsApi {
   };
 }
 
-/** Find the city's calls: every round saved is found whole, 100 km off, and kept. */
+/** Find the city's calls: every round saved is found whole at the first try, 100 km off, and kept. */
 export function fakeCityResultsApi(): CityResultsApi {
   let bests: CityBest[] = [];
   return {
     bests: () => Promise.resolve(bests),
     save: ({ region, level, cities }) => {
       if (!bests.some((best) => best.region === region && best.level === level)) {
-        const best = { region, level, found: cities.length, km: 100, savedAt: Date.now() };
+        const best = {
+          region,
+          level,
+          found: cities.length,
+          tries: 10,
+          km: 100,
+          savedAt: Date.now(),
+        };
         bests = [...bests, best];
       }
       return Promise.resolve(bests);

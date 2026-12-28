@@ -8,7 +8,7 @@ import type { CityRules } from './cityRound';
 
 /** The rules of each level (ADR 0078), the player's own, and which cities a round asks. */
 
-/** How far a city may be. Keep the server's `CityLevel` in step. */
+/** How far a city's edge may be. Keep the server's `CityLevel` in step. */
 const LEVEL_KM: Readonly<Record<CityLevel, number>> = { easy: 300, hard: 200, extreme: 100 };
 
 const levelRules = (level: CityLevel): CityRules => ({
@@ -75,6 +75,10 @@ export const useCityRules = (choice: CityChoice): CityRules =>
   useSyncExternalStore(subscribe, () => rulesOf(choice));
 
 export const kmBetween = (a: LonLat, b: LonLat) => geoDistance(a, b) * EARTH_RADIUS_KM;
+
+/** How far a place is from the city's edge; 0 inside it. */
+export const kmToCity = (from: LonLat, { at, radius }: Pick<City, 'at' | 'radius'>) =>
+  Math.max(0, kmBetween(from, at) - radius);
 
 export const CITIES_IN_ROUND = 10;
 /** So many of a round's cities are from the level below. */

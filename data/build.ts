@@ -3,7 +3,8 @@
  *
  * Inputs (pinned, downloaded once into .cache/):
  *   - Natural Earth 1:10m admin-0 countries (geometry, public domain; ADR 0042)
- *   - Natural Earth 1:10m populated places (capital positions, public domain)
+ *   - Natural Earth 1:10m populated places (positions of capitals and cities, the cities' sizes,
+ *     public domain)
  *   - mledoze/countries (metadata, ODbL)
  *   - OpenStreetMap, for the outlines of small countries: an exact npm devDependency, and
  *     monaco.json (ODbL; outlines.ts, ADR 0076)
@@ -52,6 +53,7 @@ const SOURCES = {
   mledoze: `https://raw.githubusercontent.com/mledoze/countries/${MLEDOZE_COMMIT}/countries.json`,
   // 1:10m: it has the capitals of more small territories than 1:50m (Avarua, Alofi, ...).
   places: `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${NATURAL_EARTH_VERSION}/geojson/ne_10m_populated_places_simple.geojson`,
+  fullPlaces: `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${NATURAL_EARTH_VERSION}/geojson/ne_10m_populated_places.geojson`,
 };
 
 /** Natural Earth ADM0_A3 codes that differ from mledoze's cca3. */
@@ -988,6 +990,10 @@ const places = await download<FeatureCollection>(
   `ne_10m_populated_places_simple.${NATURAL_EARTH_VERSION}.geojson`,
   SOURCES.places,
 );
+const fullPlaces = await download<FeatureCollection>(
+  `ne_10m_populated_places.${NATURAL_EARTH_VERSION}.geojson`,
+  SOURCES.fullPlaces,
+);
 
 const { countries, shapes } = join(world, metadata);
 placeCapitals(countries, shapes, places);
@@ -1004,7 +1010,7 @@ const facts = await buildFacts(countries);
 const areas = await buildAreas(download);
 const outlines = await buildOutlines(countries, finest);
 const letters = buildLetters(countries, outlines.get('shapes.json')!);
-const cities = buildCities(countries, places, NE_TO_CCA3, topoJson, finest);
+const cities = buildCities(countries, places, fullPlaces, NE_TO_CCA3, topoJson, finest);
 
 await mkdir(OUT_DIR, { recursive: true });
 await writeFile(path.join(OUT_DIR, 'countries.json'), countriesJson);

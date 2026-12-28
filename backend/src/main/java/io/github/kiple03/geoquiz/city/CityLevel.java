@@ -10,7 +10,7 @@ enum CityLevel {
   HARD(200),
   EXTREME(100);
 
-  /** How far from the guess a city may be and still be found. */
+  /** How far from the guess a city's edge may be and still be found. */
   final int km;
 
   CityLevel(int km) {

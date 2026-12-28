@@ -85,7 +85,9 @@ function CityPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   );
   if (bestBefore === undefined && settled) {
     const best = bests && cityBestFor(bests, settings.region, settings.choice);
-    setBestBefore({ score: best ? { found: best.found, km: best.km } : undefined });
+    setBestBefore({
+      score: best ? { found: best.found, tries: best.tries, km: best.km } : undefined,
+    });
   }
   const before = bestBefore?.score;
 

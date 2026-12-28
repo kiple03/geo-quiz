@@ -16,7 +16,10 @@ export interface City {
   /** A `Country.id`. */
   country: string;
   level: CityLevel;
+  /** Its middle. */
   at: LonLat;
+  /** How large it is, km: inside a circle this wide you are in the city. */
+  radius: number;
 }
 
 /** Checks the file and returns its cities; throws with what is wrong. */
@@ -26,7 +29,7 @@ export function parseCities(data: unknown): readonly City[] {
   }
   const names = new Set<string>();
   for (const city of data as Partial<City>[]) {
-    const { name, country, level, at } = city;
+    const { name, country, level, at, radius } = city;
     const valid =
       typeof name === 'string' &&
       !names.has(name) &&
@@ -34,7 +37,9 @@ export function parseCities(data: unknown): readonly City[] {
       CITY_LEVELS.some((l) => l === level) &&
       Array.isArray(at) &&
       at.length === 2 &&
-      at.every(Number.isFinite);
+      at.every(Number.isFinite) &&
+      typeof radius === 'number' &&
+      radius > 0;
     if (!valid) throw new Error(`The cities are invalid: ${JSON.stringify(city)}`);
     names.add(name);
   }

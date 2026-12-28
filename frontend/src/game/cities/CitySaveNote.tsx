@@ -5,11 +5,11 @@ import { authLinkState } from '../../auth/returnTo';
 import type { CityLevel } from '../../data/cities';
 import { cityBestFor } from '../../data/cityResults';
 import { useCityResultsApi } from '../../data/cityResultsContext';
-import { formatKm } from '../../map/distance';
 import { saveFailure, type SaveFailure } from '../saveFailure';
 import { markShownSaved } from '../shownResults';
 import { isBetterScore, scoreOf, type CityRound, type CityScore } from './cityRound';
 import { dropKeptCities, keepCities } from './keptCities';
+import { triesAndKm } from './kmText';
 
 interface CitySaveNoteProps {
   round: CityRound;
@@ -90,8 +90,7 @@ function CitySaveNote({ round, level, roundId, ready, onSaved, saved, owner }: C
       {save.status === 'saved' &&
         (best && isBetterScore(best, scoreOf(round)) ? (
           <>
-            Your best here is still {best.found} of {round.cities.length}, {formatKm(best.km)}
-            {'\u00a0'}km off.
+            Your best here is still {best.found} of {round.cities.length} {triesAndKm(best)}.
           </>
         ) : (
           'Saved.'

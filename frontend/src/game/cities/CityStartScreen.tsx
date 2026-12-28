@@ -4,7 +4,6 @@ import BackLine from '../../app/BackLine';
 import type { CityLevel } from '../../data/cities';
 import { cityBestFor } from '../../data/cityResults';
 import { useGameData } from '../../data/gameDataContext';
-import { formatKm } from '../../map/distance';
 import { warmPaper } from '../../map/paper/paperPress';
 import ChipPicker from '../../ui/ChipPicker';
 import Glide from '../../ui/Glide';
@@ -35,6 +34,7 @@ import {
   useCityRules,
 } from './cityRules';
 import { dropKeptCities } from './keptCities';
+import { triesAndKm } from './kmText';
 import { useCityBests } from './useCityBests';
 import { useWaitingCities } from './useWaitingCities';
 import './cities.css';
@@ -118,8 +118,7 @@ function CityStartScreen() {
                   <>
                     Your best here:{' '}
                     <span className="figure">
-                      {best.found} of {CITIES_IN_ROUND}, {formatKm(best.km)}
-                      {'\u00a0'}km off
+                      {best.found} of {CITIES_IN_ROUND} {triesAndKm(best)}
                     </span>
                   </>
                 ) : (

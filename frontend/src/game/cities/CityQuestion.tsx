@@ -17,7 +17,7 @@ import {
   type CityGuess,
   type CityRound,
 } from './cityRound';
-import { kmBetween } from './cityRules';
+import { kmToCity } from './cityRules';
 import { kmText } from './kmText';
 import { useRegionOnMap } from './useRegionOnMap';
 
@@ -47,7 +47,7 @@ function CityQuestion({ data, round, city, onGuess, onHint, onNext }: CityQuesti
 
   const guess = () => {
     if (!marker || answered) return;
-    onGuess({ at: marker, km: kmBetween(marker, city.at) });
+    onGuess({ at: marker, km: kmToCity(marker, city) });
     setMarker(null);
   };
   const goOn = answered ? onNext : guess;
@@ -78,6 +78,7 @@ function CityQuestion({ data, round, city, onGuess, onHint, onNext }: CityQuesti
     areas.push({ at: marker, km: rules.km, kind: 'marker' });
   }
   if (answered && last) {
+    areas.push({ at: city.at, km: city.radius, kind: 'city' });
     areas.push({ at: last.at, km: rules.km, kind: found ? 'found' : 'missed' });
     if (found) marks.push({ at: last.at, kind: 'found' });
     marks.push({ at: city.at, kind: 'city', label: city.name });
@@ -92,7 +93,8 @@ function CityQuestion({ data, round, city, onGuess, onHint, onNext }: CityQuesti
         <strong>{km}</strong> away.
       </>
     );
-    if (found) text = <>Found, {km} from your marker.</>;
+    if (found && Math.round(last.km) === 0) text = <>Found, your marker is in the city.</>;
+    else if (found) text = <>Found, {km} from your marker.</>;
     else if (answered) text = <>Your last marker was {km} away.</>;
     else if (rules.tells === 'direction') {
       text = (

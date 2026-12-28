@@ -20,11 +20,15 @@ is no shape to recognise, and being close is worth something. The game gives a c
 - **The levels** are the area and the cities: Easy 300 km and famous ones, Hard 200 km with more capitals and big ones,
   Extreme 100 km with less known ones. Three of ten on Hard and Extreme are from the level below. At most two are of
   one country and, in the whole world, three of one region. _Custom_ has the player's own rules, kept in the browser.
-- **The score** is how many were found, then how many km off all guesses were, added up. Every guess counts, or missing on
-  purpose for the clue would pay. The account keeps the best per region and level (`city_bests`), none for Custom. The
+- **A city has a size**: a radius, 3 to 30 km (Hanoi 28, Bergen 5). Anywhere inside it is 0 km off, and every distance,
+  the level's too, is to its edge, so the km shown always agree with whether it was found. The answer shows it as a
+  soft circle. Real outlines would be much data for shapes that are a few pixels at most zooms.
+- **The score** is how many were found, then the fewest tries, then the fewest km, of each city's last guess. The tries
+  come first, or missing on purpose for the clue would pay. The account keeps the best per region and level (`city_bests`), none for Custom. The
   client sends the guesses and the server works the score out from the same cities; single rounds are not kept.
 - **The cities** (464) are picked by hand in `data/cities.ts`, since size says little about how known a city is. Their
-  places are from Natural Earth's populated places, already a source. The build checks that each is in its country.
+  places are from Natural Earth's populated places, already a source, and so are their sizes: a circle as large as the
+  built-up area it gives, but for some that don't fit, set by hand (`RADIUS_KM`). The build checks that each is in its country.
 - **A round left unfinished** waits in the tab like the other games' (ADRs 0029, 0052), with its rules, so that changing
   the custom ones doesn't change it.
 - **The map** is a component of its own (`CityMap`) on what the flat maps share. `WorldMap` answers with a country, and
@@ -34,10 +38,11 @@ is no shape to recognise, and being close is worth something. The game gives a c
   visit grew by about 3 kB of 696 (gzipped).
 
 Rejected: a leaderboard; the city inside one country's outline (issue #111's first idea), which asks little of who
-knows the country; the ring of a miss's distance on the map.
+knows the country; the ring of a miss's distance on the map; the km of every guess added up, which showed a city found
+close by on the third try as 1,700 km off.
 
 ## Consequences
 
-- Moving a city or a level's distance changes what a saved score meant; old bests stay as they are. The levels'
+- Moving or resizing a city or a level's distance changes what a saved score meant; old bests stay as they are. The levels'
   distances are in `game/cities/cityRules.ts` and the server's `CityLevel`.
 - The privacy page says what is kept.

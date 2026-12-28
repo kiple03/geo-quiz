@@ -7,7 +7,9 @@ export interface CityBest {
   region: string | null;
   level: CityLevel;
   found: number;
-  /** How far off every guess was, added up. */
+  /** The guesses made, all cities together. */
+  tries: number;
+  /** How far off the last guess for each city was, added up. */
   km: number;
   savedAt: number;
 }
@@ -52,12 +54,12 @@ export const cityResultsApi: CityResultsApi = {
   },
 };
 
-/** The one to show of several: the most found, on the hardest level, with the fewest km. */
+/** The one to show of several: the most found, on the hardest level, in the fewest tries and km. */
 export const topCityBest = (bests: readonly CityBest[]) =>
   bests.reduce<CityBest | undefined>((a, b) => {
     if (!a) return b;
     const harder = CITY_LEVELS.indexOf(b.level) - CITY_LEVELS.indexOf(a.level);
-    return (b.found - a.found || harder || a.km - b.km) > 0 ? b : a;
+    return (b.found - a.found || harder || a.tries - b.tries || a.km - b.km) > 0 ? b : a;
   }, undefined);
 
 /** The best with these settings, if the player has one. */
@@ -68,18 +70,19 @@ function parse(value: unknown): CityBest[] {
   const bests = (value as { bests?: unknown } | null)?.bests;
   if (!Array.isArray(bests)) throw unreachable(200);
   return (bests as (Partial<Record<keyof CityBest, unknown>> | null)[]).map((entry) => {
-    const { region, level, found, km, savedAt } = entry ?? {};
+    const { region, level, found, tries, km, savedAt } = entry ?? {};
     const known = CITY_LEVELS.find((l) => l === level);
     const saved = typeof savedAt === 'string' ? Date.parse(savedAt) : NaN;
     if (
       (region !== null && typeof region !== 'string') ||
       !known ||
       typeof found !== 'number' ||
+      typeof tries !== 'number' ||
       typeof km !== 'number' ||
       Number.isNaN(saved)
     ) {
       throw unreachable(200);
     }
-    return { region, level: known, found, km, savedAt: saved };
+    return { region, level: known, found, tries, km, savedAt: saved };
   });
 }

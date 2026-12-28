@@ -7,7 +7,8 @@ A game of its own, `unranked`. `CityStartScreen`, then `CityScreen` → `CityPla
 - `cityRound.ts` is pure and is what is kept in the tab. A round holds its rules: read them from it, not from the settings.
 - The server scores the guesses again: keep `cityRules` and its `CityLevel` in step. Guesses are rounded to 3 decimals,
   so both see the same.
-- Every guess's km counts in the score, or missing on purpose for the clue would pay. Never show a ring of the distance.
+- A distance is to the city's edge (`City.radius`), 0 inside it, for the level's km too. Only a city's last guess gives km;
+  the tries count before them, or missing on purpose for the clue would pay. Never show a ring of the distance.
 - `CityMap` stays mounted for the round; a new `question` zooms out. Marks are in screen px and placed by `update`,
   outside React; areas are in map units, drawn on every copy of the map. A new marker must not draw the countries again
   (`Countries` is memoized).

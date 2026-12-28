@@ -16,7 +16,7 @@ export interface KeptCities {
 }
 
 const KEY = 'geo-quiz.cityRound';
-const VERSION = 1;
+const VERSION = 2;
 
 function read(): KeptCities | undefined {
   try {

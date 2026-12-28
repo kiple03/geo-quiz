@@ -51,7 +51,7 @@ export interface CityMark {
 export interface CityArea {
   at: LonLat;
   km: number;
-  kind: 'marker' | 'found' | 'missed';
+  kind: 'marker' | 'found' | 'missed' | 'city';
 }
 
 /** What the player does on the map; left out on one that is only looked at. */

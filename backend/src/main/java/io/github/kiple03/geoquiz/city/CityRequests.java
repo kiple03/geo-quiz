@@ -35,9 +35,10 @@ final class CityRequests {
 
   /**
    * @param region null for the whole world
-   * @param km how far off every guess was, added up
+   * @param tries the guesses made, all cities together
+   * @param km how far off the last guess for each city was, added up
    */
-  record CityBest(String region, String level, int found, int km, Instant savedAt) {}
+  record CityBest(String region, String level, int found, int tries, int km, Instant savedAt) {}
 
   record CityBestsResponse(List<CityBest> bests) {}
 }

@@ -15,7 +15,7 @@ import {
   withGuess,
   withHint,
 } from './cityRound';
-import { CITIES_IN_ROUND, kmBetween, pickCities, rulesOf } from './cityRules';
+import { CITIES_IN_ROUND, kmBetween, kmToCity, pickCities, rulesOf } from './cityRules';
 
 const settings = { region: null, choice: 'easy' } as const;
 const guess = (km: number) => ({ at: [0, 0] as [number, number], km });
@@ -61,22 +61,31 @@ describe('a round', () => {
     expect(isOver(nextCity(withGuess(next, guess(10))))).toBe(true);
   });
 
-  it('counts how far off every guess was, a miss included', () => {
+  it('counts every try, and how far off the last guess was', () => {
     let round = withGuess(withHint(withGuess(start, guess(500.4))), guess(100.3));
     round = withGuess(nextCity(round), guess(0));
-    expect(scoreOf(round)).toEqual({ found: 2, km: 601 });
+    expect(scoreOf(round)).toEqual({ found: 2, tries: 3, km: 100 });
     expect(answerAt(round, 0).hinted).toBe(true);
   });
 
-  it('is better with more found, then with fewer km', () => {
-    expect(isBetterScore({ found: 8, km: 9000 }, { found: 7, km: 10 })).toBe(true);
-    expect(isBetterScore({ found: 8, km: 10 }, { found: 8, km: 11 })).toBe(true);
-    expect(isBetterScore({ found: 8, km: 10 }, { found: 8, km: 10 })).toBe(false);
+  it('is better with more found, then with fewer tries, then with fewer km', () => {
+    const score = { found: 8, tries: 15, km: 100 };
+    expect(isBetterScore({ found: 9, tries: 30, km: 9000 }, score)).toBe(true);
+    expect(isBetterScore({ ...score, tries: 14, km: 9000 }, score)).toBe(true);
+    expect(isBetterScore({ ...score, tries: 16, km: 0 }, score)).toBe(false);
+    expect(isBetterScore({ ...score, km: 99 }, score)).toBe(true);
+    expect(isBetterScore(score, score)).toBe(false);
   });
 });
 
 it('measures over the globe, also across the date line', () => {
   expect(kmBetween([179, 0], [-179, 0])).toBeCloseTo(222.4, 0);
+});
+
+it('measures to the edge of a city, and nothing inside it', () => {
+  const city = { at: [0, 0] as [number, number], radius: 30 };
+  expect(kmToCity([1, 0], city)).toBeCloseTo(81.2, 0);
+  expect(kmToCity([0.2, 0], city)).toBe(0);
 });
 
 describe('the cities of a round', () => {
@@ -88,6 +97,7 @@ describe('the cities of a round', () => {
         country: `${region} ${i % 6}`,
         level,
         at: [0, 0],
+        radius: 5,
       })),
     ),
   );

@@ -1,6 +1,6 @@
 /**
  * The cities of "Find the city" (ADR 0078), in `frontend/public/data/cities.json`: picked by hand,
- * placed by Natural Earth. The build stops when one of them can't be placed for certain.
+ * placed and sized by Natural Earth. The build stops when one of them can't be for certain.
  */
 import { geoContains, geoDistance } from 'd3-geo';
 import type { MultiPolygon, Polygon } from 'geojson';
@@ -429,12 +429,52 @@ const NAMES_IN_SOURCE: Record<string, string> = {
   Yaoundé: 'Yaounde',
 };
 
+/**
+ * Radii set by hand, km: the source has no area for these cities, or one that doesn't fit the city
+ * (Varanasi's would be 49 km, Manila's 5). From the area of the city proper or its built-up part.
+ */
+const RADIUS_KM: Record<string, number> = {
+  Blantyre: 9,
+  Chengdu: 20,
+  Chittagong: 10,
+  Funafuti: 3,
+  Goma: 6,
+  Iqaluit: 3,
+  Jaipur: 12,
+  Kano: 12,
+  Kochi: 12,
+  Koror: 3,
+  Lilongwe: 11,
+  Makassar: 10,
+  Manila: 14,
+  Mumbai: 14,
+  Napier: 4,
+  Nuuk: 3,
+  Peshawar: 9,
+  'Rio de Janeiro': 18,
+  'Santa Cruz de la Sierra': 12,
+  Varanasi: 7,
+  "Xi'an": 16,
+};
+/** The smallest is about what a finger can hit when zoomed in; the largest merge with others. */
+const LEAST_RADIUS_KM = 3;
+const MOST_RADIUS_KM = 30;
+
+/** The radius of a circle as large as the city's built-up area. */
+function radiusOf(name: string, areaKm2: number | undefined): number | undefined {
+  if (RADIUS_KM[name] !== undefined) return RADIUS_KM[name];
+  if (!areaKm2 || areaKm2 <= 0) return undefined;
+  const radius = Math.round(Math.sqrt(areaKm2 / Math.PI));
+  return Math.max(LEAST_RADIUS_KM, Math.min(MOST_RADIUS_KM, radius));
+}
+
 type Shape = Polygon | MultiPolygon;
 
 /** The least cities of a level in a region: a round's worth. */
 const ROUND = 10;
 
 interface Place {
+  ne_id: number;
   name: string;
   nameascii: string;
   namealt: string | null;
@@ -469,6 +509,7 @@ function isNear(shape: Shape | undefined, at: LonLat): boolean {
 }
 
 /**
+ * @param fullPlaces the same places with all that is known of them: `places` has no areas
  * @param idInSource the ids of countries that have another code in the source, by that code
  * @param worldTopoJson the map
  * @param finest the countries' shapes at their finest: the map leaves out small islands (Nassau's)
@@ -476,6 +517,7 @@ function isNear(shape: Shape | undefined, at: LonLat): boolean {
 export function buildCities(
   countries: readonly Country[],
   places: { features: readonly { properties: Record<string, unknown> }[] },
+  fullPlaces: { features: readonly { properties: Record<string, unknown> }[] },
   idInSource: Record<string, string>,
   worldTopoJson: string,
   finest: ReadonlyMap<string, Shape>,
@@ -489,6 +531,11 @@ export function buildCities(
       .map(plain);
     return { place, names: new Set(names), country: idInSource[place.adm0_a3] ?? place.adm0_a3 };
   });
+  // The least of the source's two areas: the other one runs into the cities nearby.
+  const areaOf = new Map(
+    fullPlaces.features.map(({ properties: p }) => [p.NE_ID, p.MIN_AREAKM as number]),
+  );
+  const unused = new Set(Object.keys(RADIUS_KM));
   const world = JSON.parse(worldTopoJson) as Topology<{ world: GeometryCollection }>;
   const shapes = new Map(
     feature(world, world.objects.world).features.map((shape) => [String(shape.id), shape]),
@@ -518,12 +565,19 @@ export function buildCities(
           if (!(shape && geoContains(shape, at)) && !isNear(finest.get(country), at)) {
             errors.push(`${name} [${at}] is not in ${country}`);
           }
-          cities.push({ name, country, level: level as CityLevel, at });
+          const radius = radiusOf(name, areaOf.get(found.ne_id));
+          unused.delete(name);
+          if (radius === undefined) {
+            errors.push(`${name} (${country}) has no area in the source: set it in RADIUS_KM`);
+            continue;
+          }
+          cities.push({ name, country, level: level as CityLevel, at, radius });
         }
       }
       if (cities.length - before < ROUND) errors.push(`${region}, ${level}: under ${ROUND} cities`);
     }
   }
+  for (const name of unused) errors.push(`${name} in RADIUS_KM is not a city of the game`);
   if (errors.length > 0) throw new Error(`Cities failed:\n  ${errors.join('\n  ')}`);
   // The game's own check: known countries, no name twice.
   const known = new Set(regionOf.keys());

@@ -29,7 +29,7 @@ import CityMap from './CityMap';
 import { isBetterScore, isFound, kmOf, scoreOf, segmentsOf } from './cityRound';
 import type { CityRound, CityScore } from './cityRound';
 import CitySaveNote from './CitySaveNote';
-import { kmText } from './kmText';
+import { kmText, triesAndKm } from './kmText';
 import { useRegionOnMap } from './useRegionOnMap';
 
 interface CityResultsProps {
@@ -49,7 +49,7 @@ interface CityResultsProps {
 
 /**
  * The end of a round (ADR 0078), like the other games' (`game/ResultsView`): how many were found
- * and how far off all guesses were, the cities on the map beside the log, and the way on.
+ * in how many tries, how far off the last guesses were, the cities on the map beside the log, and the way on.
  */
 function CityResults({
   data,
@@ -111,11 +111,15 @@ function CityResults({
           <h2
             id="results-heading"
             className="results-figures"
-            aria-label={`Round complete: ${score.found} of ${cities.length} found, ${formatKm(score.km)} km off in total`}
+            aria-label={`Round complete: ${score.found} of ${cities.length} found in ${score.tries} tries, ${formatKm(score.km)} km off in total`}
           >
             <span className="results-figure">
               <span className="results-figure-value">{score.found}</span>
               <span className="results-figure-label">of {cities.length} found</span>
+            </span>
+            <span className="results-figure">
+              <span className="results-figure-value">{score.tries}</span>
+              <span className="results-figure-label">tries</span>
             </span>
             <span className="results-figure">
               <span className="results-figure-value">{formatKm(score.km)}</span>
@@ -136,8 +140,7 @@ function CityResults({
             >
               <strong className="results-best-title">New best</strong>{' '}
               <span className="results-best-detail">
-                Your best was {before.found} of {cities.length}, {formatKm(before.km)}
-                {'\u00a0'}km off
+                Your best was {before.found} of {cities.length} {triesAndKm(before)}
               </span>
             </p>
           )}
@@ -158,6 +161,10 @@ function CityResults({
                   on: i === active,
                   label: i === active ? name : undefined,
                 }))}
+                areas={cities.map((name) => {
+                  const { at, radius } = byName.get(name)!;
+                  return { at, km: radius, kind: 'city' };
+                })}
                 show={selected === null ? undefined : [byName.get(cities[selected])!.at]}
                 onPickMark={pickOnMap}
               />

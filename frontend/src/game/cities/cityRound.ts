@@ -19,6 +19,7 @@ export interface CityRules {
 
 export interface CityGuess {
   at: LonLat;
+  /** To the city's edge; 0 inside it. */
   km: number;
 }
 
@@ -82,20 +83,23 @@ export const nextCity = (round: CityRound): CityRound =>
 
 export interface CityScore {
   found: number;
-  /** How far off every guess was, added up: a miss is never the way to a better score. */
+  /** All guesses made. They count before the km, or missing on purpose for the clue would pay. */
+  tries: number;
+  /** How far off the last guess for each city was, added up. */
   km: number;
 }
 
-export const kmOf = ({ guesses }: CityAnswer) => guesses.reduce((sum, { km }) => sum + km, 0);
+export const kmOf = ({ guesses }: CityAnswer) => guesses.at(-1)?.km ?? 0;
 
 export const scoreOf = (round: CityRound): CityScore => ({
   found: round.answers.filter((answer) => isFound(round, answer)).length,
+  tries: round.answers.reduce((sum, { guesses }) => sum + guesses.length, 0),
   km: Math.round(round.answers.reduce((sum, answer) => sum + kmOf(answer), 0)),
 });
 
-/** By the server's rule for bests: the most found, then the fewest km. */
+/** By the server's rule for bests: the most found, then the fewest tries, then the fewest km. */
 export const isBetterScore = (a: CityScore, b: CityScore) =>
-  a.found > b.found || (a.found === b.found && a.km < b.km);
+  (b.found - a.found || a.tries - b.tries || a.km - b.km) < 0;
 
 /** The round's scale bar. */
 export const segmentsOf = (round: CityRound): ScaleSegment[] =>

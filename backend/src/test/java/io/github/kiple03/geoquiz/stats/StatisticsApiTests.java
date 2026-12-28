@@ -232,8 +232,8 @@ class StatisticsApiTests {
     long ida = player("Ida", startOf(TODAY));
     jdbc.sql(
             """
-            INSERT INTO city_bests (user_id, region, level, found, km)
-            VALUES (:user, 'World', 'easy', 7, 2400)
+            INSERT INTO city_bests (user_id, region, level, found, tries, km)
+            VALUES (:user, 'World', 'easy', 7, 18, 2400)
             """)
         .param("user", ida)
         .update();

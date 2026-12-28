@@ -88,7 +88,14 @@ describe('Find the city', () => {
     const countGame = vi.fn(() => Promise.resolve());
     const save = vi.fn((round: CityRoundToSave) =>
       Promise.resolve([
-        { region: round.region, level: round.level, found: 0, km: 9, savedAt: Date.now() },
+        {
+          region: round.region,
+          level: round.level,
+          found: 0,
+          tries: 30,
+          km: 9,
+          savedAt: Date.now(),
+        },
       ]),
     );
     const view = renderApp(PLAY, { cityResults: { countGame, save } });
@@ -133,19 +140,28 @@ describe('Find the city', () => {
           bests: () => Promise.resolve([]),
           save: () =>
             Promise.resolve([
-              { region: null, level: 'easy', found: 8, km: 1234, savedAt: Date.now() },
+              { region: null, level: 'easy', found: 8, tries: 14, km: 1234, savedAt: Date.now() },
             ]),
         },
       }),
     );
     await playToTheEnd(user);
-    expect(await screen.findByText(/Your best here is still 8 of 10/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Your best here is still 8 of 10 in 14.tries, 1.234.km.off/),
+    ).toBeInTheDocument();
     expect(screen.queryByText('New best')).not.toBeInTheDocument();
   });
 
   it('says so when it beats the best before', async () => {
     const user = userEvent.setup();
-    const before = { region: null, level: 'easy', found: 0, km: 9_999_999, savedAt: 1 } as const;
+    const before = {
+      region: null,
+      level: 'easy',
+      found: 0,
+      tries: 30,
+      km: 9_999_999,
+      savedAt: 1,
+    } as const;
     renderApp(PLAY, options({ cityResults: { bests: () => Promise.resolve([before]) } }));
     await playToTheEnd(user);
     expect(await screen.findByText('New best')).toBeInTheDocument();
@@ -245,13 +261,13 @@ describe('a round of Find the city left unfinished', () => {
 describe('the best in Find the city', () => {
   const bests = () =>
     Promise.resolve([
-      { region: 'Europe', level: 'easy' as const, found: 9, km: 2345, savedAt: 1 },
-      { region: null, level: 'hard' as const, found: 6, km: 4567, savedAt: 1 },
+      { region: 'Europe', level: 'easy' as const, found: 9, tries: 14, km: 2345, savedAt: 1 },
+      { region: null, level: 'hard' as const, found: 6, tries: 20, km: 4567, savedAt: 1 },
     ]);
 
   it('is on the start page of its settings', async () => {
     renderApp(`${START}?region=europe`, options({ cityResults: { bests } }));
-    expect(await screen.findByText(/^9 of 10, 2.345.km off$/)).toBeInTheDocument();
+    expect(await screen.findByText(/^9 of 10 in 14.tries, 2.345.km.off$/)).toBeInTheDocument();
   });
 
   it('is on the home page’s tile, and leads there from My scores', async () => {

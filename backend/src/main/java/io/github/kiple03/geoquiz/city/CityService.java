@@ -21,8 +21,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * The player's bests in Find the city (ADR 0078), one per region and level: the most found, then
- * the fewest km. They are the player's own, on no leaderboard. The round is scored here from its
- * guesses, and only the best score is kept.
+ * the fewest tries, then the fewest km. They are the player's own, on no leaderboard. The round is
+ * scored here from its guesses, and only the best score is kept.
  */
 @Service
 class CityService {
@@ -35,7 +35,7 @@ class CityService {
   /** The region of a round of the whole world, in the table. */
   private static final String WORLD = "World";
 
-  private record Score(int found, int km) {}
+  private record Score(int found, int tries, int km) {}
 
   private final JdbcClient jdbc;
   private final CityData cities;
@@ -50,7 +50,7 @@ class CityService {
   List<CityBest> bests(long userId) {
     return jdbc.sql(
             """
-            SELECT region, level, found, km, saved_at FROM city_bests
+            SELECT region, level, found, tries, km, saved_at FROM city_bests
             WHERE user_id = :userId ORDER BY region, level
             """)
         .param("userId", userId)
@@ -60,6 +60,7 @@ class CityService {
               region.equals(WORLD) ? null : region,
               rs.getString("level"),
               rs.getInt("found"),
+              rs.getInt("tries"),
               rs.getInt("km"),
               rs.getObject("saved_at", OffsetDateTime.class).toInstant());
         })
@@ -78,17 +79,20 @@ class CityService {
     try {
       jdbc.sql(
               """
-              INSERT INTO city_bests AS mine (user_id, region, level, found, km)
-              VALUES (:userId, :region, :level, :found, :km)
+              INSERT INTO city_bests AS mine (user_id, region, level, found, tries, km)
+              VALUES (:userId, :region, :level, :found, :tries, :km)
               ON CONFLICT (user_id, region, level) DO UPDATE
-              SET found = excluded.found, km = excluded.km, saved_at = now()
+              SET found = excluded.found, tries = excluded.tries, km = excluded.km,
+                  saved_at = now()
               WHERE excluded.found > mine.found
-                 OR (excluded.found = mine.found AND excluded.km < mine.km)
+                 OR (excluded.found = mine.found
+                     AND (excluded.tries, excluded.km) < (mine.tries, mine.km))
               """)
           .param("userId", userId)
           .param("region", round.region() == null ? WORLD : round.region())
           .param("level", round.level())
           .param("found", score.found())
+          .param("tries", score.tries())
           .param("km", score.km())
           .update();
     } catch (DataIntegrityViolationException e) {
@@ -97,7 +101,7 @@ class CityService {
     }
   }
 
-  /** Checks the round and works out its score: every guess's km counts, also a miss's. */
+  /** Checks the round and works out its score: a city's last guess gives its km. */
   private Score score(SaveCityRoundRequest round) {
     Map<String, String> problems = new LinkedHashMap<>();
     if (round.region() != null && !countries.regions().contains(round.region())) {
@@ -109,6 +113,7 @@ class CityService {
 
     Set<String> asked = new HashSet<>();
     int found = 0;
+    int tries = 0;
     double km = 0;
     for (int i = 0; i < round.cities().size(); i++) {
       AskedCity entry = round.cities().get(i);
@@ -124,17 +129,19 @@ class CityService {
         problems.put(field + "name", "is not in the region");
       }
       boolean hit = false;
+      double off = 0;
       for (Guess guess : entry.guesses()) {
         if (hit) problems.put(field + "guesses", "go on after the city was found");
-        double off = kmBetween(guess, city);
-        km += off;
+        off = Math.max(0, kmBetween(guess, city) - city.radius());
         hit = off <= level.get().km;
       }
+      tries += entry.guesses().size();
+      km += off;
       if (hit) found++;
       else if (entry.guesses().size() < TRIES) problems.put(field + "guesses", "stop too early");
     }
     if (!problems.isEmpty()) throw new InvalidFieldsException(problems);
-    return new Score(found, (int) Math.round(km));
+    return new Score(found, tries, (int) Math.round(km));
   }
 
   private static double kmBetween(Guess guess, City city) {

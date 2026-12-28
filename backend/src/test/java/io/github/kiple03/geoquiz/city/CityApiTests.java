@@ -54,7 +54,7 @@ class CityApiTests {
         "c" + UUID.randomUUID().toString().replace("-", "").substring(0, 12), "correct horse");
   }
 
-  /** A guess this many degrees north of the city: 111.2 km each. */
+  /** A guess this many degrees north of the city's middle: 111.2 km each. */
   private Map<String, Object> guess(String name, double degrees) {
     CityData.City city = data.find(name).orElseThrow();
     return Map.of("lon", city.lon(), "lat", city.lat() + degrees);
@@ -82,7 +82,7 @@ class CityApiTests {
     return browser.post(MINE, body);
   }
 
-  /** The bests, as "Europe easy 10 in 1112". */
+  /** The bests, as "Europe easy 10 in 10, 966 km". */
   private static List<String> bestsIn(Response response) {
     assertThat(response.status()).isEqualTo(200);
     List<String> bests = new ArrayList<>();
@@ -97,7 +97,10 @@ class CityApiTests {
                     + " "
                     + b.get("found").asInt()
                     + " in "
-                    + b.get("km").asInt()));
+                    + b.get("tries").asInt()
+                    + ", "
+                    + b.get("km").asInt()
+                    + " km"));
     return bests;
   }
 
@@ -105,25 +108,37 @@ class CityApiTests {
   void keepsTheBestPerRegionAndLevel() {
     assertThat(bestsIn(browser.get(MINE))).isEmpty();
     assertThat(bestsIn(save("Europe", "easy", cities(1))))
-        .containsExactly("Europe easy 10 in 1112");
+        .containsExactly("Europe easy 10 in 10, 966 km");
     // Fewer km is better, more is not.
     assertThat(bestsIn(save("Europe", "easy", cities(2))))
-        .containsExactly("Europe easy 10 in 1112");
+        .containsExactly("Europe easy 10 in 10, 966 km");
     assertThat(bestsIn(save("Europe", "easy", cities(0.5))))
-        .containsExactly("Europe easy 10 in 556");
+        .containsExactly("Europe easy 10 in 10, 410 km");
     assertThat(bestsIn(save(null, "extreme", cities(0.5))))
-        .containsExactly("Europe easy 10 in 556", "- extreme 10 in 556");
+        .containsExactly("Europe easy 10 in 10, 410 km", "- extreme 10 in 10, 410 km");
   }
 
   @Test
-  void countsTheKmOfEveryGuess() {
-    // London at the second try, Paris not at all: more found wins over fewer km.
+  void countsTheKmOfTheLastGuessAndTheTriesBeforeIt() {
+    // London at the second try, Paris not at all.
     var round = cities(0.1, asked("London", 5, 0.1), asked("Paris", 5, 4, 3));
-    assertThat(bestsIn(save("Europe", "hard", round))).containsExactly("Europe hard 9 in 1990");
+    assertThat(bestsIn(save("Europe", "hard", round)))
+        .containsExactly("Europe hard 9 in 13, 317 km");
+    // More found wins over fewer km.
+    assertThat(bestsIn(save("Europe", "hard", cities(1.7, asked("London", 5, 1.7)))))
+        .containsExactly("Europe hard 10 in 11, 1744 km");
+    // So do fewer tries, and a miss on purpose loses to them.
     assertThat(bestsIn(save("Europe", "hard", cities(1.7))))
-        .containsExactly("Europe hard 10 in 1890");
-    assertThat(bestsIn(save("Europe", "hard", cities(0, asked("London", 2, 2, 2)))))
-        .containsExactly("Europe hard 10 in 1890");
+        .containsExactly("Europe hard 10 in 10, 1744 km");
+    assertThat(bestsIn(save("Europe", "hard", cities(0, asked("London", 5, 0)))))
+        .containsExactly("Europe hard 10 in 10, 1744 km");
+  }
+
+  @Test
+  void measuresToTheEdgeOfTheCity() {
+    // London's middle is 222 km away, over the level's 200, but its edge is not.
+    assertThat(bestsIn(save("Europe", "hard", cities(0.05, asked("London", 2)))))
+        .containsExactly("Europe hard 10 in 10, 197 km");
   }
 
   @Test
@@ -131,7 +146,7 @@ class CityApiTests {
     Map<String, Object> suva = new HashMap<>(guess("Suva", 0));
     suva.put("lon", (double) suva.get("lon") - 360);
     var round = cities(0, Map.of("name", "Suva", "guesses", List.of(suva)));
-    assertThat(bestsIn(save(null, "easy", round))).containsExactly("- easy 10 in 0");
+    assertThat(bestsIn(save(null, "easy", round))).containsExactly("- easy 10 in 10, 0 km");
   }
 
   @Test

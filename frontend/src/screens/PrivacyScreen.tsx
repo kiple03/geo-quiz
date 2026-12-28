@@ -47,10 +47,10 @@ function PrivacyScreen() {
           the map, the countries you found and your time. For States and counties, how many you had
           right, which ones and your time. For A to Z, the most countries you found of each letter
           and when you collected it. For Find the city, your best round in each region and level:
-          how many you found, how far off you were and when. For the Daily voyage, also which days
-          you played. They make your scores, your globe, your voyage and the leaderboards, the daily
-          one too. <strong>Leaderboards are public</strong> and show your username, so don’t pick a
-          name you want to keep private.
+          how many you found, in how many tries, how far off you were and when. For the Daily
+          voyage, also which days you played. They make your scores, your globe, your voyage and the
+          leaderboards, the daily one too. <strong>Leaderboards are public</strong> and show your
+          username, so don’t pick a name you want to keep private.
         </dd>
         <dt>Your player page</dt>
         <dd>

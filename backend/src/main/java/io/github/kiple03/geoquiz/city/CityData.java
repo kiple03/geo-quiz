@@ -19,8 +19,9 @@ class CityData {
 
   /**
    * @param country the id of the country it is in
+   * @param radius how large it is, km
    */
-  record City(String country, double lon, double lat) {}
+  record City(String country, double lon, double lat, double radius) {}
 
   private final Map<String, City> byName = new HashMap<>();
 
@@ -31,7 +32,10 @@ class CityData {
         byName.put(
             city.get("name").asString(),
             new City(
-                city.get("country").asString(), at.get(0).doubleValue(), at.get(1).doubleValue()));
+                city.get("country").asString(),
+                at.get(0).doubleValue(),
+                at.get(1).doubleValue(),
+                city.get("radius").doubleValue()));
       }
     } catch (IOException e) {
       throw new UncheckedIOException(
