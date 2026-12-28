@@ -17,7 +17,7 @@ function LettersHomeTile({ seed }: HomeTileProps) {
   const letters = state.status === 'ready' ? lettersOf(state.data.countries) : [];
   return (
     <Link
-      className="home-tile tint-lilac"
+      className="home-tile tint-mint"
       to={COLLECTION_PATH}
       onPointerEnter={preload}
       onFocus={preload}

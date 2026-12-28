@@ -18,7 +18,7 @@ import type { GameMode } from './modes/types';
  */
 
 /** The atlas tints (`--tint-*` in index.css), like countries on a political map. */
-export type Tint = 'rose' | 'ochre' | 'sage' | 'lilac' | 'amber' | 'sky';
+export type Tint = 'rose' | 'ochre' | 'sage' | 'lilac' | 'amber' | 'sky' | 'mint';
 
 /**
  * What a home tile's small drawing shows, for the region chosen on the home page (the
@@ -140,7 +140,7 @@ const LIST = [
     id: 'letters',
     title: LETTERS_TITLE,
     group: OTHER_MODES,
-    tint: 'lilac',
+    tint: 'mint',
     page: LETTERS_ID,
     regions: false,
     collection: true,

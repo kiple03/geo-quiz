@@ -124,17 +124,11 @@ export function keptLetterGame(letter: string, player: string | undefined): stri
   }
 }
 
-/** The letter isn't being played any more; which it was is still known. */
-export const endLetterGame = (letter: string) => keepLetterGame({ letter, found: [] }, undefined);
-
-/** The letter last played in this tab. */
-export function lastLetter(): string | undefined {
+/** The letter isn't being played any more. */
+export function endLetterGame(): void {
   try {
-    const kept = JSON.parse(sessionStorage.getItem(GAME_KEY) ?? 'null') as {
-      letter?: string;
-    } | null;
-    return kept?.letter;
+    sessionStorage.removeItem(GAME_KEY);
   } catch {
-    return undefined;
+    // No storage: nothing was kept.
   }
 }

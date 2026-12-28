@@ -1001,7 +1001,7 @@ const flags = await buildFlags(countries);
 const facts = await buildFacts(countries);
 const areas = await buildAreas(download);
 const outlines = await buildOutlines(countries, finest);
-const letters = buildLetters(countries, outlines.get('shapes.json')!, topoJson);
+const letters = buildLetters(countries, outlines.get('shapes.json')!);
 
 await mkdir(OUT_DIR, { recursive: true });
 await writeFile(path.join(OUT_DIR, 'countries.json'), countriesJson);

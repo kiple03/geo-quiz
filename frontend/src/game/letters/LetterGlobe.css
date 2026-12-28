@@ -11,18 +11,19 @@
 }
 
 .letter-globe-print {
-  fill: #f5ecd6;
+  fill: #efe2c4;
   stroke-width: 4;
   stroke-linejoin: round;
   paint-order: stroke;
 }
 
 .letter-globe-cream {
-  stroke: #f5ecd6;
+  stroke: #efe2c4;
 }
 
 .letter-globe-sea {
-  fill: var(--map-globe);
+  fill: var(--map-land-glow);
+  fill-opacity: 0.17;
 }
 
 .letter-globe-grid {
@@ -32,8 +33,8 @@
 }
 
 .letter-globe-blank {
-  fill: var(--color-sheet);
-  fill-opacity: 0.72;
+  fill: var(--page, var(--color-paper));
+  fill-opacity: 0.85;
 }
 
 .letter-globe-pencil {

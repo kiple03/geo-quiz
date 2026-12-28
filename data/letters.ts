@@ -1,11 +1,8 @@
 /**
  * The drawings of the A to Z game (ADR 0077), in `frontend/public/data/a-to-z/`: the land on each
- * letter's small globe, and the two hemispheres behind the collection.
+ * letter's small globe.
  */
-import { geoAzimuthalEqualArea, geoGraticule, geoPath } from 'd3-geo';
 import type { Position } from 'geojson';
-import { merge } from 'topojson-client';
-import type { GeometryCollection, MultiPolygon, Polygon, Topology } from 'topojson-specification';
 import {
   LETTER_SIZE,
   lettersOf,
@@ -84,61 +81,10 @@ function landOf({ countries, index }: Letter, outlines: Outlines): string {
     .join('');
 }
 
-const RADIUS = 300;
-/** The middle of each hemisphere: the Americas, and the old world. */
-const HEMISPHERES = { west: -110, east: 70 };
-
-/** A hemisphere of an old world map, as a picture whose ink the page chooses (a CSS mask). */
-function hemisphere(world: Topology, longitude: number): string {
-  const { geometries } = world.objects.world as GeometryCollection;
-  const land = merge(
-    world,
-    geometries.filter(
-      (g): g is Polygon | MultiPolygon => g.type === 'Polygon' || g.type === 'MultiPolygon',
-    ),
-  );
-  const path = geoPath(
-    geoAzimuthalEqualArea()
-      .rotate([-longitude, 0])
-      .clipAngle(90)
-      .translate([0, 0])
-      .scale(RADIUS / Math.SQRT2)
-      .precision(0.4),
-  ).digits(1);
-  const rings = (path(land) ?? '')
-    .split('M')
-    .filter(Boolean)
-    .map((ring) =>
-      ring
-        .replace('Z', '')
-        .split('L')
-        .map((p) => p.split(',').map(Number)),
-    )
-    .map((ring) => simplified([...ring, ring[0]], 0.5))
-    .filter((ring) => ring.length > 3 && areaOf(ring) > 1.5)
-    .map(
-      (ring) =>
-        `M${ring
-          .slice(0, -1)
-          .map((p) => p.join(' '))
-          .join('L')}Z`,
-    )
-    .join('');
-  const grid = path(geoGraticule().step([15, 15])());
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-316 -316 632 632" stroke="#000">\n` +
-    `<path d="${rings}" fill-opacity=".13"/>\n` +
-    `<path d="${grid}" fill="none" stroke-width=".6" opacity=".6"/>\n` +
-    `<g fill="none"><circle r="300"/><circle r="306" stroke-width="2.4"/><circle r="312"/></g>\n` +
-    `</svg>\n`
-  );
-}
-
 /** The files, by name, from the other files of the dataset. */
 export function buildLetters(
   countries: readonly Country[],
   shapesJson: string,
-  topoJson: string,
 ): Map<string, string> {
   const outlines = parseOutlines(JSON.parse(shapesJson));
   const letters = lettersOf(countries);
@@ -148,15 +94,11 @@ export function buildLetters(
     parseLetterArt(JSON.parse(content)); // the check the frontend makes too
     return content;
   };
-  const world = JSON.parse(topoJson) as Topology;
   return new Map([
     ['letters.json', file(letters)],
     [
       'tile.json',
       file(letters.filter((l) => (TILE_LETTERS as readonly string[]).includes(l.letter))),
     ],
-    ...Object.entries(HEMISPHERES).map(
-      ([name, longitude]) => [`${name}.svg`, hemisphere(world, longitude)] as const,
-    ),
   ]);
 }

@@ -24,11 +24,11 @@ const found = () =>
     .map((item) => item.textContent);
 
 describe('the collection', () => {
-  it('shows every letter with its countries, and offers the first to play', async () => {
+  it('shows every letter with its countries, and plays the one pressed', async () => {
     renderApp('/games/a-to-z', { loaders });
     expect(await cell('A, 2 countries')).toHaveAttribute('href', '/play/a-to-z?letter=A');
     expect(await cell('B, 1 country')).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'Play A' })).toBeInTheDocument();
+    expect(screen.queryByText('The whole world')).not.toBeInTheDocument();
     expect(screen.queryByText(/to keep your letters/)).not.toBeInTheDocument();
   });
 
@@ -66,7 +66,6 @@ describe('the collection', () => {
     keepLetter('B', 1, undefined);
     renderApp('/games/a-to-z', { loaders });
     expect(await screen.findByText('The whole world')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /^Play/ })).not.toBeInTheDocument();
   });
 });
 
@@ -102,11 +101,12 @@ describe('playing a letter', () => {
     const letterResults: LetterResultsApi = { ...api, add, countGame };
     renderApp('/play/a-to-z?letter=B', { loaders, auth: ann, letterResults });
     await type('Betaland');
-    expect(await screen.findByText(/Every country starting with/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Play B again' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'All letters' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Betaland/ })).toBeInTheDocument();
     expect(add).toHaveBeenCalledWith({ B: 1 });
     expect(countGame).toHaveBeenCalledTimes(1);
-    await userEvent.click(screen.getByRole('button', { name: 'Play A' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Play A/ }));
     expect(await screen.findByText('0 of 2')).toBeInTheDocument();
     expect(await field()).toHaveFocus();
   });
@@ -114,10 +114,14 @@ describe('playing a letter', () => {
   it('opens a collected letter without its countries', async () => {
     keepLetter('B', 1, undefined);
     renderApp('/play/a-to-z?letter=B', { loaders });
-    const show = await screen.findByRole('button', { name: 'Show countries' });
+    expect(await screen.findByRole('link', { name: 'All letters' })).toHaveAttribute(
+      'href',
+      '/games/a-to-z',
+    );
     expect(screen.queryByText('Betaland')).not.toBeInTheDocument();
-    await userEvent.click(show);
-    expect(screen.getByRole('button', { name: /Betaland/ })).toBeInTheDocument();
+    expect(document.querySelectorAll('.letter-place-unknown')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Play B again' }));
+    expect(await field()).toHaveFocus();
   });
 
   it('asks before giving up, then shows what was missed and keeps the result', async () => {
@@ -133,6 +137,7 @@ describe('playing a letter', () => {
       'Alphaland (missed)',
     ]);
     expect(keptLetters(undefined)).toEqual({ A: 1 });
+    expect(screen.getByRole('link', { name: 'All letters' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Play A again' }));
     expect(found()).toEqual([]);
   });

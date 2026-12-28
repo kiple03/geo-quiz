@@ -61,10 +61,8 @@ interface Playing {
   game: LetterGame;
   /** Asking, what was missed, or the letter collected. */
   view: 'play' | 'missed' | 'collected';
-  /** Collected just now: it is printed in sight. */
-  pressed: boolean;
-  /** A collected letter doesn't say which its countries are until asked. */
-  shown: boolean;
+  /** Collected just now: it is printed in sight. One opened later doesn't say which its countries are. */
+  fresh: boolean;
   /** The country with a ring round it: the last found, or the one looked at. */
   ringed: string | null;
   text: string;
@@ -77,8 +75,7 @@ interface Playing {
 const start = (letter: string, found: readonly string[], collected: boolean): Playing => ({
   game: { letter, found },
   view: collected ? 'collected' : 'play',
-  pressed: false,
-  shown: false,
+  fresh: false,
   ringed: found.at(-1) ?? null,
   text: '',
   waits: false,
@@ -118,7 +115,7 @@ function LetterPlay(props: LetterPlayProps) {
     current = begin();
     setPlaying(current);
   }
-  const { game, view, pressed, shown, ringed, text, waits, message, asking } = current;
+  const { game, view, fresh, ringed, text, waits, message, asking } = current;
   const change = (part: Partial<Playing>) => setPlaying((now) => ({ ...now, ...part }));
   const found = game.found;
 
@@ -131,10 +128,10 @@ function LetterPlay(props: LetterPlayProps) {
   // For a reload. A letter that ended, or was left, doesn't go on.
   useEffect(() => {
     if (view === 'play' && !game.end) keepLetterGame(game, player);
-    else endLetterGame(game.letter);
+    else endLetterGame();
   }, [game, view, player]);
   const left = useEffectEvent(() => {
-    endLetterGame(letter.letter);
+    endLetterGame();
     onLeft();
   });
   useEffect(() => () => left(), []);
@@ -159,7 +156,7 @@ function LetterPlay(props: LetterPlayProps) {
   useEffect(() => {
     if (!isFull) return;
     const timer = setTimeout(() => {
-      setPlaying((now) => ({ ...now, view: 'collected', pressed: true, shown: true }));
+      setPlaying((now) => ({ ...now, view: 'collected', fresh: true }));
       scrollToTop();
     }, PRINT_MS);
     return () => clearTimeout(timer);
@@ -273,11 +270,11 @@ function LetterPlay(props: LetterPlayProps) {
 
   const ink = letterInk(letter);
   const marks = useMemo(() => {
-    if (view === 'collected') return shown ? countries.map(({ id }) => ({ id, ink })) : [];
+    if (view === 'collected') return fresh ? countries.map(({ id }) => ({ id, ink })) : [];
     return countries
       .filter(({ id }) => view === 'missed' || found.includes(id))
       .map(({ id }) => (found.includes(id) ? { id, ink } : { id }));
-  }, [view, shown, countries, found, ink]);
+  }, [view, fresh, countries, found, ink]);
   const count = view === 'collected' ? total : found.length;
   const segments = countries.map((_, i): ScaleSegment => {
     if (i < count) return 'filled';
@@ -296,19 +293,13 @@ function LetterPlay(props: LetterPlayProps) {
           {LETTERS_TITLE}
           <span className="game-region"> · {letter.letter}</span>
         </h1>
-        {view !== 'play' && (
-          <Link to={COLLECTION_PATH} className="leave-round">
-            All letters
-          </Link>
-        )}
       </div>
       <div className="round-card">
         <CornerGlobe />
         <div className={`round-card-body letter-play letter-play--${view}`}>
           <ScaleBar className="letter-scale" segments={segments} />
           <p ref={headRef} className="letter-ask" tabIndex={-1}>
-            {view === 'collected' ? 'Every country starting with' : 'Countries starting with'}{' '}
-            <b>{letter.letter}</b>
+            Countries starting with <b>{letter.letter}</b>
             <span className="letter-count">
               {count} of {total}
             </span>
@@ -326,6 +317,17 @@ function LetterPlay(props: LetterPlayProps) {
                 />
               </div>
             </DegreeFrame>
+            {view === 'collected' && (
+              <div className="letter-stamp">
+                <LetterGlobe
+                  key={`${letter.letter}${fresh}`}
+                  letter={letter}
+                  land={requireDataset(data, 'letterArt').get(letter.letter)}
+                  collected
+                  pressed={fresh}
+                />
+              </div>
+            )}
           </div>
           {view === 'play' && (
             <form ref={formRef} className="letter-form" onSubmit={handleSubmit}>
@@ -359,60 +361,43 @@ function LetterPlay(props: LetterPlayProps) {
               </p>
             </form>
           )}
-          {view === 'missed' && (
-            <div className="letter-form">
-              <button type="button" className="button button--map letter-main" onClick={again}>
-                Play {letter.letter} again
-              </button>
-            </div>
-          )}
-          {view === 'collected' && (
-            <div className="letter-form">
-              <div className="letter-printed">
-                <LetterGlobe
-                  key={`${letter.letter}${pressed}`}
-                  letter={letter}
-                  land={requireDataset(data, 'letterArt').get(letter.letter)}
-                  collected
-                  pressed={pressed}
-                />
-              </div>
-              {next ? (
-                <button
-                  type="button"
-                  className="button button--map letter-main"
-                  onClick={() => playNext(next)}
-                >
+          {view !== 'play' && (
+            <div className="letter-actions">
+              {fresh && next && (
+                <button type="button" className="letter-go" onClick={() => playNext(next)}>
                   Play {next.letter}
+                  <span aria-hidden="true">→</span>
                 </button>
-              ) : (
-                <Link className="button button--map letter-main" to={COLLECTION_PATH}>
-                  See all letters
+              )}
+              {fresh && !next && (
+                <Link className="letter-go" to={COLLECTION_PATH}>
+                  All letters
                 </Link>
               )}
-              <div className="letter-more">
-                <button type="button" onClick={again}>
+              {!fresh && (
+                <button type="button" className="letter-go" onClick={again}>
                   Play {letter.letter} again
                 </button>
-                <button
-                  type="button"
-                  aria-expanded={shown}
-                  onClick={() => change({ shown: !shown, pressed: false, ringed: null })}
-                >
-                  {shown ? 'Hide' : 'Show'} countries
+              )}
+              {(!fresh || next) && (
+                <Link className="button" to={COLLECTION_PATH}>
+                  All letters
+                </Link>
+              )}
+              {fresh && (
+                <button type="button" className="button" onClick={again}>
+                  Play {letter.letter} again
                 </button>
-              </div>
+              )}
             </div>
           )}
-          {(view !== 'collected' || shown) && (
-            <LetterPlaces
-              countries={countries}
-              found={view === 'collected' ? null : found}
-              missed={view === 'missed'}
-              size={sizeFor(total)}
-              onPick={look}
-            />
-          )}
+          <LetterPlaces
+            countries={countries}
+            found={found}
+            ended={view === 'missed' || fresh}
+            size={sizeFor(total)}
+            onPick={look}
+          />
           {view === 'play' && (
             <div className="letter-end">
               {asking === 'give-up' ? (
