@@ -499,6 +499,17 @@
   }
 }
 
+/* A game alone in its group: half the page, as its card on the leaderboards. */
+@media (min-width: 53.76rem) {
+  .home-tiles:has(> .home-tile-wide) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-tile-wide {
+    grid-column: auto;
+  }
+}
+
 /* Five narrow tiles in a row: the flags as on a phone. */
 @media (min-width: 53.76rem) and (max-width: 72rem) {
   .tile-flags {
