@@ -1,25 +1,20 @@
 import { Link } from 'react-router';
 import { fillBestFor } from '../../data/fillResults';
-import { fillScoreText, fillSearchFor, FILL_ID } from '../../game/fill/fillSettings';
+import { fillScoreText, fillSearchFor, FILL_ID, FILL_TITLE } from '../../game/fill/fillSettings';
 import { useWaitingFill } from '../../game/fill/useWaitingFill';
 import { useFillBests } from '../../game/fill/useFillBests';
-import { homeTiles, type FillTile } from '../../game/modes/tiles';
+import { gameOf } from '../../game/games';
 import RoughBorder from '../../ui/RoughBorder';
+import type { HomeTileProps } from '../gameParts';
 import TilePicture from './TilePicture';
 
-interface FillHomeTileProps {
-  tile: FillTile;
-  /** The regions chosen in the book: one, or none for the whole world. */
-  regions: readonly string[];
-  /** The region the picture shows (its slug, or WORLD). */
-  pictured: string;
-}
+const PICTURE = { kind: 'fill' } as const;
 
 /**
  * Fill the map's home tile (ADR 0044): it opens the start screen for the region chosen. A
  * game left in that region is pinned to it ("89 of 197"), and the tile opens its settings.
  */
-function FillHomeTile({ tile, regions, pictured }: FillHomeTileProps) {
+function FillHomeTile({ seed, regions, pictured }: HomeTileProps) {
   const region = regions.length === 1 ? regions[0] : null;
   // The best in normal mode for the region chosen, logged in only.
   const { bests } = useFillBests();
@@ -33,10 +28,10 @@ function FillHomeTile({ tile, regions, pictured }: FillHomeTileProps) {
     search: fillSearchFor(pinned ?? { region, hard: false }),
   };
   return (
-    <Link className={`home-tile tint-${tile.tint}`} to={to}>
-      <RoughBorder seed={homeTiles.indexOf(tile)} />
-      <TilePicture picture={tile.picture} choice={pictured} />
-      <span className="home-tile-name">{tile.title}</span>
+    <Link className={`home-tile tint-${gameOf('fill').tint}`} to={to}>
+      <RoughBorder seed={seed} />
+      <TilePicture picture={PICTURE} choice={pictured} />
+      <span className="home-tile-name">{FILL_TITLE}</span>
       {bests !== null && (
         <span className="home-tile-best note">
           {best ? `Best ${fillScoreText(best.best)}` : 'Not played here yet'}

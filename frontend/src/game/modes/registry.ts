@@ -1,18 +1,8 @@
-import { capitalMode } from './capital/mode';
-import { capitalCountryMode } from './capital-country/mode';
-import { flagNameMode } from './flag-name/mode';
-import { flagPickMode } from './flag-pick/mode';
-import { mapClickMode } from './map-click/mode';
+import { roundsGames } from '../games';
 import type { GameMode } from './types';
 
-/** Every playable mode, in menu order. Register new modes here. */
-export const gameModes: readonly GameMode[] = [
-  mapClickMode,
-  capitalMode,
-  capitalCountryMode,
-  flagNameMode,
-  flagPickMode,
-];
+/** Every playable mode, in menu order. A new one is registered by its game in `games.ts`. */
+export const gameModes: readonly GameMode[] = roundsGames.flatMap(({ modes }) => modes);
 
 export function findGameMode(id: string | undefined): GameMode | undefined {
   return gameModes.find((mode) => mode.id === id);

@@ -7,7 +7,7 @@ import type { AnswerMethod, AnswerRecord, Question, RoundConfig } from '../engin
 /**
  * A game mode is a plugin: the menu lists every registered mode and the game screen
  * runs whichever one the route names (ADR 0003). Adding a mode means adding a folder
- * under `game/modes/` and one entry in `registry.ts`.
+ * under `game/modes/` and its game's entry in `game/games.ts` (ADR 0074).
  */
 export interface GameModeInfo {
   /**

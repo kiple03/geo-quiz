@@ -5,7 +5,7 @@ import { useId, useMemo } from 'react';
 import { flagUrl, requireDataset } from '../../data/load';
 import { useGameData } from '../../data/gameDataContext';
 import type { Country, WorldTopology } from '../../data/types';
-import type { TilePicture as Picture } from '../../game/modes/tiles';
+import type { TilePicture as Picture } from '../../game/games';
 import {
   CAPITAL_PLATE,
   countryAlone,
