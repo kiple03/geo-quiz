@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { GameId } from '../../game/games';
+import type { RankedGameId } from '../../game/games';
 import './HillScene.css';
 import { BASE, FAR_LEFT, PLACE_X } from './scenes/layout';
 import { pictures } from './scenes/pictures';
@@ -14,7 +14,7 @@ const VIEW = `${FAR_LEFT + 10} -44 920 216`;
  * risen: the ships sail in, the rest rises. It stays while another board of the game is shown,
  * so they come in once. For wide screens; a phone has the picture beside the title.
  */
-function HillScene({ game, children }: { game: GameId; children: ReactNode }) {
+function HillScene({ game, children }: { game: RankedGameId; children: ReactNode }) {
   const { Thing, beside: things, atSea = false } = pictures[game];
   const beside = (
     <g className={atSea ? 'scene-sails-in' : 'scene-rises'}>

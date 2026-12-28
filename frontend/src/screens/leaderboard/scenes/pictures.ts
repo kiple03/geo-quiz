@@ -1,4 +1,4 @@
-import type { GameId } from '../../../game/games';
+import type { RankedGameId } from '../../../game/games';
 import Balloon from './Balloon';
 import Globe from './Globe';
 import type { Place } from './layout';
@@ -29,7 +29,7 @@ interface ScenePicture {
   atSea?: boolean;
 }
 
-export const pictures: Readonly<Record<GameId, ScenePicture>> = {
+export const pictures: Readonly<Record<RankedGameId, ScenePicture>> = {
   country: {
     Thing: Globe,
     beside: [

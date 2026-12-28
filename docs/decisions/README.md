@@ -82,4 +82,5 @@ supersede it with a new one.
 | [0074](0074-one-list-of-games.md)                     | One list of games that every page reads                       | Accepted                                          |
 | [0075](0075-states-and-counties-board.md)             | The leaderboard of States and counties is for finding         | Accepted                                          |
 | [0076](0076-outlines.md)                              | Outlines: a country from its shape alone                      | Accepted                                          |
+| [0077](0077-a-to-z.md)                                | A to Z: collect the letters                                   | Accepted                                          |
 | [0079](0079-log-out-hides-the-round.md)               | Log out hides the player's unfinished round                   | Accepted                                          |

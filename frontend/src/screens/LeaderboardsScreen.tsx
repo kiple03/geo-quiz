@@ -8,6 +8,7 @@ import {
   gameGroups,
   games,
   isOwnGame,
+  isRanked,
   ownGames,
   roundsGames,
   worldGames,
@@ -53,7 +54,7 @@ function LeaderboardsScreen() {
       Promise.all(
         ownGames.map(async ({ id }) => {
           const { board } = gameParts[id];
-          if ('Card' in board) return [];
+          if (!board || 'Card' in board) return [];
           return [[id, await board.load(ownApis, username).catch(() => null)] as const];
         }),
       ),
@@ -144,6 +145,7 @@ function Cards({
 
   const cardFor = (game: Game) => {
     const board = isOwnGame(game) ? gameParts[game.id].board : roundsLinks(game);
+    if (!board || !isRanked(game)) return null;
     if ('Card' in board) return <board.Card key={game.id} username={username} waiting={waiting} />;
     return (
       <GameCard

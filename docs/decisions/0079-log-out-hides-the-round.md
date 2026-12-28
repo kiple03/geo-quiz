@@ -18,6 +18,8 @@ played on. Marius expected a round to belong to the account it was begun on.
   page, and so are their last results on Back. It comes back when they log in again in that tab.
 - **Log out in the middle of a round leads to the game's start page.** Staying would mean a new round at once,
   which would take the place of the one kept. Finished results stay on screen.
+- **A letter of A to Z ends at Log out,** without asking first: it is played in one go and never goes on (ADR 0077).
+  The countries found count for its player.
 - **Nothing changes for a login that ended by itself, a server that can't be reached, or a round begun logged
   out.** The tab notes who pressed Log out (`auth/loggedOut.ts`), as the server's answer is the same for both.
 - **There is still one place for a round and one for a map:** a new one, also a logged-out player's, replaces the

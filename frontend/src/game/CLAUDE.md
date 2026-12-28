@@ -1,7 +1,7 @@
 # Rounds of questions
 
 `engine/` is the round itself (pure, no React), `modes/` the games, `GameScreen` → `RoundView` →
-`ResultsView` the screens. Fill the map (`fill/`), States and counties (`areas/`) and the Daily voyage
+`ResultsView` the screens. Fill the map (`fill/`), States and counties (`areas/`), A to Z (`letters/`) and the Daily voyage
 (`voyage/`, guide in `screens/voyage/`) are games of their own.
 
 ## Modes and settings
@@ -10,7 +10,7 @@
 - A game of rounds is a mode's folder in `modes/`, an entry in `games.ts` (reverse pairs share one, neighbours differ
   in tint) and a picture in `screens/leaderboard/scenes/pictures.ts`. The backend's part is in the root guide.
 - A game of its own (`OwnGame`) has instead its parts in `screens/gameParts.ts` and its screens in `app/gameScreens.ts`.
-  The typecheck fails while one is missing. Don't import a screen or a part into `games.ts`: the header and every page
+  The typecheck fails while one is missing. A `collection` (ADR 0077) has no leaderboard and no scores page. Don't import a screen or a part into `games.ts`: the header and every page
   load it, and `settings.ts` needs it, so it would be an import cycle too.
 - A filter for every mode goes in `setup.ts`, not in a mode.
 - Settings are in the URL (`settings.ts`), and written only when they aren't the default: `?region=`,

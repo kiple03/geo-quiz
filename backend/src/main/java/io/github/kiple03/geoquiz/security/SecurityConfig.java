@@ -64,6 +64,9 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/voyage/round")
                 .permitAll()
+                // Counts a finished game of A to Z (ADR 0077); nothing is stored but the number.
+                .requestMatchers(HttpMethod.POST, "/api/letters/games")
+                .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login")
                 .permitAll()
                 // Password reset and email confirmation by mail link (ADR 0017): the player may

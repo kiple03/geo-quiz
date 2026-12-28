@@ -1,5 +1,5 @@
 import { seededRng } from '../../../game/engine/random';
-import type { GameId } from '../../../game/games';
+import type { RankedGameId } from '../../../game/games';
 import { engraveMountain } from './engraving';
 import { BASE, FAR_LEFT, FAR_RIGHT, f } from './layout';
 import { pictures } from './pictures';
@@ -76,7 +76,7 @@ const WIDE_GULLS = [
 ] as const;
 
 interface SurroundingsProps {
-  game: GameId;
+  game: RankedGameId;
   /** The whole width, behind the hills of the top three. */
   wide?: boolean;
 }

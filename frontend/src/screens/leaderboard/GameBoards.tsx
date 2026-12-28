@@ -5,7 +5,7 @@ import { useAuth } from '../../auth/authContext';
 import { authLinkState } from '../../auth/returnTo';
 import { ApiError } from '../../data/api';
 import type { Leaderboard, RegionRank } from '../../data/leaderboards';
-import type { Game } from '../../game/games';
+import type { RankedGame } from '../../game/games';
 import Ink from '../../ui/Ink';
 import PageTitle from '../../ui/PageTitle';
 import RoughBorder from '../../ui/RoughBorder';
@@ -37,7 +37,7 @@ export interface ShownBoard {
 }
 
 interface GameBoardsProps {
-  game: Game;
+  game: RankedGame;
   /** Which of its games the board ranks, if it has several, as on its card. */
   ranked?: string;
   /** The tab's title. */

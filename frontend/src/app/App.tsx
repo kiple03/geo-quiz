@@ -42,8 +42,8 @@ function App() {
             <Route key={id}>
               <Route path={`games/${page}`} element={<Start />} />
               <Route path={`play/${page}`} element={<Play />} />
-              <Route path={`scores/${page}`} element={<Scores />} />
-              <Route path={`leaderboard/${page}`} element={<Leaderboard />} />
+              {Scores && <Route path={`scores/${page}`} element={<Scores />} />}
+              {Leaderboard && <Route path={`leaderboard/${page}`} element={<Leaderboard />} />}
             </Route>
           );
         })}

@@ -32,6 +32,7 @@ read the guide yourself first then.
 | `frontend/src/game/`                | Rounds: modes, start screens, answering, results, saving                  |
 | `frontend/src/game/fill/`           | Fill the map                                                              |
 | `frontend/src/game/areas/`          | States and counties                                                       |
+| `frontend/src/game/letters/`        | A to Z                                                                    |
 | `frontend/src/map/`                 | The flat maps: zoom, detail, small countries, paper                       |
 | `frontend/src/screens/home/`        | The home page and the intro                                               |
 | `frontend/src/screens/leaderboard/` | The leaderboards                                                          |

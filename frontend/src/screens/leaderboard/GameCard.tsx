@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link, type To } from 'react-router';
-import type { Game } from '../../game/games';
+import type { RankedGame } from '../../game/games';
 import RoughBorder from '../../ui/RoughBorder';
 import BoardList, { JoinRow } from './BoardList';
 import { TOP, type CardBoard } from './boardsLinks';
@@ -11,7 +11,7 @@ import GamePicture from './scenes/GamePicture';
 const EMPTY: CardBoard = { top: [], you: null };
 
 interface GameCardProps {
-  game: Game;
+  game: RankedGame;
   seed: number;
   /** Which of its games the board ranks, if it has several: the title, under the game's own. */
   ranked?: string;
