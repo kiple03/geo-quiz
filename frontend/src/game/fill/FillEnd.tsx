@@ -140,7 +140,8 @@ function FillEnd({
           >
             Back to the atlas
           </Link>
-          <Link to={fillBoardLink(settings)}>Leaderboard</Link>
+          {/* Maps of counties and states are on none (ADR 0075). */}
+          {!settings.country && <Link to={fillBoardLink(settings)}>Leaderboard</Link>}
         </div>
       </div>
     </>

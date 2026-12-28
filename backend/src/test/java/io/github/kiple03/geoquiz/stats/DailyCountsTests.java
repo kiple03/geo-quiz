@@ -68,14 +68,15 @@ class DailyCountsTests {
     String fill = "/api/leaderboards/fill-the-map/place?found=41&durationMs=272000";
     assertThat(guest.get(fill).status()).isEqualTo(200);
     String areas =
-        "/api/leaderboards/states-and-counties/place?country=no&found=12&durationMs=93000";
-    assertThat(guest.get(areas).status()).isEqualTo(200);
+        "/api/leaderboards/states-and-counties/place?country=no&score=12&durationMs=93000";
+    assertThat(guest.get(areas + "&game=find").status()).isEqualTo(200);
+    assertThat(guest.get(areas + "&game=fill").status()).isEqualTo(200);
     assertThat(saved())
         .isEqualTo(
             Map.of(
                 "logged-out:map-click", 2L,
                 "logged-out:fill-the-map", 1L,
-                "logged-out:states-and-counties", 1L));
+                "logged-out:states-and-counties", 2L));
   }
 
   @Test

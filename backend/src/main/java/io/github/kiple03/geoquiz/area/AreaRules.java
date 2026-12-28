@@ -41,7 +41,7 @@ class AreaRules {
     return areas.idsOf(country).size();
   }
 
-  /** What is wrong with a round of Find it, by field; empty if nothing is. */
+  /** What is wrong with a round of finding, by field; empty if nothing is. */
   Map<String, String> problems(SaveFindRequest round) {
     Map<String, String> problems = new LinkedHashMap<>();
     Set<String> ids = areas.idsOf(round.country());

@@ -1,8 +1,8 @@
 import type { AreaGame } from '../game/areas/areaGames';
 import { apiFetch, unreachable } from './api';
 import { AREA_COUNTRIES, type AreaCountry } from './areas';
-import type { FillBoard, FillPlace, FillToSave } from './fillResults';
-import { parseFillBoard, parseFillPlace, parseWouldRank } from './fillResults';
+import type { FillBoard, FillToSave } from './fillResults';
+import { parseFillBoard, parseWouldRank } from './fillResults';
 import type { RoundResult } from '../game/engine/types';
 
 /** A saved game of "States and counties" (ADR 0069), times as epoch milliseconds. */
@@ -29,6 +29,14 @@ export interface AreaBest {
   best: SavedArea;
 }
 
+/** The player's place on a country's leaderboard after a round of finding (ADR 0075). */
+export interface AreaPlace {
+  rank: number;
+  players: number;
+  /** Whether the round just saved is the player's entry (else an earlier one is). */
+  thisRound: boolean;
+}
+
 export interface AreaPage {
   results: SavedArea[];
   next: string | null;
@@ -39,22 +47,27 @@ export interface AreaPage {
  * `areaResultsApi`. All but `board` and `wouldRank` need a login; errors are `ApiError`s.
  */
 export interface AreaResultsApi {
-  /** Saves a round of Find it; again with the same id saves nothing new. On no board. */
-  saveFind(id: string, country: AreaCountry, round: RoundResult): Promise<SavedArea>;
-  saveFill(
+  /** Saves a round of finding; again with the same id saves nothing new. */
+  saveFind(
     id: string,
     country: AreaCountry,
-    game: FillToSave,
-  ): Promise<{ result: SavedArea; place: FillPlace | null }>;
+    round: RoundResult,
+  ): Promise<{ result: SavedArea; place: AreaPlace | null }>;
+  /** Saves a map, as `saveFind`. On no board. */
+  saveFill(id: string, country: AreaCountry, game: FillToSave): Promise<SavedArea>;
   /** A page of the player's games, newest saved first. */
   listMine(options?: { before?: string }): Promise<AreaPage>;
   bests(): Promise<AreaBest[]>;
-  /** The one leaderboard: Fill the map, a list per country. */
+  /** The one leaderboard: finding, a list per country, with `found` the right answers. */
   board(country: AreaCountry): Promise<FillBoard>;
-  /** The rank a map that isn't saved would have; null if too fast. */
+  /**
+   * The rank a game that isn't saved would have; null if too fast, and for a map, which is only
+   * counted as played (ADR 0070).
+   */
   wouldRank(
     country: AreaCountry,
-    game: { found: number; durationMs: number },
+    game: AreaGame,
+    result: { score: number; durationMs: number },
   ): Promise<number | null>;
 }
 
@@ -77,7 +90,8 @@ export const areaResultsApi: AreaResultsApi = {
         })),
       },
     });
-    return parseSaved(record(body).result);
+    const { result, place } = record(body);
+    return { result: parseSaved(result), place: place === null ? null : parsePlace(place) };
   },
   async saveFill(id, country, game) {
     const body = await apiFetch('/area-results/fill', {
@@ -91,8 +105,7 @@ export const areaResultsApi: AreaResultsApi = {
         found: game.found.map((place) => ({ id: place.id, atMs: Math.round(place.atMs) })),
       },
     });
-    const { result, place } = record(body);
-    return { result: parseSaved(result), place: place === null ? null : parseFillPlace(place) };
+    return parseSaved(record(body).result);
   },
   async listMine({ before } = {}) {
     const query = before === undefined ? '' : `?before=${encodeURIComponent(before)}`;
@@ -110,10 +123,11 @@ export const areaResultsApi: AreaResultsApi = {
   async board(country) {
     return parseFillBoard(await apiFetch(`/leaderboards/states-and-counties?country=${country}`));
   },
-  async wouldRank(country, { found, durationMs }) {
+  async wouldRank(country, game, { score, durationMs }) {
     const params = new URLSearchParams({
       country,
-      found: String(found),
+      game,
+      score: String(score),
       durationMs: String(Math.round(durationMs)),
     });
     return parseWouldRank(await apiFetch(`/leaderboards/states-and-counties/place?${params}`));
@@ -150,6 +164,14 @@ function parseSaved(value: unknown): SavedArea {
     throw unreachable(200);
   }
   return { id, country, game, score, total, durationMs, startedAt, finishedAt, savedAt };
+}
+
+function parsePlace(value: unknown): AreaPlace {
+  const { rank, players, thisRound } = record(value);
+  if (typeof rank !== 'number' || typeof players !== 'number' || typeof thisRound !== 'boolean') {
+    throw unreachable(200);
+  }
+  return { rank, players, thisRound };
 }
 
 function parseBest(value: unknown): AreaBest {

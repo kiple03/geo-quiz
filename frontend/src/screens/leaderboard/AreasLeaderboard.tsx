@@ -18,8 +18,8 @@ import GameBoards from './GameBoards';
 
 /**
  * The one leaderboard of "States and counties" (ADR 0069),
- * `/leaderboard/states-and-counties?country=us`: each player's best map of a country, the most
- * counties or states first, then the fastest. The same page as the other games', without regions.
+ * `/leaderboard/states-and-counties?country=us`: each player's best round of finding (ADR 0075), the
+ * most right first, then the fastest. The same page as the other games', without regions.
  */
 function AreasLeaderboard() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -32,8 +32,8 @@ function AreasLeaderboard() {
     [api, country, username],
   );
   const { label } = AREA_WORDS[country];
-  // Fill the map is the only game ranked, and the default: only the country is in the URL.
-  const search = (next: AreaCountry) => areaSearchFor({ country: next, game: 'fill' });
+  // Finding is the only game ranked, and the default: only the country is in the URL.
+  const search = (next: AreaCountry) => areaSearchFor({ country: next });
   return (
     <GameBoards
       game={AREAS_BOARD}

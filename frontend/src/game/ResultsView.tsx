@@ -23,7 +23,7 @@ import { pageTitle } from '../ui/titles';
 import Glide from '../ui/Glide';
 import ScaleBar from '../ui/ScaleBar';
 import AreaCountryPicker from './areas/AreaCountryPicker';
-import { AREA_WORDS } from './areas/areaGames';
+import { areaBoardLink, AREA_WORDS } from './areas/areaGames';
 import type { AnswerMethod, AnswerRecord, RoundResult } from './engine/types';
 import type { GameMode } from './modes/types';
 import { regionsFrame, regionsLabel } from './regions';
@@ -123,10 +123,11 @@ function ResultsView({
   // The round's board (ADR 0014), unless it's on none (several regions) or the API
   // can't be reached.
   const apiReachable = state.status === 'anonymous' || state.status === 'user';
-  const board =
-    apiReachable && !area
-      ? leaderboardLink(mode.id, config.answerMethod, config.regions, config.territories)
-      : undefined;
+  const board = !apiReachable
+    ? undefined
+    : area
+      ? areaBoardLink(area)
+      : leaderboardLink(mode.id, config.answerMethod, config.regions, config.territories);
   const time = formatClock(result.durationMs, { tenths: true });
   const region = area
     ? AREA_WORDS[area].label

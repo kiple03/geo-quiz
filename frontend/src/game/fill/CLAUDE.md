@@ -11,5 +11,5 @@ ones in `app/App.tsx`. Its tile is `fillTile`; code that lists a tile's modes mu
   hover or name. The paper map is drawn from the blank land, so no border shows.
 - `FillMap` is built from `WorldMap`'s parts on purpose, and stays a component of its own.
 - The game is kept in the tab in a slot of its own (`keptGame.ts`), not `pendingRound`.
-- There is a leaderboard per region and map; link to one with `fillBoardLink`.
+- There is a leaderboard per region and map, but none for counties and states; link to one with `fillBoardLink`.
 - `FillScreen.css` has layouts for phones upright and sideways: check both.

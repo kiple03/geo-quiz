@@ -25,8 +25,9 @@ import {
   areaSettingsFromSearch,
   AREAS_ID,
   AREAS_TITLE,
-  AREA_GAMES,
   AREA_WORDS,
+  areaGameLabel,
+  areaGameOptions,
   type AreaGame,
   type AreaSettings,
 } from './areaGames';
@@ -52,7 +53,7 @@ function AreasStartScreen() {
 
   const play = { pathname: `/play/${AREAS_ID}`, search: areaSearchFor(settings) };
   const what = game === 'fill' ? 'map' : 'round';
-  const gameLabel = AREA_GAMES.find(({ value }) => value === game)!.label;
+  const gameLabel = areaGameLabel(country, game);
   return (
     <section className="start-screen start-screen--globe tint-sky">
       <PageTitle title={pageTitle(AREAS_TITLE, gameLabel, AREA_WORDS[country].label)} />
@@ -75,7 +76,7 @@ function AreasStartScreen() {
             <ChipPicker
               legend="Game"
               name="game"
-              options={AREA_GAMES}
+              options={areaGameOptions(country)}
               checked={game}
               onChoose={(value) => choose({ game: value as AreaGame })}
             />

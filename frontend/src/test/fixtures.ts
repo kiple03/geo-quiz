@@ -329,7 +329,7 @@ export const fixtureAreaLoaders: AreaLoaders = {
 
 /**
  * The calls of "States and counties" for tests, for `renderApp(path, { areaResults })`: saving
- * works and is kept, bests follow, every board is empty and every map would be 1st.
+ * works and is kept, bests follow, every board is empty and every round would be 1st.
  */
 export function fakeAreaResultsApi(): AreaResultsApi {
   const saved: SavedArea[] = [];
@@ -340,8 +340,8 @@ export function fakeAreaResultsApi(): AreaResultsApi {
   };
   return {
     saveFind: (id, country, round) =>
-      Promise.resolve(
-        keep({
+      Promise.resolve({
+        result: keep({
           id,
           country,
           game: 'find',
@@ -352,10 +352,11 @@ export function fakeAreaResultsApi(): AreaResultsApi {
           finishedAt: round.finishedAt,
           savedAt: Date.now(),
         }),
-      ),
+        place: { rank: 1, players: 1, thisRound: true },
+      }),
     saveFill: (id, country, game) =>
-      Promise.resolve({
-        result: keep({
+      Promise.resolve(
+        keep({
           id,
           country,
           game: 'fill',
@@ -366,8 +367,7 @@ export function fakeAreaResultsApi(): AreaResultsApi {
           finishedAt: game.finishedAt,
           savedAt: Date.now(),
         }),
-        place: { rank: 1, players: 1 },
-      }),
+      ),
     listMine: () => Promise.resolve({ results: [...saved], next: null }),
     bests: () => {
       const groups = new Map<string, SavedArea[]>();

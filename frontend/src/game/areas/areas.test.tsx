@@ -38,21 +38,28 @@ describe('the data', () => {
 });
 
 describe('the start page', () => {
-  it('starts on Norway and Fill the map, and keeps the choice in the URL', async () => {
+  it('starts on Norway and finding, and keeps the choice in the URL', async () => {
     const user = userEvent.setup();
     renderApp('/games/states-and-counties');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('States and counties');
     expect(screen.getByRole('radio', { name: 'Norway' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Fill the map' })).toBeChecked();
-    expect(screen.getByRole('link', { name: 'Start the map' })).toHaveAttribute(
+    expect(screen.getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual([
+      'Norway',
+      'United States',
+      'Find the county',
+      'Fill the map',
+    ]);
+    expect(screen.getByRole('radio', { name: 'Find the county' })).toBeChecked();
+    expect(screen.getByRole('link', { name: 'Start the round' })).toHaveAttribute(
       'href',
       '/play/states-and-counties',
     );
     await user.click(screen.getByRole('radio', { name: 'United States' }));
-    await user.click(screen.getByRole('radio', { name: 'Find it' }));
-    expect(screen.getByRole('link', { name: 'Start the round' })).toHaveAttribute(
+    expect(screen.getByRole('radio', { name: 'Find the state' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Fill the map' }));
+    expect(screen.getByRole('link', { name: 'Start the map' })).toHaveAttribute(
       'href',
-      '/play/states-and-counties?country=us&game=find',
+      '/play/states-and-counties?country=us&game=fill',
     );
   });
 });
@@ -60,7 +67,7 @@ describe('the start page', () => {
 describe('Fill the map', () => {
   it('counts counties as soon as they are typed, and lists them newest first', async () => {
     const user = userEvent.setup();
-    renderApp('/play/states-and-counties');
+    renderApp('/play/states-and-counties?game=fill');
     const input = await field('Type a county');
     for (const name of ['oslo', 'more og romsdal', 'troms', 'finnmark'])
       await user.type(input, name);
@@ -74,14 +81,14 @@ describe('Fill the map', () => {
 
   it('knows the Sámi names', async () => {
     const user = userEvent.setup();
-    renderApp('/play/states-and-counties');
+    renderApp('/play/states-and-counties?game=fill');
     await user.type(await field('Type a county'), 'romsa');
     expect(screen.getByRole('list', { name: /found/i })).toHaveTextContent('Troms');
   });
 
   it('takes states on every map, and D.C. on none', async () => {
     const user = userEvent.setup();
-    renderApp('/play/states-and-counties?country=us');
+    renderApp('/play/states-and-counties?country=us&game=fill');
     const input = await field('Type a state');
     await user.type(input, 'hawaii');
     await user.type(input, 'alaska');
@@ -90,11 +97,14 @@ describe('Fill the map', () => {
     expect(document.querySelector('.fill-count-n')).toHaveTextContent('2');
   });
 
-  it('saves a finished map with its place on the country’s list', async () => {
+  it('saves a finished map, on no leaderboard', async () => {
     const user = userEvent.setup();
     const api = fakeAreaResultsApi();
     const saveFill = vi.fn(api.saveFill);
-    renderApp('/play/states-and-counties', { auth: loggedIn, areaResults: { ...api, saveFill } });
+    renderApp('/play/states-and-counties?game=fill', {
+      auth: loggedIn,
+      areaResults: { ...api, saveFill },
+    });
     await user.type(await field('Type a county'), 'oslo');
     await user.click(screen.getByRole('button', { name: 'Give up' }));
     const sure = screen.queryByRole('button', { name: /yes|give up/i });
@@ -103,12 +113,13 @@ describe('Fill the map', () => {
     expect(saveFill.mock.calls[0][1]).toBe('no');
     expect(saveFill.mock.calls[0][2].found.map(({ id }) => id)).toEqual(['NO-03']);
     const end = within(screen.getByRole('main'));
-    expect(await end.findByRole('link', { name: /leaderboard/i })).toBeInTheDocument();
+    expect(await end.findByText(/Saved to/)).toBeInTheDocument();
+    expect(end.queryByRole('link', { name: /leaderboard/i })).not.toBeInTheDocument();
   });
 });
 
-describe('Find it', () => {
-  it('asks every county once, and saves the round on no leaderboard', async () => {
+describe('Find the county', () => {
+  it('asks every county once, and saves the round with its place on the country’s list', async () => {
     const user = userEvent.setup();
     const api = fakeAreaResultsApi();
     const saveFind = vi.fn(api.saveFind);
@@ -132,9 +143,30 @@ describe('Find it', () => {
     expect(saveFind.mock.calls[0][2].score).toBe(14);
     // Apart from the countries' rounds.
     expect(save).not.toHaveBeenCalled();
-    expect(
-      within(screen.getByRole('main')).queryByRole('link', { name: 'Leaderboard' }),
-    ).not.toBeInTheDocument();
+    const main = within(screen.getByRole('main'));
+    expect(await main.findByText(/on the Norway leaderboard/)).toHaveTextContent('1st');
+    expect(main.getByRole('link', { name: 'Leaderboard' })).toHaveAttribute(
+      'href',
+      '/leaderboard/states-and-counties',
+    );
+  });
+
+  it('tells a logged-out player the place the round would have', async () => {
+    const user = userEvent.setup();
+    const wouldRank = vi.fn(() => Promise.resolve(3));
+    renderApp('/play/states-and-counties', { areaResults: { wouldRank } });
+    for (let i = 0; i < 15; i++) {
+      await answer(user, true, 'no');
+      await user.click(screen.getByRole('button', { name: /next|result/i }));
+    }
+    expect(await screen.findByText(/That would put you/)).toHaveTextContent(
+      'That would put you 3rd on the Norway leaderboard.',
+    );
+    expect(wouldRank).toHaveBeenCalledExactlyOnceWith(
+      'no',
+      'find',
+      expect.objectContaining({ score: 15 }),
+    );
   });
 
   it('goes on with a round left in the same country only', async () => {
@@ -144,7 +176,9 @@ describe('Find it', () => {
     first.unmount();
     const other = renderApp('/games/states-and-counties?game=find');
     expect(screen.getByRole('link', { name: 'Start the round' })).toBeInTheDocument();
-    expect(screen.getByText(/drops your waiting round: Find it · United States/)).toBeVisible();
+    expect(
+      screen.getByText(/drops your waiting round: Find the state · United States/),
+    ).toBeVisible();
     other.unmount();
     renderApp('/games/states-and-counties?country=us&game=find');
     expect(screen.getByRole('link', { name: 'Go on with the round' })).toBeInTheDocument();
