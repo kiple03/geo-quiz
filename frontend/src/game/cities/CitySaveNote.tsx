@@ -8,7 +8,7 @@ import { useCityResultsApi } from '../../data/cityResultsContext';
 import { saveFailure, type SaveFailure } from '../saveFailure';
 import { markShownSaved } from '../shownResults';
 import { isBetterScore, scoreOf, type CityRound, type CityScore } from './cityRound';
-import { dropKeptCities, keepCities } from './keptCities';
+import { dropKeptCitiesOf, hasBegunAnother, keepCities } from './keptCities';
 import { triesAndKm } from './kmText';
 
 interface CitySaveNoteProps {
@@ -20,7 +20,7 @@ interface CitySaveNoteProps {
   onSaved: () => void;
   /** Results shown again that were saved before: not saved twice. */
   saved?: true;
-  /** Whose results shown again are, if known: kept for them only. */
+  /** Whose round it is, if known: kept for them only. */
   owner?: string;
 }
 
@@ -50,7 +50,7 @@ function CitySaveNote({ round, level, roundId, ready, onSaved, saved, owner }: C
     }));
     api.save({ region: round.region, level, cities }).then(
       (bests) => {
-        dropKeptCities();
+        dropKeptCitiesOf(roundId);
         markShownSaved(roundId, true);
         setSave({ status: 'saved', best: cityBestFor(bests, round.region, level) });
         onSaved();
@@ -59,10 +59,10 @@ function CitySaveNote({ round, level, roundId, ready, onSaved, saved, owner }: C
         const failed = saveFailure(error, 'round');
         setSave({ status: 'failed', ...failed });
         if (failed.loggedOut) {
-          keepCities(round, savingFor.current);
+          if (!hasBegunAnother(roundId)) keepCities(round, savingFor.current, roundId);
           sessionExpired();
         } else if (!failed.canRetry) {
-          dropKeptCities();
+          dropKeptCitiesOf(roundId);
         }
       },
     );
@@ -79,8 +79,8 @@ function CitySaveNote({ round, level, roundId, ready, onSaved, saved, owner }: C
 
   const offerLogin = save.status === 'idle' && auth.status === 'anonymous';
   useEffect(() => {
-    if (offerLogin) keepCities(round, owner);
-  }, [offerLogin, round, owner]);
+    if (offerLogin) keepCities(round, owner, roundId);
+  }, [offerLogin, round, owner, roundId]);
 
   const best = save.status === 'saved' ? save.best : undefined;
   const link = authLinkState(location);

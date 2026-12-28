@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { Link, useNavigate } from 'react-router';
 import { BACK_FROM_AUTH } from '../../auth/returnTo';
@@ -7,7 +7,7 @@ import type { CityRoundToSave } from '../../data/cityResults';
 import { renderApp } from '../../test/renderApp';
 import { newCityRound, nextCity, withGuess, type CityRound } from './cityRound';
 import { rulesOf } from './cityRules';
-import { keepCities, waitingCities } from './keptCities';
+import { finishedCities, keepCities, waitingCities } from './keptCities';
 
 const PLAY = '/play/find-the-city';
 const START = '/games/find-the-city';
@@ -167,6 +167,47 @@ describe('Find the city', () => {
     expect(await screen.findByText('New best')).toBeInTheDocument();
   });
 
+  it('leaves a new round alone when the save of the one before answers late', async () => {
+    const user = userEvent.setup();
+    let answer: (bests: []) => void = () => {};
+    const save = vi.fn(() => new Promise<[]>((resolve) => (answer = resolve)));
+    renderApp(PLAY, options({ cityResults: { save } }));
+    await playToTheEnd(user);
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    await user.click(button('Play again'));
+    await guess(user);
+    await act(async () => answer([]));
+    expect(waitingCities('Ann')?.round.index).toBe(0);
+  });
+
+  it('keeps a round finished after its player was logged out for them only', async () => {
+    const user = userEvent.setup();
+    const names = begun().cities;
+    let round = newCityRound({ region: null, choice: 'easy' }, rulesOf('easy'), names);
+    for (let i = 0; i < 10; i++) {
+      round = withGuess(round, { at: [1, 2], km: 50 });
+      if (i < 9) round = nextCity(round);
+    }
+    keepCities(round, 'Ann', 'old');
+    renderApp(PLAY);
+    await user.click(await screen.findByRole('button', { name: 'See results' }));
+    await screen.findByText(/to save this round/);
+    const settings = { region: null, choice: 'easy' } as const;
+    expect(finishedCities(settings, 'Bob')).toBeUndefined();
+    expect(finishedCities(settings, 'Ann')).toBeDefined();
+  });
+
+  it('never skips the answer when the button is clicked twice', async () => {
+    const user = userEvent.setup();
+    renderApp(PLAY);
+    for (let i = 0; i < 2; i++) await guess(user);
+    (await map()).focus();
+    await user.keyboard('{ArrowRight}');
+    await user.dblClick(button('Guess'));
+    expect(screen.getByText(/^Your last marker was/)).toBeInTheDocument();
+    expect(screen.getByText('City 1 of 10')).toBeInTheDocument();
+  });
+
   it('can be tried again when saving fails', async () => {
     const user = userEvent.setup();
     const save = vi
@@ -218,7 +259,7 @@ describe('Find the city', () => {
 describe('a round of Find the city left unfinished', () => {
   it('waits on the home page and the start page, and goes on where it was', async () => {
     const user = userEvent.setup();
-    keepCities(begun('Europe'), undefined);
+    keepCities(begun('Europe'), undefined, 'old');
     renderApp('/');
     const strip = await screen.findByRole('region', { name: 'Your waiting round' });
     expect(strip).toHaveTextContent('Find the city · Europe · Easy');
@@ -234,11 +275,21 @@ describe('a round of Find the city left unfinished', () => {
   });
 
   it('is said to be dropped by starting one with other settings', async () => {
-    keepCities(begun('Europe'), undefined);
+    keepCities(begun('Europe'), undefined, 'old');
     renderApp(`${START}?level=hard`);
     expect(
       await screen.findByText(/Starting drops your waiting round: Europe, easy/),
     ).toBeVisible();
+  });
+
+  it('is not offered when one of its cities is gone', async () => {
+    const round = begun('Europe');
+    keepCities({ ...round, cities: ['Atlantis', ...round.cities.slice(1)] }, undefined, 'old');
+    renderApp(`${START}?region=europe`);
+    await waitFor(() =>
+      expect(screen.queryByText(/Your round is waiting/)).not.toBeInTheDocument(),
+    );
+    expect(await screen.findByRole('link', { name: 'Start the round' })).toBeInTheDocument();
   });
 
   it('is kept only once a guess is made', async () => {
@@ -251,7 +302,7 @@ describe('a round of Find the city left unfinished', () => {
   });
 
   it('is never another player’s', async () => {
-    keepCities(begun(), 'Bob');
+    keepCities(begun(), 'Bob', 'old');
     renderApp(PLAY, options());
     expect(await screen.findByText('City 1 of 10')).toBeInTheDocument();
     expect(waitingCities('Ann')).toBeUndefined();

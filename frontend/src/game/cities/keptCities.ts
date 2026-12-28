@@ -8,6 +8,8 @@ import { isBegun, isOver, type CityRound } from './cityRound';
  * save once logged in. Storage that is missing or full never breaks the game.
  */
 export interface KeptCities {
+  /** The round's own id, as its results have: only it may drop or replace what is kept of it. */
+  id: string;
   round: CityRound;
   /** Who plays it, if known: it comes back only for them. */
   owner?: string;
@@ -16,7 +18,7 @@ export interface KeptCities {
 }
 
 const KEY = 'geo-quiz.cityRound';
-const VERSION = 2;
+const VERSION = 3;
 
 function read(): KeptCities | undefined {
   try {
@@ -30,10 +32,10 @@ function read(): KeptCities | undefined {
 }
 
 /** Keeps the round, in place of the one before; one not begun isn't worth going on with. */
-export function keepCities(round: CityRound, owner: string | undefined): void {
+export function keepCities(round: CityRound, owner: string | undefined, id: string): void {
   if (!isBegun(round)) return;
   try {
-    const kept: KeptCities = { round, owner, keptAt: Date.now() };
+    const kept: KeptCities = { id, round, owner, keptAt: Date.now() };
     sessionStorage.setItem(KEY, JSON.stringify({ version: VERSION, ...kept }));
   } catch {
     dropKeptCities();
@@ -55,6 +57,17 @@ export function finishedCities(settings: CitySettings, player: string): KeptCiti
     ownedBy(kept, player)
     ? kept
     : undefined;
+}
+
+/** Drops this round if it is still the one kept: the player may have begun another. */
+export function dropKeptCitiesOf(id: string): void {
+  if (read()?.id === id) dropKeptCities();
+}
+
+/** Whether the player has begun another round since this one. */
+export function hasBegunAnother(id: string): boolean {
+  const kept = read();
+  return kept !== undefined && kept.id !== id && !isOver(kept.round);
 }
 
 export function dropKeptCities(): void {

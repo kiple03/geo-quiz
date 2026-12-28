@@ -4,6 +4,7 @@ import BackLine from '../../app/BackLine';
 import type { CityLevel } from '../../data/cities';
 import { cityBestFor } from '../../data/cityResults';
 import { useGameData } from '../../data/gameDataContext';
+import { requireDataset } from '../../data/load';
 import { warmPaper } from '../../map/paper/paperPress';
 import ChipPicker from '../../ui/ChipPicker';
 import Glide from '../../ui/Glide';
@@ -25,7 +26,7 @@ import {
   sameCitySettings,
   type CityChoice,
 } from './cityGames';
-import { segmentsOf, type CityRound, type CityRules } from './cityRound';
+import { fitsCities, segmentsOf, type CityRound, type CityRules } from './cityRound';
 import {
   CITIES_IN_ROUND,
   CUSTOM_KM,
@@ -52,12 +53,18 @@ const LEVEL_TEXTS: Readonly<Record<CityLevel, string>> = {
 function CityStartScreen() {
   useEffect(warmPaper, []);
   // Asked for already, so the round starts at once.
-  useGameData(['world', 'cities']);
+  const data = useGameData(['world', 'cities']);
   const [searchParams, setSearchParams] = useSearchParams();
   const settings = citySettingsFrom(searchParams);
   const { region, choice } = settings;
   const rules = useCityRules(choice);
-  const waiting = useWaitingCities()?.round;
+  const kept = useWaitingCities()?.round;
+  // One that can't be gone on with any more isn't offered.
+  const cities = data.status === 'ready' ? requireDataset(data.data, 'cities') : undefined;
+  const waiting =
+    kept && (!cities || fitsCities(kept, new Set(cities.map(({ name }) => name))))
+      ? kept
+      : undefined;
   const goOn = waiting && sameCitySettings(waiting, settings) ? waiting : undefined;
   const dropped = waiting && !goOn ? waiting : undefined;
   const { bests } = useCityBests();

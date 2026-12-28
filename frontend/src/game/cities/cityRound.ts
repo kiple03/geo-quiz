@@ -60,6 +60,10 @@ export const isAnswered = (round: CityRound, answer: CityAnswer) =>
 
 export const isOver = (round: CityRound) => round.index >= round.cities.length;
 
+/** Whether all its cities are in the game: after a new version one may be gone. */
+export const fitsCities = (round: CityRound, cities: { has: (name: string) => boolean }) =>
+  round.cities.every((name) => cities.has(name));
+
 /** Whether there is something to go on with. */
 export const isBegun = (round: CityRound) => round.index > 0 || round.answers.length > 0;
 

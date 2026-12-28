@@ -9,12 +9,14 @@ import { sameCitySettings, type CitySettings } from './cityGames';
 import CityQuestion from './CityQuestion';
 import CityResults from './CityResults';
 import {
+  fitsCities,
   isBegun,
   isOver,
   newCityRound,
   nextCity,
   withGuess,
   withHint,
+  type CityRound,
   type CityScore,
 } from './cityRound';
 import { pickCities, rulesOf } from './cityRules';
@@ -44,19 +46,23 @@ function CityPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   const { key: entry } = useLocation();
   // Read once per round: one to save after a login, else the results shown here before, else one
   // left unfinished.
+  // One the cities no longer fit counts as none.
+  const playable = <T extends { round: CityRound }>(old: T | undefined) =>
+    old && fitsCities(old.round, byName) ? old : undefined;
   const [toSave] = useState(() =>
-    resumeFor === undefined ? undefined : finishedCities(settings, resumeFor),
+    resumeFor === undefined ? undefined : playable(finishedCities(settings, resumeFor)),
   );
-  const [shown] = useState(() => (toSave ? undefined : shownCitiesAt(entry, settings, player)));
+  const [shown] = useState(() =>
+    toSave ? undefined : playable(shownCitiesAt(entry, settings, player)),
+  );
   const [kept] = useState(() => {
     if (toSave ?? shown) return toSave;
-    const left = waitingCities(player);
+    const left = playable(waitingCities(player));
     return left && sameCitySettings(left.round, settings) ? left : undefined;
   });
   const [round, setRound] = useState(() => {
     const old = shown?.round ?? kept?.round;
-    // After a new version of the game a city may be gone.
-    if (old?.cities.every((name) => byName.has(name))) return old;
+    if (old) return old;
     const rules = rulesOf(settings.choice);
     const regionOf = ({ country }: { country: string }) => data.countriesById.get(country)?.region;
     return newCityRound(
@@ -65,7 +71,7 @@ function CityPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
       pickCities(cities, regionOf, settings.region, rules.cities),
     );
   });
-  const [roundId] = useState(() => shown?.id ?? randomUuid());
+  const [roundId] = useState(() => shown?.id ?? kept?.id ?? randomUuid());
 
   // Whose round it is, also while the server can't say who plays (ADR 0029).
   const [owner, setOwner] = useState(shown?.owner ?? kept?.owner ?? player);
@@ -97,12 +103,12 @@ function CityPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
     if (over) {
       // It isn't waiting any more; one still to be saved is kept by `CitySaveNote`.
       if (waitingCities(owner)) dropKeptCities();
-      keepShownResults({ kind: 'cities', entry, id: roundId, round, owner: player, before });
+      keepShownResults({ kind: 'cities', entry, id: roundId, round, owner, before });
     } else if (isBegun(round)) {
-      keepCities(round, owner);
+      keepCities(round, owner, roundId);
       dropShownResults();
     }
-  }, [round, over, owner, player, notTheirs, entry, roundId, before]);
+  }, [round, over, owner, notTheirs, entry, roundId, before]);
 
   const api = useCityResultsApi();
   const goOn = useCallback(() => {
@@ -122,6 +128,7 @@ function CityPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
         before={before}
         ready={bestBefore !== undefined && !notTheirs}
         shown={shown}
+        owner={owner}
         onPlayAgain={onPlayAgain}
       />
     );

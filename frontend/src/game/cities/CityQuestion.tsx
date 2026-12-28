@@ -18,6 +18,7 @@ import {
   type CityRound,
 } from './cityRound';
 import { kmToCity } from './cityRules';
+import { ignoreHeldEnter } from './heldEnter';
 import { kmText } from './kmText';
 import { useRegionOnMap } from './useRegionOnMap';
 
@@ -211,7 +212,12 @@ function CityQuestion({ data, round, city, onGuess, onHint, onNext }: CityQuesti
           type="button"
           className="button button--primary"
           aria-disabled={!answered && !marker}
-          onClick={goOn}
+          onKeyDown={ignoreHeldEnter}
+          onClick={(event) => {
+            // The second click of a double one: the first gave the guess.
+            if (answered && event.detail > 1) return;
+            goOn();
+          }}
         >
           {!answered ? 'Guess' : index + 1 === cities.length ? 'See results' : 'Next city'}
         </button>

@@ -29,6 +29,7 @@ import CityMap from './CityMap';
 import { isBetterScore, isFound, kmOf, scoreOf, segmentsOf } from './cityRound';
 import type { CityRound, CityScore } from './cityRound';
 import CitySaveNote from './CitySaveNote';
+import { ignoreHeldEnter } from './heldEnter';
 import { kmText, triesAndKm } from './kmText';
 import { useRegionOnMap } from './useRegionOnMap';
 
@@ -44,6 +45,8 @@ interface CityResultsProps {
   ready: boolean;
   /** The results the player came back to, as they were kept (ADR 0052). */
   shown?: ShownCities;
+  /** Whose round it is, if known: also while they are logged out. */
+  owner: string | undefined;
   onPlayAgain: (next: CitySettings) => void;
 }
 
@@ -59,6 +62,7 @@ function CityResults({
   before,
   ready,
   shown,
+  owner,
   onPlayAgain,
 }: CityResultsProps) {
   const score = scoreOf(round);
@@ -209,7 +213,7 @@ function CityResults({
               ready={ready}
               onSaved={onSaved}
               saved={shown?.saved}
-              owner={shown?.owner}
+              owner={owner}
             />
           </Glide>
         )}
@@ -224,6 +228,8 @@ function CityResults({
             ref={playAgainRef}
             type="button"
             className="button button--map"
+            // Enter may still be down from the last question's button.
+            onKeyDown={ignoreHeldEnter}
             onClick={() => onPlayAgain({ region: nextRegion, choice })}
           >
             Play again
