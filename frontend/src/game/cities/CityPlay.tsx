@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
-import { useLocation } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import { cityBestFor } from '../../data/cityResults';
 import { useCityResultsApi } from '../../data/cityResultsContext';
 import { requireDataset, type GameData } from '../../data/load';
 import { randomUuid } from '../engine/random';
 import { dropShownResults, keepShownResults, shownCitiesAt } from '../shownResults';
-import { sameCitySettings, type CitySettings } from './cityGames';
+import { useOwnerLeft } from '../useOwner';
+import { CITIES_ID, citySearchFor, sameCitySettings, type CitySettings } from './cityGames';
 import CityQuestion from './CityQuestion';
 import CityResults from './CityResults';
 import {
@@ -118,6 +119,7 @@ function CityPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
     setRound(next);
   }, [api, round, over]);
 
+  const ownerLeft = useOwnerLeft(owner);
   if (over) {
     return (
       <CityResults
@@ -132,6 +134,10 @@ function CityPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
         onPlayAgain={onPlayAgain}
       />
     );
+  }
+  if (ownerLeft) {
+    const start = { pathname: `/games/${CITIES_ID}`, search: citySearchFor(settings) };
+    return <Navigate to={start} replace />;
   }
   return (
     <CityQuestion

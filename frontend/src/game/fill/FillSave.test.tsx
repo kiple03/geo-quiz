@@ -1,9 +1,11 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BACK_FROM_AUTH } from '../../auth/returnTo';
+import { ApiError } from '../../data/api';
 import type { AuthApi } from '../../data/auth';
 import type { FillBest, FillResultsApi } from '../../data/fillResults';
 import { fakeClock } from '../../test/clock';
+import { heldCall } from '../../test/heldCall';
 import { renderApp } from '../../test/renderApp';
 import { finish, newFillGame, startClock, addFound } from './fillGame';
 import { keepFinishedFill } from './keptGame';
@@ -42,6 +44,8 @@ async function giveUp(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Give up' }));
   await user.click(screen.getByRole('button', { name: 'Yes' }));
 }
+
+type HeldSave = ReturnType<typeof heldCall<Awaited<ReturnType<FillResultsApi['save']>>>>;
 
 describe('Saving Fill the map', () => {
   it('saves a logged-in player’s game with what was found, and tells the place', async () => {
@@ -90,6 +94,32 @@ describe('Saving Fill the map', () => {
       { region: null, hard: true },
       { found: 1, durationMs: expect.any(Number) as number },
     );
+  });
+
+  describe('when the answer comes after another map was begun', () => {
+    const kept = () => JSON.parse(sessionStorage.getItem('geo-quiz.fillGame') ?? 'null') as unknown;
+
+    /** Ends a map, begins the next one, and only then answers the save. */
+    async function answerLate(respond: (held: HeldSave) => Promise<void>) {
+      const held: HeldSave = heldCall();
+      const { user, field } = await play('/play/fill-the-map', { save: held.call });
+      await user.type(field, 'betaland');
+      await giveUp(user);
+      await screen.findByText('Saving…');
+      await user.click(screen.getByRole('button', { name: 'Play again' }));
+      await user.type(await screen.findByRole('textbox', { name: 'Type a country' }), 'alphaland');
+      await respond(held);
+    }
+
+    it('keeps the new map once the one before is saved', async () => {
+      await answerLate(({ answer }) => answer({ result: best.best, place: null }));
+      expect(kept()).toMatchObject({ kind: 'playing', game: { found: [{ id: 'AAA' }] } });
+    });
+
+    it.each([400, 401])('keeps the new map when saving fails with %i', async (status) => {
+      await answerLate(({ fail }) => fail(new ApiError('No.', { status, reachedApi: true })));
+      expect(kept()).toMatchObject({ kind: 'playing', game: { found: [{ id: 'AAA' }] } });
+    });
   });
 
   it('shows and saves a game kept for saving when back from logging in', async () => {

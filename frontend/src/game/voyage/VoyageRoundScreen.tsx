@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/authContext';
 import { useGameData } from '../../data/gameDataContext';
 import type { GameData } from '../../data/load';
-import type { VoyageQuestion } from '../../data/voyage';
+import type { VoyageApi, VoyageQuestion } from '../../data/voyage';
 import { useVoyageApi } from '../../data/voyageContext';
 import { warmPaper } from '../../map/paper/paperPress';
 import { autoAdvanceFor, useSpeedrun } from '../../settings/speedrun';
@@ -15,6 +15,7 @@ import { defaultRoundConfig } from '../engine/types';
 import '../game.css';
 import { findGameMode } from '../modes/registry';
 import RoundQuestion from '../RoundQuestion';
+import { useOwnerLeft } from '../useOwner';
 import {
   finishedVoyage,
   keepFinishedVoyage,
@@ -39,11 +40,14 @@ function VoyageRoundScreen() {
   const game = useGameData(['world']);
   const { state: auth } = useAuth();
   const username = auth.status === 'user' ? auth.user.username : undefined;
-  const { playing, failed, retry } = useDayRound(
+  const { playing, player, failed, retry } = useDayRound(
     // The clock runs from the first question on: not while the map is still loading.
     auth.status !== 'loading' && game.status === 'ready',
     username,
   );
+  const ownerLeft = useOwnerLeft(playing?.owner ?? player);
+  // Another player, or a guest, gets a round of their own (ADR 0079).
+  if (ownerLeft) return <Navigate to={VOYAGE} replace />;
   const error = failed || game.status === 'error';
   return (
     <section className="game-screen">
@@ -87,6 +91,19 @@ function VoyageRoundScreen() {
   );
 }
 
+/** Whether `username`, known late, goes on with the round on screen: not if they have their own. */
+function isFor({ owner }: PlayingVoyage, username: string) {
+  if (owner !== undefined) return owner.toLowerCase() === username.toLowerCase();
+  return (playingVoyage(username) ?? finishedVoyage(username))?.owner === undefined;
+}
+
+/** False also when the server can't say. */
+const hasArrived = (api: VoyageApi, username: string) =>
+  loadVoyage(api, username).then(
+    (voyage) => voyage?.arrival != null,
+    () => false,
+  );
+
 /** The round the player left, or the day's; a player who finished it goes to the voyage. */
 function useDayRound(canBegin: boolean, username: string | undefined) {
   const api = useVoyageApi();
@@ -97,7 +114,7 @@ function useDayRound(canBegin: boolean, username: string | undefined) {
   // A session that ends in the round changes nothing; someone else gets a round of their own.
   const [player, setPlayer] = useState(username);
   if (username !== undefined && username !== player) {
-    if (player !== undefined) setPlaying(undefined);
+    if (player !== undefined || (playing && !isFor(playing, username))) setPlaying(undefined);
     setPlayer(username);
   }
   const needed = canBegin && !playing;
@@ -107,7 +124,9 @@ function useDayRound(canBegin: boolean, username: string | undefined) {
     const load = async (): Promise<PlayingVoyage | undefined> => {
       if (finishedVoyage(player)) return undefined;
       const left = playingVoyage(player);
-      if (left) return left;
+      // A guest's isn't for a player who has arrived already.
+      const isGuests = player !== undefined && left?.owner === undefined;
+      if (left && !(isGuests && (await hasArrived(api, player)))) return left;
       const [voyage, round] = await Promise.all([loadVoyage(api, player), api.round()]);
       if (!voyage || voyage.arrival) return undefined;
       // The round's own settings: each question has those of its game.
@@ -130,7 +149,7 @@ function useDayRound(canBegin: boolean, username: string | undefined) {
     setFailed(false);
     setTries((n) => n + 1);
   }, []);
-  return { playing, failed, retry };
+  return { playing, player, failed, retry };
 }
 
 interface DayRoundProps {

@@ -108,5 +108,10 @@ export function useLeaveGuard(active: boolean, onLeaving: () => void) {
       else navigate(link.pathname.replace(import.meta.env.BASE_URL, '/') + link.search);
     });
   }, [navigate]);
-  return { stay, leave };
+  /** They logged out: to the collection, without asking. */
+  const leaveNow = useCallback(() => {
+    letGo.current = true;
+    dropGuard(() => navigate(COLLECTION_PATH, { replace: true }));
+  }, [navigate]);
+  return { stay, leave, leaveNow };
 }

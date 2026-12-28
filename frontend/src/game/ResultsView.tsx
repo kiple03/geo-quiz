@@ -36,6 +36,7 @@ import RoundSaveNote from './RoundSaveNote';
 import { roundTitleParts } from './roundTitle';
 import { keepShownResults, type ShownRound } from './shownResults';
 import { ANSWER_METHOD_LABELS, leaderboardLink, roundSearchFor } from './settings';
+import { useOwner } from './useOwner';
 import './results/results.css';
 
 interface ResultsViewProps {
@@ -51,6 +52,8 @@ interface ResultsViewProps {
    * never read after its own save (a kept round's results show as the player logs in).
    */
   bestsSettled: boolean;
+  /** Whose round it is, if known: also when their login ended. */
+  owner?: string;
   /** Results the player came back to, as they were kept (ADR 0052). */
   shown?: ShownRound;
   /**
@@ -81,6 +84,7 @@ function ResultsView({
   data,
   bests,
   bestsSettled,
+  owner: leftBy,
   shown,
   onPlayAgain,
 }: ResultsViewProps) {
@@ -137,10 +141,10 @@ function ResultsView({
   const best = saved ? newBest(roundId, result, before) : null;
   // Back on this page, the results show again (ADR 0052).
   const { key: entry } = useLocation();
-  const username = state.status === 'user' ? state.user.username : undefined;
+  const owner = useOwner(leftBy);
   useEffect(() => {
-    keepShownResults({ kind: 'round', entry, id: roundId, result, owner: username, before });
-  }, [entry, roundId, result, username, before]);
+    keepShownResults({ kind: 'round', entry, id: roundId, result, owner, before });
+  }, [entry, roundId, result, owner, before]);
   const world = data.datasets.world;
   const hintId = useId();
   // One frame per round, so the map isn't worked out again on each hover.
@@ -248,7 +252,7 @@ function ResultsView({
             ready={bestsSettled}
             onSaved={onSaved}
             saved={shown?.saved}
-            owner={shown?.owner}
+            owner={owner}
           />
         </Glide>
         {nextCountry ? (

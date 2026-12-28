@@ -5,6 +5,7 @@ import type { SessionUser } from '../../data/auth';
 import type { LetterResult, LetterResultsApi } from '../../data/letterResults';
 import { useLetterResultsApi } from '../../data/letterResultsContext';
 import type { Letter } from '../../data/letters';
+import { useOwner } from '../useOwner';
 import { dropSentLetters, keepLetter, keptLetters, type Counts } from './keptLetters';
 
 /** The player's letters: those with a country found, by letter. */
@@ -34,8 +35,7 @@ export function useLetterResults(letters: readonly Letter[] | null) {
   const user = auth.status === 'user' ? auth.user : null;
   const username = user?.username;
   /** Whose the letter being played is: still the player's if their login ends meanwhile. */
-  const [owner, setOwner] = useState(username);
-  if (username !== undefined && owner !== username) setOwner(username);
+  const owner = useOwner(undefined);
   const [server, setServer] = useState<{ user: SessionUser; failed: boolean } | null>(null);
   /** What is kept in the browser is read anew. */
   const [, readAgain] = useReducer((n: number) => n + 1, 0);

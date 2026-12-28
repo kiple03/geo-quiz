@@ -10,7 +10,7 @@ import { fillBoardName, fillIdOf } from './fillSettings';
 import { markShownSaved } from '../shownResults';
 import { saveFailure } from '../saveFailure';
 import { askPlaceOnce } from '../askPlaceOnce';
-import { dropKeptFill, keepFinishedFill } from './keptGame';
+import { dropFinishedFillOf, isPlayingFill, keepFinishedFill } from './keptGame';
 
 interface FillSaveNoteProps {
   /** The id the game is saved under, made once per game shown. */
@@ -21,7 +21,7 @@ interface FillSaveNoteProps {
   onSaved: () => void;
   /** A map shown again that was saved before (ADR 0052), with its place: not saved twice. */
   saved?: { place: FillPlace | null };
-  /** Whose results shown again are, if known: kept for them only, also for saving later. */
+  /** Whose game it is, if known, also when their login ended: kept for them only. */
   owner?: string;
 }
 
@@ -65,7 +65,7 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
   const send = useCallback(() => {
     api.save(resultId, toSave(game)).then(
       ({ place }) => {
-        dropKeptFill();
+        dropFinishedFillOf(resultId);
         markShownSaved(resultId, { place });
         setSave({ status: 'saved', place });
         onSaved();
@@ -74,10 +74,10 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
         const failed = saveFailure(error, 'map');
         setSave({ status: 'failed', ...failed });
         if (failed.loggedOut) {
-          keepFinishedFill(game, resultId, savingFor.current);
+          if (!isPlayingFill()) keepFinishedFill(game, resultId, savingFor.current);
           sessionExpired();
         } else if (!failed.canRetry) {
-          dropKeptFill();
+          dropFinishedFillOf(resultId);
         }
       },
     );
@@ -108,10 +108,17 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
       <Link to="/login" state={authLinkState(location)}>
         Log in
       </Link>{' '}
-      or{' '}
-      <Link to="/register" state={authLinkState(location)}>
-        register
-      </Link>
+      {owner === undefined ? (
+        <>
+          or{' '}
+          <Link to="/register" state={authLinkState(location)}>
+            register
+          </Link>
+        </>
+      ) : (
+        // Only its player can.
+        'again'
+      )}
     </>
   );
 

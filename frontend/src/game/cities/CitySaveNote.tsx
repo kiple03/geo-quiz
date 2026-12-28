@@ -131,10 +131,17 @@ function CitySaveNote({ round, level, roundId, ready, onSaved, saved, owner }: C
           <Link to="/login" state={link}>
             Log in
           </Link>{' '}
-          or{' '}
-          <Link to="/register" state={link}>
-            register
-          </Link>{' '}
+          {owner === undefined ? (
+            <>
+              or{' '}
+              <Link to="/register" state={link}>
+                register
+              </Link>
+            </>
+          ) : (
+            // Only its player can.
+            'again'
+          )}{' '}
           to save this round.
         </>
       )}

@@ -17,6 +17,7 @@ import DegreeFrame from '../../ui/DegreeFrame';
 import { useNarrow } from '../../ui/useNarrow';
 import ScaleBar, { type ScaleSegment } from '../../ui/ScaleBar';
 import { WAIT_MS } from '../fill/fillGame';
+import { useOwnerLeft } from '../useOwner';
 import { clipTyped, TYPED_MAX_LENGTH } from '../typing/typedKey';
 import PrintedGlobe, { type PrintedGlobeHandle } from './globe/PrintedGlobe';
 import { endLetterGame, keepLetterGame, keptLetterGame } from './keptLetters';
@@ -136,9 +137,14 @@ function LetterPlay(props: LetterPlayProps) {
   });
   useEffect(() => () => left(), []);
 
-  const { stay, leave } = useLeaveGuard(view === 'play' && !game.end && found.length > 0, () =>
-    change({ asking: 'leave' }),
+  const { stay, leave, leaveNow } = useLeaveGuard(
+    view === 'play' && !game.end && found.length > 0,
+    () => change({ asking: 'leave' }),
   );
+  const ownerLeft = useOwnerLeft(player);
+  useEffect(() => {
+    if (ownerLeft) leaveNow();
+  }, [ownerLeft, leaveNow]);
 
   // The field has the focus while asking; at the end the focus goes to what is said there.
   const focusField = () => fieldRef.current?.focus({ preventScroll: true });

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { ApiError } from '../../data/api';
 import type { LetterResultsApi } from '../../data/letterResults';
 import { fakeLetterResultsApi, fixtureCountries } from '../../test/fixtures';
+import { logOutFromHeader } from '../../test/accountMenu';
 import { renderApp } from '../../test/renderApp';
 import { keepLetter, keepLetterGame, keptLetters } from './keptLetters';
 
@@ -178,6 +179,20 @@ describe('playing a letter', () => {
     await type('Atlantis');
     expect(keptLetters('Ann')).toEqual({ A: 1, B: 1 });
     expect(keptLetters('Bob')).toEqual({});
+  });
+
+  it('leaves for the collection when its player logs out, which keeps what they found', async () => {
+    renderApp('/play/a-to-z?letter=A', { loaders, auth: ann });
+    await type('Alphaland');
+    await logOutFromHeader(userEvent.setup());
+    expect(await cell('A, 2 countries')).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(keptLetters('Ann')).toEqual({ A: 1 });
+    expect(keptLetters(undefined)).toEqual({});
+    // Another letter is the logged-out player's own.
+    await userEvent.click(await cell('B, 1 country'));
+    await type('Betaland');
+    expect(keptLetters(undefined)).toEqual({ B: 1 });
   });
 
   it('never lets a slow older answer replace a newer one', async () => {

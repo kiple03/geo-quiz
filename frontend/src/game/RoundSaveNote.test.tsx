@@ -13,7 +13,8 @@ import { LeaderboardsApiContext } from '../data/leaderboardsContext';
 import { heldCall } from '../test/heldCall';
 import { fakeAuthApi, fakeLeaderboardsApi, fakeRoundsApi } from '../test/fixtures';
 import type { RoundResult } from './engine/types';
-import { keepPendingRound, pendingRoundFor } from './pendingRound';
+import { startRound } from './engine/round';
+import { keepPendingRound, keepPlayingRound, pendingRoundFor, waitingRound } from './pendingRound';
 import RoundSaveNote from './RoundSaveNote';
 
 const result: RoundResult = {
@@ -297,6 +298,15 @@ describe('RoundSaveNote', () => {
     // Kept for after logging in again, as the same player only.
     expect(keptId()).toBe('round-1');
     expect(keptId('Bob')).toBeUndefined();
+  });
+
+  it('leaves a round begun meanwhile when the session turns out to have ended', async () => {
+    const save = heldCall<Awaited<ReturnType<RoundsApi['save']>>>();
+    renderNote({ auth: loggedIn, rounds: { save: save.call } });
+    await screen.findByText('Saving…');
+    keepPlayingRound('round-2', startRound(result.config, [{ targetId: 'BBB' }], 5000), 'Ann');
+    await save.fail(apiError(401));
+    expect(waitingRound('Ann')?.roundId).toBe('round-2');
   });
 
   it('keeps following a save that started, if the player logs out meanwhile', async () => {

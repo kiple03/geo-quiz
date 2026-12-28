@@ -21,6 +21,7 @@ import { ApiError } from '../data/api';
 import { dropKeptCities } from '../game/cities/keptCities';
 import { dropKeptFill } from '../game/fill/keptGame';
 import { clearPendingRound } from '../game/pendingRound';
+import { dropKeptVoyageOwnedBy } from '../game/voyage/keptVoyage';
 import { dropShownResults } from '../game/shownResults';
 import Glide from '../ui/Glide';
 import { Island } from '../ui/Island';
@@ -684,6 +685,7 @@ function DeleteAccountForm({
     dropKeptFill();
     dropKeptCities();
     dropShownResults();
+    dropKeptVoyageOwnedBy(username);
     onDeleted();
   }
 

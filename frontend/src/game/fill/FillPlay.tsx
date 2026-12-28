@@ -11,7 +11,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import { fillBestFor, isBetterFill, type SavedFill } from '../../data/fillResults';
 import { requireDataset, type GameData } from '../../data/load';
 import type { Country } from '../../data/types';
@@ -20,6 +20,7 @@ import { AREA_WORDS } from '../areas/areaGames';
 import MapPanels from '../areas/MapPanels';
 import { randomUuid } from '../engine/random';
 import { findRegionByName, REGIONS } from '../regions';
+import { useOwnerLeft } from '../useOwner';
 import { dropShownResults, keepShownResults, shownMapAt } from '../shownResults';
 import { clipTyped, TYPED_MAX_LENGTH } from '../typing/typedKey';
 import FillEnd from './FillEnd';
@@ -234,11 +235,11 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   useEffect(() => {
     if (notTheirs) return;
     if (game.end) {
-      keepShownResults({ kind: 'map', entry, id: resultId, game, owner: player, before });
+      keepShownResults({ kind: 'map', entry, id: resultId, game, owner, before });
     } else if (game.clock.kind !== 'idle') {
       dropShownResults();
     }
-  }, [entry, resultId, game, player, before, notTheirs]);
+  }, [entry, resultId, game, owner, before, notTheirs]);
 
   // The clock, while it runs.
   const running = game.clock.kind === 'running';
@@ -392,6 +393,8 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   };
 
   const ended = game.end !== undefined;
+  const startPage = { pathname: `/games/${fillIdOf(settings)}`, search: fillSearchFor(settings) };
+  const ownerLeft = useOwnerLeft(owner);
   const ms = ended ? playingMs(game, 0) : playingMs(game, now);
   const foundCount = game.found.length;
   const found = useMemo(() => game.found.map((f) => f.id), [game.found]);
@@ -443,6 +446,7 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
     .filter(Boolean)
     .join(' ');
 
+  if (ownerLeft && !ended) return <Navigate to={startPage} replace />;
   return (
     // Capture: d3-zoom stops the event at the map.
     <div ref={sectionRef} className={classes} onMouseDownCapture={keepFocus}>
@@ -451,10 +455,7 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
         <p className="fill-area note">{fillAreaLabel(settings)}</p>
         {/* The map is kept, and the start page offers to go on with it (ADR 0052). */}
         {!ended && (
-          <Link
-            to={{ pathname: `/games/${fillIdOf(settings)}`, search: fillSearchFor(settings) }}
-            className="fill-leave"
-          >
+          <Link to={startPage} className="fill-leave">
             Leave map
           </Link>
         )}
@@ -572,7 +573,7 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
                 ready={bestBefore !== undefined && !notTheirs}
                 onSaved={onSaved}
                 saved={shown?.saved}
-                owner={shown?.owner}
+                owner={owner}
               />
             </>
           }

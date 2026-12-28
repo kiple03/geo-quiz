@@ -13,7 +13,7 @@ import { findGameMode } from './modes/registry';
 import { askPlaceOnce } from './askPlaceOnce';
 import { regionsLabel } from './regions';
 import { DEFAULT_QUESTION_COUNT, type RoundConfig, type RoundResult } from './engine/types';
-import { clearPendingRound, keepPendingRound } from './pendingRound';
+import { clearPendingRound, hasBegunAnother, keepPendingRound } from './pendingRound';
 import { markShownSaved } from './shownResults';
 
 interface RoundSaveNoteProps {
@@ -29,7 +29,7 @@ interface RoundSaveNoteProps {
   ready?: boolean;
   /** Results shown again that were saved before (ADR 0052), with their place: not saved twice. */
   saved?: { place: BoardPlace | null };
-  /** Whose results shown again are, if known: kept for them only, also for saving later. */
+  /** Whose round it is, if known, also when their login ended: kept for them only. */
   owner?: string;
 }
 
@@ -81,7 +81,7 @@ function RoundSaveNote({
         if (failed.loggedOut) {
           // Keep the round for after logging in again, and show the player as logged
           // out everywhere: the session ended on the server.
-          keepPendingRound(roundId, result, savingFor.current);
+          if (!hasBegunAnother(roundId)) keepPendingRound(roundId, result, savingFor.current);
           sessionExpired();
         } else if (!failed.canRetry) {
           // The server rejected it: this round can never be saved.
@@ -165,10 +165,17 @@ function RoundSaveNote({
           <Link to="/login" state={authLinkState(location)}>
             Log in
           </Link>{' '}
-          or{' '}
-          <Link to="/register" state={authLinkState(location)}>
-            register
-          </Link>{' '}
+          {owner === undefined ? (
+            <>
+              or{' '}
+              <Link to="/register" state={authLinkState(location)}>
+                register
+              </Link>
+            </>
+          ) : (
+            // Only its player can.
+            'again'
+          )}{' '}
           to save this round
           {result.score > 0 && !areaOfMode(modeId) && !findGameMode(modeId)?.offGlobe && (
             <> and put the countries you got right on your globe</>

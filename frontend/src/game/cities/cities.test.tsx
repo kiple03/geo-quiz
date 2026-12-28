@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import { BACK_FROM_AUTH } from '../../auth/returnTo';
 import { ApiError } from '../../data/api';
 import type { CityRoundToSave } from '../../data/cityResults';
+import { logOutFromHeader } from '../../test/accountMenu';
 import { renderApp } from '../../test/renderApp';
 import { newCityRound, nextCity, withGuess, type CityRound } from './cityRound';
 import { rulesOf } from './cityRules';
@@ -306,6 +307,19 @@ describe('a round of Find the city left unfinished', () => {
     renderApp(PLAY, options());
     expect(await screen.findByText('City 1 of 10')).toBeInTheDocument();
     expect(waitingCities('Ann')).toBeUndefined();
+  });
+
+  it('leaves for the start page at Log out, and waits for its player (ADR 0079)', async () => {
+    const user = userEvent.setup();
+    keepCities(begun(), 'Ann', 'old');
+    renderApp(PLAY, options());
+    expect(await screen.findByText('City 2 of 10')).toBeInTheDocument();
+    await logOutFromHeader(user);
+    expect(await screen.findByRole('link', { name: 'Start the round' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Settings' }));
+    expect(screen.queryByRole('region', { name: /^Your waiting/ })).not.toBeInTheDocument();
+    expect(waitingCities(undefined)).toBeUndefined();
+    expect(waitingCities('Ann')).toBeDefined();
   });
 });
 

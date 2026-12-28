@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import type { GameData } from '../data/load';
 import { resumeRound, roundReducer, roundResult, startRound } from './engine/round';
@@ -17,9 +17,10 @@ import {
 } from './pendingRound';
 import ResultsView from './ResultsView';
 import RoundQuestion from './RoundQuestion';
-import { roundSearchFor } from './settings';
+import { gameIdOf, roundSearchFor } from './settings';
 import { createRoundQuestions } from './setup';
 import { dropShownResults, shownRoundAt } from './shownResults';
+import { useOwner, useOwnerLeft } from './useOwner';
 import { canGoOnWith } from './useWaitingRound';
 import type { SettingsBest } from '../data/rounds';
 import { usePlayerBestsState } from './usePlayerBests';
@@ -92,6 +93,7 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
         roundId={finished.roundId}
         result={finished.result}
         shown={shown}
+        owner={shown?.owner ?? kept?.owner}
         mode={props.mode}
         data={props.data}
         bests={bests}
@@ -100,7 +102,7 @@ function RoundView({ resumeFor, onPlayAgain, ...props }: RoundViewProps) {
       />
     );
   }
-  const roundProps = { ...props, bests, bestsSettled, playAgain, username };
+  const roundProps = { ...props, bests, bestsSettled, playAgain };
   if (playing) {
     return <ActiveRound {...roundProps} questions={playing.state.questions} resumed={playing} />;
   }
@@ -121,8 +123,6 @@ interface NewRoundProps extends Omit<RoundViewProps, 'resumeFor' | 'onPlayAgain'
   playAgain: (roundId: string) => (regions: readonly string[]) => void;
   bests: readonly SettingsBest[] | null;
   bestsSettled: boolean;
-  /** The logged-in player, who the kept round belongs to. */
-  username: string | undefined;
 }
 
 function NewRound(props: NewRoundProps) {
@@ -163,7 +163,6 @@ function ActiveRound({
   playAgain,
   bests,
   bestsSettled,
-  username,
   questions,
   resumed,
 }: NewRoundProps & { questions: readonly Question[]; resumed?: PlayingRound }) {
@@ -190,15 +189,14 @@ function ActiveRound({
 
   // The round is kept in this tab after every change (ADR 0029), so a player who leaves
   // comes back to it. Its player is whoever was last logged in while playing it: one who
-  // logs in mid-round takes it over, one who logs out still has it. Once finished, it is
+  // logs in mid-round takes it over, one whose login ends still has it. Once finished, it is
   // no longer kept as a round to go on with (a logged-out player's results are kept by
   // RoundSaveNote, whose effect runs first).
-  const owner = useRef(resumed?.owner);
+  const owner = useOwner(resumed?.owner);
   useEffect(() => {
-    if (username !== undefined) owner.current = username;
     if (state.phase === 'finished') clearPlayingRound(roundId);
-    else keepPlayingRound(roundId, state, owner.current);
-  }, [roundId, state, username]);
+    else keepPlayingRound(roundId, state, owner);
+  }, [roundId, state, owner]);
 
   // Leaving while a question is asked stops its clock (ADR 0029): the time is noted for
   // the next visit. Leaving is this round going off screen (another page) or the page
@@ -207,14 +205,14 @@ function ActiveRound({
   // notes the time too, in case the browser discards it (a phone does, without
   // `pagehide`): then the reload leaves out the time from hiding. Shown again, it goes on
   // counting as before, and the note is taken back.
-  const latest = useRef(state);
+  const latest = useRef({ state, owner });
   useEffect(() => {
-    latest.current = state;
+    latest.current = { state, owner };
   });
   useEffect(() => {
     let leftAt: number | undefined;
     const leave = () => {
-      if (latest.current.phase !== 'asking') return;
+      if (latest.current.state.phase !== 'asking') return;
       leftAt = Date.now();
       markRoundLeft(roundId, leftAt);
     };
@@ -225,9 +223,9 @@ function ActiveRound({
     };
     const hide = () => {
       if (document.visibilityState === 'hidden') {
-        if (latest.current.phase === 'asking') markRoundLeft(roundId, Date.now());
+        if (latest.current.state.phase === 'asking') markRoundLeft(roundId, Date.now());
       } else {
-        keepPlayingRound(roundId, latest.current, owner.current);
+        keepPlayingRound(roundId, latest.current.state, latest.current.owner);
       }
     };
     window.addEventListener('pagehide', leave);
@@ -241,12 +239,14 @@ function ActiveRound({
     };
   }, [roundId]);
 
+  const ownerLeft = useOwnerLeft(owner);
   const result = roundResult(state);
   if (result) {
     return (
       <ResultsView
         roundId={roundId}
         result={result}
+        owner={owner}
         mode={mode}
         data={data}
         bests={bests}
@@ -256,6 +256,10 @@ function ActiveRound({
     );
   }
 
+  if (ownerLeft) {
+    const start = { pathname: `/games/${gameIdOf(mode.id)}`, search: roundSearchFor(config) };
+    return <Navigate to={start} replace />;
+  }
   return (
     <RoundQuestion
       state={state}
