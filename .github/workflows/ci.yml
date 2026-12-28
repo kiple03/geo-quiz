@@ -82,6 +82,45 @@ jobs:
       - name: Verify
         run: ./mvnw -B verify
 
+  # Tries the images as the server runs them (ADR 0072): starts them with the real deploy.sh, then
+  # plays in a browser and asks every address of the API. See deploy/check/.
+  site:
+    name: site (images, pages, API)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the scripts and this workflow
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo koalaman/shellcheck:v0.11.0 deploy/*.sh deploy/check/*.sh
+          docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.9
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: deploy/check/package-lock.json
+
+      - name: Build the images
+        run: |
+          docker build --quiet -f deploy/backend/Dockerfile -t ghcr.io/kiple03/geo-quiz-backend:check . &
+          docker build --quiet -f deploy/web/Dockerfile --build-arg SITE_URL=https://localhost \
+            -t ghcr.io/kiple03/geo-quiz-web:check .
+          wait $!
+
+      - name: Start them like the server does
+        run: deploy/check/start.sh check "$RUNNER_TEMP/server"
+
+      - name: Try the pages and the API
+        working-directory: deploy/check
+        run: npm ci && npm run check
+
+      # Only the made-up player of the check is in it.
+      - name: Show the backend's log
+        if: failure()
+        run: docker logs --tail 200 paper-globe-backend-1
+
   # Puts main on the hosted site (ADR 0033, docs/hosting.md): builds the images, starts them
   # on the server, and goes back to the last version that worked if these don't. Off until
   # the repository variable DEPLOY_ENABLED is true. Runs on main wait for each other (the
@@ -89,7 +128,7 @@ jobs:
   # that version back (GitHub allows it for 30 days).
   deploy:
     name: deploy
-    needs: [frontend, backend]
+    needs: [frontend, backend, site]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -133,7 +172,7 @@ jobs:
       # The server pulls with this run's token, which stops working when the run ends.
       - name: Deploy
         run: |
-          scp -q deploy/compose.yaml deploy/deploy.sh deploy/backup.sh deploy/names.sh deploy/voyage.sh "$SERVER:/opt/paper-globe/incoming/"
+          scp -q deploy/compose.yaml deploy/deploy.sh deploy/backup.sh deploy/names.sh deploy/voyage.sh deploy/watch.sh "$SERVER:/opt/paper-globe/incoming/"
           ssh "$SERVER" docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$REGISTRY_TOKEN"
           # shellcheck disable=SC2029 # the tag is meant to be filled in here
           ssh "$SERVER" bash /opt/paper-globe/incoming/deploy.sh "$IMAGE_TAG"
