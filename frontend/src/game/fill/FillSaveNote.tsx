@@ -9,6 +9,7 @@ import { ordinal } from '../../screens/format';
 import { durationOf, type FillGame } from './fillGame';
 import { fillBoardName, fillIdOf } from './fillSettings';
 import { markShownSaved } from '../shownResults';
+import { askPlaceOnce } from '../askPlaceOnce';
 import { dropKeptFill, keepFinishedFill } from './keptGame';
 
 interface FillSaveNoteProps {
@@ -95,7 +96,7 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
   useEffect(() => {
     if (offerLogin) keepFinishedFill(game, resultId, owner);
   }, [offerLogin, game, resultId, owner]);
-  const wouldBe = useWouldBe(offerLogin, game);
+  const wouldBe = useWouldBe(offerLogin, resultId, game);
 
   function retry() {
     setSave({ status: 'saving' });
@@ -166,7 +167,7 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
 }
 
 /** The rank the game would have on its board; null while not known. */
-function useWouldBe(ask: boolean, game: FillGame) {
+function useWouldBe(ask: boolean, id: string, game: FillGame) {
   const api = useFillResultsApi();
   const [rank, setRank] = useState<number | null>(null);
   const found = game.found.length;
@@ -175,7 +176,7 @@ function useWouldBe(ask: boolean, game: FillGame) {
   useEffect(() => {
     if (!ask) return;
     let current = true;
-    api.wouldRank({ region, hard }, { found, durationMs }).then(
+    askPlaceOnce(id, () => api.wouldRank({ region, hard }, { found, durationMs })).then(
       (answer) => {
         if (current) setRank(answer);
       },
@@ -184,7 +185,7 @@ function useWouldBe(ask: boolean, game: FillGame) {
     return () => {
       current = false;
     };
-  }, [api, ask, region, hard, found, durationMs]);
+  }, [api, ask, id, region, hard, found, durationMs]);
   return rank;
 }
 

@@ -17,7 +17,7 @@ finished logged out are not saved. The privacy page promised "no visitor statist
   it can't tell one person from another, now or later.
 - **Counted from requests the game makes anyway**, so there is no request, script or third party for it:
   - a visit is `GET /api/session?visit=true`, which the site asks once when it opens. The same call after
-    logging out has no `visit`.
+    logging out, or asked again while the first may still be answered, has no `visit`.
   - a game finished logged out is the question for the place it would have (`/api/leaderboards/*/place`),
     or the voyage's round sent (`POST /api/voyage/round`). A browser sends a logged-out voyage again on
     every visit that day; from the second time it says `?again=true`, and it isn't counted.
@@ -36,7 +36,7 @@ personal data for a number that isn't needed.
 
 - **Positive:** No consent question, no cost, and almost no load.
 - **Negative:** Visits are page loads: a reload is one more. The numbers are close, not exact: anyone can
-  call the API (within its rate limits), results shown again after a reload are counted again, and a round
+  call the API (within its rate limits), results shown again after a reload (not with Back) are counted again, and a round
   finished logged out and then saved by logging in is in both numbers.
 - Logged-out games on no board are missing: with territories, several regions, and "Find it" in States and
   counties. So is a Fill the map game with nothing found.

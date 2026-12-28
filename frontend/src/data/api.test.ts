@@ -123,6 +123,28 @@ describe('authApi', () => {
     await expect(authApi.getSession()).resolves.toBeNull();
   });
 
+  it('tells the server once that the site was opened, unless it never heard it (ADR 0070)', async () => {
+    vi.resetModules();
+    const { authApi: opened } = await import('./auth');
+    fetchMock.mockRejectedValueOnce(new TypeError('Down'));
+    await expect(opened.getSession()).rejects.toMatchObject({ reachedApi: false });
+    // Slow to answer: asked again meanwhile, it is the same visit.
+    let resolve!: (response: Response) => void;
+    fetchMock.mockReturnValueOnce(new Promise((settle) => (resolve = settle)));
+    const first = opened.getSession();
+    fetchMock.mockImplementation(() => Promise.resolve(json({ user: null })));
+    await opened.getSession();
+    resolve(json({ user: null }));
+    await first;
+    await opened.getSession();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/api/session?visit=true',
+      '/api/session?visit=true',
+      '/api/session',
+      '/api/session',
+    ]);
+  });
+
   it('rejects a session answer in the wrong shape as unreachable', async () => {
     fetchMock.mockResolvedValue(json({ something: 'else' }));
     await expect(authApi.getSession()).rejects.toMatchObject({ reachedApi: false });

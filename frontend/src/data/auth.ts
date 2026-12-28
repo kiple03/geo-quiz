@@ -33,10 +33,21 @@ export interface AuthApi {
   deleteAccount(password: string): Promise<void>;
 }
 
+/** Whether the server has been told, or is being told, that the site was opened. */
+let visitTold = false;
+
 export const authApi: AuthApi = {
   async getSession() {
-    // Asked once, when the site is opened: the server counts it as a visit (ADR 0070).
-    const body = await apiFetch('/session?visit=true');
+    // Asked when the site opens: the server counts it as a visit (ADR 0070). Asked again while
+    // that one may still be answered, it is the same visit.
+    const isVisit = !visitTold;
+    visitTold = true;
+    const body = await apiFetch(isVisit ? '/session?visit=true' : '/session').catch(
+      (error: unknown) => {
+        if (isVisit) visitTold = false;
+        throw error;
+      },
+    );
     if (typeof body === 'object' && body !== null && 'user' in body) {
       if (body.user === null) return null;
       if (isUser(body.user)) return sessionUser(body.user);
