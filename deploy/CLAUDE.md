@@ -13,6 +13,7 @@ CI also runs monthly, which redeploys `main` with fresh images.
 - The site's files are compressed when the image is built (`compress.mjs`), never per visitor: that took more memory
   than the server has with a few hundred players at once.
 - The repository and its job logs are public: a deploy prints no log lines of the server, nor the heartbeats' addresses.
+- HTTP/3 is off (ADR 0081). curl and most tools never used it, so they don't show what a browser on it meets.
 - Caddy must stay on the host's network and the backend on `127.0.0.1` only: the rate limits trust the address Caddy
   passes on (ADR 0015, `HostedSiteTests`).
 - A new setting goes in `application-prod.properties`, `compose.yaml`, `.env.example` and the server's `.env`, the last

@@ -4,6 +4,12 @@
 	# Nothing changes the configuration while Caddy runs.
 	admin off
 
+	# No HTTP/3: single connections got stuck without an answer (ADR 0081). Alt-Svc below makes
+	# browsers forget that the site had it.
+	servers {
+		protocols h1 h2
+	}
+
 	# Caddy's other messages, e.g. about a request that failed: without headers, like the
 	# access log below.
 	log {
@@ -32,6 +38,8 @@
 		>X-Frame-Options "DENY"
 		>Referrer-Policy "same-origin"
 		>Permissions-Policy "camera=(), geolocation=(), microphone=()"
+		# Browsers remember for 30 days that the site had HTTP/3, and would go on trying it.
+		Alt-Svc "clear"
 		-Server
 	}
 	import csp.caddy
