@@ -39,7 +39,7 @@ interface LetterPlayProps {
   letters: readonly Letter[];
   letter: Letter;
   results: LetterResults;
-  /** The logged-in player, if known. */
+  /** Whose the letter is: the logged-in player's, if known. */
   player: string | undefined;
   /** So many countries of a letter are found now. */
   onFound: (letter: string, found: number) => void;
@@ -211,7 +211,15 @@ function LetterPlay(props: LetterPlayProps) {
       return;
     }
     const next = addCountry(game, id, total);
-    change({ game: next, ringed: id, text: '', waits: false, message: { kind: 'found', name } });
+    change({
+      game: next,
+      ringed: id,
+      text: '',
+      waits: false,
+      message: { kind: 'found', name },
+      // A name that waited may end the letter behind a question: there is nothing left to ask.
+      asking: next.end ? null : asking,
+    });
     onFound(letter.letter, next.found.length);
     if (next.end) onFinished();
     globeRef.current?.turnTo(id);

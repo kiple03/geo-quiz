@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useState } from 'react';
 import { useAuth } from '../../auth/authContext';
 import { ApiError } from '../../data/api';
+import type { SessionUser } from '../../data/auth';
 import type { LetterResult, LetterResultsApi } from '../../data/letterResults';
 import { useLetterResultsApi } from '../../data/letterResultsContext';
 import type { Letter } from '../../data/letters';
@@ -9,8 +10,18 @@ import { dropSentLetters, keepLetter, keptLetters, type Counts } from './keptLet
 /** The player's letters: those with a country found, by letter. */
 export type LetterResults = ReadonlyMap<string, LetterResult>;
 
-/** What the server last said, so that going to a letter and back shows it at once. */
-const lastSeen = new WeakMap<LetterResultsApi, { username: string; saved: LetterResult[] }>();
+/**
+ * What the server last said, so that going to a letter and back shows it at once. By login, not by
+ * name: a new account may have the name of a deleted one (ADR 0016).
+ */
+const lastSeen = new WeakMap<SessionUser, Saved>();
+
+interface Saved {
+  saved: LetterResult[];
+  /** Which question this answers: a slow answer to an older one never replaces it. */
+  asked: number;
+}
+let asked = 0;
 
 /**
  * The player's letters (ADR 0077): the server's, and what it doesn't have yet. Opening a page of
@@ -20,53 +31,55 @@ const lastSeen = new WeakMap<LetterResultsApi, { username: string; saved: Letter
 export function useLetterResults(letters: readonly Letter[] | null) {
   const { state: auth, sessionExpired } = useAuth();
   const api = useLetterResultsApi();
-  const username = auth.status === 'user' ? auth.user.username : undefined;
-  const [server, setServer] = useState<{
-    username: string;
-    saved: LetterResult[];
-    failed?: boolean;
-  } | null>(() => lastSeen.get(api) ?? null);
+  const user = auth.status === 'user' ? auth.user : null;
+  const username = user?.username;
+  /** Whose the letter being played is: still the player's if their login ends meanwhile. */
+  const [owner, setOwner] = useState(username);
+  if (username !== undefined && owner !== username) setOwner(username);
+  const [server, setServer] = useState<{ user: SessionUser; failed: boolean } | null>(null);
   /** What is kept in the browser is read anew. */
   const [, readAgain] = useReducer((n: number) => n + 1, 0);
 
   const send = useCallback(() => {
-    if (!letters || username === undefined) return;
-    saveAndRead(api, username, letters).then(
+    if (!letters || !user) return;
+    const mine = ++asked;
+    saveAndRead(api, user.username, letters).then(
       (saved) => {
-        lastSeen.set(api, { username, saved });
-        setServer({ username, saved });
+        if (mine > (lastSeen.get(user)?.asked ?? 0)) lastSeen.set(user, { saved, asked: mine });
+        setServer({ user, failed: false });
       },
       (error: unknown) => {
         if (isExpired(error)) sessionExpired();
-        setServer((now) =>
-          now?.username === username ? now : { username, saved: [], failed: true },
-        );
+        setServer({ user, failed: !lastSeen.has(user) });
       },
     );
-  }, [api, letters, username, sessionExpired]);
+  }, [api, letters, user, sessionExpired]);
 
   useEffect(() => send(), [send]);
 
   /** Notes a country found; `send` has the server know. */
   const keep = useCallback(
     (letter: string, found: number) => {
-      keepLetter(letter, found, username);
+      keepLetter(letter, found, owner);
       readAgain();
     },
-    [username],
+    [owner],
   );
 
-  const known = username === undefined || server?.username === username;
+  const saved = user ? lastSeen.get(user)?.saved : [];
+  const failed = user !== null && server?.user === user && server.failed;
+  // Once shown they stay: when it turns out late who is logged in, a letter may be under way.
+  const [shown, setShown] = useState(false);
+  const known = saved !== undefined || failed || shown;
   const ready = letters !== null && auth.status !== 'loading' && known;
-  const saved = username === undefined ? [] : (server?.saved ?? []);
-  const results = ready ? joined(saved, keptLetters(username), letters) : null;
+  if (ready && !shown) setShown(true);
+  const results = ready ? joined(saved ?? [], keptLetters(username), letters) : null;
   /** A letter ended: it is counted, and saved. */
   const finished = useCallback(() => {
     api.countGame().catch(() => undefined);
     send();
   }, [api, send]);
-  const failed = username !== undefined && server?.failed === true;
-  return { results, failed, keep, send, finished };
+  return { results, failed, owner, keep, send, finished };
 }
 
 const isExpired = (error: unknown) => error instanceof ApiError && error.status === 401;

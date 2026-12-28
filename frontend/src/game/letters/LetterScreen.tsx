@@ -1,5 +1,4 @@
 import { Navigate, useSearchParams } from 'react-router';
-import { useAuth } from '../../auth/authContext';
 import { useGameData } from '../../data/gameDataContext';
 import { lettersOf } from '../../data/letters';
 import CornerGlobe from '../../ui/CornerGlobe';
@@ -14,11 +13,10 @@ import { useLetterResults } from './useLetterResults';
 /** The page a letter of A to Z is played on (ADR 0077), `/play/a-to-z?letter=S`. */
 function LetterScreen() {
   const [searchParams] = useSearchParams();
-  const { state: auth } = useAuth();
   const dataState = useGameData(['world', 'letterArt']);
   const data = dataState.status === 'ready' ? dataState.data : null;
   const letters = data && lettersOf(data.countries);
-  const { results, keep, send, finished } = useLetterResults(letters);
+  const { results, owner, keep, send, finished } = useLetterResults(letters);
   const wanted = searchParams.get('letter')?.toUpperCase();
   const letter = letters?.find((entry) => entry.letter === wanted);
   if (letters && !letter) return <Navigate to={COLLECTION_PATH} replace />;
@@ -34,7 +32,7 @@ function LetterScreen() {
           letters={letters}
           letter={letter}
           results={results}
-          player={auth.status === 'user' ? auth.user.username : undefined}
+          player={owner}
           onFound={keep}
           onFinished={finished}
           onLeft={send}
