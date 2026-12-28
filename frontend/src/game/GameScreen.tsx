@@ -67,8 +67,8 @@ interface RoundScreenProps {
 }
 
 /**
- * The page of a round: its heading, "Leave round" and the round in its card. Shared with "Find
- * it" on counties and states (`areas/AreasScreen`).
+ * The page of a round: its heading, "Leave round" and the round in its card. Shared with
+ * finding counties and states (`areas/AreasScreen`).
  */
 export function RoundScreen({ mode, config, dataState }: RoundScreenProps) {
   const location = useLocation();

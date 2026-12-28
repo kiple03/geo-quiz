@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAreaData } from '../../data/areasData';
 import { useAreaResultsApi } from '../../data/areaResultsContext';
+import { LeaderboardsApiContext } from '../../data/leaderboardsContext';
 import { FillResultsApiContext } from '../../data/fillResultsContext';
 import { RoundsApiContext } from '../../data/roundsContext';
 import { warmPaper } from '../../map/paper/paperPress';
@@ -10,10 +11,10 @@ import { FillPage } from '../fill/FillScreen';
 import { RoundScreen } from '../GameScreen';
 import { areaRoundConfig, areaSettingsFromSearch, findModeId } from './areaGames';
 import { findModeFor } from './findMode';
-import { areaFillApi, areaRoundsApi } from './resultsApis';
+import { areaFillApi, areaPlacesApi, areaRoundsApi } from './resultsApis';
 
 /**
- * `/play/states-and-counties` (ADR 0069): Find it or Fill the map on the counties of Norway or
+ * `/play/states-and-counties` (ADR 0069): finding, or Fill the map, on the counties of Norway or
  * the states of the US. The pages of the countries' games, on other places and saved elsewhere.
  */
 function AreasScreen() {
@@ -23,6 +24,7 @@ function AreasScreen() {
   const dataState = useAreaData(country);
   const api = useAreaResultsApi();
   const rounds = useMemo(() => areaRoundsApi(api), [api]);
+  const places = useMemo(() => areaPlacesApi(api), [api]);
   const fill = useMemo(() => areaFillApi(api, country), [api, country]);
   const autoAdvanceMs = autoAdvanceFor(useSpeedrun().choice);
   const config = useMemo(
@@ -40,7 +42,13 @@ function AreasScreen() {
   }
   return (
     <RoundsApiContext value={rounds}>
-      <RoundScreen mode={findModeFor(findModeId(country))!} config={config} dataState={dataState} />
+      <LeaderboardsApiContext value={places}>
+        <RoundScreen
+          mode={findModeFor(findModeId(country))!}
+          config={config}
+          dataState={dataState}
+        />
+      </LeaderboardsApiContext>
     </RoundsApiContext>
   );
 }

@@ -1,7 +1,4 @@
-import type { To } from 'react-router';
-import type { AreaCountry } from '../../data/areas';
 import type { LeaderboardEntry } from '../../data/leaderboards';
-import { AREAS_ID, areaSearchFor } from '../../game/areas/areaGames';
 import { ApiError } from '../../data/api';
 
 /** Router state from a game's boards back to the first page: its card gets the focus back. */
@@ -22,12 +19,6 @@ export function errorMessage(error: unknown, what: 'leaderboard' | 'leaderboards
   }
   return `Something went wrong loading the ${what}.`;
 }
-
-/** The one leaderboard of "States and counties", on a country. */
-export const areaBoardLink = (country: AreaCountry): To => ({
-  pathname: `/leaderboard/${AREAS_ID}`,
-  search: areaSearchFor({ country, game: 'fill' }),
-});
 
 /** How many of a board a card shows. */
 export const TOP = 3;

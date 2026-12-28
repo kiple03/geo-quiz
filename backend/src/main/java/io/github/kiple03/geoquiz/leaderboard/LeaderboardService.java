@@ -32,7 +32,7 @@ public class LeaderboardService implements BoardPlaces {
   static final int QUESTIONS = 10;
 
   /** Rounds faster than this per question are saved but not ranked. */
-  static final Duration MIN_TIME_PER_QUESTION = Duration.ofMillis(500);
+  public static final Duration MIN_TIME_PER_QUESTION = Duration.ofMillis(500);
 
   /** How many entries a board shows. */
   static final int TOP = 20;

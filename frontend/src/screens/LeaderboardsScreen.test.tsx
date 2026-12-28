@@ -68,7 +68,7 @@ describe('LeaderboardsScreen (ADR 0063)', () => {
     expect(boards).toHaveBeenCalledOnce();
     expect(
       screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
-    ).toEqual(games.map(({ title }) => title));
+    ).toEqual(games.map(({ id, title }) => (id === 'areas' ? `${title} Find the county` : title)));
     expect(rows('Find the country')).toEqual(['1 ann (you) 0:23.4', '2 Bo 0:30.0']);
     expect(rows('Capitals')).toEqual([
       '1 Olle 9/10 · 0:52.6',

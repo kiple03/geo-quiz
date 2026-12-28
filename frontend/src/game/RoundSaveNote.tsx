@@ -8,10 +8,10 @@ import type { GlobeChanges } from '../data/progress';
 import type { BoardPlace } from '../data/rounds';
 import { useRoundsApi } from '../data/roundsContext';
 import { ordinal } from '../screens/format';
-import { areaOfMode } from './areas/areaGames';
+import { areaOfMode, AREA_WORDS } from './areas/areaGames';
 import { askPlaceOnce } from './askPlaceOnce';
 import { regionsLabel } from './regions';
-import { DEFAULT_QUESTION_COUNT, type RoundResult } from './engine/types';
+import { DEFAULT_QUESTION_COUNT, type RoundConfig, type RoundResult } from './engine/types';
 import { clearPendingRound, keepPendingRound } from './pendingRound';
 import { markShownSaved } from './shownResults';
 
@@ -110,6 +110,8 @@ function RoundSaveNote({
   }, [offerLogin, roundId, result, owner]);
   const wouldBe = useWouldBe(offerLogin, roundId, result);
 
+  const board = boardName(result.config);
+
   function retry() {
     // "Try again" is about to disappear: keep focus on the note instead of the page.
     noteRef.current?.focus();
@@ -124,7 +126,7 @@ function RoundSaveNote({
       {save.status === 'saved' && (
         <>
           Saved to <Link to="/scores">your scores</Link>.
-          {save.place?.thisRound && <> {placeText(save.place)}</>}
+          {save.place?.thisRound && <> {placeText(save.place, board)}</>}
           {result.config.territories && <> With territories, it’s on no leaderboard.</>}
         </>
       )}
@@ -155,8 +157,7 @@ function RoundSaveNote({
         <>
           {wouldBe !== null && (
             <>
-              That would put you <strong>{ordinal(wouldBe)}</strong> on{' '}
-              {boardName(result.config.regions[0] ?? null)}.{' '}
+              That would put you <strong>{ordinal(wouldBe)}</strong> on {board}.{' '}
             </>
           )}
           <Link to="/login" state={authLinkState(location)}>
@@ -177,9 +178,12 @@ function RoundSaveNote({
   );
 }
 
-/** "the Europe leaderboard"; a null region is the whole world. */
-const boardName = (region: string | null) =>
-  `the ${region === null ? 'world' : regionsLabel([region])} leaderboard`;
+/** "the Europe leaderboard", "the world leaderboard", "the Norway leaderboard". */
+function boardName({ modeId, regions }: RoundConfig) {
+  const country = areaOfMode(modeId);
+  const where = country ? AREA_WORDS[country].label : (regionsLabel(regions) ?? 'world');
+  return `the ${where} leaderboard`;
+}
 
 /**
  * The rank the round would have if it were saved; null while not asked or not known, and
@@ -190,10 +194,12 @@ function useWouldBe(ask: boolean, id: string, { config, score, total, durationMs
   const api = useLeaderboardsApi();
   const [rank, setRank] = useState<number | null>(null);
   const { modeId, answerMethod, regions, territories } = config;
-  // Rounds with territories are on no board (ADR 0046), nor are those on counties or states
-  // (ADR 0069).
+  // Rounds with territories are on no board (ADR 0046). One on counties or states always asks
+  // them all (ADR 0069).
   const onABoard =
-    regions.length <= 1 && !territories && !areaOfMode(modeId) && total === DEFAULT_QUESTION_COUNT;
+    regions.length <= 1 &&
+    !territories &&
+    (total === DEFAULT_QUESTION_COUNT || areaOfMode(modeId) !== undefined);
   const region = regions[0] ?? null;
   useEffect(() => {
     if (!ask || !onABoard) return;
@@ -215,10 +221,10 @@ function useWouldBe(ask: boolean, id: string, { config, score, total, durationMs
  * Where the saved round put the player on its board (ADR 0022): "That puts you 4th on
  * the Europe leaderboard." Not said when an earlier round of theirs ranks higher (ADR 0063).
  */
-function placeText(place: BoardPlace) {
+function placeText(place: BoardPlace, board: string) {
   return (
     <>
-      That puts you <strong>{ordinal(place.rank)}</strong> on {boardName(place.region)}.
+      That puts you <strong>{ordinal(place.rank)}</strong> on {board}.
     </>
   );
 }

@@ -10,6 +10,7 @@ import io.github.kiple03.geoquiz.area.AreaRequests.AreaSummary;
 import io.github.kiple03.geoquiz.area.AreaRequests.FoundRequest;
 import io.github.kiple03.geoquiz.area.AreaRequests.SaveFillRequest;
 import io.github.kiple03.geoquiz.area.AreaRequests.SaveFindRequest;
+import io.github.kiple03.geoquiz.leaderboard.LeaderboardService;
 import io.github.kiple03.geoquiz.round.AnswerRequest;
 import io.github.kiple03.geoquiz.web.InvalidFieldsException;
 import java.sql.ResultSet;
@@ -29,10 +30,10 @@ import org.springframework.jdbc.core.simple.JdbcClient.StatementSpec;
 import org.springframework.stereotype.Service;
 
 /**
- * The saved games of "States and counties", bests and the one leaderboard (ADR 0069): Fill the map,
- * a list per country, by most found, then the time in tenths of a second (as shown), then the first
- * saved. Apart from the countries' rounds, maps, boards and globes. The player is the account id
- * from the session (ADR 0016), never a name.
+ * The saved games of "States and counties", bests and the one leaderboard (ADR 0069): finding (ADR
+ * 0075), a list per country, by most right, then the time in tenths of a second (as shown), then
+ * the first saved. Apart from the countries' rounds, maps, boards and globes. The player is the
+ * account id from the session (ADR 0016), never a name.
  */
 @Service
 class AreaService {
@@ -77,7 +78,7 @@ class AreaService {
   }
 
   /**
-   * Checks and saves a round of Find it, scored and timed here from its answers.
+   * Checks and saves a round of finding, scored and timed here from its answers.
    *
    * @throws InvalidFieldsException if it breaks {@link AreaRules}
    */
@@ -241,20 +242,20 @@ class AreaService {
   }
 
   /**
-   * Each player's best map of a country, ranked, as Fill the map's boards (ADR 0054): only maps of
-   * as many places as the country has today, and none faster than the least gap per place found.
-   * {@code :shownAnyway} is an account on it even if hidden (-1: none), so a hidden player can be
-   * told the place they would have.
+   * Each player's best round of finding in a country, ranked: only rounds of as many places as the
+   * country has today, and none faster than the countries' boards allow per question. {@code
+   * :shownAnyway} is an account on it even if hidden (-1: none), so a hidden player can be told the
+   * place they would have.
    */
   private static final String RANKED =
       """
       WITH best AS (
         SELECT DISTINCT ON (a.user_id)
-               a.user_id, u.username, a.score, a.total, a.duration_ms,
+               a.user_id, u.username, a.score, a.total, a.duration_ms, a.client_result_id,
                round(a.duration_ms / 100.0) AS tenths, a.saved_at, a.id
         FROM area_results a JOIN users u ON u.id = a.user_id
-        WHERE a.country = :country AND a.game = 'fill' AND a.total = :total AND a.score > 0
-          AND a.duration_ms >= a.score * :minGap
+        WHERE a.country = :country AND a.game = 'find' AND a.total = :total
+          AND a.duration_ms >= :minDuration
           AND (NOT u.hidden_from_leaderboards OR u.id = :shownAnyway)
         ORDER BY a.user_id, a.score DESC, tenths, a.saved_at, a.id
       ),
@@ -267,13 +268,18 @@ class AreaService {
       )
       """;
 
-  /** A query on a country's {@link #RANKED} maps, with the parameters every such query has. */
+  /** A query on a country's {@link #RANKED} rounds, with the parameters every such query has. */
   private StatementSpec ranked(String country, long shownAnyway, String query) {
     return jdbc.sql(RANKED + query)
         .param("country", country)
         .param("total", rules.totalIn(country))
-        .param("minGap", AreaRules.MIN_GAP_MS)
+        .param("minDuration", minDurationMs(country))
         .param("shownAnyway", shownAnyway);
+  }
+
+  /** Faster rounds are saved but not ranked. */
+  private long minDurationMs(String country) {
+    return LeaderboardService.MIN_TIME_PER_QUESTION.toMillis() * rules.totalIn(country);
   }
 
   private void requireCountry(String country) {
@@ -323,47 +329,56 @@ class AreaService {
     return new AreaBoard(entries, you, players);
   }
 
-  /** Whether the leaderboard ranks the game: a map of the country's size today. */
+  /** Whether the leaderboard ranks the game: a round of the country's size today. */
   boolean isRanked(AreaSummary result) {
-    return result.game().equals(FILL) && result.total() == rules.totalIn(result.country());
+    return result.game().equals(FIND) && result.total() == rules.totalIn(result.country());
   }
 
   /**
-   * The player's place on the country's leaderboard after saving a map; empty for a game that isn't
-   * ranked. A hidden player gets the place they would have.
+   * The player's place on the country's leaderboard after saving a round; empty for a game that
+   * isn't ranked. A hidden player gets the place they would have.
    */
   Optional<AreaPlace> placeOf(long userId, AreaSummary result) {
     if (!isRanked(result)) return Optional.empty();
-    return ranked(result.country(), userId, "SELECT rank, players FROM ranked WHERE user_id = :me")
+    return ranked(
+            result.country(),
+            userId,
+            "SELECT rank, players, client_result_id FROM ranked WHERE user_id = :me")
         .param("me", userId)
-        .query((rs, row) -> new AreaPlace(rs.getInt("rank"), rs.getInt("players")))
+        .query((rs, row) ->
+            new AreaPlace(
+                rs.getInt("rank"),
+                rs.getInt("players"),
+                result.id().equals(rs.getObject("client_result_id", UUID.class))))
         .optional();
   }
 
   /**
-   * The rank a map nobody saved would have (ADR 0040), for a logged-out player. The browser's word:
-   * nothing is stored.
+   * The rank a round nobody saved would have (ADR 0040), for a logged-out player. The browser's
+   * word: nothing is stored.
    *
-   * @return null when the map is too fast to be ranked
+   * @return null when the round is too fast to be ranked, and for a map, which is on no leaderboard
    */
-  Integer rankFor(String country, Integer found, Long durationMs) {
+  Integer rankFor(String country, String game, Integer score, Long durationMs) {
     requireCountry(country);
+    if (game.equals(FILL)) return null;
+    if (!game.equals(FIND)) throw new InvalidFieldsException(Map.of("game", "is not a game"));
     int total = rules.totalIn(country);
-    if (found == null || found < 1 || found > total) {
-      throw new InvalidFieldsException(Map.of("found", "must be from 1 to " + total));
+    if (score == null || score < 0 || score > total) {
+      throw new InvalidFieldsException(Map.of("score", "must be from 0 to " + total));
     }
     if (durationMs == null || durationMs < 0) {
       throw new InvalidFieldsException(Map.of("durationMs", "must be 0 or more"));
     }
-    if (durationMs < found * AreaRules.MIN_GAP_MS) return null;
+    if (durationMs < minDurationMs(country)) return null;
     return ranked(
             country,
             -1L,
             """
             SELECT count(*) + 1 FROM ranked
-            WHERE score > :found OR (score = :found AND tenths < round(:durationMs / 100.0))
+            WHERE score > :score OR (score = :score AND tenths < round(:durationMs / 100.0))
             """)
-        .param("found", found)
+        .param("score", score)
         .param("durationMs", durationMs)
         .query(Integer.class)
         .single();
