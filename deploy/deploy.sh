@@ -114,7 +114,9 @@ deploy() {
   echo "Running $tag"
 
   # Images of versions long gone; the ones in use stay.
-  docker image prune --all --force --filter until=336h >/dev/null || true
+  # Not on a computer that only tries the site (check/start.sh): it can have others.
+  [[ -n "${KEEP_IMAGES:-}" ]] ||
+    docker image prune --all --force --filter until=336h >/dev/null || true
 
   # Shown as a warning on the job: a backup that stopped working is easy to miss.
   if [[ -n "$good" && -z "$(find . -maxdepth 1 -name .last-backup -mtime -2)" ]]; then

@@ -117,7 +117,11 @@ async function playRound(page, seen) {
   seen.where = 'playing a round';
   const saved = page.waitForResponse(
     (response) => response.url() === `${SITE}/api/rounds` && response.request().method() === 'POST',
+    // From the first question on, so longer than for one step.
+    { timeout: 90_000 },
   );
+  // Handled below; if the round gets stuck before that, its own error is the one to show.
+  saved.catch(() => {});
   for (let question = 1; question <= 10; question++) {
     await page.getByText(`Question ${question} of 10`).first().waitFor({ state: 'attached' });
     // Slower than the fastest round that a leaderboard takes.

@@ -33,23 +33,39 @@ report() {
 
 # A Docker that hangs must not keep the deploy's lock.
 docker() { timeout 90 docker "$@"; }
+# Docker calls a container that keeps crashing "starting" each time it tries again: so also one that
+# Docker started again since the last look is down.
 state() {
-  docker inspect --format '{{if .State.Running}}{{.State.Health.Status}}{{else}}stopped{{end}}' \
-    "paper-globe-$1-1" 2>/dev/null || echo missing
+  local id restarts status before
+  read -r id restarts status < <(docker inspect --format \
+    '{{.Id}} {{.RestartCount}} {{if .State.Restarting}}crashing{{else if .State.Running}}{{.State.Health.Status}}{{else}}stopped{{end}}' \
+    "paper-globe-$1-1" 2>/dev/null) || status=missing
+  before="$(cat ".watch/seen-$1" 2>/dev/null || true)"
+  echo "$id $restarts" >".watch/seen-$1"
+  if [[ "${before% *}" == "$id" && -n "$id" ]] && ((restarts > ${before#* })); then status=crashing; fi
+  echo "$status"
+}
+# How many checks in a row something was so: counted in a file, from 0 again when it isn't.
+in_a_row() {
+  local count=0
+  if "${@:2}"; then count=$(($(cat ".watch/$1" 2>/dev/null || echo 0) + 1)); fi
+  echo "$count" | tee ".watch/$1"
 }
 
 down=''
+declare -A states
 for service in db backend web; do
   now="$(state "$service")"
+  states[$service]="$now"
   [[ "$now" == healthy || "$now" == starting ]] || down+="$service is $now. "
 done
-checks=0
-[[ -z "$down" ]] || checks=$(($(cat .watch/down 2>/dev/null || echo 0) + 1))
-echo "$checks" >.watch/down
+checks="$(in_a_row down test -n "$down")"
+is_stuck() { [[ "${states[backend]}" == unhealthy && "${states[db]}" == healthy ]]; }
+stuck="$(in_a_row stuck is_stuck)"
 
 # Only one that runs but doesn't answer. One that was stopped by hand stays so, and without the
 # database a new start changes nothing.
-if [[ "$down" == 'backend is unhealthy. ' ]] && ((checks >= STUCK_CHECKS)); then
+if ((stuck >= STUCK_CHECKS)); then
   find .watch -name 'restart-*' -mmin +60 -delete
   if (($(find .watch -name 'restart-*' | wc -l) < RESTARTS_AN_HOUR)); then
     # Java writes what each of its threads was doing to the log: the way to the cause.
@@ -57,7 +73,7 @@ if [[ "$down" == 'backend is unhealthy. ' ]] && ((checks >= STUCK_CHECKS)); then
     sleep 2
     # Before the restart: one that fails counts too.
     touch ".watch/restart-$(date +%s)"
-    echo 0 >.watch/down
+    echo 0 | tee .watch/down >.watch/stuck
     docker restart -t 20 paper-globe-backend-1 >/dev/null || true
     report 'The backend was stuck and has been started again.'
     exit 0

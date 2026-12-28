@@ -23,4 +23,4 @@ SETTINGS
 
 # deploy.sh asks for the page with curl, which can't know this certificate.
 echo insecure >"$folder/.curlrc"
-CURL_HOME="$(cd "$folder" && pwd)" bash "$folder/incoming/deploy.sh" "$tag"
+KEEP_IMAGES=1 CURL_HOME="$(cd "$folder" && pwd)" bash "$folder/incoming/deploy.sh" "$tag"
