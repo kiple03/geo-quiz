@@ -1,6 +1,7 @@
 # States and counties (ADR 0069)
 
-Norway's counties and the US states, in two games: find it, and fill the map. Not in the registry nor in `homeTiles`.
+Norway's counties and the US states, in two games: find it, and fill the map. A game of its own
+(`OwnGame` in `game/games.ts`), in a group that is `apart`: no mountain on the leaderboards.
 Settings in the URL: `country=us`, `game=find` (`areaGames.ts`).
 
 - It plays with the countries' own screens (`FillPage`, `RoundScreen`), through adapters: `areaGameData` makes the places

@@ -68,10 +68,10 @@ that is there rather than add one beside it.
 
 ## Rules that cross folders
 
-- **A new game mode** needs its folder and entry in `frontend/src/game/modes/registry.ts`, a tile in
-  `tiles.ts`, its id and methods in the backend's `round/GameModes` (or its rounds can't be saved;
-  `GameModesTests`), and its globe in `progress/GlobeGame`. `game/voyage/pickRound` takes two questions of every
-  mode, so a sixth one makes the voyage's round too long unless that is changed too.
+- **A new game** is its folder and an entry in `frontend/src/game/games.ts` (ADR 0074; the rest is in
+  `frontend/src/game/CLAUDE.md`). A mode also needs its id and methods in the backend's `round/GameModes` (or its
+  rounds can't be saved; `GameModesTests`), and its globe in `progress/GlobeGame`. The Daily voyage names its own
+  games (`game/voyage/pickRound`), so a new one isn't in it.
 - **Privacy page** (`PrivacyScreen`, ADR 0033): a promise. A new stored field, provider or keeping time
   changes it, and its date.
 - **The Daily voyage's days to come are secret.** Never put the real voyage, or a hint of it, in this

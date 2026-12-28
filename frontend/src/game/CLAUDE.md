@@ -6,8 +6,12 @@
 
 ## Modes and settings
 
-- A mode is a folder in `modes/`, an entry in `registry.ts` and a tile in `tiles.ts` (ADR 0024; reverse pairs
-  share one, neighbours differ in tint): nothing in the screens. The backend's part is in the root guide.
+- `games.ts` lists every game (ADR 0074), and the shared pages read it: never name a game in one of them.
+- A game of rounds is a mode's folder in `modes/`, an entry in `games.ts` (reverse pairs share one, neighbours differ
+  in tint) and a picture in `screens/leaderboard/scenes/pictures.ts`. The backend's part is in the root guide.
+- A game of its own (`OwnGame`) has instead its parts in `screens/gameParts.ts` and its screens in `app/gameScreens.ts`.
+  The typecheck fails while one is missing. Don't import a screen or a part into `games.ts`: the header and every page
+  load it, and `settings.ts` needs it, so it would be an import cycle too.
 - A filter for every mode goes in `setup.ts`, not in a mode.
 - Settings are in the URL (`settings.ts`), and written only when they aren't the default: `?region=`,
   `?answer=type` (the first of a mode's `answerMethods` is the default), `?territories=on`. The speedrun setting isn't.

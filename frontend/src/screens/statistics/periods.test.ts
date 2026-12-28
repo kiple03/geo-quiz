@@ -1,4 +1,5 @@
 import type { Statistics } from '../../data/statistics';
+import { games as allGames } from '../../game/games';
 import { gameModes } from '../../game/modes/registry';
 import { bandHeight, curveOf, FIGURES, formatCount, formatDay, gamesOf, totalOf } from './periods';
 
@@ -102,7 +103,8 @@ describe('gamesOf', () => {
       { title: 'Flags', loggedIn: 2, loggedOut: 3 },
       { title: 'Fill the map', loggedIn: 1, loggedOut: 0 },
     ]);
-    expect(games).toHaveLength(6);
+    // The voyage too.
+    expect(games).toHaveLength(allGames.length + 1);
   });
 
   it('has every game mode', () => {

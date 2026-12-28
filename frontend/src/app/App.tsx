@@ -1,13 +1,11 @@
 import { Route, Routes } from 'react-router';
-import AreasScreen from '../game/areas/AreasScreen';
-import AreasStartScreen from '../game/areas/AreasStartScreen';
-import FillScreen from '../game/fill/FillScreen';
-import FillStartScreen from '../game/fill/FillStartScreen';
+// First, as the order of the imports is the order of the stylesheets.
+import { gameScreens } from './gameScreens';
+import { ownGames } from '../game/games';
 import GameScreen from '../game/GameScreen';
 import StartScreen from '../game/start/StartScreen';
 import VoyageRoundScreen from '../game/voyage/VoyageRoundScreen';
 import AccountScreen from '../screens/AccountScreen';
-import AreasLeaderboard from '../screens/leaderboard/AreasLeaderboard';
 import ConfirmEmailScreen from '../screens/ConfirmEmailScreen';
 import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
 import LeaderboardScreen from '../screens/LeaderboardScreen';
@@ -24,8 +22,6 @@ import StatisticsScreen from '../screens/StatisticsScreen';
 import VoyageScreen from '../screens/VoyageScreen';
 import ScoresScreen from '../screens/ScoresScreen';
 import ScoresGameScreen from '../screens/scores/ScoresGameScreen';
-import AreasScoresScreen from '../screens/scores/AreasScoresScreen';
-import FillScoresScreen from '../screens/scores/FillScoresScreen';
 import ScoresRoundsScreen from '../screens/scores/ScoresRoundsScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import AppShell from './AppShell';
@@ -39,12 +35,19 @@ function App() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<MainMenu />} />
-        <Route path="games/fill-the-map" element={<FillStartScreen />} />
-        <Route path="games/states-and-counties" element={<AreasStartScreen />} />
+        {/* The games of their own (ADR 0074); a fixed path goes before one with `:modeId`. */}
+        {ownGames.map(({ id, page }) => {
+          const { Start, Play, Scores, Leaderboard } = gameScreens[id];
+          return (
+            <Route key={id}>
+              <Route path={`games/${page}`} element={<Start />} />
+              <Route path={`play/${page}`} element={<Play />} />
+              <Route path={`scores/${page}`} element={<Scores />} />
+              <Route path={`leaderboard/${page}`} element={<Leaderboard />} />
+            </Route>
+          );
+        })}
         <Route path="games/:modeId" element={<StartScreen />} />
-        {/* Games of their own, not modes (ADRs 0047, 0068, 0069). */}
-        <Route path="play/fill-the-map" element={<FillScreen />} />
-        <Route path="play/states-and-counties" element={<AreasScreen />} />
         <Route path="play/voyage" element={<VoyageRoundScreen />} />
         <Route path="play/:modeId" element={<GameScreen />} />
         <Route path="login" element={<LoginScreen />} />
@@ -53,8 +56,6 @@ function App() {
         <Route path="players/:username" element={<PlayerScreen />} />
         <Route path="scores" element={<ScoresScreen />} />
         <Route path="scores/rounds" element={<ScoresRoundsScreen />} />
-        <Route path="scores/fill-the-map" element={<FillScoresScreen />} />
-        <Route path="scores/states-and-counties" element={<AreasScoresScreen />} />
         <Route path="scores/:modeId" element={<ScoresGameScreen />} />
         <Route path="account" element={<AccountScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
@@ -63,7 +64,6 @@ function App() {
         <Route path="reset-password" element={<ResetPasswordScreen />} />
         <Route path="confirm-email" element={<ConfirmEmailScreen />} />
         <Route path="leaderboard" element={<LeaderboardsScreen />} />
-        <Route path="leaderboard/states-and-counties" element={<AreasLeaderboard />} />
         <Route path="leaderboard/:modeId" element={<LeaderboardScreen />} />
         <Route path="statistics" element={<StatisticsScreen />} />
         <Route path="voyage" element={<VoyageScreen />} />

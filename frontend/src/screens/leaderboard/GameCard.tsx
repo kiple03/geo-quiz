@@ -1,15 +1,16 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link, type To } from 'react-router';
+import type { Game } from '../../game/games';
 import RoughBorder from '../../ui/RoughBorder';
 import BoardList, { JoinRow } from './BoardList';
-import { TOP, type BoardGame, type CardBoard } from './boardsLinks';
+import { TOP, type CardBoard } from './boardsLinks';
 import { isPlayer } from './isPlayer';
 import GamePicture from './scenes/GamePicture';
 
 const EMPTY: CardBoard = { top: [], you: null };
 
 interface GameCardProps {
-  game: BoardGame;
+  game: Game;
   seed: number;
   /** Undefined while loading; null when it couldn't be loaded. */
   board: CardBoard | null | undefined;
