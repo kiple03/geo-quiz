@@ -102,12 +102,13 @@ public class ProgressService implements RoundProgress {
             .orElse(null);
     if (round == null) return changes;
     // Only the countries this round asked, and only the rounds up to it: its own answer is last.
+    // The player is a parameter, not this.user_id: with that PostgreSQL reads everybody's answers.
     jdbc.sql(
             """
             SELECT a.target_id, %s AS history
             FROM round_answers asked
             JOIN rounds this ON this.id = asked.round_id
-            JOIN %s ON a.user_id = this.user_id AND a.mode_id IN (:modes)
+            JOIN %s ON a.user_id = :userId AND a.mode_id IN (:modes)
                    AND a.target_id = asked.target_id
                    AND (a.saved_at, a.voyage, a.id) <= (this.saved_at, false, this.id)
             WHERE asked.round_id = :id
@@ -116,6 +117,7 @@ public class ProgressService implements RoundProgress {
             """
                 .formatted(HISTORY, ANSWERS))
         .param("id", round.id())
+        .param("userId", userId)
         .param("modes", GlobeGame.of(round.modeId()).modes)
         .query(rs -> {
           String id = rs.getString("target_id");

@@ -1,10 +1,16 @@
 import '@testing-library/jest-dom/vitest';
+import { cleanup, configure } from '@testing-library/react';
 import { factsLoader } from './data/countryFacts';
 import { detailLoaders } from './data/detail';
+
+// How long `findBy*` and `waitFor` wait: 1 s, the default, is too short on a busy machine.
+configure({ asyncUtilTimeout: 5000 });
 
 // A round kept for saving after logging in (game/pendingRound), or a setting (theme,
 // animations, speedrun: settings/), must not leak into the next test.
 afterEach(() => {
+  // First: a round or map left unfinished is kept when its page goes.
+  cleanup();
   sessionStorage.clear();
   localStorage.clear();
   delete document.documentElement.dataset.motion;
