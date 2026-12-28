@@ -149,6 +149,68 @@ describe('playing a letter', () => {
     expect(found()).toEqual(['Atlantis']);
   });
 
+  it('goes on when it turns out late who is logged in', async () => {
+    let online = false;
+    const getSession = () =>
+      online ? Promise.resolve({ username: 'Ann' }) : Promise.reject(new Error('Down'));
+    const mine = vi.fn(() => new Promise<never>(() => undefined));
+    const add = vi.fn(mine);
+    renderApp('/play/a-to-z?letter=A', {
+      loaders,
+      auth: { getSession },
+      letterResults: { mine, add },
+    });
+    await type('Atlantis');
+    online = true;
+    fireEvent.focus(window);
+    await waitFor(() => expect(add).toHaveBeenCalledWith({ A: 1 }));
+    expect(found()).toEqual(['Atlantis']);
+  });
+
+  it('keeps a player’s letter theirs when their login ends', async () => {
+    const expired = () => Promise.reject(new ApiError('Log in', { status: 401, reachedApi: true }));
+    const first = fakeLetterResultsApi([], totals);
+    const letterResults = { ...first, add: vi.fn(expired) };
+    renderApp('/play/a-to-z?letter=B', { loaders, auth: ann, letterResults });
+    await type('Betaland');
+    await userEvent.click(await screen.findByRole('button', { name: /^Play A/ }));
+    expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument();
+    await type('Atlantis');
+    expect(keptLetters('Ann')).toEqual({ A: 1, B: 1 });
+    expect(keptLetters('Bob')).toEqual({});
+  });
+
+  it('never lets a slow older answer replace a newer one', async () => {
+    let slow: (saved: []) => void = () => undefined;
+    const api = fakeLetterResultsApi([], totals);
+    const mine = vi.fn(api.mine).mockImplementationOnce(() => new Promise((done) => (slow = done)));
+    renderApp('/games/a-to-z', { loaders, auth: ann, letterResults: { ...api, mine } });
+    await waitFor(() => expect(mine).toHaveBeenCalled());
+    // Not known yet: the letter is played meanwhile, from another page of the game.
+    await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
+    keepLetter('B', 1, 'Ann');
+    // Pressed again, it goes back.
+    await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
+    expect(await cell('B, collected')).toBeInTheDocument();
+    await act(async () => slow([]));
+    await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
+    mine.mockImplementation(() => new Promise(() => undefined));
+    await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
+    expect(await cell('B, collected')).toBeInTheDocument();
+  });
+
+  it('ends though a question is open, which goes away', async () => {
+    const countGame = vi.fn(() => Promise.resolve());
+    renderApp('/play/a-to-z?letter=A', { loaders, letterResults: { countGame } });
+    await type('Atlantis');
+    await userEvent.click(screen.getByRole('button', { name: 'Give up' }));
+    await type('Alphaland');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Give up' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Play A again' })).toBeInTheDocument();
+    expect(countGame).toHaveBeenCalledTimes(1);
+  });
+
   it('leads to the collection for a letter no country begins with', async () => {
     renderApp('/play/a-to-z?letter=X', { loaders });
     expect(await cell('A, 2 countries')).toBeInTheDocument();

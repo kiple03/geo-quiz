@@ -36,7 +36,11 @@ describe('letters kept in the browser', () => {
   it('gives a new account nothing of a deleted one with its name', () => {
     keepLetter('S', 7, 'Ann');
     keepLetter('T', 2, undefined);
+    keepLetterGame({ letter: 'S', found: ['ESP'] }, 'Ann');
+    dropKeptLettersOwnedBy('Bob');
+    expect(keptLetterGame('S', 'Ann')).toEqual(['ESP']);
     dropKeptLettersOwnedBy('ANN');
+    expect(keptLetterGame('S', 'Ann')).toEqual([]);
     expect(keptLetters('Ann')).toEqual({ T: 2 });
   });
 

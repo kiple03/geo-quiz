@@ -93,6 +93,11 @@ export function dropSentLetters(sent: Counts, player: string | undefined): void 
 
 /** A new account never gets the letters of a deleted one with its name (ADR 0016). */
 export function dropKeptLettersOwnedBy(username: string): void {
+  try {
+    if (nameOf(readGame()?.owner) === nameOf(username)) endLetterGame();
+  } catch {
+    // Nothing that can be read was kept.
+  }
   const kept = read();
   if (!(nameOf(username) in kept)) return;
   write({ ...kept, [nameOf(username)]: {} });
@@ -107,15 +112,18 @@ export function keepLetterGame({ letter, found }: LetterGame, owner: string | un
   }
 }
 
+interface KeptGame {
+  version?: number;
+  letter?: string;
+  found?: unknown;
+  owner?: string;
+}
+const readGame = () => JSON.parse(sessionStorage.getItem(GAME_KEY) ?? 'null') as KeptGame | null;
+
 /** What was found of `letter` before a reload, for this player. */
 export function keptLetterGame(letter: string, player: string | undefined): string[] {
   try {
-    const kept = JSON.parse(sessionStorage.getItem(GAME_KEY) ?? 'null') as {
-      version?: number;
-      letter?: string;
-      found?: unknown;
-      owner?: string;
-    } | null;
+    const kept = readGame();
     if (kept?.version !== VERSION || kept.letter !== letter || !Array.isArray(kept.found))
       return [];
     return ownedBy(kept, player) ? kept.found.filter((id) => typeof id === 'string') : [];
