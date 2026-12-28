@@ -1,10 +1,16 @@
 import { useCallback, useState } from 'react';
 import { useAreaResultsApi } from '../../data/areaResultsContext';
 import type { AreaCountry } from '../../data/areas';
-import { AREAS_ID, AREA_COUNTRY_OPTIONS, areaSearchFor } from '../../game/areas/areaGames';
+import {
+  areaBoardLink,
+  areaGameLabel,
+  AREAS_ID,
+  AREA_COUNTRY_OPTIONS,
+  areaSearchFor,
+} from '../../game/areas/areaGames';
 import { gameOf } from '../../game/games';
 import type { OwnCardProps } from '../gameParts';
-import { areaBoardLink, type CardBoard } from './boardsLinks';
+import type { CardBoard } from './boardsLinks';
 import DrawnChoice from './DrawnChoice';
 import { cardOf } from './fillBoardShape';
 import GameCard from './GameCard';
@@ -12,7 +18,7 @@ import { useLoad } from './useLoad';
 
 /**
  * The card of "States and counties" (ADR 0069), under "Other modes": the one game with a single
- * leaderboard, Fill the map, with the country chosen on the card.
+ * leaderboard, finding (ADR 0075), with the country chosen on the card.
  */
 function AreasCard({ username, waiting }: OwnCardProps) {
   const api = useAreaResultsApi();
@@ -32,13 +38,14 @@ function AreasCard({ username, waiting }: OwnCardProps) {
     <GameCard
       game={gameOf('areas')}
       seed={9}
+      ranked={areaGameLabel(country, 'find')}
       board={shown === null ? undefined : shown.status === 'ready' ? shown.value.card : null}
       username={username}
       to={areaBoardLink(country)}
       more="Whole list"
       play={{
         pathname: `/games/${AREAS_ID}`,
-        search: areaSearchFor({ country, game: 'fill' }),
+        search: areaSearchFor({ country }),
       }}
     >
       <DrawnChoice

@@ -1,6 +1,7 @@
 import type { AreaCountry } from '../../data/areas';
 import type { AreaResultsApi, SavedArea } from '../../data/areaResults';
 import type { FillResultsApi, SavedFill } from '../../data/fillResults';
+import type { LeaderboardsApi } from '../../data/leaderboards';
 import type { RoundsApi, SavedRound } from '../../data/rounds';
 import { areaOfMode, findModeId } from './areaGames';
 
@@ -28,7 +29,12 @@ export const areaRoundsApi = (api: AreaResultsApi): RoundsApi => ({
   async save(id, result) {
     const country = areaOfMode(result.config.modeId);
     if (!country) return notHere();
-    return { round: asRound(await api.saveFind(id, country, result)), place: null, globe: null };
+    const { result: saved, place } = await api.saveFind(id, country, result);
+    return {
+      round: asRound(saved),
+      place: place && { region: null, ...place },
+      globe: null,
+    };
   },
   listMine: notHere,
   async bests() {
@@ -40,6 +46,17 @@ export const areaRoundsApi = (api: AreaResultsApi): RoundsApi => ({
         const { modeId, method, regions, territories } = round;
         return { modeId, method, regions, territories, played, perfect: full, best: round };
       });
+  },
+});
+
+/** The place a round nobody saved would have, for its results. */
+export const areaPlacesApi = (api: AreaResultsApi): LeaderboardsApi => ({
+  boards: notHere,
+  board: notHere,
+  ranks: notHere,
+  wouldRank(modeId, _method, _region, round) {
+    const country = areaOfMode(modeId);
+    return country ? api.wouldRank(country, round) : notHere();
   },
 });
 
@@ -57,8 +74,7 @@ const asFill = ({ id, score, total, durationMs, ...rest }: SavedArea): SavedFill
 
 export const areaFillApi = (api: AreaResultsApi, country: AreaCountry): FillResultsApi => ({
   async save(id, game) {
-    const { result, place } = await api.saveFill(id, country, game);
-    return { result: asFill(result), place };
+    return { result: asFill(await api.saveFill(id, country, game)), place: null };
   },
   listMine: notHere,
   async bests() {
@@ -73,7 +89,11 @@ export const areaFillApi = (api: AreaResultsApi, country: AreaCountry): FillResu
         best: asFill(best),
       }));
   },
-  board: () => api.board(country),
+  // Maps of counties and states are on no leaderboard (ADR 0075).
+  board: notHere,
   ranks: notHere,
-  wouldRank: (_, game) => api.wouldRank(country, game),
+  async wouldRank() {
+    await api.countMap(country);
+    return null;
+  },
 });

@@ -5,7 +5,7 @@ import { useAreaResultsApi } from '../../data/areaResultsContext';
 import {
   AREAS_ID,
   AREAS_TITLE,
-  AREA_GAMES,
+  AREA_GAME_IDS,
   AREA_WORDS,
   areaGameText,
 } from '../../game/areas/areaGames';
@@ -15,9 +15,9 @@ const SHEET = {
   label: `${AREAS_TITLE}: best game per country`,
   rowHeading: 'Country',
   rows: AREA_COUNTRIES.map((country) => ({ label: AREA_WORDS[country].label })),
-  columns: AREA_GAMES.map(({ label }) => label),
+  columns: ['Find the county or state', 'Fill the map'],
   bestOf: (bests: readonly AreaBest[], row: number, column: number) =>
-    areaBestFor(bests, AREA_COUNTRIES[row], AREA_GAMES[column].value)?.best,
+    areaBestFor(bests, AREA_COUNTRIES[row], AREA_GAME_IDS[column])?.best,
 };
 
 /**

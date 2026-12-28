@@ -20,7 +20,7 @@ final class AreaRequests {
   static final int MAX_PLACES = 60;
 
   /**
-   * A finished round of Find it. No score or time: the server works them out from the answers.
+   * A finished round of finding. No score or time: the server works them out from the answers.
    *
    * @param id chosen by the client (a random UUID per round); sending it again saves nothing new
    * @param country "no" or "us"
@@ -73,15 +73,16 @@ final class AreaRequests {
   /**
    * A player's place on a country's leaderboard.
    *
-   * @param rank shared by players with as many places and the same time in tenths
+   * @param rank shared by players with as many right and the same time in tenths
    * @param players how many are on it
+   * @param thisRound whether the round just saved is the player's entry (else an earlier one is)
    */
-  record AreaPlace(int rank, int players) {}
+  record AreaPlace(int rank, int players, boolean thisRound) {}
 
   /**
    * The answer to saving a game.
    *
-   * @param place on the leaderboard; null for Find it, which is on none, and a map too fast for it
+   * @param place on the leaderboard; null for a map, which is on none, and a round too fast for it
    */
   record SavedAreaResponse(AreaSummary result, AreaPlace place) {}
 
@@ -98,7 +99,7 @@ final class AreaRequests {
 
   record AreaBestsResponse(List<AreaBest> bests) {}
 
-  /** One entry on a leaderboard, as Fill the map's. */
+  /** One entry on a leaderboard, in the shape of Fill the map's: {@code found} is right answers. */
   record AreaEntry(
       int rank, String username, int found, int total, long durationMs, Instant savedAt) {}
 
@@ -111,6 +112,6 @@ final class AreaRequests {
    */
   record AreaBoard(List<AreaEntry> entries, AreaEntry you, int players) {}
 
-  /** The rank a map would have; null when too fast to be ranked. */
+  /** The rank a game would have; null when too fast to be ranked, and for a map. */
   record WouldBe(Integer rank) {}
 }
