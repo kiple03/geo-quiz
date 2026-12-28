@@ -1,9 +1,15 @@
-import { longerThanPerfect, reachedOf, type Journey } from './journey';
+import { reachedOf, type Journey } from './journey';
 import { countriesText } from './overlandGames';
-import { countriesLeft, type Borders } from './routes';
+import {
+  countriesLeft,
+  longerThanPerfect,
+  onlyPerfectNamed,
+  perfectSteps,
+  type Borders,
+} from './routes';
 
 export interface Feedback {
-  /** Whether the player travelled by a perfect route: no detour, though names may have cost more. */
+  /** Whether the player travelled by a perfect route, though a country named too early may have cost one more. */
   good: boolean;
   verdict: string;
   /** What cost countries beside it; empty if nothing did. */
@@ -20,24 +26,23 @@ const some = (ids: readonly string[], nameOf: (id: string) => string) =>
 /**
  * What to tell the player at the end: how good their route was, and what cost countries beside it.
  * The countries named are always the line, the detours and the ones that didn't border, so nothing
- * is left unexplained.
+ * is left unexplained. A route is perfect only if every country named is on a perfect one.
  *
  * @param line the player's own way; undefined if they gave up
- * @param ways how many perfect routes there are
  */
 export function feedbackOf(
   borders: Borders,
   journey: Journey,
   line: readonly string[] | undefined,
-  ways: number,
   nameOf: (id: string) => string,
 ): Feedback {
   const reached = reachedOf(journey);
+  const steps = perfectSteps(borders, journey.from, journey.to);
+  const perfect = new Set(steps.flat());
   const onRoute = journey.named.filter(({ ok }) => ok).map(({ id }) => id);
   const wrong = [...new Set(journey.named.filter(({ ok }) => !ok).map(({ id }) => id))];
-  // Named again later, when it did border: only too early.
-  const early = wrong.filter((id) => reached.has(id));
-  const never = wrong.filter((id) => !reached.has(id));
+  const early = wrong.filter((id) => isEarly(id, reached, perfect));
+  const never = wrong.filter((id) => !isEarly(id, reached, perfect));
   const detours = line ? onRoute.filter((id) => !line.includes(id)) : [];
   const parts = [
     ...(early.length > 0 ? [`you named ${some(early, nameOf)} too early`] : []),
@@ -50,10 +55,11 @@ export function feedbackOf(
   const sentence =
     parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, and ${last}.` : last && `${last}.`;
   const alone = sentence?.replace(/^you/, 'You') ?? '';
+  const onlyPerfect = onlyPerfectNamed(borders, journey);
 
   if (!line) {
     const left = countriesLeft(borders, journey);
-    const onTrack = onRoute.length > 0 && onRoute.length + left === journey.perfect;
+    const onTrack = onlyPerfect && onRoute.length > 0 && onRoute.length + left === journey.perfect;
     return {
       good: false,
       verdict: `You had ${countriesText(left)} left.`,
@@ -65,11 +71,13 @@ export function feedbackOf(
     const verdict = `Your route was ${countriesText(longer)} longer than a perfect one.`;
     return { good: false, verdict, rest: alone };
   }
+  if (!onlyPerfect) return { good: false, verdict: 'Almost perfect!', rest: `But ${sentence}` };
   if (sentence) return { good: true, verdict: 'Your route was perfect!', rest: `But ${sentence}` };
-  return {
-    good: true,
-    verdict:
-      ways === 1 ? 'You found the only perfect route.' : `You found one of ${ways} perfect routes.`,
-    rest: '',
-  };
+  const isOnly = steps.every((ids) => ids.length === 1);
+  const verdict = isOnly ? 'You found the only perfect route.' : 'You found a perfect route.';
+  return { good: true, verdict, rest: '' };
 }
+
+/** Whether a country that didn't border was only named too early: it is on the way, or could be. */
+export const isEarly = (id: string, reached: ReadonlySet<string>, perfect: ReadonlySet<string>) =>
+  reached.has(id) || perfect.has(id);

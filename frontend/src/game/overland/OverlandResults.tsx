@@ -21,8 +21,8 @@ import OwnSaveNote from '../OwnSaveNote';
 import ResultsRow from '../results/ResultsRow';
 import '../results/results.css';
 import type { ShownJourney } from '../shownResults';
-import { feedbackOf } from './feedback';
-import { longerThanPerfect, reachedOf, scoreOf, type Journey } from './journey';
+import { feedbackOf, isEarly } from './feedback';
+import { reachedOf, scoreOf, type Journey } from './journey';
 import JourneyEnds from './JourneyEnds';
 import { journeySlot } from './keptJourney';
 import {
@@ -36,12 +36,12 @@ import {
 } from './overlandGames';
 import OverlandMap, { type CountryLook, type MapLine, type StopNumber } from './OverlandMap';
 import {
-  countShortest,
   legsOf,
   legsSoFar,
   lineOf,
+  perfectSteps,
+  routeBy,
   shortestRoute,
-  shortestRoutes,
   type Borders,
 } from './routes';
 import { useCountries } from './useCountries';
@@ -66,7 +66,7 @@ interface OverlandResultsProps {
 /**
  * The end of a journey (ADR 0080), like the other games' (`game/ResultsView`): the count beside a
  * perfect route's, what cost countries, and the map with one route at a time: the player's own,
- * or one of the perfect ones, all of which can be gone through.
+ * or a perfect one, which can be changed step by step.
  */
 function OverlandResults({
   data,
@@ -84,21 +84,28 @@ function OverlandResults({
   const score = scoreOf(journey);
   const { nameOf, capitalOf } = useCountries(data);
   const line = useMemo(() => lineOf(borders, journey), [borders, journey]);
-  const isPerfectRoute = arrived && longerThanPerfect(journey) === 0;
-  // The perfect routes to show: not the player's own, if theirs is one.
-  const routes = useMemo(() => {
-    if (line && isPerfectRoute) return shortestRoutes(borders, from, to, line).slice(1);
-    const likeTheirs = shortestRoute(borders, from, to, { liked: reachedOf(journey) })!;
-    return shortestRoutes(borders, from, to, likeTheirs);
-  }, [borders, from, to, journey, line, isPerfectRoute]);
+  const steps = useMemo(() => perfectSteps(borders, from, to), [borders, from, to]);
   const feedback = useMemo(
-    () => feedbackOf(borders, journey, line, countShortest(borders, from, to), nameOf),
-    [borders, journey, line, from, to, nameOf],
+    () => feedbackOf(borders, journey, line, nameOf),
+    [borders, journey, line, nameOf],
   );
+  const isPerfectRoute = feedback.good;
 
   const [showing, setShowing] = useState<'mine' | 'perfect'>(line ? 'mine' : 'perfect');
-  const [routeIndex, setRouteIndex] = useState(0);
-  const route = routes[routeIndex] as readonly string[] | undefined;
+  // The perfect route on the map: at first the one most like theirs, or another if theirs is one.
+  const [route, setRoute] = useState(() => {
+    const perfect = steps.flat();
+    if (isPerfectRoute && perfect.length === steps.length) return undefined;
+    const reached = reachedOf(journey);
+    const liked = isPerfectRoute ? new Set(perfect.filter((id) => !reached.has(id))) : reached;
+    return shortestRoute(borders, from, to, { liked });
+  });
+  // The one shown first is first in every step, and they keep their places when another is picked.
+  const [first] = useState(route);
+  const choices = steps.map((ids, i) => {
+    const shownFirst = first?.[i + 1];
+    return [...ids].sort((a, b) => Number(b === shownFirst) - Number(a === shownFirst));
+  });
   const onMine = !route || showing === 'mine';
 
   // On the player's route: pointed at or focused, and selected by a click, which stays.
@@ -122,11 +129,11 @@ function OverlandResults({
     setSelected(null);
     setPicked(id === picked ? undefined : id);
   };
-  const turn = (by: number) => {
-    setRouteIndex((routeIndex + by + routes.length) % routes.length);
-    setShowing('perfect');
-    setSelected(null);
-    setPicked(undefined);
+  /** Puts a country on the perfect route, and shows where it is. */
+  const goBy = (id: string) => {
+    if (!route) return;
+    if (!route.includes(id)) setRoute(routeBy(borders, route, id));
+    showPerfect(id);
   };
   const pickOnMap = (id: string) => {
     if (!onMine) return setPicked(id === picked ? undefined : id);
@@ -197,8 +204,7 @@ function OverlandResults({
 
   const time = formatFillClock(score.durationMs);
   const kicker = `${OVERLAND_TITLE}, ${arrived ? 'you arrived' : 'given up'}`;
-  const oneOther = isPerfectRoute ? 'Another perfect route' : 'Perfect route';
-  const others = isPerfectRoute ? 'Other perfect routes' : 'Perfect routes';
+  const perfectLabel = steps.some((ids) => ids.length > 1) ? 'Perfect routes' : 'Perfect route';
 
   return (
     <section
@@ -270,7 +276,7 @@ function OverlandResults({
                 Your route
               </button>
               <button type="button" aria-pressed={!onMine} onClick={() => showPerfect()}>
-                {oneOther}
+                {perfectLabel}
               </button>
             </div>
           )}
@@ -287,7 +293,7 @@ function OverlandResults({
                 frame={frame}
                 numbers={numbers}
                 onPick={pickOnMap}
-                label={`${onMine ? 'Your route' : oneOther} from ${nameOf(from)} to ${nameOf(to)}`}
+                label={`${onMine ? 'Your route' : perfectLabel} from ${nameOf(from)} to ${nameOf(to)}`}
               />
             </div>
           </DegreeFrame>
@@ -297,42 +303,26 @@ function OverlandResults({
             <div className="overland-perfect">
               <div className="overland-list-head">
                 <button type="button" onClick={() => showPerfect()}>
-                  {routes.length > 1 ? others : oneOther}
+                  {perfectLabel}
                 </button>
-                {routes.length > 1 && (
-                  <span className="overland-turn">
-                    <button
-                      type="button"
-                      aria-label="Previous perfect route"
-                      onClick={() => turn(-1)}
-                    >
-                      <svg viewBox="0 0 12 12" aria-hidden="true">
-                        <path d="M8 1.5L3.5 6L8 10.5" />
-                      </svg>
-                    </button>
-                    <span aria-live="polite">
-                      {routeIndex + 1} of {routes.length}
-                    </span>
-                    <button type="button" aria-label="Next perfect route" onClick={() => turn(1)}>
-                      <svg viewBox="0 0 12 12" aria-hidden="true">
-                        <path d="M4 1.5L8.5 6L4 10.5" />
-                      </svg>
-                    </button>
-                  </span>
-                )}
               </div>
-              <ol className="overland-route">
-                {route.slice(1, -1).map((id, i) => (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      aria-pressed={!onMine && id === picked}
-                      onClick={() => showPerfect(id)}
-                    >
-                      <span className="overland-route-number">{i + 1}</span>
-                      <FlagImage id={id} />
-                      {nameOf(id)}
-                    </button>
+              <ol className="overland-steps" aria-label={perfectLabel}>
+                {choices.map((ids, i) => (
+                  <li key={i}>
+                    <span className="overland-step-number">{i + 1}</span>
+                    <span className="overland-choices">
+                      {ids.map((id) => (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-pressed={route.includes(id)}
+                          onClick={() => goBy(id)}
+                        >
+                          <FlagImage id={id} />
+                          {nameOf(id)}
+                        </button>
+                      ))}
+                    </span>
                   </li>
                 ))}
               </ol>
@@ -348,7 +338,7 @@ function OverlandResults({
               <ol className="results-log" aria-label="Your countries">
                 {named.map(({ id, ok }, i) => {
                   const detour = ok && line !== undefined && !line.includes(id);
-                  const early = !ok && reachedOf(journey).has(id);
+                  const early = !ok && isEarly(id, reachedOf(journey), new Set(steps.flat()));
                   return (
                     <ResultsRow
                       key={i}

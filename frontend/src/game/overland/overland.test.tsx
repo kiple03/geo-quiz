@@ -125,7 +125,7 @@ describe('Overland', () => {
     expect(countGame).toHaveBeenCalledOnce();
   });
 
-  it('goes through all the perfect routes', async () => {
+  it('shows all the perfect routes in one list, to choose the way by', async () => {
     const user = userEvent.setup();
     journeySlot.keep(
       {
@@ -142,16 +142,19 @@ describe('Overland', () => {
     await user.click(await screen.findByRole('button', { name: 'Give up' }));
     await user.click(screen.getByRole('button', { name: 'Yes' }));
     await results();
+    // One list for all 18: what can be chosen at each step, with one route marked.
+    const list = screen.getByRole('list', { name: 'Perfect routes' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(6);
     const route = () =>
-      [...document.querySelectorAll('.overland-route li')].map((li) => li.textContent).join();
-    const first = route();
-    expect(screen.getByText('1 of 18')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Next perfect route' }));
-    expect(screen.getByText('2 of 18')).toBeInTheDocument();
-    expect(route()).not.toBe(first);
-    await user.click(screen.getByRole('button', { name: 'Previous perfect route' }));
-    await user.click(screen.getByRole('button', { name: 'Previous perfect route' }));
-    expect(screen.getByText('18 of 18')).toBeInTheDocument();
+      within(list)
+        .getAllByRole('button', { pressed: true })
+        .map((country) => country.textContent);
+    expect(route()).toHaveLength(6);
+    for (const country of ['Italy', 'Germany']) {
+      await user.click(within(list).getByRole('button', { name: country }));
+      expect(route()).toHaveLength(6);
+      expect(route()[1]).toBe(country);
+    }
     await user.click(screen.getByRole('button', { name: 'Your route' }));
     expect(screen.getByRole('button', { name: 'Your route' })).toHaveAttribute(
       'aria-pressed',

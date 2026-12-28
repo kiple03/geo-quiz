@@ -29,8 +29,12 @@ by land by naming the countries on the way.
   only there. It never zooms in on one country, and a huge end doesn't fill it.
 - **On an upright phone the field is under the map**, unlike in Fill the map: the keyboard comes up from below, so the field
   stays by it and the map isn't covered. The title gives its room to the map.
-- **The results** say in words what every extra country was: too early, not bordering, or a detour. The map shows one route
-  at a time, and all the perfect routes can be gone through, the first few as different as can be. There are 140 at most.
+- **The results** say in words what every extra country was: too early, not bordering, or a detour. A route is called
+  perfect only if every country named is on a perfect route: a detour or a country far off it spoils it, but one named
+  too early only costs a try.
+- **The perfect routes are one list**, with the countries to choose from at each step, and the map shows the one chosen.
+  There can be 140 of them between two countries, mostly the same choices combined, but never more than five
+  countries at a step.
 - **The account keeps the best per length** (`overland_bests`): the fewest extra, then the fastest. The client sends the
   countries named, and the server makes the journey again to score it. Journeys given up aren't saved.
 - **What the typing games share** is now shared code rather than copied: the slot a round is kept in (`game/keptSlot`),

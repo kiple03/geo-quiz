@@ -75,57 +75,27 @@ export function shortestRoute(
   return route.reverse();
 }
 
-/** How many shortest routes there are. */
-export function countShortest(borders: Borders, from: string, to: string): number {
+/**
+ * The countries of all the shortest routes, by their step on the way. One of each step isn't
+ * always a route: the countries next to each other must border.
+ */
+export function perfectSteps(borders: Borders, from: string, to: string): string[][] {
   const steps = stepsFrom(borders, from);
-  const ways = new Map([[from, 1]]);
-  for (const [at, n] of steps) {
-    for (const next of borders.get(at)!) {
-      if (steps.get(next) === n + 1) ways.set(next, (ways.get(next) ?? 0) + ways.get(at)!);
-    }
+  const back = stepsFrom(borders, to);
+  const total = steps.get(to) ?? 0;
+  const all = Array.from({ length: Math.max(0, total - 1) }, (): string[] => []);
+  for (const [id, n] of steps) {
+    if (n > 0 && n < total && n + back.get(id)! === total) all[n - 1].push(id);
   }
-  return ways.get(to) ?? 0;
+  return all;
 }
 
-/** Far more than any two countries have (140 at most), so that all are shown. */
-const MOST_ROUTES = 1000;
-
-/**
- * Every shortest route, `first` first: each next is the one with the most countries that no route
- * before it had, so the first few are really different ways.
- */
-export function shortestRoutes(
-  borders: Borders,
-  from: string,
-  to: string,
-  first: readonly string[],
-): (readonly string[])[] {
-  const back = stepsFrom(borders, to);
-  const left: string[][] = [];
-  const walk = (route: string[]) => {
-    const at = route[route.length - 1];
-    if (at === to) left.push(route);
-    for (const next of borders.get(at)!) {
-      if (left.length >= MOST_ROUTES) return;
-      if (back.get(next) === back.get(at)! - 1) walk([...route, next]);
-    }
-  };
-  walk([from]);
-
-  const shown = [first];
-  const seen = new Set(first);
-  const rest = new Set(left.filter((route) => route.join() !== first.join()));
-  while (rest.size > 0) {
-    let top: { route: string[]; fresh: number } | undefined;
-    for (const route of rest) {
-      const fresh = route.filter((id) => !seen.has(id)).length;
-      if (!top || fresh > top.fresh) top = { route, fresh };
-    }
-    rest.delete(top!.route);
-    top!.route.forEach((id) => seen.add(id));
-    shown.push(top!.route);
-  }
-  return shown;
+/** The shortest route by a country of `perfectSteps`, with as much of `route` left as can be. */
+export function routeBy(borders: Borders, route: readonly string[], id: string): string[] {
+  const liked = new Set(route);
+  const toIt = shortestRoute(borders, route[0], id, { liked })!;
+  const onward = shortestRoute(borders, id, route[route.length - 1], { liked })!;
+  return [...toIt, ...onward.slice(1)];
 }
 
 /** A smaller country is no end of a journey: it is hard to see on the map. */
@@ -191,6 +161,19 @@ export function nameCountry(borders: Borders, journey: Journey, id: string): Jou
   const reached = reachedOf(journey);
   const ok = [...borders.get(id)!].some((other) => reached.has(other));
   return { ...journey, named: [...journey.named, { id, ok }] };
+}
+
+/** How many countries the player's route has more than a perfect one, detours too. */
+export const longerThanPerfect = ({ named, perfect }: Journey): number =>
+  named.filter(({ ok }) => ok).length - perfect;
+
+/**
+ * Whether every country named is on a perfect route, also the ones that didn't border yet: then
+ * it was only named too early, and the player's route can still be perfect.
+ */
+export function onlyPerfectNamed(borders: Borders, { from, to, named }: Journey): boolean {
+  const perfect = new Set(perfectSteps(borders, from, to).flat());
+  return named.every(({ id }) => perfect.has(id));
 }
 
 /** The player's own way from end to end, once there is one. */

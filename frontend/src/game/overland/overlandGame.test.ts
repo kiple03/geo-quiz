@@ -7,14 +7,14 @@ import {
   BETWEEN,
   bordersOf,
   countriesLeft,
-  countShortest,
   fitsBorders,
   legsSoFar,
   lineOf,
   nameCountry,
   newJourney,
   shortestRoute,
-  shortestRoutes,
+  perfectSteps,
+  routeBy,
   stepsFrom,
 } from './routes';
 
@@ -47,8 +47,7 @@ function journey(from: string, to: string, named = ''): Journey {
 
 const feedback = (from: string, to: string, named: string) => {
   const made = journey(from, to, named);
-  const ways = countShortest(borders, from, to);
-  const { verdict, rest } = feedbackOf(borders, made, lineOf(borders, made), ways, nameOf);
+  const { verdict, rest } = feedbackOf(borders, made, lineOf(borders, made), nameOf);
   return `${verdict} ${rest}`.trim();
 };
 
@@ -133,24 +132,34 @@ describe('naming a country', () => {
 });
 
 describe('the perfect routes', () => {
-  it('are all different, as short as can be, and start with the one given', () => {
-    // The two countries with the most of them.
-    const first = shortestRoute(borders, 'KGZ', 'TZA')!;
-    const routes = shortestRoutes(borders, 'KGZ', 'TZA', first);
-    expect(routes[0]).toEqual(first);
-    expect(routes).toHaveLength(countShortest(borders, 'KGZ', 'TZA'));
-    expect(new Set(routes.map((route) => route.join())).size).toBe(routes.length);
-    for (const route of routes) {
-      expect(route).toHaveLength(first.length);
-      route.slice(1).forEach((id, i) => expect(borders.get(route[i])).toContain(id));
+  it('have at each step the countries of every one of them', () => {
+    expect(perfectSteps(borders, 'PRT', 'DEU')).toEqual([['ESP'], ['FRA']]);
+    // The two countries with the most perfect routes: 140.
+    const steps = perfectSteps(borders, 'KGZ', 'TZA');
+    const route = shortestRoute(borders, 'KGZ', 'TZA')!;
+    expect(steps).toHaveLength(route.length - 2);
+    for (const [i, ids] of steps.entries()) {
+      expect(ids).toContain(route[i + 1]);
+      // Each can be chosen, and the route by it is perfect too.
+      for (const id of ids) {
+        const other = routeBy(borders, route, id);
+        expect(other[i + 1]).toBe(id);
+        expect(other).toHaveLength(route.length);
+        other.slice(1).forEach((next, n) => expect(borders.get(other[n])).toContain(next));
+      }
     }
+  });
+
+  it('change no more than they must when another country is chosen', () => {
+    const route = 'ESP FRA CHE AUT HUN ROU BGR GRC'.split(' ');
+    expect(routeBy(borders, route, 'MKD')).toEqual('ESP FRA CHE AUT HUN SRB MKD GRC'.split(' '));
   });
 });
 
 describe('the feedback', () => {
   it.each([
     ['PRT', 'DEU', 'ESP FRA', 'You found the only perfect route.'],
-    ['PRT', 'DEU', 'ESP EGY FRA', 'Your route was perfect! But Egypt didn’t border your route.'],
+    ['PRT', 'DEU', 'ESP EGY FRA', 'Almost perfect! But Egypt didn’t border your route.'],
     [
       'PRT',
       'DEU',
@@ -161,10 +170,24 @@ describe('the feedback', () => {
       'PRT',
       'DEU',
       'ESP EGY PER JPN FRA',
-      'Your route was perfect! But 3 countries didn’t border your route.',
+      'Almost perfect! But 3 countries didn’t border your route.',
     ],
     ['PRT', 'POL', 'FRA ESP FRA DEU', 'Your route was perfect! But you named France too early.'],
-    ['ESP', 'GRC', 'FRA CHE AUT HUN ROU BGR', /^You found one of \d+ perfect routes\.$/],
+    ['ESP', 'GRC', 'FRA CHE AUT HUN ROU BGR', 'You found a perfect route.'],
+    // On another perfect route, so it was only too early.
+    [
+      'ESP',
+      'GRC',
+      'BGR ITA FRA CHE AUT HUN SRB MKD',
+      'Your route was 1 country longer than a perfect one. You named Italy too early, and North Macedonia was a detour.',
+    ],
+    [
+      'ESP',
+      'GRC',
+      'SVN FRA CHE AUT HUN ROU BGR',
+      'Your route was perfect! But you named Slovenia too early.',
+    ],
+    ['PRT', 'DEU', 'EGY ESP', 'You had 1 country left. Egypt didn’t border your route.'],
     ['PRT', 'DEU', 'ESP', 'You had 1 country left. So far your route was perfect.'],
     ['PRT', 'DEU', '', 'You had 2 countries left.'],
     ['PRT', 'DEU', 'EGY', 'You had 2 countries left. Egypt didn’t border your route.'],
@@ -177,8 +200,7 @@ describe('the feedback', () => {
     ['ESP', 'POL', 'FRA ITA AUT CZE', 'Your route was 2 countries longer than a perfect one.'],
   ])('of %s to %s by "%s"', (from, to, named, expected) => {
     const text = feedback(from, to, named);
-    if (typeof expected === 'string') expect(text).toBe(expected);
-    else expect(text).toMatch(expected);
+    expect(text).toBe(expected);
   });
 
   it('explains every country more than the perfect route, on any journey', () => {
@@ -201,7 +223,7 @@ describe('the feedback', () => {
       const wrong = made.named.filter(({ ok }) => !ok).length;
       const detours = made.named.filter(({ id, ok }) => ok && !line.includes(id)).length;
       expect(wrong + detours + line.length - 2).toBe(made.named.length);
-      const { good, rest } = feedbackOf(borders, made, line, 1, nameOf);
+      const { good, rest } = feedbackOf(borders, made, line, nameOf);
       expect(good && rest === '').toBe(made.named.length === made.perfect);
     }
   });

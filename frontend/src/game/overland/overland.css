@@ -158,7 +158,7 @@
   flex-direction: column;
 }
 
-.overland-results :is(.overland-tabs, .overland-list-head, .overland-route) button {
+.overland-results :is(.overland-tabs, .overland-list-head, .overland-steps) button {
   border: 0;
   background: none;
   color: inherit;
@@ -166,7 +166,7 @@
   cursor: pointer;
 }
 
-.overland-results :is(.overland-tabs, .overland-list-head, .overland-route) button:focus-visible {
+.overland-results :is(.overland-tabs, .overland-list-head, .overland-steps) button:focus-visible {
   outline: 2px solid var(--color-red);
   outline-offset: 2px;
 }
@@ -217,73 +217,58 @@
   text-transform: uppercase;
 }
 
-/* From one perfect route to the next. */
-.overland-turn {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.1rem;
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
-
-.overland-results .overland-turn button {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  border: 1.5px solid var(--color-frame);
-  border-radius: var(--radius);
-}
-
-.overland-turn > span {
-  min-width: 4.4rem;
-  text-align: center;
-}
-
-.overland-turn svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: var(--color-ink);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2;
-}
-
-.overland-route {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1rem;
+/* The perfect routes in one: the countries to choose from at each step, those on the map marked. */
+.overland-steps {
   margin: 0;
   padding: 0;
+  border-top: 2px solid var(--color-frame);
   list-style: none;
 }
 
-.overland-results .overland-route button {
+.overland-steps li {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.overland-step-number {
+  flex: none;
+  width: 1.5rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 2.4rem;
+  text-align: right;
+}
+
+.overland-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+}
+
+.overland-results .overland-steps button {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.2rem 0;
+  min-height: 2.4rem;
+  padding: 0 0.5rem;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius);
+  color: var(--color-muted);
   font-weight: 600;
 }
 
-.overland-results .overland-route button[aria-pressed='true'] {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.overland-results .overland-steps button[aria-pressed='true'] {
+  border-color: var(--color-ok);
+  color: var(--color-ink);
 }
 
-.overland-route .flag {
+.overland-steps .flag {
   width: auto;
   height: 0.95em;
   margin: 0;
-}
-
-.overland-route-number {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.75;
 }
 
 /*
