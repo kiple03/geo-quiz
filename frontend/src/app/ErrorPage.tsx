@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
+import { CITIES_ID, citySettingsFrom, sameCitySettings } from '../game/cities/cityGames';
+import { useWaitingCities } from '../game/cities/useWaitingCities';
 import { sameSettings } from '../game/pendingRound';
 import { roundConfigFromSearch } from '../game/settings';
 import { useWaitingRound } from '../game/useWaitingRound';
@@ -37,14 +39,15 @@ function ErrorPage({ error }: ErrorPageProps) {
   // play page for its own game and settings, as GameScreen decides: anywhere else,
   // trying again shows that page or starts another round.
   const round = useWaitingRound();
-  const play = matchPath('/play/:modeId', pathname);
+  const cities = useWaitingCities()?.round;
+  const id = matchPath('/play/:modeId', pathname)?.params.modeId;
+  const params = new URLSearchParams(search);
   const roundKept =
-    round !== undefined &&
-    play?.params.modeId !== undefined &&
-    sameSettings(
-      round.state.config,
-      roundConfigFromSearch(play.params.modeId, new URLSearchParams(search)),
-    );
+    id === CITIES_ID
+      ? cities !== undefined && sameCitySettings(cities, citySettingsFrom(params))
+      : round !== undefined &&
+        id !== undefined &&
+        sameSettings(round.state.config, roundConfigFromSearch(id, params));
 
   useEffect(() => {
     heading.current?.focus();

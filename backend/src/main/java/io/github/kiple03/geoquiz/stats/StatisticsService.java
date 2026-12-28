@@ -30,11 +30,15 @@ class StatisticsService {
        UNION ALL SELECT 'daily-voyage', user_id, saved_at FROM voyage_rounds) AS games
       """;
 
-  /** Those who played: also A to Z, which keeps no row per game (its games are counted apart). */
+  /**
+   * Those who played: also A to Z and Find the city, which keep no row per game (their games are
+   * counted apart).
+   */
   private static final String PLAYED =
       """
       (SELECT user_id, saved_at FROM %s
-       UNION ALL SELECT user_id, updated_at FROM letter_results) AS played
+       UNION ALL SELECT user_id, updated_at FROM letter_results
+       UNION ALL SELECT user_id, saved_at FROM city_bests) AS played
       """
           .formatted(GAMES);
 

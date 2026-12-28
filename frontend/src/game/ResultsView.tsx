@@ -29,7 +29,7 @@ import type { GameMode } from './modes/types';
 import { regionsFrame, regionsLabel } from './regions';
 import GlobeChangesNote from './results/GlobeChangesNote';
 import { newBest, type NewBest } from './results/newBest';
-import { pointsAt } from './results/pointsAt';
+import ResultsRow from './results/ResultsRow';
 import RoundMap from './results/RoundMap';
 import RegionPicker from './RegionPicker';
 import RoundSaveNote from './RoundSaveNote';
@@ -330,87 +330,40 @@ interface LogRowProps {
   onSelect: (index: number) => void;
 }
 
-/**
- * One question in the log: its number (as on the map), flag, what was asked and, for a
- * wrong answer, what the player answered, struck through. Pointing at it or tabbing to
- * it picks out its country on the map; a click, or Enter or Space, selects it, so it stays
- * picked out until it is clicked again.
- */
-function LogRow({
-  index,
-  record,
-  mode,
-  data,
-  method,
-  active,
-  selected,
-  onActive,
-  onSelect,
-}: LogRowProps) {
+/** One question in the log: what was asked and, for a wrong answer, what was answered. */
+function LogRow({ record, mode, data, method, ...row }: LogRowProps) {
   const { question, answer, typed, correct } = record;
-  const pressed = useRef(false);
   return (
-    <li
-      className={`results-row results-row--${correct ? 'right' : 'wrong'}${active ? ' results-row--on' : ''}`}
-      // Focusable, so keyboard players can pick out its country too.
-      tabIndex={0}
-      style={{ '--i': index } as CSSProperties}
-      aria-current={selected || undefined}
-      onPointerEnter={(e) => pointsAt(e) && onActive(index)}
-      onPointerLeave={() => onActive(null)}
-      // Not the focus a click or tap gives: the click selects, and a second one undoes it.
-      onMouseDown={() => (pressed.current = true)}
-      onFocus={() => {
-        if (!pressed.current) onActive(index);
-        pressed.current = false;
-      }}
-      onBlur={() => {
-        pressed.current = false; // a press that never became a click, e.g. a right-click
-        onActive(null);
-      }}
-      onClick={() => {
-        pressed.current = false; // no focus came: the row had it already
-        onSelect(index);
-      }}
-      onKeyDown={(e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault(); // Space would scroll the page
-        if (!e.repeat) onSelect(index);
-      }}
-    >
-      <span className="results-row-number">{index + 1}</span>
-      {/* The round is over, so flags give nothing away (ADR 0008). */}
-      <span className="results-row-flag">
-        {mode.LogPicture ? (
+    <ResultsRow
+      {...row}
+      correct={correct}
+      // The round is over, so flags give nothing away (ADR 0008).
+      picture={
+        mode.LogPicture ? (
           <mode.LogPicture data={data} id={question.targetId} />
         ) : (
           <CountryFlag data={data} id={question.targetId} />
-        )}
-      </span>
-      <span className="results-row-question">
-        {mode.describeQuestion(question, data)}
-        {!correct && (
-          <span className="results-row-answer note">
-            {ANSWER_VERBS[method]}{' '}
-            <s>
-              {typed !== undefined ? (
-                // What was typed, as typed (ADR 0022): also when it named no country.
-                `“${typed}”`
-              ) : (
-                <>
-                  <CountryFlag data={data} id={answer} />
-                  {mode.describeAnswer(answer, data)}
-                </>
-              )}
-            </s>
-          </span>
-        )}
-      </span>
-      <span className="results-row-mark" aria-hidden="true">
-        {correct ? '✓' : '✗'}
-      </span>
-      <span className="visually-hidden">{correct ? ', right' : ', wrong'}</span>
-    </li>
+        )
+      }
+    >
+      {mode.describeQuestion(question, data)}
+      {!correct && (
+        <span className="results-row-answer note">
+          {ANSWER_VERBS[method]}{' '}
+          <s>
+            {typed !== undefined ? (
+              // What was typed, as typed (ADR 0022): also when it named no country.
+              `“${typed}”`
+            ) : (
+              <>
+                <CountryFlag data={data} id={answer} />
+                {mode.describeAnswer(answer, data)}
+              </>
+            )}
+          </s>
+        </span>
+      )}
+    </ResultsRow>
   );
 }
 

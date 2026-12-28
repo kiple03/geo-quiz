@@ -1,5 +1,7 @@
 import { matchPath } from 'react-router';
 import { useAuth } from '../auth/authContext';
+import { CITIES_ID, citySettingsFrom, sameCitySettings } from '../game/cities/cityGames';
+import { useWaitingCities } from '../game/cities/useWaitingCities';
 import { fillSettingsAt, sameSettings as sameFillSettings } from '../game/fill/fillSettings';
 import { useWaitingFill } from '../game/fill/useWaitingFill';
 import { gameTitleAt } from '../game/games';
@@ -35,6 +37,7 @@ export function useHeaderWayBack(): WayBack | undefined {
   const from = useCameFrom();
   const round = useWaitingRound()?.state.config;
   const map = useWaitingFill();
+  const cities = useWaitingCities()?.round;
   if (back || !from) return back;
   const id = matchPath('/play/:id', from.pathname)?.params.id;
   if (!id) return undefined;
@@ -43,6 +46,10 @@ export function useHeaderWayBack(): WayBack | undefined {
   if (fill) {
     const waits = map && sameFillSettings(map, fill);
     return waits ? { from, label: 'Back to your map' } : undefined;
+  }
+  if (id === CITIES_ID) {
+    const waits = cities && sameCitySettings(cities, citySettingsFrom(params));
+    return waits ? { from, label: 'Back to your round' } : undefined;
   }
   const waits = round && sameSettings(round, roundConfigFromSearch(id, params));
   return waits ? { from, label: 'Back to your round' } : undefined;

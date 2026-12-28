@@ -180,12 +180,14 @@ describe('AccountScreen', () => {
 
   it('forgets a round kept for the player to save', async () => {
     keepPendingRound('round-1', {} as RoundResult, 'Ann');
+    sessionStorage.setItem('geo-quiz.cityRound', '{}');
     renderApp('/account', { auth: { getSession: loggedIn } });
 
     await deleteWith('secret12');
 
     await screen.findByText('Your account was deleted.');
     expect(sessionStorage.getItem('geo-quiz.pendingRound')).toBeNull();
+    expect(sessionStorage.getItem('geo-quiz.cityRound')).toBeNull();
   });
 
   it('shows a wrong password on the field, and keeps the player logged in', async () => {

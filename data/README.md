@@ -30,6 +30,7 @@ download them again. Commit the regenerated files in `frontend/public/data/`.
 | `areas/`          | Counties and states with their maps, and small sketches (ADR 0069)           |
 | `outlines/`       | Each country's shape for the Outlines game, as ready SVG paths (ADR 0076)    |
 | `a-to-z/`         | The land on the letters' small globes (ADR 0077)                             |
+| `cities.json`     | The cities of Find the city, picked by hand in `cities.ts` (ADR 0078)        |
 | `facts/<id>.json` | What a country's "About" page tells, from the hand-kept `facts.json`         |
 
 Shapes whose `id` is not in `countries.json` are neutral land (e.g. Somaliland): drawn,
@@ -59,7 +60,7 @@ if a country hasn't as many places as it should, or if a name means two of them.
 | Source                                                                                                                                      | Used for                     | License                                                   |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------- |
 | [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0, `v5.1.2`                                                                  | Country shapes               | Public domain                                             |
-| Natural Earth 1:10m populated places, `v5.1.2`                                                                                              | Capital places               | Public domain                                             |
+| Natural Earth 1:10m populated places, `v5.1.2`                                                                                              | Capital and city places      | Public domain                                             |
 | Natural Earth 1:10m admin-1 and lakes, `v5.1.2`                                                                                             | US states                    | Public domain                                             |
 | [Kartverket](https://www.kartverket.no/), through [fylker-og-kommuner](https://github.com/robhop/fylker-og-kommuner), pinned commit         | Norway's counties since 2024 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright), through `@geo-maps/countries-land-10m` 0.6.0 (npm) and, for Monaco, `monaco.json` | Outlines of small countries  | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)    |
