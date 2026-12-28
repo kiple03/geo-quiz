@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { Link, useNavigate } from 'react-router';
+import { BACK_FROM_AUTH } from '../../auth/returnTo';
 import { ApiError } from '../../data/api';
 import type { CityRoundToSave } from '../../data/cityResults';
 import { renderApp } from '../../test/renderApp';
@@ -22,6 +23,12 @@ async function guess(user: UserEvent) {
   (await map()).focus();
   await user.keyboard('{ArrowRight}{Enter}');
 }
+
+/** The history entry the results were shown on last. */
+const keyShown = () =>
+  (
+    JSON.parse(sessionStorage.getItem('geo-quiz.shownResults')!) as { entries: string[] }
+  ).entries.at(-1)!;
 
 /** Misses every city of the round on screen, and opens its results. */
 async function playToTheEnd(user: UserEvent) {
@@ -84,7 +91,7 @@ describe('Find the city', () => {
         { region: round.region, level: round.level, found: 0, km: 9, savedAt: Date.now() },
       ]),
     );
-    renderApp(PLAY, { cityResults: { countGame, save } });
+    const view = renderApp(PLAY, { cityResults: { countGame, save } });
     await playToTheEnd(user);
     expect(countGame).toHaveBeenCalledOnce();
     expect(save).not.toHaveBeenCalled();
@@ -104,6 +111,17 @@ describe('Find the city', () => {
     expect(sent).toMatchObject({ region: null, level: 'easy' });
     expect(sent.cities.map(({ guesses }) => guesses.length)).toEqual(Array(10).fill(3));
     expect(countGame).toHaveBeenCalledOnce();
+
+    // A reload shows them again, though the page was opened by logging in.
+    await screen.findByText(/Saved|Your best here/);
+    const entry = keyShown();
+    view.unmount();
+    renderApp(
+      { pathname: PLAY, key: entry, state: BACK_FROM_AUTH },
+      { ...options(), cityResults: { countGame, save } },
+    );
+    await screen.findByRole('heading', { name: /Round complete/ });
+    expect(save).toHaveBeenCalledOnce();
   });
 
   it('saves a logged-in player’s round, and says what their best is', async () => {

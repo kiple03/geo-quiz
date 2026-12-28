@@ -42,14 +42,14 @@ function CityPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   const cities = requireDataset(data, 'cities');
   const byName = useMemo(() => new Map(cities.map((city) => [city.name, city])), [cities]);
   const { key: entry } = useLocation();
-  // Read once per round.
-  const [shown] = useState(() =>
-    resumeFor === undefined ? shownCitiesAt(entry, settings, player) : undefined,
+  // Read once per round: one to save after a login, else the results shown here before, else one
+  // left unfinished.
+  const [toSave] = useState(() =>
+    resumeFor === undefined ? undefined : finishedCities(settings, resumeFor),
   );
+  const [shown] = useState(() => (toSave ? undefined : shownCitiesAt(entry, settings, player)));
   const [kept] = useState(() => {
-    if (shown) return undefined;
-    const toSave = resumeFor === undefined ? undefined : finishedCities(settings, resumeFor);
-    if (toSave) return toSave;
+    if (toSave ?? shown) return toSave;
     const left = waitingCities(player);
     return left && sameCitySettings(left.round, settings) ? left : undefined;
   });

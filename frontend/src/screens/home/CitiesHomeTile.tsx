@@ -15,18 +15,18 @@ import RoughBorder from '../../ui/RoughBorder';
 import type { HomeTileProps } from '../gameParts';
 import { worldFeatures } from './atlasSketch';
 
-/** A well-known city by the sea and a marker near it, for a region's slug. */
+/** A well-known city by the sea, and a marker near it. */
 interface Sample {
   name: string;
   at: LonLat;
   marker: LonLat;
 }
 const ROME: Sample = { name: 'Rome', at: [12.48, 41.9], marker: [10.9, 43.2] };
+/** By a region's slug; Rome for Europe and the world. */
 const SAMPLES: Readonly<Partial<Record<string, Sample>>> = {
   africa: { name: 'Cairo', at: [31.24, 30.04], marker: [32.9, 31.5] },
   asia: { name: 'Tokyo', at: [139.69, 35.69], marker: [138.1, 37] },
-  'north-america': { name: 'Havana', at: [-82.37, 23.11], marker: [-81.2, 24.7] },
-  'south-america': { name: 'Buenos Aires', at: [-58.4, -34.6], marker: [-56.3, -33.9] },
+  americas: { name: 'Havana', at: [-82.37, 23.11], marker: [-81.2, 24.7] },
   oceania: { name: 'Sydney', at: [151.21, -33.87], marker: [149.6, -34.9] },
 };
 
@@ -39,7 +39,8 @@ const KM_PER_DEGREE = 111.2;
 
 /** The coasts and borders round a city, the marker's area, and where both are. */
 function drawing(world: WorldTopology, { at, marker }: Sample) {
-  const [lon, lat] = [(at[0] + marker[0]) / 2, (at[1] + marker[1]) / 2 + 0.8];
+  // The area is as high as the picture nearly, so its middle is in the middle.
+  const [lon, lat] = [(at[0] + marker[0]) / 2, marker[1]];
   const projection = geoAzimuthalEqualArea()
     .rotate([-lon, -lat])
     .scale(SCALE)
