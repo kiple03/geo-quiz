@@ -126,7 +126,7 @@ Backend, from `backend/` (Java 25; `.\mvnw.cmd` in PowerShell, `./mvnw` in Git B
 
 ## CI
 
-`.github/workflows/ci.yml` has two jobs to check a change, and `deploy` (`deploy/CLAUDE.md`).
+`.github/workflows/ci.yml` has three jobs to check a change (the third, `site`, starts the built images), and `deploy` (`deploy/CLAUDE.md`).
 `frontend (lint, typecheck, test)`: `npm ci` → lint → format check → typecheck → `vitest run` → build.
 `backend (build, test)`: `./mvnw -B verify`. `main` and `dev` are protected by a ruleset that
 requires both checks. Renaming a job breaks its required check. Don't add path filters: a skipped

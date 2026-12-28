@@ -1,7 +1,7 @@
 # Hosting (ADR 0033)
 
 One server, Docker Compose. The guide (setup, everyday, restore) is [docs/hosting.md](../docs/hosting.md). `deploy` in
-`ci.yml` runs after both checks on `main`, when the repository variable `DEPLOY_ENABLED` is `true`: it builds both images
+`ci.yml` runs after all checks on `main`, when the repository variable `DEPLOY_ENABLED` is `true`: it builds both images
 and runs `deploy.sh` on the server, which goes back to the last version that worked if the new one doesn't.
 CI also runs monthly, which redeploys `main` with fresh images.
 
@@ -21,4 +21,7 @@ CI also runs monthly, which redeploys `main` with fresh images.
   `deploy` job and the backend's `voyage/VoyageWatch`.
 - `voyage.sh` fetches the voyage's days every ten minutes from their private repository into `/opt/paper-globe/voyage`,
   mounted read-only as `/voyage`.
-- Check scripts with ShellCheck and the workflow with actionlint (both run from their Docker images).
+- `watch.sh` (every minute, by cron) starts a stuck backend again and calls the Server heartbeat (ADR 0072). It takes the
+  deploy's lock.
+- `check/` tries the built images the way the server runs them (CI job `site`, ADR 0072): `start.sh`, then `check.mjs`.
+  A new GET address goes in its `ADDRESSES`, a new page in `PAGES`. The job also runs ShellCheck and actionlint.

@@ -32,6 +32,43 @@ page_loads() {
   return 1
 }
 
+# The status an address of the API answers with; tried again when it is not one of those expected,
+# as a backend that has just started can be slow.
+api_answers() {
+  local domain path="$1" expected="$2" status
+  domain="$(setting SITE_DOMAIN)"
+  for _ in {1..3}; do
+    status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 \
+      --resolve "$domain:443:127.0.0.1" "https://$domain$path")" || true
+    [[ ! "$status" =~ ^($expected)$ ]] || return 0
+    sleep 2
+  done
+  echo "https://$domain$path answers $status" >&2
+  return 1
+}
+
+# Each address more often than the backend has database connections (10), so that one that never
+# gives them back fails now, not after half an hour of players (27 December 2026, ADR 0072). Below
+# the limits for one address: 60 leaderboards, 30 players' pages a minute.
+api_works() {
+  local path expected
+  while read -r path expected; do
+    for _ in {1..12}; do
+      api_answers "$path" "$expected" || return 1
+    done
+  done <<'ADDRESSES'
+/api/session 200
+/api/leaderboards 200
+/api/leaderboards/map-click?method=click 200
+/api/leaderboards/fill-the-map 200
+/api/leaderboards/states-and-counties?country=us 200
+/api/players/nobody 200|404
+/api/voyage 200|404
+/api/voyage/round 200|404
+ADDRESSES
+  api_answers /api/health 200
+}
+
 deploy() {
   local tag="$1" good db_ref='' db_image=''
   exec 9>.deploy.lock
@@ -49,7 +86,7 @@ deploy() {
   mkdir -p voyage
   cp incoming/compose.yaml compose.yaml
   use_tag "$tag"
-  if ! { docker compose pull --quiet && start && page_loads; }; then
+  if ! { docker compose pull --quiet && start && page_loads && api_works; }; then
     # No log lines here: this goes to GitHub, where everyone can read it, and they can have
     # players' data (a failed migration names the whole row).
     echo "Version $tag doesn't work. Why is in the server's log (docs/hosting.md, Everyday):" >&2
@@ -70,17 +107,23 @@ deploy() {
   install -m 755 incoming/backup.sh backup.sh
   install -m 755 incoming/names.sh names.sh
   install -m 755 incoming/voyage.sh voyage.sh
+  install -m 755 incoming/watch.sh watch.sh
   mkdir -p good
   cp compose.yaml good/compose.yaml
   echo "$tag" >good/tag
   echo "Running $tag"
 
   # Images of versions long gone; the ones in use stay.
-  docker image prune --all --force --filter until=336h >/dev/null || true
+  # Not on a computer that only tries the site (check/start.sh): it can have others.
+  [[ -n "${KEEP_IMAGES:-}" ]] ||
+    docker image prune --all --force --filter until=336h >/dev/null || true
 
   # Shown as a warning on the job: a backup that stopped working is easy to miss.
   if [[ -n "$good" && -z "$(find . -maxdepth 1 -name .last-backup -mtime -2)" ]]; then
     echo "::warning::No successful database backup in the last 2 days. See docs/hosting.md, Backups."
+  fi
+  if [[ -n "$good" && -z "$(find .watch -name last -mmin -60 2>/dev/null)" ]]; then
+    echo "::warning::Nothing looks after the server: watch.sh doesn't run. See docs/hosting.md, step 11."
   fi
 }
 
@@ -92,7 +135,7 @@ main() {
   # On its own, with its output in a file that is followed here: if the job is cancelled or the
   # connection drops, the deploy still finishes, or goes back.
   log="$(mktemp)"
-  export -f setting use_tag up start page_loads deploy
+  export -f setting use_tag up start page_loads api_answers api_works deploy
   # shellcheck disable=SC2016 # expanded by the inner bash
   setsid bash --norc -euo pipefail -c 'deploy "$1"' deploy "$tag" >"$log" 2>&1 </dev/null &
   pid=$!

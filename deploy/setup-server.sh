@@ -77,11 +77,13 @@ install -d -o deploy -g deploy -m 750 /opt/paper-globe /opt/paper-globe/incoming
 
 systemctl enable --now cron docker
 
-# A backup every night, and new days of the Daily voyage every ten minutes; what they say goes to
-# the log (journalctl -t paper-globe-backup, -t paper-globe-voyage).
+# A backup every night, new days of the Daily voyage every ten minutes, and a look at the site every
+# minute; what they say goes to the log (journalctl -t paper-globe-backup, -t paper-globe-voyage,
+# -t paper-globe-watch).
 cat >/etc/cron.d/paper-globe <<'CONF'
 17 3 * * * deploy [ ! -x /opt/paper-globe/backup.sh ] || /opt/paper-globe/backup.sh 2>&1 | logger -t paper-globe-backup
 */10 * * * * deploy [ ! -x /opt/paper-globe/voyage.sh ] || /opt/paper-globe/voyage.sh 2>&1 | logger -t paper-globe-voyage
+* * * * * deploy [ ! -x /opt/paper-globe/watch.sh ] || /opt/paper-globe/watch.sh 2>&1 | logger -t paper-globe-watch
 CONF
 
 echo "Done. Next: /opt/paper-globe/.env (docs/hosting.md)."

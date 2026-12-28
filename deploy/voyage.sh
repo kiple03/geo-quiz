@@ -22,6 +22,8 @@ export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/voyage -o IdentitiesOnly=yes -o BatchM
   -o ConnectTimeout=20 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known_hosts"
 
 [[ -d voyage-repository ]] || git init --quiet --initial-branch=main voyage-repository
+# Plain files only.
+git -C voyage-repository config core.symlinks false
 git -C voyage-repository fetch --quiet --depth 1 "$repository" main
 git -C voyage-repository reset --quiet --hard FETCH_HEAD
 [[ -f voyage-repository/voyage.json ]] || exit 0
@@ -31,6 +33,7 @@ commit="$(git -C voyage-repository rev-parse HEAD)"
 # Into the folder that is there, never a new one in its place: the container has this one mounted.
 # Each file in one move, so half a file is never read.
 put() {
+  [[ -f "$1" && ! -L "$1" ]] || return 0
   cmp --silent "$1" "$2" && return
   cp "$1" "$2.new"
   mv "$2.new" "$2"
