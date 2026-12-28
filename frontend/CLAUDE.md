@@ -1,7 +1,7 @@
 # Frontend
 
 Modular (ADR 0003): new features should be additive. More guides are in `src/game/`, `src/game/fill/`,
-`src/game/areas/`, `src/map/`, `src/screens/home/`, `src/screens/leaderboard/`, `src/screens/progress/`
+`src/game/areas/`, `src/game/letters/`, `src/map/`, `src/screens/home/`, `src/screens/leaderboard/`, `src/screens/progress/`
 and `src/screens/voyage/`.
 
 | Folder in `src/` | What is there                                                                  |
@@ -71,7 +71,7 @@ and `src/screens/voyage/`.
 - API calls go through `data/api.ts` `apiFetch` (ADR 0011). `ApiError.reachedApi` is false when something other
   than the API answered, e.g. the dev proxy with the backend down.
 - Each part of the API has an interface and a context in `data/` (`RoundsApi` and `useRoundsApi()`, and so on). Tests
-  pass their own: `renderApp(path, { rounds, auth, account, progress, players, fill, areaResults, voyage,
+  pass their own: `renderApp(path, { rounds, auth, account, progress, players, fill, areaResults, letterResults, voyage,
 leaderboards, loaders })`, each with a harmless default.
 - `useAuth().state` is `loading`, `unavailable`, `anonymous` or `user`. On a 401 from a call that needs a login, call
   `sessionExpired()`.

@@ -14,6 +14,8 @@ import { FillResultsApiContext } from '../data/fillResultsContext';
 import { GameDataProvider } from '../data/GameDataProvider';
 import type { LeaderboardsApi } from '../data/leaderboards';
 import { LeaderboardsApiContext } from '../data/leaderboardsContext';
+import type { LetterResultsApi } from '../data/letterResults';
+import { LetterResultsApiContext } from '../data/letterResultsContext';
 import type { DatasetLoaders } from '../data/load';
 import type { PlayersApi } from '../data/players';
 import { PlayersApiContext } from '../data/playersContext';
@@ -34,6 +36,7 @@ import {
   fakeAuthApi,
   fakeFillResultsApi,
   fakeLeaderboardsApi,
+  fakeLetterResultsApi,
   fakePlayersApi,
   fakeProgressApi,
   fakeRoundsApi,
@@ -58,6 +61,8 @@ interface RenderAppOptions {
   areaLoaders?: Partial<AreaLoaders>;
   /** Replaces some calls of "States and counties"; by default saving works, no board has anyone. */
   areaResults?: Partial<AreaResultsApi>;
+  /** Replaces some calls of A to Z; by default no letter has been played. */
+  letterResults?: Partial<LetterResultsApi>;
   /** Replaces the player's globe; by default nothing is found yet. */
   progress?: Partial<ProgressApi>;
   /** Replaces other players' pages; by default there is no player. */
@@ -84,6 +89,7 @@ export function renderApp(
     fill,
     areaLoaders,
     areaResults,
+    letterResults,
     progress,
     players,
     statistics,
@@ -106,10 +112,14 @@ export function renderApp(
                       <AreaLoadersContext value={{ ...fixtureAreaLoaders, ...areaLoaders }}>
                         <AreaResultsApiContext value={{ ...fakeAreaResultsApi(), ...areaResults }}>
                           <StatisticsApiContext value={{ ...fakeStatisticsApi(), ...statistics }}>
-                            <MemoryRouter initialEntries={[path]}>
-                              <App />
-                              {beside}
-                            </MemoryRouter>
+                            <LetterResultsApiContext
+                              value={{ ...fakeLetterResultsApi(), ...letterResults }}
+                            >
+                              <MemoryRouter initialEntries={[path]}>
+                                <App />
+                                {beside}
+                              </MemoryRouter>
+                            </LetterResultsApiContext>
                           </StatisticsApiContext>
                         </AreaResultsApiContext>
                       </AreaLoadersContext>

@@ -1,4 +1,5 @@
 import type { Areas } from './areas';
+import { parseLetterArt, type LetterArt } from './letters';
 import { parseOutlines, type Outlines } from './outlines';
 import type { Country, WorldTopology } from './types';
 import { parseCountries, parseWorld } from './validate';
@@ -17,6 +18,10 @@ export interface Datasets {
   outlines: Outlines;
   /** The few of them on the home page, drawn with fewer points. */
   tileOutlines: Outlines;
+  /** The land of every letter's small globe, for A to Z (ADR 0077). */
+  letterArt: LetterArt;
+  /** The few of them on the home page. */
+  tileLetters: LetterArt;
 }
 
 export type DatasetId = keyof Datasets;
@@ -67,6 +72,8 @@ export const datasetLoaders: DatasetLoaders = {
   world: async () => parseWorld(await fetchJson('world.topo.json')),
   outlines: async () => parseOutlines(await fetchJson('outlines/shapes.json')),
   tileOutlines: async () => parseOutlines(await fetchJson('outlines/tiles.json')),
+  letterArt: async () => parseLetterArt(await fetchJson('a-to-z/letters.json')),
+  tileLetters: async () => parseLetterArt(await fetchJson('a-to-z/tile.json')),
 };
 
 /** The display name for a country id; falls back to the id itself if it is unknown. */

@@ -1,0 +1,486 @@
+/* A letter of A to Z (LetterScreen.tsx): one column, or on a wide screen the globe beside it. */
+.app-main:has(.letter-screen) {
+  padding-block: var(--space-2) var(--space-4);
+}
+
+.letter-screen {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+.letter-screen h1 {
+  margin: 0 0 var(--space-1);
+  font-size: 0.9375rem;
+}
+
+.letter-play {
+  display: grid;
+  align-content: start;
+  min-height: 34rem;
+  padding: 12px 12px 14px;
+}
+
+.letter-scale .scale-bar-segment {
+  flex: 1;
+}
+
+.letter-ask {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+  color: var(--color-muted);
+  font-family: var(--font-letter);
+  font-size: 1rem;
+  font-style: italic;
+  line-height: 1.1;
+}
+
+.letter-ask:focus {
+  outline: none;
+}
+
+.letter-ask b {
+  color: var(--color-ink);
+  font-size: 1.625rem;
+  font-stretch: var(--letter-stretch);
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.letter-count {
+  margin-left: auto;
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+
+.letter-window-sea {
+  display: grid;
+  place-items: center;
+  height: 200px;
+  overflow: hidden;
+  background: var(--color-water);
+}
+
+.letter-window-sea .printed-globe {
+  width: 188px;
+}
+
+.letter-field {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  margin-top: 0.5rem;
+  padding: 0 12px;
+  border: 1.5px solid var(--color-frame);
+  border-radius: var(--radius);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.letter-field:focus-visible {
+  outline: 2px solid var(--color-red);
+  outline-offset: 2px;
+}
+
+/* One line, always there: nothing under it moves. */
+.letter-message {
+  height: 36px;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 36px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.letter-message--found {
+  color: var(--color-ok);
+}
+
+.letter-message button {
+  padding: 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--color-red);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+/* The places, larger for a letter with few countries. */
+.letter-places {
+  --columns: 4;
+  --flag: 34px;
+  --name: 0.75rem;
+  --lines: 1.7rem;
+
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 2px 0 0;
+  list-style: none;
+}
+
+.letter-places button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.letter-place-flag {
+  display: grid;
+  place-items: center;
+  height: calc(var(--flag) + 2px);
+}
+
+.letter-place-flag .flag {
+  width: auto;
+  height: auto;
+  max-width: calc(var(--flag) * 1.5);
+  max-height: var(--flag);
+}
+
+.letter-place-name {
+  display: block;
+  /* Two lines; a third goes into the gap, so that no row moves. */
+  height: var(--lines);
+  margin-top: 5px;
+  font-size: var(--name);
+  font-weight: 600;
+  line-height: 1.1;
+  overflow-wrap: break-word;
+  text-align: center;
+}
+
+.letter-place-name--long {
+  margin-inline: -4px;
+  font-size: calc(var(--name) * 0.88);
+  line-height: 1.02;
+}
+
+/* Land nobody knows yet, as in Fill the map. */
+.letter-place-unknown {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--flag) * 1.5);
+  height: var(--flag);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 50%, transparent);
+  background:
+    radial-gradient(
+      ellipse at center,
+      var(--color-paper) 0 calc(var(--flag) * 0.32),
+      transparent calc(var(--flag) * 0.35)
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--color-ink) 32%, transparent) 0 1px,
+      transparent 1px 5px
+    );
+  color: color-mix(in srgb, var(--color-ink) 70%, transparent);
+  font-family: var(--font-letter);
+  font-size: calc(var(--flag) * 0.53);
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.letter-place-name--unknown::before {
+  content: '';
+  display: block;
+  width: calc(var(--flag) * 1.3);
+  max-width: 80%;
+  height: 0.9em;
+  margin: auto;
+  border-bottom: 1px dashed var(--color-muted);
+  opacity: 0.6;
+}
+
+.letter-places--2 {
+  --flag: 50px;
+  --name: 0.9375rem;
+  --lines: 2.1rem;
+
+  grid-template-columns: repeat(auto-fit, minmax(0, 7rem));
+  justify-content: center;
+}
+
+.letter-places--4 {
+  --flag: 44px;
+  --name: 0.8125rem;
+  --lines: 1.9rem;
+}
+
+.letter-places--12 {
+  --flag: 39px;
+  --name: 0.78rem;
+  --lines: 1.8rem;
+}
+
+.letter-place--lost .letter-place-name {
+  color: var(--color-red);
+}
+
+.letter-place--lost .letter-place-flag {
+  opacity: 0.75;
+}
+
+.letter-place--new .letter-place-flag {
+  animation: letter-place-fill 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes letter-place-fill {
+  0% {
+    transform: scale(1.5) rotate(-5deg);
+    opacity: 0;
+  }
+
+  60% {
+    transform: scale(0.94);
+  }
+}
+
+.letter-end {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  margin-top: 14px;
+}
+
+.letter-end-ask {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.letter-end-ask ~ .button {
+  flex: none;
+  padding: 0 9px;
+  background: var(--color-sheet);
+  font-size: var(--text-sm);
+}
+
+.letter-main {
+  display: flex;
+  width: fit-content;
+  margin: 14px auto 8px;
+  background: var(--color-paper);
+}
+
+.letter-printed {
+  width: 200px;
+  height: 200px;
+  margin: 14px auto 0;
+}
+
+.letter-more {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.letter-more button {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* "Leave S?", over the card. */
+.letter-leave {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: 88px 16px;
+  background: color-mix(in srgb, var(--color-paper) 72%, transparent);
+}
+
+.letter-leave-panel {
+  box-sizing: border-box;
+  width: min(310px, 100%);
+  padding: 20px 18px 18px;
+  border: 1.5px solid var(--color-frame);
+  outline: 1px solid var(--color-frame);
+  outline-offset: -6px;
+  background: var(--color-sheet);
+  text-align: center;
+}
+
+.letter-leave-panel h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.1;
+}
+
+.letter-leave-panel p {
+  margin: 8px auto 16px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.letter-leave-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (max-width: 56rem) {
+  /* The large letter is there instead of the globe. */
+  .letter-play--collected .letter-window {
+    display: none;
+  }
+}
+
+@media (max-width: 32.5rem) {
+  .app-main:has(.letter-screen) {
+    padding-inline: var(--space-2);
+  }
+}
+
+@media (min-width: 56.01rem) {
+  .letter-screen {
+    max-width: 58rem;
+  }
+
+  /* As tall as the screen, so that the places scroll in the card, not the page. */
+  .letter-play {
+    grid-template: auto auto auto minmax(0, max-content) auto 1fr / minmax(0, 1fr) auto;
+    column-gap: 30px;
+    box-sizing: border-box;
+    height: clamp(30rem, calc(100svh - var(--header-height) - 4.25rem), 37.5rem);
+    min-height: 0;
+    padding: 16px 22px;
+  }
+
+  .letter-scale {
+    grid-column: 1 / -1;
+  }
+
+  .letter-ask {
+    margin: 12px 0 0;
+    font-size: 1.25rem;
+  }
+
+  .letter-ask b {
+    font-size: 2.75rem;
+  }
+
+  .letter-window {
+    --window: clamp(22rem, calc(100svh - var(--header-height) - 9.75rem), 27.125rem);
+
+    grid-row: 2 / 7;
+    grid-column: 2;
+    margin-top: 14px;
+  }
+
+  .letter-window-sea {
+    width: calc(var(--window) - 1.5rem);
+    height: var(--window);
+  }
+
+  .letter-window-sea .printed-globe {
+    width: calc(var(--window) - 3rem);
+  }
+
+  .letter-field {
+    height: 56px;
+    margin-top: 12px;
+    font-size: 1.25rem;
+  }
+
+  .letter-end {
+    margin-top: 6px;
+  }
+
+  .letter-end-ask {
+    font-size: 0.9375rem;
+  }
+
+  .letter-places {
+    --columns: 5;
+
+    padding: 4px 2px 0 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .letter-places--2 {
+    --flag: 62px;
+    --name: 1.0625rem;
+    --lines: 2.4rem;
+
+    grid-template-columns: repeat(auto-fit, minmax(0, 7.5rem));
+  }
+
+  .letter-places--4 {
+    --columns: 4;
+    --flag: 54px;
+    --name: 0.9375rem;
+    --lines: 2.1rem;
+  }
+
+  .letter-places--12 {
+    --columns: 4;
+    --flag: 47px;
+    --name: 0.875rem;
+    --lines: 1.95rem;
+  }
+
+  .letter-places--18 {
+    --flag: 38px;
+    --name: 0.78rem;
+    --lines: 1.75rem;
+
+    gap: 6px;
+  }
+
+  .letter-places--26 {
+    --columns: 6;
+    --flag: 27px;
+    --lines: 1.7rem;
+
+    gap: 2px 5px;
+  }
+
+  /* Room for the countries under it. */
+  .letter-play:has(.letter-places) .letter-printed {
+    width: clamp(120px, calc(100svh - 31rem), 200px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .letter-leave {
+    padding-top: 150px;
+  }
+}

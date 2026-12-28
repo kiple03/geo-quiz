@@ -108,10 +108,21 @@ function hemisphere(world: Topology, longitude: number): string {
   const rings = (path(land) ?? '')
     .split('M')
     .filter(Boolean)
-    .map((ring) => ring.replace('Z', '').split('L').map((p) => p.split(',').map(Number)))
+    .map((ring) =>
+      ring
+        .replace('Z', '')
+        .split('L')
+        .map((p) => p.split(',').map(Number)),
+    )
     .map((ring) => simplified([...ring, ring[0]], 0.5))
     .filter((ring) => ring.length > 3 && areaOf(ring) > 1.5)
-    .map((ring) => `M${ring.slice(0, -1).map((p) => p.join(' ')).join('L')}Z`)
+    .map(
+      (ring) =>
+        `M${ring
+          .slice(0, -1)
+          .map((p) => p.join(' '))
+          .join('L')}Z`,
+    )
     .join('');
   const grid = path(geoGraticule().step([15, 15])());
   return (
@@ -140,7 +151,10 @@ export function buildLetters(
   const world = JSON.parse(topoJson) as Topology;
   return new Map([
     ['letters.json', file(letters)],
-    ['tile.json', file(letters.filter((l) => (TILE_LETTERS as readonly string[]).includes(l.letter)))],
+    [
+      'tile.json',
+      file(letters.filter((l) => (TILE_LETTERS as readonly string[]).includes(l.letter))),
+    ],
     ...Object.entries(HEMISPHERES).map(
       ([name, longitude]) => [`${name}.svg`, hemisphere(world, longitude)] as const,
     ),

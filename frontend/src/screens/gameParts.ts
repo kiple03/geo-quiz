@@ -5,11 +5,13 @@ import type { OwnGameId } from '../game/games';
 import { FILL_ID, fillBoardLink } from '../game/fill/fillSettings';
 import AreasHomeTile from './home/AreasHomeTile';
 import FillHomeTile from './home/FillHomeTile';
+import LettersHomeTile from './home/LettersHomeTile';
 import AreasCard from './leaderboard/AreasCard';
 import type { CardBoard } from './leaderboard/boardsLinks';
 import { cardOf } from './leaderboard/fillBoardShape';
 import AreasLine from './scores/AreasLine';
 import FillLine from './scores/FillLine';
+import LettersLine from './scores/LettersLine';
 
 /**
  * What a game of its own shows on the pages that all games share (ADR 0074). A game of rounds
@@ -20,8 +22,8 @@ export interface GameParts {
   HomeTile: ComponentType<HomeTileProps>;
   /** Its row on My scores (`scores/GameLine`), which loads its own best. */
   ScoresLine: ComponentType;
-  /** Its card on the leaderboards' first page. */
-  board: BoardOnCard | { Card: ComponentType<OwnCardProps> };
+  /** Its card on the leaderboards' first page; left out by a collection (ADR 0077). */
+  board?: BoardOnCard | { Card: ComponentType<OwnCardProps> };
 }
 
 export interface HomeTileProps {
@@ -62,4 +64,5 @@ export const gameParts: Readonly<Record<OwnGameId, GameParts>> = {
     },
   },
   areas: { HomeTile: AreasHomeTile, ScoresLine: AreasLine, board: { Card: AreasCard } },
+  letters: { HomeTile: LettersHomeTile, ScoresLine: LettersLine },
 };

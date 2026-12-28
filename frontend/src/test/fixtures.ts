@@ -11,6 +11,8 @@ import {
   type SavedFill,
 } from '../data/fillResults';
 import type { LeaderboardsApi } from '../data/leaderboards';
+import type { LetterResult, LetterResultsApi } from '../data/letterResults';
+import type { LetterArt } from '../data/letters';
 import { createGameData, type DatasetLoaders } from '../data/load';
 import { TILE_OUTLINES, type Outlines } from '../data/outlines';
 import type { PlayersApi } from '../data/players';
@@ -92,6 +94,11 @@ export const fixtureOutlines: Outlines = new Map(
   ]),
 );
 
+/** The land of each letter's globe: a square. */
+export const fixtureLetterArt: LetterArt = new Map(
+  ['A', 'B', 'K', 'Z'].map((letter) => [letter, 'M0 0h1000v1000h-1000z']),
+);
+
 /** The fixture data with every dataset loaded. */
 export const fixtureGameData = createGameData(fixtureCountries, {
   world: fixtureWorld,
@@ -104,6 +111,8 @@ export const fixtureLoaders: DatasetLoaders = {
   world: () => Promise.resolve(fixtureWorld),
   outlines: () => Promise.resolve(fixtureOutlines),
   tileOutlines: () => Promise.resolve(fixtureOutlines),
+  letterArt: () => Promise.resolve(fixtureLetterArt),
+  tileLetters: () => Promise.resolve(fixtureLetterArt),
 };
 
 /**
@@ -404,5 +413,29 @@ export function fakeAreaResultsApi(): AreaResultsApi {
     board: () => Promise.resolve({ entries: [], you: null, players: 0 }),
     wouldRank: () => Promise.resolve(1),
     countMap: () => Promise.resolve(),
+  };
+}
+
+/** The letters kept for as long as the test runs; one is collected when `total` are found. */
+export function fakeLetterResultsApi(
+  kept: readonly LetterResult[] = [],
+  total: (letter: string) => number = () => 1,
+): LetterResultsApi {
+  const byLetter = new Map(kept.map((result) => [result.letter, result]));
+  const all = () => Promise.resolve([...byLetter.values()]);
+  return {
+    mine: all,
+    add: (found) => {
+      for (const [letter, count] of Object.entries(found)) {
+        const before = byLetter.get(letter);
+        byLetter.set(letter, {
+          letter,
+          found: Math.max(count, before?.found ?? 0),
+          collected: before?.collected === true || count >= total(letter),
+        });
+      }
+      return all();
+    },
+    countGame: () => Promise.resolve(),
   };
 }
