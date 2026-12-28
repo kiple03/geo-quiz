@@ -30,7 +30,7 @@ supersede it with a new one.
 | [0021](0021-compass-without-swing-north.md)           | The login compass doesn't swing north                         | Accepted                                          |
 | [0022](0022-answer-methods.md)                        | Answer methods: saved with rounds, own boards and bests       | Accepted                                          |
 | [0023](0023-typed-answers.md)                         | Typed answers: one spelling rule, the map's marked country    | Partly superseded by 0039                         |
-| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028, 0050, 0051             |
+| [0024](0024-start-screens-and-game-tiles.md)          | Start screens at `/games/:modeId`, games grouped in tiles     | Partly superseded by 0028, 0050, 0051, 0074       |
 | [0025](0025-inset-and-results-maps.md)                | Every round loads the world map; the round draws the inset    | Partly superseded by 0038                         |
 | [0026](0026-settings-page-and-answering-time.md)      | A settings page; a round's time stops while an answer shows   | Partly superseded by 0061                         |
 | [0027](0027-countries-and-territories.md)             | Rounds ask about countries; territories are a setting         | Partly superseded by 0046                         |
@@ -74,9 +74,10 @@ supersede it with a new one.
 | [0066](0066-words-no-username-may-have.md)            | Words no username may have                                    | Accepted                                          |
 | [0067](0067-voyage-on-the-home-page.md)               | The Daily voyage on the home page                             | Accepted                                          |
 | [0068](0068-the-daily-voyage.md)                      | The Daily voyage's round, days and pictures                   | Accepted                                          |
-| [0069](0069-states-and-counties.md)                   | States and counties, a game of its own                        | Partly superseded by 0075                         |
+| [0069](0069-states-and-counties.md)                   | States and counties, a game of its own                        | Partly superseded by 0074, 0075                   |
 | [0070](0070-totals-per-day.md)                        | Totals per day instead of visitor tracking                    | Accepted                                          |
 | [0071](0071-statistics-page.md)                       | A statistics page for an admin account                        | Accepted                                          |
 | [0072](0072-a-site-that-catches-its-own-outages.md)   | A site that catches its own outages                           | Accepted                                          |
 | [0073](0073-smaller-font-files.md)                    | Font files with only the weights and widths the pages use     | Accepted                                          |
+| [0074](0074-one-list-of-games.md)                     | One list of games that every page reads                       | Accepted                                          |
 | [0075](0075-states-and-counties-board.md)             | The leaderboard of States and counties is for finding         | Accepted                                          |

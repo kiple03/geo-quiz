@@ -389,5 +389,6 @@ export function fakeAreaResultsApi(): AreaResultsApi {
     },
     board: () => Promise.resolve({ entries: [], you: null, players: 0 }),
     wouldRank: () => Promise.resolve(1),
+    countMap: () => Promise.resolve(),
   };
 }

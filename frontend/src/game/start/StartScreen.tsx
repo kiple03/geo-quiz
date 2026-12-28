@@ -6,8 +6,8 @@ import { bestFor } from '../../data/rounds';
 import { warmPaper } from '../../map/paper/paperPress';
 import { AREA_WORDS, areaOfMode } from '../areas/areaGames';
 import { findModeFor } from '../areas/findMode';
+import { roundsGameOf } from '../games';
 import { findGameMode } from '../modes/registry';
-import { tileOf } from '../modes/tiles';
 import { defaultAnswerMethod, roundConfigFromSearch, roundSearchFor } from '../settings';
 import { usePlayerBests } from '../usePlayerBests';
 import { clearPendingRound, sameSettings } from '../pendingRound';
@@ -47,14 +47,14 @@ function StartScreen() {
   useEffect(warmPaper, []);
   const { modeId } = useParams();
   const mode = findGameMode(modeId);
-  const tile = tileOf(modeId);
+  const game = roundsGameOf(modeId);
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const bests = usePlayerBests();
   const waiting = useWaitingRound();
   const speedrun = useSpeedrun();
 
-  if (!mode || !tile) {
+  if (!mode || !game) {
     return (
       <NotFound>
         There is no game called <span className="not-found-path">“{modeId}”</span>.
@@ -94,11 +94,11 @@ function StartScreen() {
 
   const choices = (
     <div className="start-choices">
-      {tile.modes.length > 1 && (
+      {game.modes.length > 1 && (
         <ChipPicker
           legend="Question"
           name="question"
-          options={tile.modes.map(({ id, title }) => ({ value: id, label: title }))}
+          options={game.modes.map(({ id, title }) => ({ value: id, label: title }))}
           checked={mode.id}
           onChoose={chooseQuestion}
         />
@@ -171,21 +171,21 @@ function StartScreen() {
   const waitingNote = <Glide>{goOn && <WaitingNote {...roundProgress(goOn)} />}</Glide>;
   // Every description this screen can show: the longest one's height is kept, so the rows
   // below don't move when a choice changes it (issue #100).
-  const descriptions = tile.modes.flatMap(({ descriptions: texts }) => Object.values(texts));
+  const descriptions = game.modes.flatMap(({ descriptions: texts }) => Object.values(texts));
 
-  const specimen = tile.start.kind === 'specimen';
+  const specimen = game.start.kind === 'specimen';
   return (
-    <section className={`start-screen start-screen--${tile.start.kind} tint-${tile.tint}`}>
+    <section className={`start-screen start-screen--${game.start.kind} tint-${game.tint}`}>
       {/* The question picked, not the tile's name (ADR 0031): "Name the capital · Asia". */}
       <PageTitle title={pageTitle(...roundTitleParts(mode, settings))} />
       <div className="start-sheet">
-        {tile.start.kind === 'globe' && <RegionGlobe regions={regions} marks={tile.start.marks} />}
+        {game.start.kind === 'globe' && <RegionGlobe regions={regions} marks={game.start.marks} />}
         <div className="start-body">
           <div className="start-head">
             <BackLine />
             <h1 className="start-title">
               <span className="start-tint" aria-hidden="true" />
-              {tile.title}
+              {game.title}
             </h1>
             {description && (
               <div className="start-description note">

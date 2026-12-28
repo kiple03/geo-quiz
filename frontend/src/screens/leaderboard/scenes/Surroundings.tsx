@@ -1,7 +1,8 @@
 import { seededRng } from '../../../game/engine/random';
-import type { HomeTile } from '../../../game/modes/tiles';
+import type { GameId } from '../../../game/games';
 import { engraveMountain } from './engraving';
 import { BASE, FAR_LEFT, FAR_RIGHT, f } from './layout';
+import { pictures } from './pictures';
 
 const SPAN = FAR_RIGHT - FAR_LEFT;
 const WAVE = `M${FAR_LEFT} ${BASE - 3}q8-5 16 0${'t16 0'.repeat(58)}`;
@@ -61,16 +62,17 @@ const BORDER =
   'M-240 140C-190 124-160 152-110 138S-30 128 0 142C40 126 60 150 110 138S190 128 230 142S330 132 380 146S430 132 460 138S560 150 610 134S670 140 700 136';
 
 interface SurroundingsProps {
-  game: HomeTile['id'];
+  game: GameId;
   /** The whole width, behind the hills of the top three. */
   wide?: boolean;
 }
 
 /** What is behind a game's things: hills and clouds, trees, or a border. */
 export function Behind({ game, wide = false }: SurroundingsProps) {
-  if (game === 'capitals') return <path className="scene-rich scene-line scene-far" d={TREES} />;
-  if (game === 'areas') return <path className="scene-outline scene-border" d={BORDER} />;
-  if (game !== 'fill') return null;
+  const { behind } = pictures[game];
+  if (behind === 'trees') return <path className="scene-rich scene-line scene-far" d={TREES} />;
+  if (behind === 'border') return <path className="scene-outline scene-border" d={BORDER} />;
+  if (behind !== 'hills') return null;
   return (
     <>
       {!wide && (
@@ -91,7 +93,7 @@ export function Behind({ game, wide = false }: SurroundingsProps) {
 
 /** What they stand on, in front: the ground, or the sea with its waves. */
 export function Ground({ game }: SurroundingsProps) {
-  if (game !== 'flags') {
+  if (!pictures[game].atSea) {
     return <path className="scene-outline" d={`M${FAR_LEFT} ${BASE}H${FAR_RIGHT}`} />;
   }
   return (

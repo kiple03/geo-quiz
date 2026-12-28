@@ -40,7 +40,8 @@ export interface ShownMap extends Shown {
 }
 
 const KEY = 'geo-quiz.shownResults';
-const VERSION = 1;
+/** Up when what is kept no longer reads the same, e.g. a place on a board that is gone. */
+const VERSION = 2;
 /** The key of the first entry of every visit, which therefore names none by itself. */
 const FIRST_ENTRY = 'default';
 /** Whether results were shown since the page was loaded. */

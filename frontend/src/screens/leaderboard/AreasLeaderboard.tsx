@@ -11,8 +11,8 @@ import {
   areaSearchFor,
   areaSettingsFromSearch,
 } from '../../game/areas/areaGames';
+import { gameOf } from '../../game/games';
 import { pageTitle } from '../../ui/titles';
-import { AREAS_BOARD } from './boardsLinks';
 import { inBoardShape } from './fillBoardShape';
 import GameBoards from './GameBoards';
 
@@ -37,7 +37,7 @@ function AreasLeaderboard() {
   const search = (next: AreaCountry) => areaSearchFor({ country: next });
   return (
     <GameBoards
-      game={AREAS_BOARD}
+      game={gameOf('areas')}
       ranked={ranked}
       title={pageTitle('Leaderboard', ranked, label)}
       boardTitle={`${ranked}: ${label}`}

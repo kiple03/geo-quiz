@@ -56,7 +56,7 @@ export const areaPlacesApi = (api: AreaResultsApi): LeaderboardsApi => ({
   ranks: notHere,
   wouldRank(modeId, _method, _region, round) {
     const country = areaOfMode(modeId);
-    return country ? api.wouldRank(country, 'find', round) : notHere();
+    return country ? api.wouldRank(country, round) : notHere();
   },
 });
 
@@ -92,6 +92,8 @@ export const areaFillApi = (api: AreaResultsApi, country: AreaCountry): FillResu
   // Maps of counties and states are on no leaderboard (ADR 0075).
   board: notHere,
   ranks: notHere,
-  wouldRank: (_, { found, durationMs }) =>
-    api.wouldRank(country, 'fill', { score: found, durationMs }),
+  async wouldRank() {
+    await api.countMap(country);
+    return null;
+  },
 });

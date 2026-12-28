@@ -60,15 +60,13 @@ export interface AreaResultsApi {
   bests(): Promise<AreaBest[]>;
   /** The one leaderboard: finding, a list per country, with `found` the right answers. */
   board(country: AreaCountry): Promise<FillBoard>;
-  /**
-   * The rank a game that isn't saved would have; null if too fast, and for a map, which is only
-   * counted as played (ADR 0070).
-   */
+  /** The rank a round of finding that isn't saved would have; null if too fast. */
   wouldRank(
     country: AreaCountry,
-    game: AreaGame,
-    result: { score: number; durationMs: number },
+    round: { score: number; durationMs: number },
   ): Promise<number | null>;
+  /** Counts a map finished logged out (ADR 0070): nothing about it is sent but the country. */
+  countMap(country: AreaCountry): Promise<void>;
 }
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -123,14 +121,17 @@ export const areaResultsApi: AreaResultsApi = {
   async board(country) {
     return parseFillBoard(await apiFetch(`/leaderboards/states-and-counties?country=${country}`));
   },
-  async wouldRank(country, game, { score, durationMs }) {
+  async wouldRank(country, { score, durationMs }) {
     const params = new URLSearchParams({
       country,
-      game,
+      game: 'find',
       score: String(score),
       durationMs: String(Math.round(durationMs)),
     });
     return parseWouldRank(await apiFetch(`/leaderboards/states-and-counties/place?${params}`));
+  },
+  async countMap(country) {
+    await apiFetch(`/leaderboards/states-and-counties/place?country=${country}&game=fill`);
   },
 };
 

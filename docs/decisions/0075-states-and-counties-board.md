@@ -21,7 +21,8 @@ finds the name "Find it" odd.
 - **The leaderboard says so:** on its card and its own page the game ranked is the title, with "States and
   counties" small over it.
 - The API keeps its paths and the board's shape. `/leaderboards/states-and-counties/place` takes `game`; for a
-  map it only counts the game ([ADR 0070](0070-totals-per-day.md)) and gives no rank. Rounds of finding
+  map it only counts the game ([ADR 0070](0070-totals-per-day.md)) and gives no rank, so only the country is
+  sent, as the privacy page says. Rounds of finding
   finished logged out are now counted as well.
 
 Rejected: a board for each game (the owner wants one); "Find on the map" for both countries.
@@ -30,4 +31,4 @@ Rejected: a board for each game (the owner wants one); "Find on the map" for bot
 
 - **Positive:** No migration.
 - **Negative:** Places players had with a map are gone from the leaderboard. An old link to Fill the map
-  without `game` now opens finding.
+  without `game` now opens finding, also in a tab that had a map open during the release.

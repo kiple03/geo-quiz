@@ -116,6 +116,20 @@ describe('Fill the map', () => {
     expect(await end.findByText(/Saved to/)).toBeInTheDocument();
     expect(end.queryByRole('link', { name: /leaderboard/i })).not.toBeInTheDocument();
   });
+
+  it('only counts a map finished logged out, and tells no place', async () => {
+    const user = userEvent.setup();
+    const countMap = vi.fn(() => Promise.resolve());
+    const wouldRank = vi.fn(() => Promise.resolve(1));
+    renderApp('/play/states-and-counties?game=fill', { areaResults: { countMap, wouldRank } });
+    await user.type(await field('Type a county'), 'oslo');
+    await user.click(screen.getByRole('button', { name: 'Give up' }));
+    const sure = screen.queryByRole('button', { name: /yes|give up/i });
+    if (sure) await user.click(sure);
+    await vi.waitFor(() => expect(countMap).toHaveBeenCalledExactlyOnceWith('no'));
+    expect(wouldRank).not.toHaveBeenCalled();
+    expect(screen.queryByText(/leaderboard\./)).not.toBeInTheDocument();
+  });
 });
 
 describe('Find the county', () => {
@@ -162,11 +176,7 @@ describe('Find the county', () => {
     expect(await screen.findByText(/That would put you/)).toHaveTextContent(
       'That would put you 3rd on the Norway leaderboard.',
     );
-    expect(wouldRank).toHaveBeenCalledExactlyOnceWith(
-      'no',
-      'find',
-      expect.objectContaining({ score: 15 }),
-    );
+    expect(wouldRank).toHaveBeenCalledExactlyOnceWith('no', expect.objectContaining({ score: 15 }));
   });
 
   it('goes on with a round left in the same country only', async () => {

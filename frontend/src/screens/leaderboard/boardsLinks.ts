@@ -1,11 +1,9 @@
 import type { LeaderboardEntry } from '../../data/leaderboards';
-import { AREAS_TITLE } from '../../game/areas/areaGames';
-import type { Tint } from '../../game/modes/tiles';
 import { ApiError } from '../../data/api';
 
 /** Router state from a game's boards back to the first page: its card gets the focus back. */
 export interface BackFromBoard {
-  /** The game's tile (`HomeTile.id`), as on the card's `data-board`. */
+  /** The game (`Game.id`), as on the card's `data-board`. */
   board: string;
 }
 
@@ -21,16 +19,6 @@ export function errorMessage(error: unknown, what: 'leaderboard' | 'leaderboards
   }
   return `Something went wrong loading the ${what}.`;
 }
-
-/** A game with boards: its id for its picture, and the look of its cards. */
-export interface BoardGame {
-  id: string;
-  title: string;
-  tint: Tint | 'sky';
-}
-
-/** "States and counties", which is on no home page tile of `tiles.ts` (ADR 0069). */
-export const AREAS_BOARD: BoardGame = { id: 'areas', title: AREAS_TITLE, tint: 'sky' };
 
 /** How many of a board a card shows. */
 export const TOP = 3;

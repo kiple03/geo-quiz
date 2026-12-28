@@ -21,9 +21,10 @@ function PrivacyScreen() {
       <p className="note privacy-lede">
         You can play without an account, and then your rounds are not saved on the server. When one
         could be on a leaderboard, only its game, how you answered, region, map (normal or hard),
-        score and time are sent, to tell you the place it would get. For the Daily voyage, your
-        answers and times are sent, to score them and show you your place. There are no ads and no
-        trackers.
+        score and time are sent, to tell you the place it would get. For Fill the map in States and
+        counties, which has no leaderboard, only the country is sent, to count the game. For the
+        Daily voyage, your answers and times are sent, to score them and show you your place. There
+        are no ads and no trackers.
       </p>
 
       <h2>Who is responsible</h2>
