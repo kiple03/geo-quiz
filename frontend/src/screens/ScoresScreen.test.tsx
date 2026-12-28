@@ -128,7 +128,7 @@ describe('My scores contents (/scores)', () => {
       fill: { bests: () => Promise.resolve([fillBest]) },
     });
 
-    await screen.findByRole('table', { name: 'Map modes' });
+    await screen.findByRole('table', { name: 'Main games' });
     // The second tab of the player's page (ADR 0057).
     expect(screen.getByRole('heading', { level: 2, name: 'Ann' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Scores' })).toHaveAttribute('aria-current', 'page');
@@ -138,22 +138,25 @@ describe('My scores contents (/scores)', () => {
     expect(totals).toHaveTextContent('rounds played16');
     expect(totals).toHaveTextContent('perfect rounds2');
 
-    expect(rowTexts('Map modes').slice(0, 2)).toEqual([
+    expect(rowTexts('Main games')).toEqual([
       ['Find the country', '10 / 10', '0:42', '3'],
       ['Fill the map', '40 / 47', '12:05', '4'],
-    ]);
-    expect(subTexts('Map modes')).toEqual(['best: Whole world, by clicking', 'best: Europe, hard']);
-    expect(screen.getByRole('link', { name: 'Fill the map' })).toHaveAttribute(
-      'href',
-      '/scores/fill-the-map',
-    );
-    expect(rowTexts('Capitals and flags')).toEqual([
       ['Name the capital', '9 / 10', '1:05', '12'],
       ['Whose capital?', 'not played yet', ''],
       ['Name the flag', 'not played yet', ''],
       ['Pick the flag', 'not played yet', ''],
+      ['Name the outline', 'not played yet', ''],
+      ['Pick the outline', 'not played yet', ''],
     ]);
-    expect(subTexts('Capitals and flags')[0]).toBe('best: Asia, by picking');
+    expect(subTexts('Main games').slice(0, 3)).toEqual([
+      'best: Whole world, by clicking',
+      'best: Europe, hard',
+      'best: Asia, by picking',
+    ]);
+    expect(screen.getByRole('link', { name: 'Fill the map' })).toHaveAttribute(
+      'href',
+      '/scores/fill-the-map',
+    );
     expect(screen.getByRole('link', { name: 'Name the capital' })).toHaveAttribute(
       'href',
       '/scores/capital',

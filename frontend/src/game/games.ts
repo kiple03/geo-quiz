@@ -43,6 +43,11 @@ export interface GameGroup {
   id: string;
   /** The group's heading on the home page and My scores. */
   label: string;
+  /**
+   * Beside the main games (ADRs 0069, 0076): on the leaderboards its games have no mountain, and
+   * are under a heading of their own.
+   */
+  apart?: boolean;
 }
 
 interface GameBase {
@@ -52,11 +57,6 @@ interface GameBase {
   group: GameGroup;
   /** Neighbouring games never share one (tested). */
   tint: Tint;
-  /**
-   * A game on something else than the world's countries (ADR 0069): on the leaderboards it has
-   * no mountain, and is under its group's heading, after the others.
-   */
-  apart?: true;
 }
 
 /** A game played in rounds of questions: one mode, or the two directions of a question. */
@@ -75,16 +75,16 @@ interface OwnGameEntry extends GameBase {
   regions: boolean;
 }
 
-const MAP_MODES: GameGroup = { id: 'map', label: 'Map modes' };
-const CAPITALS_AND_FLAGS: GameGroup = { id: 'capitals-flags', label: 'Capitals and flags' };
-const OTHER_MODES: GameGroup = { id: 'other', label: 'Other modes' };
+/** What there is to know of a country (ADR 0076): where it is, its capital, its flag, its shape. */
+const MAIN_GAMES: GameGroup = { id: 'main', label: 'Main games' };
+const OTHER_MODES: GameGroup = { id: 'other', label: 'Other modes', apart: true };
 
 /** In the home page's order; a group's games stay together. */
 const LIST = [
   {
     id: 'country',
     title: 'Find the country',
-    group: MAP_MODES,
+    group: MAIN_GAMES,
     tint: 'rose',
     picture: { kind: 'map' },
     start: { kind: 'globe', marks: 'countries' },
@@ -93,7 +93,7 @@ const LIST = [
   {
     id: 'fill',
     title: FILL_TITLE,
-    group: MAP_MODES,
+    group: MAIN_GAMES,
     tint: 'lilac',
     page: FILL_ID,
     regions: true,
@@ -101,7 +101,7 @@ const LIST = [
   {
     id: 'capitals',
     title: 'Capitals',
-    group: CAPITALS_AND_FLAGS,
+    group: MAIN_GAMES,
     tint: 'sage',
     picture: { kind: 'capital' },
     start: { kind: 'globe', marks: 'capitals' },
@@ -110,7 +110,7 @@ const LIST = [
   {
     id: 'flags',
     title: 'Flags',
-    group: CAPITALS_AND_FLAGS,
+    group: MAIN_GAMES,
     tint: 'ochre',
     picture: { kind: 'flags' },
     start: { kind: 'specimen' },
@@ -119,7 +119,7 @@ const LIST = [
   {
     id: 'outlines',
     title: 'Outlines',
-    group: OTHER_MODES,
+    group: MAIN_GAMES,
     tint: 'amber',
     picture: { kind: 'outline' },
     start: { kind: 'specimen' },
@@ -130,7 +130,6 @@ const LIST = [
     title: AREAS_TITLE,
     group: OTHER_MODES,
     tint: 'sky',
-    apart: true,
     page: AREAS_ID,
     regions: false,
   },
@@ -150,8 +149,8 @@ export const isOwnGame = (game: Game): game is OwnGame => 'page' in game;
 
 export const roundsGames = games.filter((game): game is RoundsGame => !isOwnGame(game));
 export const ownGames = games.filter(isOwnGame);
-/** The games on the world's countries: those with a mountain on the leaderboards. */
-export const worldGames = games.filter(({ apart }) => !apart);
+/** The main games: those with a mountain on the leaderboards. */
+export const worldGames = games.filter(({ group }) => !group.apart);
 
 /** The groups, in the home page's order, each with its games. */
 export const gameGroups: readonly { group: GameGroup; games: readonly Game[] }[] = [

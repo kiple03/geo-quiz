@@ -178,7 +178,11 @@ function MainMenu() {
         aria-label="Games"
       >
         {gameGroups.map(({ group, games: grouped }) => (
-          <section key={group.id} className="home-group" aria-labelledby={`group-${group.id}`}>
+          <section
+            key={group.id}
+            className={`home-group home-group--${group.id}`}
+            aria-labelledby={`group-${group.id}`}
+          >
             <h2 id={`group-${group.id}`} className="home-group-title">
               <span>{group.label}</span>
             </h2>

@@ -162,7 +162,7 @@ function Cards({
 
   return (
     <div ref={listRef}>
-      <div className="board-cards" aria-busy={boards === null}>
+      <div className="board-cards board-cards--main" aria-busy={boards === null}>
         {boards === null && (
           <p className="visually-hidden" role="status">
             Loading the leaderboards…
@@ -172,9 +172,8 @@ function Cards({
       </div>
       {/* Collections of their own, with no mountain in the landscape (ADR 0069). */}
       {gameGroups
-        .map(({ group, games: grouped }) => ({ group, apart: grouped.filter((g) => g.apart) }))
-        .filter(({ apart }) => apart.length > 0)
-        .map(({ group, apart }) => (
+        .filter(({ group }) => group.apart)
+        .map(({ group, games: apart }) => (
           <section key={group.id} className="board-others" aria-labelledby={`boards-${group.id}`}>
             <h2 id={`boards-${group.id}`} className="home-group-title">
               <span>{group.label}</span>
