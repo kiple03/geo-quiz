@@ -83,8 +83,8 @@ const start = (letter: string, found: readonly string[], collected: boolean): Pl
   asking: null,
 });
 
-/** After the last country the globe turns to it first, then the letter is printed, ms. */
-const PRINT_MS = 1500;
+/** After the last country its flag is seen first, then the letter is printed while the globe still turns, ms. */
+const PRINT_MS = 600;
 /** One column (LetterScreen.css). */
 const ONE_COLUMN = '(max-width: 56rem)';
 
