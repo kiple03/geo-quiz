@@ -77,8 +77,14 @@ export function newFillGame(settings: FillSettings, total: number): FillGame {
   return { ...settings, total, found: [], clock: { kind: 'idle' } };
 }
 
+/** A game with this clock: Overland has it too (ADR 0080). */
+interface Clocked {
+  clock: FillClock;
+  end?: unknown;
+}
+
 /** The time on the clock, ms. */
-export function playingMs(game: FillGame, now: number): number {
+export function playingMs(game: Clocked, now: number): number {
   const { clock } = game;
   if (clock.kind === 'idle') return 0;
   if (clock.kind === 'stopped') return clock.ms;
@@ -92,13 +98,13 @@ export function startClock(game: FillGame, now: number, wallClock = Date.now()):
 }
 
 /** Stops the clock while the player is away (ADR 0029). */
-export function pauseClock(game: FillGame, now: number): FillGame {
+export function pauseClock<G extends Clocked>(game: G, now: number): G {
   if (game.clock.kind !== 'running') return game;
   return { ...game, clock: { kind: 'stopped', ms: playingMs(game, now) } };
 }
 
 /** Runs the clock again as soon as the player is back, if it had started. */
-export function resumeClock(game: FillGame, now: number): FillGame {
+export function resumeClock<G extends Clocked>(game: G, now: number): G {
   if (game.clock.kind !== 'stopped' || game.end) return game;
   return { ...game, clock: { kind: 'running', since: now, before: game.clock.ms } };
 }

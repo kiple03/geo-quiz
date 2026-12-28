@@ -15,9 +15,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Totals per day of what no other table knows (ADR 0070): visits, games finished logged out, and
- * those of A to Z and Find the city. Only numbers: never who, from where or when on the day.
- * Counted in memory and added to the database every minute, so a visit never waits for it; a crash
- * loses a minute at most.
+ * those of A to Z, Find the city and Overland. Only numbers: never who, from where or when on the
+ * day. Counted in memory and added to the database every minute, so a visit never waits for it; a
+ * crash loses a minute at most.
  */
 @Component
 public class DailyCounts {
@@ -52,7 +52,9 @@ public class DailyCounts {
     add("logged-out:" + game);
   }
 
-  /** A logged-in player finished a game that has no row of its own for each (ADRs 0077, 0078). */
+  /**
+   * A logged-in player finished a game that has no row of its own for each (ADRs 0077, 0078, 0080).
+   */
   public void loggedInGame(String game) {
     add("logged-in:" + game);
   }

@@ -17,6 +17,12 @@ import type { LetterResult, LetterResultsApi } from '../data/letterResults';
 import type { LetterArt } from '../data/letters';
 import { createGameData, type DatasetLoaders } from '../data/load';
 import { TILE_OUTLINES, type Outlines } from '../data/outlines';
+import {
+  isBetterJourney,
+  journeyBestFor,
+  type JourneyBest,
+  type OverlandResultsApi,
+} from '../data/overlandResults';
 import type { PlayersApi } from '../data/players';
 import type { ProgressApi } from '../data/progress';
 import type { BoardPlace, RoundsApi, SavedRound, SettingsBest } from '../data/rounds';
@@ -446,6 +452,23 @@ export function fakeCityResultsApi(): CityResultsApi {
           savedAt: Date.now(),
         };
         bests = [...bests, best];
+      }
+      return Promise.resolve(bests);
+    },
+    countGame: () => Promise.resolve(),
+  };
+}
+
+/** Overland's calls: every journey saved counts as a perfect one, and the best is kept. */
+export function fakeOverlandResultsApi(): OverlandResultsApi {
+  let bests: JourneyBest[] = [];
+  return {
+    bests: () => Promise.resolve(bests),
+    save: ({ length, durationMs }) => {
+      const best = { length, extra: 0, durationMs, savedAt: Date.now() };
+      const before = journeyBestFor(bests, length);
+      if (!before || isBetterJourney(best, before)) {
+        bests = [...bests.filter((b) => b !== before), best];
       }
       return Promise.resolve(bests);
     },

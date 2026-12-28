@@ -18,7 +18,7 @@ import {
   type CityRound,
 } from './cityRound';
 import { kmToCity } from './cityRules';
-import { ignoreHeldEnter } from './heldEnter';
+import { ignoreHeldEnter } from '../heldEnter';
 import { kmText } from './kmText';
 import { useRegionOnMap } from './useRegionOnMap';
 
