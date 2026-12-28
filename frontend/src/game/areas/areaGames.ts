@@ -7,8 +7,6 @@ import { defaultRoundConfig, type RoundConfig } from '../engine/types';
  */
 export const AREAS_ID = 'states-and-counties';
 export const AREAS_TITLE = 'States and counties';
-/** The heading it is under, on the home page, the leaderboards and My scores. */
-export const OTHER_MODES = 'Other modes';
 
 /** Find it, like "Find the country" but asking every place once; and Fill the map. */
 export type AreaGame = 'find' | 'fill';

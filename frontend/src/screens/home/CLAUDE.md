@@ -1,7 +1,7 @@
 # The home page
 
 `MainMenu` (ADR 0024): the title card, the way into the Daily voyage (`VoyageStrip`), the book with the regions
-(`RegionBook`, ADR 0028), then `tileGroups()` as tiles.
+(`RegionBook`, ADR 0028), then `gameGroups` as tiles.
 
 - On a phone the first game must be on the first screen (ADR 0040).
 - The region and `territories` stay in the URL and in the links, so they carry to the next game.

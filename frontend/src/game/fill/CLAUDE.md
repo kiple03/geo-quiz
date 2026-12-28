@@ -1,7 +1,6 @@
 # Fill the map (ADRs 0044, 0047, 0054)
 
-A game of its own, not a mode: no `RoundView`, no entry in `registry.ts`. Its routes come before the `:modeId`
-ones in `app/App.tsx`. Its tile is `fillTile`; code that lists a tile's modes must skip it (`isFillTile`).
+A game of its own, not a mode (`OwnGame` in `game/games.ts`): no `RoundView`, and it isn't in `gameModes`.
 
 - `fillGame.ts` is pure: what typed text means, and the clock, which starts at the first letter.
 - A name that begins a longer one not yet found counts after `WAIT_MS` or Enter. A close spelling never counts by

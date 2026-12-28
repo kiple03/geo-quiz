@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AnswerMethod } from '../game/engine/types';
+import { gameGroups, games, isOwnGame } from '../game/games';
 import { fixtureCountries } from '../test/fixtures';
 import { renderApp } from '../test/renderApp';
 
@@ -70,20 +71,16 @@ describe('App routing', () => {
     );
   });
 
-  it('puts both directions of a question on one tile (backlog item 7)', () => {
+  it('has a tile per game, both directions of a question on one (backlog item 7)', () => {
     renderApp('/');
     const tiles = screen
       .getAllByRole('link')
       .filter((link) => link.getAttribute('href')?.startsWith('/games/'));
-    expect(tiles.map((tile) => tile.getAttribute('href'))).toEqual([
-      '/games/map-click',
-      '/games/fill-the-map',
-      '/games/capital',
-      '/games/flag-name',
-      '/games/states-and-counties',
-    ]);
-    for (const name of ['Capitals and flags', 'Other modes']) {
-      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    expect(tiles.map((tile) => tile.getAttribute('href'))).toEqual(
+      games.map((game) => `/games/${isOwnGame(game) ? game.page : game.modes[0].id}`),
+    );
+    for (const { group } of gameGroups) {
+      expect(screen.getByRole('heading', { level: 2, name: group.label })).toBeInTheDocument();
     }
   });
 

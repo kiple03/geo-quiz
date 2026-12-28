@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { ApiError } from '../data/api';
 import type { FillBest } from '../data/fillResults';
 import type { RoundsApi, RoundsPage, SavedRound, SettingsBest } from '../data/rounds';
+import { gameGroups, isOwnGame } from '../game/games';
 import { logOutFromHeader } from '../test/accountMenu';
 import { renderApp } from '../test/renderApp';
 import { scoresBackState } from './scores/scoresLinks';
@@ -137,7 +138,7 @@ describe('My scores contents (/scores)', () => {
     expect(totals).toHaveTextContent('rounds played16');
     expect(totals).toHaveTextContent('perfect rounds2');
 
-    expect(rowTexts('Map modes')).toEqual([
+    expect(rowTexts('Map modes').slice(0, 2)).toEqual([
       ['Find the country', '10 / 10', '0:42', '3'],
       ['Fill the map', '40 / 47', '12:05', '4'],
     ]);
@@ -194,11 +195,14 @@ describe('My scores contents (/scores)', () => {
     renderApp('/scores', { auth: loggedIn });
     expect(await screen.findByText(/No saved rounds yet/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'atlas' })).toHaveAttribute('href', '/');
-    await waitFor(() => expect(rowTexts('Map modes')[1][1]).toBe('not played yet'));
-    expect(rowTexts('Map modes')).toEqual([
-      ['Find the country', 'not played yet', ''],
-      ['Fill the map', 'not played yet', ''],
-    ]);
+    for (const { group, games } of gameGroups) {
+      const titles = games.flatMap((game) =>
+        isOwnGame(game) ? [game.title] : game.modes.map(({ title }) => title),
+      );
+      await waitFor(() =>
+        expect(rowTexts(group.label)).toEqual(titles.map((title) => [title, 'not played yet', ''])),
+      );
+    }
     expect(document.querySelector('.scores-totals')).toHaveTextContent('rounds played0');
   });
 
