@@ -6,6 +6,7 @@ import FillScreen from '../game/fill/FillScreen';
 import FillStartScreen from '../game/fill/FillStartScreen';
 import type { OwnGameId } from '../game/games';
 import { CollectionScreen, LetterScreen } from '../game/letters/letterRoutes';
+import { OverlandScreen, OverlandStartScreen } from '../game/overland/overlandRoutes';
 import AreasLeaderboard from '../screens/leaderboard/AreasLeaderboard';
 import FillLeaderboard from '../screens/leaderboard/FillLeaderboard';
 import AreasScoresScreen from '../screens/scores/AreasScoresScreen';
@@ -36,4 +37,5 @@ export const gameScreens: Readonly<Record<OwnGameId, GameScreens>> = {
   },
   letters: { Start: CollectionScreen, Play: LetterScreen },
   cities: { Start: CityStartScreen, Play: CityScreen },
+  overland: { Start: OverlandStartScreen, Play: OverlandScreen },
 };

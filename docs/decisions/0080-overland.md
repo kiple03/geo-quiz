@@ -1,0 +1,47 @@
+# 0080. Overland
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Issue:** #118
+
+## Context
+
+No game asked which countries lie next to each other. Overland gives two countries, and you travel from one to the other
+by land by naming the countries on the way.
+
+## Decision
+
+- **A game of its own** (ADR 0074), `/games/overland` and `/play/overland?length=long`, under Other modes, about no
+  region. It is `unranked`: only the player's own best counts.
+- **A country counts on the route if it borders one that is reached**, from either end, so the way can be built from both.
+  One that doesn't border is told, shown on the map for a moment and counted. It can be named again once it borders, and
+  costs again.
+- **Scored like golf:** every country more than a perfect (shortest) route has is one too many, detours and wrong ones
+  alike. How many a perfect route has is never shown while playing: it gives much of the route away.
+- **A name counts only on Enter**, as each costs a country. A misspelling, an unknown name, a territory and a country
+  already reached are free. The clock starts when the journey shows, or planning the way first would be free.
+- **The lengths** are the countries between the ends: Short 2 to 3, Medium 4 to 6, Long 7 to 10. The ends are at least 2,000 km²,
+  to be seen on the map, and not in Oceania, where only one border is.
+- **The borders** are the dataset's, between countries only. Spain and Morocco don't count: they meet only at Ceuta and
+  Melilla, and with them most ways into Africa would go over the strait.
+- **The map** (`OverlandMap`) is blank land, as the hard map of Fill the map, on which the countries named appear with a
+  straight line from capital to capital. It goes round by Cabinda, Kaliningrad or Nakhchivan where two countries meet
+  only there. It never zooms in on one country, and a huge end doesn't fill it.
+- **The results** say in words what every extra country was: too early, not bordering, or a detour. The map shows one route
+  at a time, and all the perfect routes can be gone through, the first few as different as can be. There are 140 at most.
+- **The account keeps the best per length** (`overland_bests`): the fewest extra, then the fastest. The client sends the
+  countries named, and the server makes the journey again to score it. Journeys given up aren't saved.
+- **What the typing games share** is now shared code rather than copied: the slot a round is kept in (`game/keptSlot`),
+  the note on saving (`game/OwnSaveNote`), the bests (`game/useOwnBests`), the owner of a round and the room for
+  typing on a phone.
+
+The first visit of the home page grows by about 3 kB of 701 (gzipped).
+
+Rejected: a leaderboard; curved lines between the capitals; counting a name as soon as it is typed.
+
+## Consequences
+
+- The borders and the lengths are in `game/overland/routes.ts` and in the server's `Borders` and `JourneyLength`. A change
+  of either, or of the dataset's borders, goes in both, and old bests stay as they are.
+- A journey left unfinished isn't offered when the borders have changed since.
+- The privacy page says what is kept.

@@ -31,14 +31,15 @@ class StatisticsService {
       """;
 
   /**
-   * Those who played: also A to Z and Find the city, which keep no row per game (their games are
-   * counted apart).
+   * Those who played: also A to Z, Find the city and Overland, which keep no row per game (their
+   * games are counted apart).
    */
   private static final String PLAYED =
       """
       (SELECT user_id, saved_at FROM %s
        UNION ALL SELECT user_id, updated_at FROM letter_results
-       UNION ALL SELECT user_id, saved_at FROM city_bests) AS played
+       UNION ALL SELECT user_id, saved_at FROM city_bests
+       UNION ALL SELECT user_id, saved_at FROM overland_bests) AS played
       """
           .formatted(GAMES);
 

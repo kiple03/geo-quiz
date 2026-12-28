@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { cityBestFor } from '../../data/cityResults';
 import { useCityResultsApi } from '../../data/cityResultsContext';
 import { requireDataset, type GameData } from '../../data/load';
 import { randomUuid } from '../engine/random';
 import { dropShownResults, keepShownResults, shownCitiesAt } from '../shownResults';
-import { useOwnerLeft } from '../useOwner';
+import { useOwnerLeft, useRoundOwner } from '../useOwner';
 import { CITIES_ID, citySearchFor, sameCitySettings, type CitySettings } from './cityGames';
 import CityQuestion from './CityQuestion';
 import CityResults from './CityResults';
@@ -74,16 +74,7 @@ function CityPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
   });
   const [roundId] = useState(() => shown?.id ?? kept?.id ?? randomUuid());
 
-  // Whose round it is, also while the server can't say who plays (ADR 0029).
-  const [owner, setOwner] = useState(shown?.owner ?? kept?.owner ?? player);
-  if (owner === undefined && player !== undefined) setOwner(player);
-  // The session may answer late, and name someone else.
-  const notTheirs =
-    owner !== undefined && player !== undefined && owner.toLowerCase() !== player.toLowerCase();
-  const leaveToOwner = useEffectEvent(onNotTheirs);
-  useEffect(() => {
-    if (notTheirs) leaveToOwner();
-  }, [notTheirs]);
+  const { owner, notTheirs } = useRoundOwner(shown?.owner ?? kept?.owner, player, onNotTheirs);
 
   // The best before this round, read once: "New best" is measured against it.
   const { bests, settled } = useCityBests();

@@ -12,6 +12,7 @@ import {
 import { merge, mesh, neighbors } from 'topojson-client';
 import type { GeometryCollection, MultiPolygon, Polygon, Topology } from 'topojson-specification';
 import type { WorldTopology } from '../../data/types';
+import { blankLand } from '../../map/blankLand';
 import { cull, culledPaths, showSecondCopy } from '../../map/cull';
 import { shapeCoasts, shapeFills, type ShapePath } from '../../map/detail';
 import {
@@ -25,7 +26,7 @@ import {
 import { useMapDetail } from '../../map/useMapDetail';
 import { useMapZoom, type MapView } from '../../map/useMapZoom';
 import { needsSecondCopy, nearestX } from '../../map/wrap';
-import { landOf, type LandPath } from '../../map/paper/land';
+import { landOf } from '../../map/paper/land';
 import { inPixels } from '../../map/paper/sheet';
 import { usePaper } from '../../map/paper/usePaper';
 import ZoomButtons from '../../map/ZoomButtons';
@@ -40,8 +41,6 @@ const RING_RADIUS = 14;
 /** Hatching: one line this wide every this many px, at any zoom. */
 const HATCH_SPACING = 5;
 const HATCH_LINE = 1.2;
-/** Antarctica: its cut has no coast of its own (ADR 0043). */
-const ANTARCTICA = 'ATA';
 
 /** How wide a country looks, in map units: its main part's larger side (France without Guiana). */
 function looksWide({ labelBounds: [[x0, y0], [x1, y1]] }: MapShape): number {
@@ -113,38 +112,6 @@ function letteredSize(name: string, shape: MapShape, scale: number): number {
   const high = Math.min((y1 - y0) * NAME_HEIGHT, shape.breadth * 0.6) * scale;
   const size = Math.min(NAME_PX[1], wide / (name.length * LETTER), high);
   return size < NAME_PX[0] ? 0 : size;
-}
-
-/** The world's land as one shape, and its coast (hard mode, ADR 0047), worked out once. */
-const landCache = new WeakMap<WorldTopology, { land: string; coast: string }>();
-function mergedLand(world: WorldTopology, shapes: readonly MapShape[]) {
-  const cached = landCache.get(world);
-  if (cached) return cached;
-  const topology = world as unknown as Topology<{ world: GeometryCollection }>;
-  const all = topology.objects.world.geometries.filter(
-    (g): g is Polygon | MultiPolygon => g.type === 'Polygon' || g.type === 'MultiPolygon',
-  );
-  const land = pathFor(merge(topology, all));
-  // Lines with land on one side only, except Antarctica's cut; its own coast instead.
-  const outline = pathFor(
-    mesh(topology, topology.objects.world, (a, b) => a === b && a.id !== ANTARCTICA),
-  );
-  const antarctica = shapes.find((s) => s.id === ANTARCTICA)?.coast ?? '';
-  const result = { land, coast: `${outline}${antarctica}` };
-  landCache.set(world, result);
-  return result;
-}
-
-const blankLands = new WeakMap<WorldTopology, LandPath>();
-/** The same land for the paper map's coast (ADR 0048), the same object each time. */
-function blankLand(world: WorldTopology, shapes: readonly MapShape[]): LandPath {
-  let blank = blankLands.get(world);
-  if (!blank) {
-    const { land, coast } = mergedLand(world, shapes);
-    blank = { d: land, coast };
-    blankLands.set(world, blank);
-  }
-  return blank;
 }
 
 /**
@@ -412,7 +379,7 @@ function FillMap({
   // Hard mode: only found and (at the end) missed countries have paths of their own, so
   // nothing gives the borders away (ADR 0044).
   const drawn = hard ? shapes.filter((s) => foundSet.has(s.id) || missedSet.has(s.id)) : shapes;
-  const land = hard ? mergedLand(world, shapes) : null;
+  const land = hard ? blankLand(world, shapes) : null;
   const regionShape = useMemo(
     () => (hard && region && regionOf ? mergedRegion(world, region, regionOf) : null),
     [hard, region, regionOf, world],
@@ -431,7 +398,7 @@ function FillMap({
       {land && (
         <path
           className={`fill-map__land${regionShape ? ' fill-map__land--outside' : ''}`}
-          d={land.land}
+          d={land.d}
         />
       )}
       {regionShape && <path className="fill-map__land" d={regionShape.land} />}

@@ -214,6 +214,10 @@
   --tint: var(--tint-pink);
 }
 
+.home-tile.tint-sand {
+  --tint: var(--tint-sand);
+}
+
 .home-tile.tint-mint {
   --tint: var(--tint-mint);
 }
@@ -385,6 +389,45 @@
   stroke-linejoin: round;
 }
 
+/* Overland: the way over the countries, and a flag at its end. */
+.tile-route path {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.tile-route-edge {
+  stroke: var(--tint);
+  stroke-width: 4.9;
+}
+
+.tile-route-ink {
+  stroke: currentcolor;
+  stroke-dasharray: 4.9 3.7;
+  stroke-width: 1.8;
+}
+
+.tile-route circle {
+  fill: currentcolor;
+  stroke: var(--tint);
+  stroke-width: 1.1;
+}
+
+.tile-route .tile-route-start {
+  fill: var(--tint);
+  stroke: currentcolor;
+  stroke-width: 1.8;
+}
+
+.tile-route .tile-route-pole {
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.tile-route .tile-route-flag {
+  fill: var(--color-red);
+}
+
 /* The capital's mark grows a little when the tile is pointed at. */
 .tile-capital-mark {
   transition: scale 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
@@ -526,6 +569,14 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .home-group--other .home-tiles:has(> li:nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .home-group--other .home-tiles:has(> li:nth-child(4):last-child) .tile-picture {
+    height: 9rem;
+  }
+
   .home-tiles:has(> li:is(:nth-child(2), :nth-child(3)):last-child) .tile-picture {
     height: 9.5rem;
   }
@@ -542,8 +593,12 @@
   }
 }
 
-/* Two, and three under them. */
+/* Two, and three under them; four in twos. */
 @media (max-width: 53.75rem) {
+  .home-group--other .home-tiles:has(> li:nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .home-group--main .home-tiles {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
