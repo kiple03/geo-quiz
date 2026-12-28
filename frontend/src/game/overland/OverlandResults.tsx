@@ -22,7 +22,7 @@ import ResultsRow from '../results/ResultsRow';
 import '../results/results.css';
 import type { ShownJourney } from '../shownResults';
 import { feedbackOf } from './feedback';
-import { reachedOf, scoreOf, type Journey } from './journey';
+import { longerThanPerfect, reachedOf, scoreOf, type Journey } from './journey';
 import JourneyEnds from './JourneyEnds';
 import { journeySlot } from './keptJourney';
 import {
@@ -84,13 +84,13 @@ function OverlandResults({
   const score = scoreOf(journey);
   const { nameOf, capitalOf } = useCountries(data);
   const line = useMemo(() => lineOf(borders, journey), [borders, journey]);
-  const isPerfectLine = line?.length === perfect + 2;
+  const isPerfectRoute = arrived && longerThanPerfect(journey) === 0;
   // The perfect routes to show: not the player's own, if theirs is one.
   const routes = useMemo(() => {
-    if (line && isPerfectLine) return shortestRoutes(borders, from, to, line).slice(1);
+    if (line && isPerfectRoute) return shortestRoutes(borders, from, to, line).slice(1);
     const likeTheirs = shortestRoute(borders, from, to, { liked: reachedOf(journey) })!;
     return shortestRoutes(borders, from, to, likeTheirs);
-  }, [borders, from, to, journey, line, isPerfectLine]);
+  }, [borders, from, to, journey, line, isPerfectRoute]);
   const feedback = useMemo(
     () => feedbackOf(borders, journey, line, countShortest(borders, from, to), nameOf),
     [borders, journey, line, from, to, nameOf],
@@ -197,12 +197,12 @@ function OverlandResults({
 
   const time = formatFillClock(score.durationMs);
   const kicker = `${OVERLAND_TITLE}, ${arrived ? 'you arrived' : 'given up'}`;
-  const oneOther = isPerfectLine ? 'Another perfect route' : 'Perfect route';
-  const others = isPerfectLine ? 'Other perfect routes' : 'Perfect routes';
+  const oneOther = isPerfectRoute ? 'Another perfect route' : 'Perfect route';
+  const others = isPerfectRoute ? 'Other perfect routes' : 'Perfect routes';
 
   return (
     <section
-      className={`results overland-results${isPerfectLine ? ' overland-results--perfect' : ''}`}
+      className={`results overland-results${isPerfectRoute ? ' overland-results--perfect' : ''}`}
       aria-labelledby="results-heading"
       style={{ '--count': named.length } as CSSProperties}
     >

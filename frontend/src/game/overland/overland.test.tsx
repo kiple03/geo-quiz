@@ -113,15 +113,15 @@ describe('Overland', () => {
       /you arrived: 4 countries, a perfect route has 2, in \d+:\d\d/,
     );
     expect(feedback()).toBe(
-      'Your line was perfect! But Peru didn’t border your route, and Belgium was a detour.',
+      'Your route was 1 country longer than a perfect one. Peru didn’t border your route, and Belgium was a detour.',
     );
     const log = screen.getByRole('list', { name: 'Your countries' });
     const rows = within(log).getAllByRole('listitem');
     expect(rows).toHaveLength(4);
     expect(rows[0]).toHaveTextContent('Didn’t border your route');
     expect(rows[1]).toHaveTextContent('A detour');
-    // Theirs is the only perfect one, so there is no other to show.
-    expect(screen.queryByRole('group', { name: 'Route on the map' })).not.toBeInTheDocument();
+    // With the detour theirs isn't a perfect one, so that is shown beside it.
+    expect(screen.getByRole('button', { name: 'Perfect route', pressed: false })).toBeVisible();
     expect(countGame).toHaveBeenCalledOnce();
   });
 

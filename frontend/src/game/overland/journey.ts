@@ -41,6 +41,13 @@ export const endJourney = (
   clock: { kind: 'stopped', ms: Math.max(1, Math.round(playingMs(journey, now))) },
 });
 
+/**
+ * How many countries were travelled through more than a perfect route has, detours too. One that
+ * didn't border was never travelled through, so it costs a country but doesn't count here.
+ */
+export const longerThanPerfect = ({ named, perfect }: Journey): number =>
+  named.filter(({ ok }) => ok).length - perfect;
+
 /** The score of a journey that arrived. */
 export const scoreOf = (journey: Journey): JourneyScore => ({
   extra: journey.named.length - journey.perfect,

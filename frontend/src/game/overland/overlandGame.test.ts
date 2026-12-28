@@ -150,26 +150,31 @@ describe('the perfect routes', () => {
 describe('the feedback', () => {
   it.each([
     ['PRT', 'DEU', 'ESP FRA', 'You found the only perfect route.'],
-    ['PRT', 'DEU', 'ESP EGY FRA', 'Your line was perfect! But Egypt didn’t border your route.'],
-    ['PRT', 'DEU', 'ESP AND FRA', 'Your line was perfect! But Andorra was a detour.'],
+    ['PRT', 'DEU', 'ESP EGY FRA', 'Your route was perfect! But Egypt didn’t border your route.'],
+    [
+      'PRT',
+      'DEU',
+      'ESP AND FRA',
+      'Your route was 1 country longer than a perfect one. Andorra was a detour.',
+    ],
     [
       'PRT',
       'DEU',
       'ESP EGY PER JPN FRA',
-      'Your line was perfect! But 3 countries didn’t border your route.',
+      'Your route was perfect! But 3 countries didn’t border your route.',
     ],
-    ['PRT', 'POL', 'FRA ESP FRA DEU', 'Your line was perfect! But you named France too early.'],
+    ['PRT', 'POL', 'FRA ESP FRA DEU', 'Your route was perfect! But you named France too early.'],
     ['ESP', 'GRC', 'FRA CHE AUT HUN ROU BGR', /^You found one of \d+ perfect routes\.$/],
-    ['PRT', 'DEU', 'ESP', 'You had 1 country left. So far your line was perfect.'],
+    ['PRT', 'DEU', 'ESP', 'You had 1 country left. So far your route was perfect.'],
     ['PRT', 'DEU', '', 'You had 2 countries left.'],
     ['PRT', 'DEU', 'EGY', 'You had 2 countries left. Egypt didn’t border your route.'],
     [
       'ESP',
       'DEU',
       'EGY BEL FRA',
-      'Your line was perfect! But Egypt didn’t border your route, and Belgium was a detour.',
+      'Your route was 1 country longer than a perfect one. Egypt didn’t border your route, and Belgium was a detour.',
     ],
-    ['ESP', 'POL', 'FRA ITA AUT CZE', 'Your line was 2 countries longer than a perfect one.'],
+    ['ESP', 'POL', 'FRA ITA AUT CZE', 'Your route was 2 countries longer than a perfect one.'],
   ])('of %s to %s by "%s"', (from, to, named, expected) => {
     const text = feedback(from, to, named);
     if (typeof expected === 'string') expect(text).toBe(expected);

@@ -1,9 +1,9 @@
-import { reachedOf, type Journey } from './journey';
+import { longerThanPerfect, reachedOf, type Journey } from './journey';
 import { countriesText } from './overlandGames';
 import { countriesLeft, type Borders } from './routes';
 
 export interface Feedback {
-  /** Whether the player's line was a perfect route. */
+  /** Whether the player travelled by a perfect route: no detour, though names may have cost more. */
   good: boolean;
   verdict: string;
   /** What cost countries beside it; empty if nothing did. */
@@ -18,7 +18,7 @@ const some = (ids: readonly string[], nameOf: (id: string) => string) =>
   ids.length > 2 ? `${ids.length} countries` : listOf(ids.map(nameOf));
 
 /**
- * What to tell the player at the end: how good their line was, and what cost countries beside it.
+ * What to tell the player at the end: how good their route was, and what cost countries beside it.
  * The countries named are always the line, the detours and the ones that didn't border, so nothing
  * is left unexplained.
  *
@@ -57,15 +57,15 @@ export function feedbackOf(
     return {
       good: false,
       verdict: `You had ${countriesText(left)} left.`,
-      rest: [onTrack ? 'So far your line was perfect.' : '', alone].filter(Boolean).join(' '),
+      rest: [onTrack ? 'So far your route was perfect.' : '', alone].filter(Boolean).join(' '),
     };
   }
-  const longer = line.length - 2 - journey.perfect;
+  const longer = longerThanPerfect(journey);
   if (longer > 0) {
-    const verdict = `Your line was ${countriesText(longer)} longer than a perfect one.`;
+    const verdict = `Your route was ${countriesText(longer)} longer than a perfect one.`;
     return { good: false, verdict, rest: alone };
   }
-  if (sentence) return { good: true, verdict: 'Your line was perfect!', rest: `But ${sentence}` };
+  if (sentence) return { good: true, verdict: 'Your route was perfect!', rest: `But ${sentence}` };
   return {
     good: true,
     verdict:
