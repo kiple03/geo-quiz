@@ -64,7 +64,7 @@ interface OverlandMapProps {
   wrong?: MarkedCountry;
   /** The results: a country picked in the log or on the map. */
   picked?: MarkedCountry;
-  /** The results: the routes the view fits, besides the ends. */
+  /** The results: the routes the home view fits, besides the ends. */
   frame?: readonly string[];
   numbers?: ReadonlyMap<string, StopNumber>;
   onPick?: (id: string) => void;
@@ -327,8 +327,15 @@ function OverlandMap({
     journeyRef.current = [...looks.keys()].map((id) => boxRound(stopOf(id), STOP_REACH));
   }, [looks, stopOf]);
 
-  // A country named or picked whose capital is out of view: out to the whole journey.
-  const shown = picked ?? wrong ?? latest;
+  // In the results the zoom stays the player's: a picked country is only brought into view.
+  const pickedId = picked?.id;
+  const pickedKey = picked?.key;
+  useEffect(() => {
+    if (pickedId && shapeById.has(pickedId)) zoom.nudge(boxRound(stopOf(pickedId), 0));
+  }, [pickedId, pickedKey, shapeById, zoom, stopOf]);
+
+  // A country named whose capital is out of view: out to the whole journey.
+  const shown = wrong ?? latest;
   const shownId = shown?.id;
   const shownKey = shown?.key;
   const isWrong = shown !== undefined && shown === wrong;
@@ -356,14 +363,6 @@ function OverlandMap({
       goBack();
     };
   }, [shownId, shownKey, isWrong, shapeById, zoom, around, stopOf, home]);
-
-  // Another route in the results: the map fits it too.
-  const framed = useRef(home);
-  useEffect(() => {
-    if (framed.current === home) return;
-    framed.current = home;
-    zoom.reveal(home);
-  }, [home, zoom]);
 
   const handleClick = (event: MouseEvent<SVGSVGElement>) => {
     const target = event.target as Element;
