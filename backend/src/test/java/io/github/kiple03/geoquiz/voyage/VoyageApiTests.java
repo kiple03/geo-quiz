@@ -311,6 +311,15 @@ class VoyageApiTests {
 
     Map<String, Object> tomorrows = round(2, 0);
     assertThat(player.post("/api/voyage/round", tomorrows).status()).isEqualTo(400);
+
+    // The first and last dates there are, which no sum with days or the database can take.
+    for (LocalDate date : List.of(LocalDate.MIN, LocalDate.MAX)) {
+      Map<String, Object> odd = round(1, 0);
+      odd.put("date", date.toString());
+      assertThat(player.post("/api/voyage/round", odd).json().at("/errors").toString())
+          .contains("date");
+      assertThat(guest().post("/api/voyage/round", odd).status()).isEqualTo(400);
+    }
     assertThat(jdbc.sql("SELECT count(*) FROM voyage_rounds").query(Integer.class).single())
         .isZero();
   }

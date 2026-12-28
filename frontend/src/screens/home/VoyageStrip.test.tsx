@@ -1,8 +1,9 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Voyage } from '../../data/voyage';
 import { createTrialVoyageApi } from '../../data/voyageTrial/trialVoyage';
 import { logOutFromHeader } from '../../test/accountMenu';
+import { heldCall } from '../../test/heldCall';
 import { renderApp } from '../../test/renderApp';
 
 const strip = () => screen.getByRole('link', { name: /^Daily voyage/ });
@@ -56,8 +57,7 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
   });
 
   it('shows the page once it is known whether there is a voyage, then remembers it', async () => {
-    let answer: (voyage: Voyage | null) => void = () => {};
-    const asked = vi.fn(() => new Promise<Voyage | null>((resolve) => (answer = resolve)));
+    const { call: asked, answer } = heldCall<Voyage | null>();
     const home = () => document.querySelector('.home');
     const place = () => screen.queryByRole('link', { name: /^Daily voyage/ });
 
@@ -67,9 +67,7 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
     // The intro lights what may still move.
     expect(screen.queryByRole('dialog')).toBeNull();
     await screen.findByRole('link', { name: 'Log in' });
-    // Asked right after the header changes, not always before it is seen here.
-    await waitFor(() => expect(asked).toHaveBeenCalledOnce());
-    await act(async () => answer(null));
+    await answer(null);
     expect(home()).not.toHaveClass('home--waiting');
     expect(place()).toBeNull();
     expect(screen.getByRole('dialog', { name: 'Pick a region' })).toBeInTheDocument();
@@ -87,9 +85,7 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
     const third = renderApp('/', { voyage: { voyage: asked } });
     expect(home()).toHaveClass('home--waiting');
     await screen.findByRole('link', { name: 'Log in' });
-    await waitFor(() => expect(asked).toHaveBeenCalledOnce());
-    const voyage = await createTrialVoyageApi().voyage();
-    await act(async () => answer(voyage));
+    await answer(await createTrialVoyageApi().voyage());
     expect(home()).not.toHaveClass('home--waiting');
     third.unmount();
 
@@ -100,17 +96,15 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
   });
 
   it('stays as it is while the voyage is asked for again after a logout', async () => {
-    let answer: (voyage: Voyage | null) => void = () => {};
-    const asked = vi.fn(() => new Promise<Voyage | null>((resolve) => (answer = resolve)));
+    const { call: asked, answer } = heldCall<Voyage | null>();
     const auth = { getSession: () => Promise.resolve({ username: 'Ann' }) };
     renderApp('/', { voyage: { voyage: asked }, auth });
-    await waitFor(() => expect(asked).toHaveBeenCalledOnce());
-    await act(async () => answer(null));
+    await answer(null);
     await logOutFromHeader(userEvent.setup());
     await waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
     expect(document.querySelector('.home')).not.toHaveClass('home--waiting');
     expect(screen.queryByRole('link', { name: /^Daily voyage/ })).toBeNull();
-    await act(async () => answer(null));
+    await answer(null);
   });
 
   it('comes back for a player whose voyage was there before another’s failed', async () => {

@@ -22,7 +22,8 @@ import java.util.stream.Stream;
  * @param start the first day. Null only for trying it out ({@code geoquiz.voyage.try-out}): it then
  *     began so that today is its last day.
  * @param length how many days the whole voyage has, also those not in here yet
- * @param pictures the folder of the pictures, seen from the file's own; {@code pictures} if null
+ * @param pictures the folder of the pictures, seen from the file's own; {@code pictures} if null,
+ *     and always on the hosted site ({@code geoquiz.voyage.try-out} is off)
  * @param departure what the first day sets out from
  */
 record VoyagePack(

@@ -136,8 +136,10 @@ class VoyagePacks {
   private Loaded read() throws IOException {
     VoyagePack read =
         JsonMapper.builder().build().readValue(Files.readAllBytes(file), VoyagePack.class);
+    // Only a voyage to try out may have them elsewhere.
     Path pictures =
-        file.resolveSibling(read.pictures() == null ? "pictures" : read.pictures()).normalize();
+        file.resolveSibling(mayTryOut && read.pictures() != null ? read.pictures() : "pictures")
+            .normalize();
     // The hosted site refuses one that lost its start: every day would open at once.
     boolean toTryOut = mayTryOut && read.start() == null && read.days() != null;
     VoyagePack pack =

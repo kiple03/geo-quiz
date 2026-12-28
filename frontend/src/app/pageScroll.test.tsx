@@ -101,12 +101,11 @@ describe('usePageScroll', () => {
 
   it('opens a fresh visit at the top, whatever an earlier visit left', () => {
     sessionStorage.setItem('geo-quiz:scroll', JSON.stringify([['default /', 260]]));
-    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([
-      { type: 'navigate' } as unknown as PerformanceEntry,
-    ]);
+    // Not a spy: whether jsdom's window has this function depends on Vitest's pool.
+    vi.stubGlobal('performance', { getEntriesByType: () => [{ type: 'navigate' }] });
     page.scrollTop = 0;
     renderPages();
     expect(page.scrollTop).toBe(0);
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 });
