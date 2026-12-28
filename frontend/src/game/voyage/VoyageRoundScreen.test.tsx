@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { ApiError } from '../../data/api';
 import type { Voyage, VoyageApi, VoyageRound } from '../../data/voyage';
 import { createTrialVoyageApi } from '../../data/voyageTrial/trialVoyage';
+// Loaded by the made-up week: here beforehand, as the clock is a fake one.
+import '../../data/voyageTrial/trialArrival';
 import { fixtureCountries, fixtureLoaders } from '../../test/fixtures';
+import { fakeClock } from '../../test/clock';
 import { renderApp } from '../../test/renderApp';
 import {
   clearKeptVoyage,
@@ -51,15 +54,19 @@ async function server({ guest = false } = {}) {
 const ann = { getSession: () => Promise.resolve({ username: 'Ann' }) };
 
 async function answerFirst() {
-  await userEvent.click(await screen.findByRole('button', { name: new RegExp(first.name) }));
-  await userEvent.click(await screen.findByRole('button', { name: 'Next question' }));
+  await user.click(await screen.findByRole('button', { name: new RegExp(first.name) }));
+  await user.click(await screen.findByRole('button', { name: 'Next question' }));
 }
 async function answerSecond() {
-  await userEvent.type(await screen.findByRole('textbox'), `${second.name}{Enter}`);
-  await userEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+  await user.type(await screen.findByRole('textbox'), `${second.name}{Enter}`);
+  await user.click(await screen.findByRole('button', { name: 'Finish' }));
 }
 
+fakeClock();
+let user: ReturnType<typeof userEvent.setup>;
+
 beforeEach(() => {
+  user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   localStorage.clear();
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
@@ -70,7 +77,7 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
   it('goes through the games, sends the answers and shows the way there once', async () => {
     const voyage = await server();
     const { unmount } = renderApp('/voyage', { voyage, auth: ann });
-    await userEvent.click(await screen.findByRole('link', { name: 'Start today’s voyage' }));
+    await user.click(await screen.findByRole('link', { name: 'Start today’s voyage' }));
     await answerFirst();
     await answerSecond();
 
@@ -100,7 +107,7 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
     left.unmount();
 
     renderApp('/voyage', { voyage });
-    await userEvent.click(await screen.findByRole('link', { name: 'Go on with the round' }));
+    await user.click(await screen.findByRole('link', { name: 'Go on with the round' }));
     expect(await screen.findByText(/Question 2 of 2/)).toBeInTheDocument();
     expect(voyage.round).toHaveBeenCalledOnce();
     expect(playingVoyage(undefined)!.state.askedAt).toBe(askedAt);
@@ -122,9 +129,9 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
     // "Which country is marked?": only that one is.
     const field = await screen.findByRole('textbox');
     await waitFor(() => expect(new Set(marked())).toEqual(new Set([second.id])));
-    await userEvent.type(field, `${second.name}{Enter}`);
+    await user.type(field, `${second.name}{Enter}`);
     expect(new Set(marked())).toEqual(new Set([second.id]));
-    await userEvent.click(await screen.findByRole('button', { name: 'Next question' }));
+    await user.click(await screen.findByRole('button', { name: 'Next question' }));
     expect(await screen.findByText(/Question 3 of 3/)).toBeInTheDocument();
     expect(marked()).toEqual([]);
   });
@@ -196,7 +203,7 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
     const loaders = { ...fixtureLoaders, world: () => world.then(fixtureLoaders.world) };
     renderApp('/play/voyage', { voyage, loaders });
     expect(await screen.findByText('Loading the round…')).toBeInTheDocument();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    await act(() => vi.advanceTimersByTimeAsync(50));
     const there = Date.now();
     mapComes();
     await screen.findByRole('button', { name: new RegExp(first.name) });
@@ -228,18 +235,18 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
     renderApp('/play/voyage', { voyage, auth: { getSession } });
     await answerFirst();
     await answerSecond();
-    await userEvent.click(await screen.findByRole('button', { name: 'Press the stamp' }, WAIT));
+    await user.click(await screen.findByRole('button', { name: 'Press the stamp' }, WAIT));
     await screen.findByAltText('Stamp: The Bahamas', undefined, WAIT);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
 
     getSession.mockResolvedValue(null);
     fireEvent.focus(window);
     expect(await screen.findByText('Log in today to keep your stamp')).toBeInTheDocument();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    await act(() => vi.advanceTimersByTimeAsync(100));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByAltText('Stamp: The Bahamas')).toBeInTheDocument();
     expect(voyage.finish).toHaveBeenCalledOnce();
-  }, 25_000);
+  });
 
   it('keeps a round that couldn’t be sent, and sends it on the next visit', async () => {
     const voyage = await server();
@@ -247,7 +254,7 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
     renderApp('/play/voyage', { voyage, auth: ann });
     await answerFirst();
     await answerSecond();
-    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(voyage.finish).toHaveBeenCalledTimes(2);
     expect(finishedVoyage('Ann')).toBeUndefined();
@@ -273,7 +280,8 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
 
     const later = renderApp('/voyage', { voyage });
     expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();
-    expect(voyage.finish).toHaveBeenCalledTimes(2);
+    // Counted once: the server is told that it has answered this one.
+    expect(voyage.finish.mock.calls.map(([, again]) => again)).toEqual([false, true]);
     later.unmount();
 
     const saving = await server();

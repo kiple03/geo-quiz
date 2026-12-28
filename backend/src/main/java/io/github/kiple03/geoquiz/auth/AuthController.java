@@ -2,6 +2,7 @@ package io.github.kiple03.geoquiz.auth;
 
 import io.github.kiple03.geoquiz.account.AccountService;
 import io.github.kiple03.geoquiz.account.AccountUser;
+import io.github.kiple03.geoquiz.account.AdminProperties;
 import io.github.kiple03.geoquiz.account.PasswordRules;
 import io.github.kiple03.geoquiz.account.User;
 import io.github.kiple03.geoquiz.account.UsernameRules;
@@ -13,6 +14,7 @@ import io.github.kiple03.geoquiz.auth.AuthRequests.UserResponse;
 import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
 import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
+import io.github.kiple03.geoquiz.stats.DailyCounts;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -25,11 +27,11 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -46,6 +48,8 @@ class AuthController {
   private final RateLimits limits;
   private final UsernameRules usernames;
   private final PasswordRules passwords;
+  private final DailyCounts counts;
+  private final AdminProperties admin;
 
   AuthController(
       AccountService accounts,
@@ -53,13 +57,21 @@ class AuthController {
       SessionLogin sessionLogin,
       RateLimits limits,
       UsernameRules usernames,
-      PasswordRules passwords) {
+      PasswordRules passwords,
+      DailyCounts counts,
+      AdminProperties admin) {
     this.accounts = accounts;
     this.authenticationManager = authenticationManager;
     this.sessionLogin = sessionLogin;
     this.limits = limits;
     this.usernames = usernames;
     this.passwords = passwords;
+    this.counts = counts;
+    this.admin = admin;
+  }
+
+  private UserResponse userResponse(AccountUser user) {
+    return new UserResponse(user.getUsername(), admin.isAdmin(user.id()));
   }
 
   /**
@@ -67,11 +79,17 @@ class AuthController {
    * page load; only a request with a login can get a 503, when the database can't be reached to
    * check that its account still exists ({@code SessionAccountFilter}, ADR 0016). Also sets the
    * {@code XSRF-TOKEN} cookie the client needs for POSTs.
+   *
+   * @param visit whether the site was just opened: counted, as a number per day (ADR 0070)
    */
   @GetMapping("/session")
-  SessionResponse session(@AuthenticationPrincipal UserDetails user, CsrfToken csrfToken) {
+  SessionResponse session(
+      @AuthenticationPrincipal AccountUser user,
+      CsrfToken csrfToken,
+      @RequestParam(defaultValue = "false") boolean visit) {
+    if (visit) counts.visit();
     csrfToken.getToken(); // loads the deferred token, which writes its cookie
-    return new SessionResponse(user == null ? null : new UserResponse(user.getUsername()));
+    return new SessionResponse(user == null ? null : userResponse(user));
   }
 
   /**
@@ -115,7 +133,7 @@ class AuthController {
         UsernamePasswordAuthenticationToken.authenticated(player, null, player.getAuthorities()),
         request,
         response);
-    return new UserResponse(user.username());
+    return userResponse(player);
   }
 
   /**
@@ -168,6 +186,6 @@ class AuthController {
     }
     limits.loginAccount().giveBack(account);
     sessionLogin.logIn(authentication, request, response);
-    return new UserResponse(authentication.getName());
+    return userResponse((AccountUser) authentication.getPrincipal());
   }
 }

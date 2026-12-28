@@ -1,7 +1,8 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../data/api';
 import { findAccountMenuButton, logOutFromHeader, openAccountMenu } from '../test/accountMenu';
+import { heldCall } from '../test/heldCall';
 import { renderApp } from '../test/renderApp';
 
 const loggedIn = () => Promise.resolve({ username: 'Ann' });
@@ -186,8 +187,7 @@ describe('AccountNav', () => {
   });
 
   it('shows a failed logout in the menu, also when the player closed it meanwhile', async () => {
-    let fail: (error: unknown) => void = () => {};
-    const logout = () => new Promise<void>((_, reject) => (fail = reject));
+    const { call: logout, fail } = heldCall<void>();
     const user = userEvent.setup();
     renderApp('/', { auth: { getSession: loggedIn, logout } });
     const name = await openAccountMenu(user);
@@ -195,7 +195,7 @@ describe('AccountNav', () => {
     await user.click(screen.getByRole('main'));
     expect(name).toHaveAttribute('aria-expanded', 'false');
 
-    await act(async () => fail(new ApiError('Down', { status: 503, reachedApi: true })));
+    await fail(new ApiError('Down', { status: 503, reachedApi: true }));
     expect(name).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('alert')).toHaveTextContent('Could not log out');
     expect(screen.getByRole('alert')).toBeVisible();
@@ -275,29 +275,23 @@ describe('AccountNav', () => {
   });
 
   it('focuses "Log in" when the session ends while focus is in the menu', async () => {
-    let expire: (error: unknown) => void = () => {};
-    const listMine = vi.fn(() => new Promise<never>((_, reject) => (expire = reject)));
+    const { call: listMine, fail: expire } = heldCall<never>();
     const user = userEvent.setup();
     renderApp('/scores', { auth: { getSession: loggedIn }, rounds: { listMine } });
     await openAccountMenu(user);
     await user.tab();
     expect(screen.getByRole('link', { name: 'Account' })).toHaveFocus();
-    // The menu can be there before the page has asked for the rounds.
-    await waitFor(() => expect(listMine).toHaveBeenCalled());
 
-    await act(async () => expire(new ApiError('Log in first.', { status: 401, reachedApi: true })));
+    await expire(new ApiError('Log in first.', { status: 401, reachedApi: true }));
     expect(within(await account()).getByRole('link', { name: 'Log in' })).toHaveFocus();
   });
 
   it('leaves focus alone when the session ends while focus is elsewhere', async () => {
-    let expire: (error: unknown) => void = () => {};
-    const listMine = vi.fn(() => new Promise<never>((_, reject) => (expire = reject)));
+    const { call: listMine, fail: expire } = heldCall<never>();
     renderApp('/scores', { auth: { getSession: loggedIn }, rounds: { listMine } });
     await findAccountMenuButton();
-    // The menu can be there before the page has asked for the rounds.
-    await waitFor(() => expect(listMine).toHaveBeenCalled());
 
-    await act(async () => expire(new ApiError('Log in first.', { status: 401, reachedApi: true })));
+    await expire(new ApiError('Log in first.', { status: 401, reachedApi: true }));
     expect(within(await account()).getByRole('link', { name: 'Log in' })).not.toHaveFocus();
   });
 

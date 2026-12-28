@@ -14,10 +14,6 @@
 }
 
 {$SITE_DOMAIN} {
-	# Only what isn't compressed already: the API's answers. The site's own files are, once and
-	# for all, when the image is built (compress.mjs).
-	encode zstd gzip
-
 	# Who asked for what, e.g. to find the cause of rate limit answers (ADR 0015). Without
 	# headers: they hold cookies and tokens. Kept for 14 days (journald, setup-server.sh),
 	# as the privacy page says.
@@ -42,6 +38,8 @@
 
 	@api path /api /api/*
 	handle @api {
+		# Only here: the site's own files are compressed once, when the image is built (compress.mjs).
+		encode zstd gzip
 		request_body {
 			max_size 256KB
 		}

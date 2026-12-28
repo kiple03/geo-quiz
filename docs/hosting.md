@@ -3,7 +3,8 @@
 How the site runs, how to set it up from nothing, and what to do when something is wrong.
 The choices and their reasons are in [ADR 0033](decisions/0033-hosting.md), and the server's
 provider in [ADR 0034](decisions/0034-server-at-netcup.md), and how it is watched in
-[ADR 0035](decisions/0035-watching-the-site.md).
+[ADR 0035](decisions/0035-watching-the-site.md) and
+[ADR 0072](decisions/0072-a-site-that-catches-its-own-outages.md).
 
 | What       | Where                                                                     |
 | ---------- | ------------------------------------------------------------------------- |
@@ -14,7 +15,7 @@ provider in [ADR 0034](decisions/0034-server-at-netcup.md), and how it is watche
 | Mail       | Lettermint                                                                |
 | Backups    | Every night, encrypted, to a Backblaze B2 bucket; deleted after 15 days   |
 | Deploys    | The `deploy` job in `.github/workflows/ci.yml`, after CI passes on `main` |
-| Watching   | Better Stack: the site, `/api/health`, backups and deploys                |
+| Watching   | Better Stack: the site, `/api/health`, backups, deploys and the server    |
 
 ## Setting it up
 
@@ -265,10 +266,33 @@ with a key that can do nothing else. Without this step the site just has no voya
 
 What it said: `journalctl -t paper-globe-voyage` (as `root`).
 
+### 11. Looking after the server
+
+`watch.sh` starts a stuck backend again, and tells Better Stack about a container that is down, a disk that
+is 80% full and errors in the backend's log.
+
+1. **Server**, as `root`, only on a server set up before this step existed (else `setup-server.sh` did it):
+
+   ```sh
+   echo '* * * * * deploy [ ! -x /opt/paper-globe/watch.sh ] || /opt/paper-globe/watch.sh 2>&1 | logger -t paper-globe-watch' >>/etc/cron.d/paper-globe
+   ```
+
+2. At Better Stack, in **Uptime → Heartbeats**, make a heartbeat **Server**: expect one every 10 minutes,
+   with 15 minutes of grace, by e-mail.
+3. In the server's `.env`, add `SERVER_HEARTBEAT_URL=` with the heartbeat's URL.
+4. Deploy, which brings `watch.sh`. Within ten minutes the heartbeat is green.
+
+What it said: `journalctl -t paper-globe-watch` (as `root`). Nothing, as long as all is well.
+
+In the repository's settings, under **Rules → Rulesets**, add the check **site (images, pages, API)** to the
+required ones.
+
 ## Everyday
 
 - **Release**: work goes to `dev`; a pull request from `dev` to `main` is a release, and
   merging it deploys.
+- **The `site` check failed**: its list says which page or address, and the backend's log is below it.
+  To run it on a computer with Linux and Docker: `deploy/check/start.sh`.
 - **A deploy failed**: the last version that worked is running again. Why is in the server's
   log (below); the job's log on GitHub is public, so it only says that it failed.
 - **Go back to an older version**: run the `deploy` job of its run on `main` again, which
@@ -297,6 +321,15 @@ What it said: `journalctl -t paper-globe-voyage` (as `root`).
 - **A mail from Better Stack**:
   - _Monitor down_: look around (above). Only `/api/health` down: the backend or the database;
     playing goes on, saving doesn't.
+  - _Server heartbeat_: the mail says what is wrong.
+    - _The backend was stuck_: it runs again. What it was doing is in its log, from "Full thread dump" on, and a
+      connection that wasn't given back is named above it. Three times in an hour is the most: after that it
+      stays down.
+    - _The disk is full_: `df -h`, `docker system df` and `du -sh /opt/paper-globe/* /var/log/journal` say with
+      what. `docker image prune --all` as `deploy` removes the versions that don't run, so going back then has
+      to fetch its images again.
+    - _Errors in the backend_: `docker compose logs --since 30m backend | grep ERROR`.
+    - Nothing heard: the server is off, or cron is (`systemctl status cron`).
   - _Backup heartbeat_: see what the backup said (Backups, below), fix it, and run one by hand.
   - _Voyage heartbeat_: `docker compose logs backend | grep -i voyage` says which it is: few days
     left, no voyage, or a `voyage.json` with a mistake. New days: [voyage.md](voyage.md).
@@ -318,6 +351,21 @@ What it said: `journalctl -t paper-globe-voyage` (as `root`).
   ./names.sh show NAME   # back again
   ./names.sh hidden      # who is hidden now
   ```
+
+- **The admin account** (ADR 0071), the only one that can open `/statistics`:
+  1. Register an account for it on the site. Not your own, and with a name nobody would guess
+     ("admin" can't be registered), a long password used nowhere else, and an email address, so you
+     can get back in.
+  2. On the server, as `deploy`:
+
+     ```sh
+     cd /opt/paper-globe
+     ./admin.sh set NAME   # also hides its player page; the backend starts again
+     ./admin.sh show       # who it is now
+     ./admin.sh none       # nobody
+     ```
+
+  3. Log in with it: "Statistics" is in the menu under its name.
 
 - **Stop deploys**: set `DEPLOY_ENABLED` to `false`.
 

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.kiple03.geoquiz.TestcontainersConfiguration;
 import io.github.kiple03.geoquiz.auth.BrowserClient;
 import io.github.kiple03.geoquiz.auth.BrowserClient.Response;
+import io.github.kiple03.geoquiz.stats.DailyCounts;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -75,6 +76,7 @@ class VoyageApiTests {
 
   @LocalServerPort private int port;
   @Autowired private JdbcClient jdbc;
+  @Autowired private DailyCounts counts;
 
   private BrowserClient player;
 
@@ -309,8 +311,33 @@ class VoyageApiTests {
 
     Map<String, Object> tomorrows = round(2, 0);
     assertThat(player.post("/api/voyage/round", tomorrows).status()).isEqualTo(400);
+
+    // The first and last dates there are, which no sum with days or the database can take.
+    for (LocalDate date : List.of(LocalDate.MIN, LocalDate.MAX)) {
+      Map<String, Object> odd = round(1, 0);
+      odd.put("date", date.toString());
+      assertThat(player.post("/api/voyage/round", odd).json().at("/errors").toString())
+          .contains("date");
+      assertThat(guest().post("/api/voyage/round", odd).status()).isEqualTo(400);
+    }
     assertThat(jdbc.sql("SELECT count(*) FROM voyage_rounds").query(Integer.class).single())
         .isZero();
+  }
+
+  @Test
+  void aLoggedOutPlayersRoundIsCountedOnce() {
+    counts.save();
+    jdbc.sql("DELETE FROM daily_counts").update();
+    finish(player, 1, 0);
+    BrowserClient guest = guest();
+    finish(guest, 1, 1);
+    assertThat(guest.post("/api/voyage/round?again=true", round(1, 1)).status()).isEqualTo(200);
+    counts.save();
+    assertThat(
+            jdbc.sql("SELECT day || ' ' || what || ' ' || count FROM daily_counts")
+                .query(String.class)
+                .list())
+        .containsExactly("2027-01-01 logged-out:daily-voyage 1");
   }
 
   @Test

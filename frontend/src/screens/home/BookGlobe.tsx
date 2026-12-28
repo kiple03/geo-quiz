@@ -18,10 +18,23 @@ import { motionEnabled, useMotion } from '../../settings/motion';
 export const TURN_MS = 900;
 /** The whole world turns once round in this many seconds, west to east as the Earth does. */
 export const WORLD_SPIN_S = 80;
+/**
+ * The spin is drawn anew only when its middle has moved this far (CSS px): about 12 times a second
+ * on a phone, more on a large screen. Every frame kept an older phone busy all the time.
+ */
+const SPIN_STEP_PX = 0.35;
+/** Before the page is laid out (and in jsdom) the spin is drawn this often. */
+const SPIN_STEP_MS = 80;
 
 /** Room round the globe for the degree ticks and the lettered name. */
 const PAD = 110;
 const NAME_RADIUS = RADIUS + 62;
+
+/** How long the spin takes to move the middle of a globe drawn this wide by `SPIN_STEP_PX`. */
+function spinStepMs(width: number): number {
+  const radius = (width * RADIUS) / (SIZE + 2 * PAD);
+  return radius > 0 ? (SPIN_STEP_PX / (2 * Math.PI * radius)) * WORLD_SPIN_S * 1000 : SPIN_STEP_MS;
+}
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -67,9 +80,10 @@ interface BookGlobeProps {
 /**
  * The region book's right page (ADR 0028): a globe that turns to the chosen region and
  * tints its countries, its name lettered round the rim over degree ticks. The whole
- * world keeps turning slowly. With animations off it faces the region at once and
- * stands still. The paths are set on the elements directly, frame by frame, so a turn
- * doesn't render React 60 times a second. Decoration: the key names the region.
+ * world keeps turning slowly, but rests while it is out of sight. With animations off it
+ * faces the region at once and stands still. The paths are set on the elements directly,
+ * frame by frame, so a turn doesn't render React 60 times a second. Decoration: the key
+ * names the region.
  */
 function BookGlobe({ regions, territories, name }: BookGlobeProps) {
   const data = useGameData(['world']);
@@ -109,30 +123,61 @@ function BookGlobe({ regions, territories, name }: BookGlobeProps) {
     const world = key === '';
     const turning = turnedTo.current !== target;
     turnedTo.current = target;
-    const from = facing.current;
-    const turn = geoInterpolate(from, target);
-    // The spin goes on from the globe's own longitude when it isn't turning.
-    const spinFrom: Centre = turning ? target : from;
-    const turnMs = turning ? TURN_MS : 0;
+    const turn = geoInterpolate(facing.current, target);
     const start = performance.now();
     let raf = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let toTurn = turning;
+    let inSight = true;
+    /** The spin's last drawing. Null: it begins, or goes on after a rest, from where it faces. */
+    let spunAt: number | null = null;
+    const nextFrame = () => {
+      raf = requestAnimationFrame(step);
+    };
     const step = (now: number) => {
-      // A frame's time can lie just before `start`, and turnMs can be 0: without this,
-      // t was -Infinity and the globe was drawn with NaN.
-      const t = turnMs === 0 ? 1 : Math.max(0, (now - start) / turnMs);
-      if (t < 1) {
-        draw(turn(easeInOut(t)) as Centre);
-      } else if (world) {
-        const turned = ((now - start - turnMs) / 1000 / WORLD_SPIN_S) * 360;
-        draw([spinFrom[0] + turned, spinFrom[1]]);
-      } else {
+      if (toTurn) {
+        // A frame's time can lie just before `start`.
+        const t = Math.max(0, (now - start) / TURN_MS);
+        if (t < 1) {
+          draw(turn(easeInOut(t)) as Centre);
+          nextFrame();
+          return;
+        }
+        toTurn = false;
+        facing.current = target;
+      }
+      if (!world) {
         draw(target);
         return;
       }
-      raf = requestAnimationFrame(step);
+      const [longitude, latitude] = facing.current;
+      const turned = spunAt === null ? 0 : ((now - spunAt) / 1000 / WORLD_SPIN_S) * 360;
+      spunAt = now;
+      draw([longitude + turned, latitude]);
+      // A timer, not a look at every frame, so that the phone rests in between.
+      timer = setTimeout(nextFrame, spinStepMs(svg.current?.clientWidth ?? 0));
     };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+    };
+    nextFrame();
+    const observer =
+      typeof IntersectionObserver === 'function' && svg.current
+        ? new IntersectionObserver((entries) => {
+            const seen = entries.at(-1)!.isIntersecting;
+            if (seen === inSight) return;
+            inSight = seen;
+            stop();
+            spunAt = null;
+            if (seen) nextFrame();
+          })
+        : null;
+    if (svg.current) observer?.observe(svg.current);
+    return () => {
+      observer?.disconnect();
+      stop();
+    };
   }, [scene, target, key, motion]);
 
   return (

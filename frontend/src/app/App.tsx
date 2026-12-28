@@ -20,6 +20,7 @@ import PlayerScreen from '../screens/PlayerScreen';
 import PrivacyScreen from '../screens/PrivacyScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import ResetPasswordScreen from '../screens/ResetPasswordScreen';
+import StatisticsScreen from '../screens/StatisticsScreen';
 import VoyageScreen from '../screens/VoyageScreen';
 import ScoresScreen from '../screens/ScoresScreen';
 import ScoresGameScreen from '../screens/scores/ScoresGameScreen';
@@ -64,6 +65,7 @@ function App() {
         <Route path="leaderboard" element={<LeaderboardsScreen />} />
         <Route path="leaderboard/states-and-counties" element={<AreasLeaderboard />} />
         <Route path="leaderboard/:modeId" element={<LeaderboardScreen />} />
+        <Route path="statistics" element={<StatisticsScreen />} />
         <Route path="voyage" element={<VoyageScreen />} />
         <Route path="*" element={<NotFound />} />
       </Route>

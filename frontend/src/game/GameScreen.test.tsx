@@ -10,6 +10,7 @@ import GameScreen from './GameScreen';
 
 import { AuthProvider } from '../auth/AuthProvider';
 import { fakeAuthApi, fakeRoundsApi } from '../test/fixtures';
+import { fakeClock } from '../test/clock';
 import { renderApp } from '../test/renderApp';
 
 // The fixture has two countries (Alphaland = AAA, Betaland = BBB) and neutral land
@@ -46,21 +47,7 @@ const clickNext = () =>
 /** Waits a long while, e.g. to show nothing moves on by itself. */
 const waitLong = () => act(() => vi.advanceTimersByTime(5000));
 
-/**
- * Fake timers that move only when a test or Testing Library moves them (issue #13: with
- * `shouldAdvanceTime` the clock also followed real time, so a slow moment could fire a
- * timer mid-test). Testing Library moves fake timers itself in findBy*, waitFor and
- * after each event, but only when it sees Jest's: this shim lets it see Vitest's.
- */
-beforeEach(() => {
-  vi.useFakeTimers();
-  vi.stubGlobal('jest', { advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms) });
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-});
+fakeClock();
 
 async function startGame(
   path: InitialEntry = '/play/map-click',

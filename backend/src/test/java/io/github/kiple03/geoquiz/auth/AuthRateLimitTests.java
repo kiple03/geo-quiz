@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.github.kiple03.geoquiz.account.AccountService;
+import io.github.kiple03.geoquiz.account.AdminProperties;
 import io.github.kiple03.geoquiz.account.PasswordRules;
 import io.github.kiple03.geoquiz.account.UsernameRules;
 import io.github.kiple03.geoquiz.account.UsernameTakenException;
@@ -20,6 +21,7 @@ import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimit;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
 import io.github.kiple03.geoquiz.ratelimit.TooManyRequestsException;
+import io.github.kiple03.geoquiz.stats.DailyCounts;
 import java.time.Duration;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,7 +59,9 @@ class AuthRateLimitTests {
           mock(SessionLogin.class),
           limits,
           new UsernameRules(),
-          new PasswordRules());
+          new PasswordRules(),
+          mock(DailyCounts.class),
+          new AdminProperties(null));
 
   @BeforeEach
   void limits() {

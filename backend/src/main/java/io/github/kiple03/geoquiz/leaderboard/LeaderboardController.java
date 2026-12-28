@@ -6,6 +6,7 @@ import io.github.kiple03.geoquiz.leaderboard.LeaderboardService.Boards;
 import io.github.kiple03.geoquiz.leaderboard.LeaderboardService.Ranks;
 import io.github.kiple03.geoquiz.ratelimit.ClientAddress;
 import io.github.kiple03.geoquiz.ratelimit.RateLimits;
+import io.github.kiple03.geoquiz.stats.DailyCounts;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,10 +23,12 @@ class LeaderboardController {
 
   private final LeaderboardService leaderboards;
   private final RateLimits limits;
+  private final DailyCounts counts;
 
-  LeaderboardController(LeaderboardService leaderboards, RateLimits limits) {
+  LeaderboardController(LeaderboardService leaderboards, RateLimits limits, DailyCounts counts) {
     this.leaderboards = leaderboards;
     this.limits = limits;
+    this.counts = counts;
   }
 
   /**
@@ -80,10 +83,11 @@ class LeaderboardController {
   /**
    * Where a round that isn't saved would rank on a board (ADR 0040), for logged-out players: {@code
    * ?score=9&durationMs=23415} with the board's own parameters. Saves nothing. Shares the boards'
-   * rate limit, as it costs the same query.
+   * rate limit, as it costs the same query. Counts the game (ADR 0070).
    */
   @GetMapping("/leaderboards/{modeId}/place")
   WouldBe place(
+      @AuthenticationPrincipal AccountUser user,
       @PathVariable String modeId,
       @RequestParam(required = false) String method,
       @RequestParam(required = false) String region,
@@ -91,6 +95,8 @@ class LeaderboardController {
       @RequestParam(required = false) Long durationMs,
       HttpServletRequest request) {
     limits.leaderboards().take(ClientAddress.of(request));
-    return new WouldBe(leaderboards.rankFor(modeId, method, region, score, durationMs));
+    Integer rank = leaderboards.rankFor(modeId, method, region, score, durationMs);
+    if (user == null) counts.loggedOutGame(modeId);
+    return new WouldBe(rank);
   }
 }

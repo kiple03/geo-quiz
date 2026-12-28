@@ -47,7 +47,7 @@ export const voyageApi: VoyageApi = {
     }
     return { date, until: time(until), questions: questions.map(parseQuestion) };
   },
-  async finish({ date, startedAt, finishedAt, answers }) {
+  async finish({ date, startedAt, finishedAt, answers }, again = false) {
     const body = {
       date,
       startedAt: new Date(startedAt).toISOString(),
@@ -55,7 +55,8 @@ export const voyageApi: VoyageApi = {
       // Only a typed answer has its text.
       answers: answers.map((answer) => toSaveAnswer(answer, answer.typed !== undefined)),
     };
-    return parseVoyage(await apiFetch('/voyage/round', { method: 'POST', body }));
+    const path = again ? '/voyage/round?again=true' : '/voyage/round';
+    return parseVoyage(await apiFetch(path, { method: 'POST', body }));
   },
   dayOffSeen: (date) => noteSeen(DAY_OFF_KEY, date),
   stormsSeen: (date) => noteSeen(STORMS_KEY, date),
