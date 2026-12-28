@@ -10,11 +10,15 @@ got no answer, for up to a minute or until a reload. Everything the server is wa
 
 - The page's own request waited with 0 bytes received, so it was not the game, the API or the database.
 - From outside, with curl over HTTP/2, every request was answered within 1.1 seconds.
-- In a browser on the same laptop, over HTTP/3, one small file got no answer for 40 seconds, while hundreds
-  of others took under 0.2 seconds. Another connection from the laptop worked while one was stuck.
+- A browser on the same laptop asked for small files for half an hour, over two HTTP/3 connections and over
+  new TCP connections. For ten minutes one HTTP/3 connection was stuck: 15 requests got no answer in over 75
+  seconds. In those minutes the other HTTP/3 connection answered 378 of 378, TCP 96 of 96, and other sites
+  all of theirs. A new HTTP/3 connection then worked again.
 
-So single connections get stuck. Caddy offers HTTP/3 (over UDP) by itself, and browsers change to it after
-the first visit. That it is the cause is likely, not proven: where the packets go missing is not known.
+So single HTTP/3 connections get stuck, and a browser keeps using one while it does. Caddy offers HTTP/3
+(over UDP) by itself, and browsers change to it after the first visit. A copy of the web server answered
+3,900 of 3,900 requests over HTTP/3 without a network in between, so packets probably go missing on the way:
+where is not known.
 
 ## Decision
 
@@ -25,5 +29,5 @@ that a site has HTTP/3. The `site` check in CI looks for that header.
 
 - HTTP/3 is a little faster on a bad mobile connection. The site is small and its files are cached, so
   little is lost.
-- If the hangs go on, HTTP/3 wasn't the cause, and this can be taken back.
+- If the hangs go on, HTTP/3 wasn't all of it, and this can be taken back.
 - The firewall still lets in UDP on port 443. Nothing listens there.
