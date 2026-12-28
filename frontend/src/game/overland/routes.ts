@@ -186,21 +186,23 @@ export type Leg = readonly [from: string, to: string];
 export const legsOf = (route: readonly string[]): Leg[] =>
   route.slice(1).map((id, i) => [route[i], id]);
 
-/** The ways so far: from every country reached to the one before it, on the way from its end. */
-export function legsSoFar(borders: Borders, journey: Journey): Leg[] {
-  const reached = reachedOf(journey);
-  return [journey.from, journey.to].flatMap((end) => {
-    const legs: Leg[] = [];
-    const seen = new Set([end]);
-    for (const at of seen) {
-      for (const next of borders.get(at)!) {
-        if (!reached.has(next) || seen.has(next)) continue;
-        seen.add(next);
-        legs.push([at, next]);
-      }
-    }
-    return legs;
-  });
+/**
+ * The way the player went, detours too: to every country named from the neighbour named last
+ * before it, and on to the other end's part once they meet. So a leg never changes as more
+ * countries are named, and no shorter way is shown than the one taken.
+ */
+export function legsTaken(borders: Borders, { from, to, named }: Journey): Leg[] {
+  const legs: Leg[] = [];
+  // What is reached from each end, in the order it was named.
+  let parts = [[from], [to]];
+  for (const { id, ok } of named) {
+    if (!ok) continue;
+    const near = borders.get(id)!;
+    const joined = parts.filter((part) => part.some((other) => near.has(other)));
+    for (const part of joined) legs.push([part.findLast((other) => near.has(other))!, id]);
+    parts = [...parts.filter((part) => !joined.includes(part)), [...joined.flat(), id]];
+  }
+  return legs;
 }
 
 /** How many countries are still missing between the two ends. */

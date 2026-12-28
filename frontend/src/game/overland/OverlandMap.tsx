@@ -20,6 +20,7 @@ import { useMapDetail } from '../../map/useMapDetail';
 import { useMapZoom, type MapView } from '../../map/useMapZoom';
 import { needsSecondCopy, nearestBounds, nearestX, unionBounds } from '../../map/wrap';
 import ZoomButtons from '../../map/ZoomButtons';
+import { bendsOf } from './bends';
 import type { Leg } from './routes';
 import '../fill/FillMap.css';
 import './OverlandMap.css';
@@ -410,14 +411,22 @@ function OverlandMap({
     ];
   };
 
-  const legPath = ([a, b]: Leg) => {
-    const start = stopOf(a);
-    const end = stopOf(b);
-    const over = BY_WAY_OF[[a, b].sort().join('-')];
-    const points = [start, ...(over ? [map.toPoint(over) as Point] : []), end].map(
-      ([x, y]) => `${nearestX(x, start[0], around)},${y}`,
-    );
-    return `M${points.join('L')}`;
+  /** The paths of a line's legs: straight, but for one that would lie on top of another. */
+  const pathsOf = (legs: readonly Leg[]) => {
+    const routes = legs.map(([a, b]) => {
+      const start = stopOf(a);
+      const over = BY_WAY_OF[[a, b].sort().join('-')];
+      return [start, ...(over ? [map.toPoint(over) as Point] : []), stopOf(b)].map(
+        ([x, y]): Point => [nearestX(x, start[0], around), y],
+      );
+    });
+    const bends = bendsOf(routes.map((points) => [points[0], points[points.length - 1]]));
+    return routes.map((points, i) => {
+      const bend = points.length === 2 ? bends[i] : undefined;
+      return bend
+        ? `M${points[0].join()}Q${bend.join()},${points[1].join()}`
+        : `M${points.map((at) => at.join()).join('L')}`;
+    });
   };
 
   const wrongShape = wrong && shapeById.get(wrong.id);
@@ -446,10 +455,10 @@ function OverlandMap({
           key={line.kind}
           className={`overland-line overland-line--${line.kind}${line.faint ? ' overland-line--faint' : ''}`}
         >
-          {line.legs.map((leg) => (
-            <g key={leg.join('-')} className="overland-leg">
-              <path className="overland-line-edge" d={legPath(leg)} />
-              <path className="overland-line-ink" d={legPath(leg)} />
+          {pathsOf(line.legs).map((d, i) => (
+            <g key={line.legs[i].join('-')} className="overland-leg">
+              <path className="overland-line-edge" d={d} />
+              <path className="overland-line-ink" d={d} />
             </g>
           ))}
         </g>

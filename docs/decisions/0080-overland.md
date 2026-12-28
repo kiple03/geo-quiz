@@ -25,7 +25,7 @@ by land by naming the countries on the way.
 - **The borders** are the dataset's, between countries only. Spain and Morocco don't count: they meet only at Ceuta and
   Melilla, and with them most ways into Africa would go over the strait.
 - **The map** (`OverlandMap`) is blank land, as the hard map of Fill the map, on which the countries named appear with a
-  straight line from capital to capital. It goes round by Cabinda, Kaliningrad or Nakhchivan where two countries meet
+  straight line from capital to capital. The line is the way the player went, detours too, never a shorter one through the same countries. One that would lie on top of another bends. It goes round by Cabinda, Kaliningrad or Nakhchivan where two countries meet
   only there. It never zooms in on one country, and a huge end doesn't fill it.
 - **On an upright phone the field is under the map**, unlike in Fill the map: the keyboard comes up from below, so the field
   stays by it and the map isn't covered. The title gives its room to the map.

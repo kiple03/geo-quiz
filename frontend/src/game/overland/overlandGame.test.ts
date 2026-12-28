@@ -8,7 +8,7 @@ import {
   bordersOf,
   countriesLeft,
   fitsBorders,
-  legsSoFar,
+  legsTaken,
   lineOf,
   nameCountry,
   newJourney,
@@ -112,9 +112,21 @@ describe('naming a country', () => {
     ]);
     expect([...reachedOf(made)].sort()).toEqual(['AUT', 'DEU', 'ESP', 'PRT']);
     expect(lineOf(borders, made)).toBeUndefined();
-    expect(legsSoFar(borders, made)).toEqual([
-      ['PRT', 'ESP'],
+    expect(legsTaken(borders, made)).toEqual([
       ['DEU', 'AUT'],
+      ['PRT', 'ESP'],
+    ]);
+  });
+
+  it('draws the way the player went, not a shorter one through the same countries', () => {
+    // France borders Germany, but they went by Belgium.
+    const made = journey('ESP', 'POL', 'FRA BEL DEU');
+    expect(lineOf(borders, made)).toEqual(['ESP', 'FRA', 'DEU', 'POL']);
+    expect(legsTaken(borders, made)).toEqual([
+      ['ESP', 'FRA'],
+      ['FRA', 'BEL'],
+      ['POL', 'DEU'],
+      ['BEL', 'DEU'],
     ]);
   });
 

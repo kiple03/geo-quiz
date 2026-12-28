@@ -29,7 +29,7 @@ import {
 } from './overlandGames';
 import { useCountries } from './useCountries';
 import OverlandMap, { type CountryLook, type MapLine, type MarkedCountry } from './OverlandMap';
-import { legsOf, legsSoFar, lineOf, nameCountry, type Borders } from './routes';
+import { legsTaken, lineOf, nameCountry, type Borders } from './routes';
 
 interface OverlandRoundProps {
   data: GameData;
@@ -143,10 +143,10 @@ function OverlandRound({ data, borders, journey, onChange }: OverlandRoundProps)
     () => new Map([...reachedOf(journey)].map((id): [string, CountryLook] => [id, 'route'])),
     [journey],
   );
-  const lines = useMemo<MapLine[]>(() => {
-    const line = over ? lineOf(borders, journey) : undefined;
-    return [{ kind: 'mine', legs: line ? legsOf(line) : legsSoFar(borders, journey) }];
-  }, [borders, journey, over]);
+  const lines = useMemo<MapLine[]>(
+    () => [{ kind: 'mine', legs: legsTaken(borders, journey) }],
+    [borders, journey],
+  );
   const typing = focused && keyboard;
 
   return (

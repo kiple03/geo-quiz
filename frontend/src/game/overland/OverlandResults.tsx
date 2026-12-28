@@ -37,7 +37,7 @@ import {
 import OverlandMap, { type CountryLook, type MapLine, type StopNumber } from './OverlandMap';
 import {
   legsOf,
-  legsSoFar,
+  legsTaken,
   lineOf,
   perfectSteps,
   routeBy,
@@ -152,14 +152,14 @@ function OverlandResults({
   const lines = useMemo(() => {
     const mine: MapLine = {
       kind: 'mine',
-      legs: line ? legsOf(line) : legsSoFar(borders, journey),
+      legs: legsTaken(borders, journey),
       faint: !onMine,
     };
     if (!route) return [mine];
     const other: MapLine = { kind: 'perfect', legs: legsOf(route), faint: onMine };
     // The faint one under the other.
     return onMine ? [other, mine] : [mine, other];
-  }, [borders, journey, line, route, onMine]);
+  }, [borders, journey, route, onMine]);
   const numbers = useMemo(() => {
     if (!onMine) {
       return new Map(
