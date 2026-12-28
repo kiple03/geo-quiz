@@ -83,3 +83,4 @@ supersede it with a new one.
 | [0075](0075-states-and-counties-board.md)             | The leaderboard of States and counties is for finding         | Accepted                                          |
 | [0076](0076-outlines.md)                              | Outlines: a country from its shape alone                      | Accepted                                          |
 | [0077](0077-a-to-z.md)                                | A to Z: collect the letters                                   | Accepted                                          |
+| [0078](0078-find-the-city.md)                         | Find the city: point at a city on the map                     | Accepted                                          |

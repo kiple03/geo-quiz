@@ -210,6 +210,10 @@
   --tint: var(--tint-sky);
 }
 
+.home-tile.tint-pink {
+  --tint: var(--tint-pink);
+}
+
 .home-tile:hover {
   box-shadow: 3px 3px 0 color-mix(in srgb, var(--color-frame) 30%, transparent);
 }
@@ -509,16 +513,20 @@
     grid-column: auto;
   }
 
-  /* Two in a group: a half each. */
+  /* Two or three in a group: a half or a third each. */
   .home-tiles:has(> li:nth-child(2):last-child) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .home-tiles:has(> li:nth-child(2):last-child) .tile-picture {
+  .home-tiles:has(> li:nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home-tiles:has(> li:is(:nth-child(2), :nth-child(3)):last-child) .tile-picture {
     height: 9.5rem;
   }
 
-  .home-tiles:has(> li:nth-child(2):last-child) .home-tile-name {
+  .home-tiles:has(> li:is(:nth-child(2), :nth-child(3)):last-child) .home-tile-name {
     font-size: var(--text-lg);
   }
 }
@@ -576,7 +584,8 @@
     grid-column: auto;
   }
 
-  .home-group--main li:first-child {
+  .home-group--main li:first-child,
+  .home-tiles:has(> li:nth-child(3):last-child) > li:first-child {
     grid-column: 1 / -1;
   }
 
@@ -644,6 +653,14 @@
 /* Land beyond the region on Fill the map's tile: faint, so the region stands out. */
 .tile-picture--fill .tile-picture-outside {
   opacity: 0.35;
+}
+
+/* "Find the city": the area round the marker, its city inside. */
+.tile-city-area {
+  fill: currentcolor;
+  fill-opacity: 0.16;
+  stroke: currentcolor;
+  stroke-width: 2;
 }
 
 /* "States and counties": two countries side by side, their many small places in finer lines. */

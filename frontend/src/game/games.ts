@@ -1,4 +1,5 @@
 import { AREAS_ID, AREAS_TITLE } from './areas/areaGames';
+import { CITIES_ID, CITIES_TITLE } from './cities/cityGames';
 import { FILL_ID, FILL_TITLE } from './fill/fillSettings';
 import { LETTERS_ID, LETTERS_TITLE } from './letters/letterGames';
 import { capitalMode } from './modes/capital/mode';
@@ -18,7 +19,7 @@ import type { GameMode } from './modes/types';
  */
 
 /** The atlas tints (`--tint-*` in index.css), like countries on a political map. */
-export type Tint = 'rose' | 'ochre' | 'sage' | 'lilac' | 'amber' | 'sky';
+export type Tint = 'rose' | 'ochre' | 'sage' | 'lilac' | 'amber' | 'sky' | 'pink';
 
 /**
  * What a home tile's small drawing shows, for the region chosen on the home page (the
@@ -74,8 +75,8 @@ interface OwnGameEntry extends GameBase {
   page: string;
   /** Whether its pages are about a region of the world, in their URL as `?region=`. */
   regions: boolean;
-  /** The player's own collection (ADR 0077): on no leaderboard, and with no list of its games. */
-  collection?: true;
+  /** On no leaderboard, and with no list of its games (ADRs 0077, 0078). */
+  unranked?: true;
 }
 
 /** What there is to know of a country (ADR 0076): where it is, its capital, its flag, its shape. */
@@ -143,16 +144,25 @@ const LIST = [
     tint: 'lilac',
     page: LETTERS_ID,
     regions: false,
-    collection: true,
+    unranked: true,
+  },
+  {
+    id: 'cities',
+    title: CITIES_TITLE,
+    group: OTHER_MODES,
+    tint: 'pink',
+    page: CITIES_ID,
+    regions: true,
+    unranked: true,
   },
 ] as const satisfies readonly (RoundsGameEntry | OwnGameEntry)[];
 
 type Listed = (typeof LIST)[number];
 export type GameId = Listed['id'];
 export type OwnGameId = Extract<Listed, { page: string }>['id'];
-type CollectionId = Extract<Listed, { collection: true }>['id'];
+type UnrankedId = Extract<Listed, { unranked: true }>['id'];
 /** The games on the leaderboards. */
-export type RankedGameId = Exclude<GameId, CollectionId>;
+export type RankedGameId = Exclude<GameId, UnrankedId>;
 
 export type RoundsGame = RoundsGameEntry & { id: Exclude<GameId, OwnGameId> };
 export type OwnGame = OwnGameEntry & { id: OwnGameId };
@@ -163,7 +173,7 @@ export const games: readonly Game[] = LIST;
 
 export const isOwnGame = (game: Game): game is OwnGame => 'page' in game;
 export const isRanked = (game: Game): game is RankedGame =>
-  !(isOwnGame(game) && game.collection === true);
+  !(isOwnGame(game) && game.unranked === true);
 
 export const roundsGames = games.filter((game): game is RoundsGame => !isOwnGame(game));
 export const ownGames = games.filter(isOwnGame);

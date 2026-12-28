@@ -1,6 +1,15 @@
 import { Link, matchPath, useLocation } from 'react-router';
 import { findModeFor } from '../game/areas/findMode';
 import {
+  CITIES_ID,
+  citySearchFor,
+  citySettingsFrom,
+  cityTitleParts,
+  sameCitySettings,
+} from '../game/cities/cityGames';
+import { segmentsOf } from '../game/cities/cityRound';
+import { useWaitingCities } from '../game/cities/useWaitingCities';
+import {
   fillIdOf,
   fillSearchFor,
   fillSettingsAt,
@@ -21,7 +30,7 @@ import './WaitingStrip.css';
 interface Waiting {
   what: 'round' | 'map';
   title: string;
-  /** "question 4 of 10", "12 of 47". */
+  /** "question 4 of 10", "city 4 of 10", "12 of 47". */
   at: string;
   /** A round's progress; a map has no bar. */
   segments?: ScaleSegment[];
@@ -36,7 +45,7 @@ const WITHOUT_STRIP = ['/play/:id', '/login', '/register'];
 /**
  * The strip under the header (ADR 0052): the round or map the player left unfinished, with
  * the way back to it, on every page but the play page, its own start page, and log in and
- * register. With both waiting it shows the one left last. Read on every render, like
+ * register. With several waiting it shows the one left last. Read on every render, like
  * `useWaitingRound`: what waits only changes on pages without the strip, or with a navigation.
  */
 function WaitingStrip() {
@@ -68,9 +77,22 @@ function useWaiting(): Waiting | undefined {
   const { pathname, search } = useLocation();
   const round = useWaitingRound();
   const map = useWaitingFill();
+  const cities = useWaitingCities();
   const start = matchPath('/games/:id', pathname)?.params.id;
   const params = new URLSearchParams(search);
 
+  const lastKept = Math.max(round?.keptAt ?? 0, map ? fillKeptAt() : 0);
+  if (cities && cities.keptAt >= lastKept) {
+    const { round: left } = cities;
+    return {
+      what: 'round',
+      title: cityTitleParts(left).join(' · '),
+      at: `city ${left.index + 1} of ${left.cities.length}`,
+      segments: segmentsOf(left),
+      to: { pathname: `/play/${CITIES_ID}`, search: citySearchFor(left) },
+      onItsStart: start === CITIES_ID && sameCitySettings(left, citySettingsFrom(params)),
+    };
+  }
   if (map && (!round || fillKeptAt() > (round.keptAt ?? 0))) {
     return {
       what: 'map',

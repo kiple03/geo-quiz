@@ -3,6 +3,8 @@ import { ApiError } from '../data/api';
 import type { AreaResultsApi, SavedArea } from '../data/areaResults';
 import { parseAreas } from '../data/areas';
 import type { AreaLoaders } from '../data/areasData';
+import type { City, LonLat } from '../data/cities';
+import type { CityBest, CityResultsApi } from '../data/cityResults';
 import type { AuthApi } from '../data/auth';
 import {
   isBetterFill,
@@ -99,6 +101,16 @@ export const fixtureLetterArt: LetterArt = new Map(
   ['A', 'B', 'K', 'Z'].map((letter) => [letter, 'M0 0h1000v1000h-1000z']),
 );
 
+/** Ten cities of each level in Alphaland, a degree apart. */
+export const fixtureCities: City[] = (['easy', 'hard', 'extreme'] as const).flatMap((level, row) =>
+  Array.from({ length: 10 }, (_, i) => ({
+    name: `${level[0].toUpperCase()}ville ${i + 1}`,
+    country: 'AAA',
+    level,
+    at: [0.5 + i * 0.9, 2 + row * 2] satisfies LonLat as LonLat,
+  })),
+);
+
 /** The fixture data with every dataset loaded. */
 export const fixtureGameData = createGameData(fixtureCountries, {
   world: fixtureWorld,
@@ -113,6 +125,7 @@ export const fixtureLoaders: DatasetLoaders = {
   tileOutlines: () => Promise.resolve(fixtureOutlines),
   letterArt: () => Promise.resolve(fixtureLetterArt),
   tileLetters: () => Promise.resolve(fixtureLetterArt),
+  cities: () => Promise.resolve(fixtureCities),
 };
 
 /**
@@ -413,6 +426,22 @@ export function fakeAreaResultsApi(): AreaResultsApi {
     board: () => Promise.resolve({ entries: [], you: null, players: 0 }),
     wouldRank: () => Promise.resolve(1),
     countMap: () => Promise.resolve(),
+  };
+}
+
+/** Find the city's calls: every round saved is found whole, 100 km off, and kept. */
+export function fakeCityResultsApi(): CityResultsApi {
+  let bests: CityBest[] = [];
+  return {
+    bests: () => Promise.resolve(bests),
+    save: ({ region, level, cities }) => {
+      if (!bests.some((best) => best.region === region && best.level === level)) {
+        const best = { region, level, found: cities.length, km: 100, savedAt: Date.now() };
+        bests = [...bests, best];
+      }
+      return Promise.resolve(bests);
+    },
+    countGame: () => Promise.resolve(),
   };
 }
 

@@ -38,6 +38,9 @@ describe('page titles', () => {
     ['/play/a-to-z?letter=A', 'A to Z · A — Paper Globe'],
     // A collection has no leaderboard (ADR 0077).
     ['/leaderboard/a-to-z', 'Leaderboard — Paper Globe'],
+    ['/games/find-the-city?region=asia', 'Find the city · Asia · Easy — Paper Globe'],
+    ['/play/find-the-city?level=hard', 'Find the city · Hard — Paper Globe'],
+    ['/leaderboard/find-the-city', 'Leaderboard — Paper Globe'],
     ['/nowhere', 'Off the map — Paper Globe'],
     ['/games/nothing', 'Off the map — Paper Globe'],
     ['/play/nothing', 'Off the map — Paper Globe'],

@@ -6,6 +6,7 @@ import { authLinkState } from '../auth/returnTo';
 import { passwordHint, registerErrors, usernameHint } from '../auth/rules';
 import type { Credentials } from '../data/auth';
 import { dropKeptFillOwnedBy } from '../game/fill/keptGame';
+import { dropKeptCitiesOwnedBy } from '../game/cities/keptCities';
 import { dropKeptLettersOwnedBy } from '../game/letters/keptLetters';
 import { dropKeptVoyageOwnedBy } from '../game/voyage/keptVoyage';
 import { dropPendingRoundOwnedBy } from '../game/pendingRound';
@@ -38,6 +39,7 @@ function RegisterScreen() {
     dropKeptFillOwnedBy(user.username);
     dropKeptVoyageOwnedBy(user.username);
     dropKeptLettersOwnedBy(user.username);
+    dropKeptCitiesOwnedBy(user.username);
     dropShownResultsOwnedBy(user.username);
   };
   return (
