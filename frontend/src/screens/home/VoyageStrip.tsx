@@ -73,6 +73,7 @@ function VoyageStrip({ voyage }: { voyage: Voyage | null }) {
 /** The right end of the journey, in the same pieces as on the voyage's page. */
 function Painting({ voyage, shown }: { voyage: Voyage; shown: number }) {
   const { days, arrival, left } = voyage;
+  const inkBefore = voyage.beforeInk !== null;
   const { mist } = arrival ?? voyage;
   const danger = arrival ? null : voyage.danger;
   const way = arrival?.way ?? (joinsToday(voyage) ? [] : restingAt(voyage.rest));
@@ -80,7 +81,7 @@ function Painting({ voyage, shown }: { voyage: Voyage; shown: number }) {
   const inSight = ({ from, width }: { from: number; width: number }) => from + width > end - shown;
   const pictures = [
     ...beforeOf(voyage),
-    ...days.filter((_, i) => !underInk(days, i)).map(({ picture }) => picture),
+    ...days.filter((_, i) => !underInk(days, i, inkBefore)).map(({ picture }) => picture),
     ...(arrival ? [arrival.day.picture] : []),
   ].filter(inSight);
   const veils = [...days, ...(arrival ? [arrival.day] : [])]
@@ -88,7 +89,7 @@ function Painting({ voyage, shown }: { voyage: Voyage; shown: number }) {
     .filter(inSight);
   const inks = days.flatMap((day, i) =>
     day.missed && day.ink && inSight(day.ink)
-      ? [[day.ink, missedEdges(days, i, voyage.beforeInk !== null)] as const]
+      ? [[day.ink, missedEdges(days, i, inkBefore)] as const]
       : [],
   );
   const ready = usePicturesReady([

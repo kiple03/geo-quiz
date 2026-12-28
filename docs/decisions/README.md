@@ -25,7 +25,7 @@ supersede it with a new one.
 | [0016](0016-account-deletion.md)                      | Account deletion: password again, all sessions end            | Accepted                                          |
 | [0017](0017-email-and-password-reset.md)              | Email and password reset: confirmed addresses, one-time links | Accepted                                          |
 | [0018](0018-design-system-atlas-page.md)              | Design system: an atlas page                                  | Partly superseded by 0019, 0020, 0021, 0036, 0038 |
-| [0019](0019-roboto-serif-without-optical-size.md)     | Roboto Serif without its optical-size axis                    | Accepted                                          |
+| [0019](0019-roboto-serif-without-optical-size.md)     | Roboto Serif without its optical-size axis                    | Partly superseded by 0073                         |
 | [0020](0020-day-theme-by-default.md)                  | Day by default, night as a choice                             | Partly superseded by 0026                         |
 | [0021](0021-compass-without-swing-north.md)           | The login compass doesn't swing north                         | Accepted                                          |
 | [0022](0022-answer-methods.md)                        | Answer methods: saved with rounds, own boards and bests       | Accepted                                          |
@@ -78,3 +78,4 @@ supersede it with a new one.
 | [0070](0070-totals-per-day.md)                        | Totals per day instead of visitor tracking                    | Accepted                                          |
 | [0071](0071-statistics-page.md)                       | A statistics page for an admin account                        | Accepted                                          |
 | [0072](0072-a-site-that-catches-its-own-outages.md)   | A site that catches its own outages                           | Accepted                                          |
+| [0073](0073-smaller-font-files.md)                    | Font files with only the weights and widths the pages use     | Accepted                                          |

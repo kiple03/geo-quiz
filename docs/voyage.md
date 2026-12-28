@@ -24,6 +24,10 @@ The server reads the folder in `geoquiz.voyage.dir` (`/voyage` in the container 
 Places are in px of the painting (800 high), counted **from the left edge of that day's own country**. The
 server adds up the widths. So a place on the way from the country before is negative.
 
+A day's picture must cover the last 600 px of the `ink` of the day before without being see-through there. The
+ink lines have a rough edge that shows what is under it, and the missed day's own picture isn't always loaded
+(`underInk`).
+
 **Names of pictures** must not be possible to guess, nor say what is on them: `[a-z0-9-]`, with at least 16
 random characters or a hash of the picture. A picture that changes gets a new name, as browsers keep it for
 good.

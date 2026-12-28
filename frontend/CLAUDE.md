@@ -37,6 +37,8 @@ and `src/screens/voyage/`.
   players' pages, a sea chart on the leaderboards, nothing but a faint corner globe on game pages: they stay calm.
 - Drawings are `aria-hidden`, so the text beside them must say all they show.
 - Roboto Serif is loaded without its optical-size axis on purpose (ADR 0019).
+- The fonts in `src/fonts/` have only weights 400 to 900 and normal or wider widths, the italic normal width only
+  (ADR 0073). For more, change `trim.py` and `fonts.css` together.
 - `public/favicon.svg` and `favicon-32.png` change together. The home-screen icons and `og-image.png` are the
   same globe: redraw them with the settings in ADRs 0030 and 0031.
 - Lazy chunks load with `ui/lazy.ts` `loadOnce`; Rough.js and d3-contour only through `ui/loadRough.ts` and
