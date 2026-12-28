@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useAuth } from '../../auth/authContext';
 import { authLinkState } from '../../auth/returnTo';
-import { ApiError } from '../../data/api';
 import type { FillPlace, FillToSave } from '../../data/fillResults';
 import { useFillResultsApi } from '../../data/fillResultsContext';
 import { ordinal } from '../../screens/format';
 import { durationOf, type FillGame } from './fillGame';
 import { fillBoardName, fillIdOf } from './fillSettings';
 import { markShownSaved } from '../shownResults';
+import { saveFailure } from '../saveFailure';
 import { askPlaceOnce } from '../askPlaceOnce';
 import { dropFinishedFillOf, isPlayingFill, keepFinishedFill } from './keptGame';
 
@@ -71,7 +71,7 @@ function FillSaveNote({ resultId, game, ready, onSaved, saved, owner }: FillSave
         onSaved();
       },
       (error: unknown) => {
-        const failed = failure(error);
+        const failed = saveFailure(error, 'map');
         setSave({ status: 'failed', ...failed });
         if (failed.loggedOut) {
           if (!isPlayingFill()) keepFinishedFill(game, resultId, savingFor.current);
@@ -194,23 +194,6 @@ function useWouldBe(ask: boolean, id: string, game: FillGame) {
     };
   }, [api, ask, id, region, hard, found, durationMs]);
   return rank;
-}
-
-function failure(error: unknown) {
-  const failed = (message: string, canRetry: boolean, loggedOut = false) => ({
-    message,
-    canRetry,
-    loggedOut,
-  });
-  if (error instanceof ApiError) {
-    if (!error.reachedApi) return failed('Couldn’t save: can’t reach the server.', true);
-    if (error.status === 401)
-      return failed('Couldn’t save: you’re no longer logged in.', false, true);
-    if (error.status === 400)
-      return failed('Couldn’t save: the server didn’t accept this map.', false);
-    if (error.status === 429) return failed(`Couldn’t save right now. ${error.message}`, true);
-  }
-  return failed('Couldn’t save: something went wrong on the server.', true);
 }
 
 export default FillSaveNote;

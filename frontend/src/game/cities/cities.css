@@ -1,0 +1,259 @@
+/*
+ * Find the city (ADR 0078). The round is laid out like the map game's (MapClickPlay.css), and the
+ * results like the other rounds' (results.css): here is what they don't have.
+ */
+
+/* The map's marks: an area is in the zoomed layer, the rest in screen px. */
+
+.city-map--placing {
+  cursor: crosshair;
+}
+
+.city-area {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.city-area--marker {
+  fill: color-mix(in srgb, var(--color-you) 55%, transparent);
+  stroke: var(--color-ink);
+}
+
+.city-area--found {
+  fill: color-mix(in srgb, var(--color-ok) 28%, transparent);
+  stroke: var(--color-ok);
+}
+
+/* The city itself, as large as it is; a small one is under its pin. */
+.city-area--city {
+  fill: color-mix(in srgb, var(--color-ink) 22%, transparent);
+  stroke: var(--color-ink);
+  stroke-width: 1;
+}
+
+.city-area--missed {
+  stroke: var(--color-red);
+  stroke-dasharray: 5 4;
+}
+
+.city-mark {
+  --mark: var(--color-ink);
+
+  pointer-events: none;
+}
+
+.city-mark--miss {
+  --mark: var(--color-red);
+}
+
+.city-mark--found {
+  --mark: var(--color-ok);
+}
+
+.city-pin-ring {
+  fill: var(--color-paper);
+  stroke: var(--mark);
+  stroke-width: 2.2;
+}
+
+.city-mark--city .city-pin-ring {
+  stroke-width: 1.6;
+}
+
+.city-pin-dot {
+  fill: var(--mark);
+}
+
+.city-marker-dot {
+  fill: var(--mark);
+  stroke: var(--color-paper);
+  stroke-width: 1.5;
+}
+
+.city-label {
+  font-family: var(--font-text);
+  font-size: 14px;
+  font-weight: 700;
+  fill: var(--color-ink);
+  stroke: var(--color-paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.city-mark--miss .city-label {
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.world-map__shape.city-country--found {
+  fill: var(--color-found);
+}
+
+.world-map__shape.city-country--missed {
+  fill: color-mix(in srgb, var(--color-red) 22%, var(--color-paper));
+}
+
+.city-number {
+  fill: var(--color-ok);
+  stroke: var(--color-paper);
+  stroke-width: 1.5;
+}
+
+.city-mark--number-wrong .city-number {
+  fill: var(--color-red);
+}
+
+.city-number-text {
+  font-family: var(--font-text);
+  font-size: 11px;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: var(--color-paper);
+}
+
+.city-mark--on .city-number {
+  stroke: var(--color-ink);
+  stroke-width: 3;
+}
+
+/* The question. */
+
+.city-tries {
+  display: inline-flex;
+  gap: 5px;
+  margin-left: 0.8em;
+  vertical-align: -1px;
+}
+
+.city-tries i {
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+}
+
+.city-tries i[data-used='miss'] {
+  border-color: var(--color-red);
+  background: var(--color-red);
+}
+
+.city-tries i[data-used='found'] {
+  border-color: var(--color-ok);
+  background: var(--color-ok);
+}
+
+.city-country-line {
+  /* As tall with a flag as without, so the map stays where it is. */
+  min-height: 1.6rem;
+  font-family: var(--font-text);
+  font-style: normal;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.city-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.game-prompt.map-click-prompt .city-where .flag {
+  height: 0.9em;
+}
+
+.city-buttons {
+  gap: var(--space-2);
+}
+
+.city-buttons .button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Upright, the feedback may take two lines. */
+@media not all and (min-width: 40rem) and (orientation: landscape) {
+  .round.city-round:has(.map-click) {
+    grid-template-rows: auto auto auto minmax(0, 1fr) minmax(1.6rem, auto) auto;
+  }
+}
+
+@media (min-width: 40rem) and (orientation: landscape) {
+  .city-buttons {
+    flex-direction: column;
+  }
+
+  .round:has(.map-click) .city-buttons .button {
+    flex: none;
+  }
+}
+
+/* The results. */
+
+.city-results .round-map-box .world-map {
+  height: 100%;
+}
+
+.city-results .results-row {
+  grid-template-columns: 1.75rem auto minmax(0, 1fr) auto auto;
+}
+
+.city-row-country {
+  font-weight: 400;
+}
+
+.city-row-km {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The start screen. */
+
+.city-level {
+  margin: 0;
+  padding-top: var(--space-2);
+}
+
+.custom-rules {
+  max-width: 24rem;
+  margin-top: var(--space-4);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--color-line);
+}
+
+.custom-slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  margin-top: var(--space-4);
+}
+
+.custom-slider input {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 2.75rem;
+  margin: 0;
+  accent-color: var(--color-ink);
+  cursor: pointer;
+}
+
+/* Room for "Whole world" beside its swatch: the chips have no counts here. */
+@media (max-width: 30rem) {
+  :is(.start-screen.tint-pink, .city-results) .region-chips {
+    grid-template-columns: 1.3fr 1fr 1.1fr;
+  }
+}
+
+/* On a phone the labels have one line or two: the numbers stay level. */
+.city-results .results-figures {
+  align-items: stretch;
+}
+
+.city-results .results-figure {
+  align-content: start;
+}

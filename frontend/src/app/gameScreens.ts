@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import AreasScreen from '../game/areas/AreasScreen';
 import AreasStartScreen from '../game/areas/AreasStartScreen';
+import { CityScreen, CityStartScreen } from '../game/cities/cityRoutes';
 import FillScreen from '../game/fill/FillScreen';
 import FillStartScreen from '../game/fill/FillStartScreen';
 import type { OwnGameId } from '../game/games';
@@ -14,7 +15,7 @@ import FillScoresScreen from '../screens/scores/FillScoresScreen';
 interface GameScreens {
   Start: ComponentType;
   Play: ComponentType;
-  /** Left out by a collection (ADR 0077), as is its leaderboard. */
+  /** Left out by an unranked game, as is its leaderboard. */
   Scores?: ComponentType;
   Leaderboard?: ComponentType;
 }
@@ -34,4 +35,5 @@ export const gameScreens: Readonly<Record<OwnGameId, GameScreens>> = {
     Leaderboard: AreasLeaderboard,
   },
   letters: { Start: CollectionScreen, Play: LetterScreen },
+  cities: { Start: CityStartScreen, Play: CityScreen },
 };

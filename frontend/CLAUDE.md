@@ -1,7 +1,7 @@
 # Frontend
 
 Modular (ADR 0003): new features should be additive. More guides are in `src/game/`, `src/game/fill/`,
-`src/game/areas/`, `src/game/letters/`, `src/map/`, `src/screens/home/`, `src/screens/leaderboard/`, `src/screens/progress/`
+`src/game/areas/`, `src/game/letters/`, `src/game/cities/`, `src/map/`, `src/screens/home/`, `src/screens/leaderboard/`, `src/screens/progress/`
 and `src/screens/voyage/`.
 
 | Folder in `src/` | What is there                                                                  |

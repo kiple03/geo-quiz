@@ -100,6 +100,8 @@ need Docker running.
   unknown address. A new kind of game with a table of its own goes in `StatisticsService.GAMES`.
 - A to Z (ADR 0077) keeps a row per letter, not per game, so `POST /api/letters/games` counts its games, logged in
   or not. Its results are on no leaderboard, so the server takes the browser's word for them.
+- Find the city (ADR 0078) keeps a row per region and level: the best, scored here from the guesses. `POST
+/api/cities/games` counts its games in the same way. `CityLevel` holds the levels' distances, as `cityRules.ts` does.
 
 ## Rate limits (ADR 0015)
 

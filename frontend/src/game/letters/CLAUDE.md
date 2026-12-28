@@ -1,6 +1,6 @@
 # A to Z (ADR 0077)
 
-A collection, a game of its own (`OwnGame` with `collection`): on no leaderboard. `CollectionScreen` is its start page,
+A collection, a game of its own (`OwnGame`), `unranked`: on no leaderboard. `CollectionScreen` is its start page,
 `LetterScreen` → `LetterPlay` plays one letter.
 
 - Nothing may tell which countries a letter has before it is played: not the small globes, the places or a collected

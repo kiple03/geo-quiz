@@ -3,7 +3,8 @@
  *
  * Inputs (pinned, downloaded once into .cache/):
  *   - Natural Earth 1:10m admin-0 countries (geometry, public domain; ADR 0042)
- *   - Natural Earth 1:10m populated places (capital positions, public domain)
+ *   - Natural Earth 1:10m populated places (positions of capitals and cities, the cities' sizes,
+ *     public domain)
  *   - mledoze/countries (metadata, ODbL)
  *   - OpenStreetMap, for the outlines of small countries: an exact npm devDependency, and
  *     monaco.json (ODbL; outlines.ts, ADR 0076)
@@ -17,6 +18,7 @@
  *   - frontend/public/data/areas/          — counties and states with their maps (areas.ts, ADR 0069)
  *   - frontend/public/data/outlines/       — each country's shape for the Outlines game (outlines.ts)
  *   - frontend/public/data/a-to-z/         — the drawings of the A to Z game (letters.ts)
+ *   - frontend/public/data/cities.json     — the cities of the Find the city game (cities.ts)
  *   - frontend/public/data/flags/<id>.svg  — one 4:3 flag per country, plus LICENSE.txt
  *
  * Run with: npm run build (from data/)
@@ -34,6 +36,7 @@ import { nameProblems } from '../frontend/src/game/typing/names.ts';
 import { WORLD_EAST, WORLD_WEST } from '../frontend/src/map/worldEdge.ts';
 import { parseFacts, type CountryFacts } from '../frontend/src/data/facts.ts';
 import { buildAreas } from './areas.ts';
+import { buildCities } from './cities.ts';
 import { buildLetters } from './letters.ts';
 import { buildOutlines } from './outlines.ts';
 import { LOOK_ALIKE_FLAGS, NO_FLAG, SHARED_FLAGS } from '../frontend/src/data/flags.ts';
@@ -50,6 +53,7 @@ const SOURCES = {
   mledoze: `https://raw.githubusercontent.com/mledoze/countries/${MLEDOZE_COMMIT}/countries.json`,
   // 1:10m: it has the capitals of more small territories than 1:50m (Avarua, Alofi, ...).
   places: `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${NATURAL_EARTH_VERSION}/geojson/ne_10m_populated_places_simple.geojson`,
+  fullPlaces: `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${NATURAL_EARTH_VERSION}/geojson/ne_10m_populated_places.geojson`,
 };
 
 /** Natural Earth ADM0_A3 codes that differ from mledoze's cca3. */
@@ -986,6 +990,10 @@ const places = await download<FeatureCollection>(
   `ne_10m_populated_places_simple.${NATURAL_EARTH_VERSION}.geojson`,
   SOURCES.places,
 );
+const fullPlaces = await download<FeatureCollection>(
+  `ne_10m_populated_places.${NATURAL_EARTH_VERSION}.geojson`,
+  SOURCES.fullPlaces,
+);
 
 const { countries, shapes } = join(world, metadata);
 placeCapitals(countries, shapes, places);
@@ -1002,10 +1010,12 @@ const facts = await buildFacts(countries);
 const areas = await buildAreas(download);
 const outlines = await buildOutlines(countries, finest);
 const letters = buildLetters(countries, outlines.get('shapes.json')!);
+const cities = buildCities(countries, places, fullPlaces, NE_TO_CCA3, topoJson, finest);
 
 await mkdir(OUT_DIR, { recursive: true });
 await writeFile(path.join(OUT_DIR, 'countries.json'), countriesJson);
 await writeFile(path.join(OUT_DIR, 'world.topo.json'), topoJson);
+await writeFile(path.join(OUT_DIR, 'cities.json'), cities);
 // Rewritten from scratch too, so a piece that is no longer cut out does not linger.
 await rm(DETAIL_OUT_DIR, { recursive: true, force: true });
 await mkdir(DETAIL_OUT_DIR);
@@ -1053,3 +1063,4 @@ console.log(`facts/: ${facts.size} files, loaded one by one, when shown`);
 for (const [name, content] of areas) console.log(sizeReport(`areas/${name}`, content));
 for (const [name, content] of outlines) console.log(sizeReport(`outlines/${name}`, content));
 for (const [name, content] of letters) console.log(sizeReport(`a-to-z/${name}`, content));
+console.log(sizeReport('cities.json', cities));

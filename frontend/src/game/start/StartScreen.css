@@ -27,6 +27,10 @@
   --start-tint: var(--tint-sky);
 }
 
+.start-screen.tint-pink {
+  --start-tint: var(--tint-pink);
+}
+
 .start-screen.tint-mint {
   --start-tint: var(--tint-mint);
 }

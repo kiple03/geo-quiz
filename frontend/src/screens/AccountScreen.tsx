@@ -18,6 +18,7 @@ import { emailProblem, newPasswordProblem, passwordHint } from '../auth/rules';
 import type { AccountDetails } from '../data/account';
 import { useAccountApi } from '../data/accountContext';
 import { ApiError } from '../data/api';
+import { dropKeptCities } from '../game/cities/keptCities';
 import { dropKeptFill } from '../game/fill/keptGame';
 import { clearPendingRound } from '../game/pendingRound';
 import { dropKeptVoyageOwnedBy } from '../game/voyage/keptVoyage';
@@ -682,6 +683,7 @@ function DeleteAccountForm({
     // A round kept for this player to save after logging in can't be saved any more.
     clearPendingRound();
     dropKeptFill();
+    dropKeptCities();
     dropShownResults();
     dropKeptVoyageOwnedBy(username);
     onDeleted();

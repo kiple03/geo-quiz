@@ -1,4 +1,5 @@
 import type { Areas } from './areas';
+import { parseCities, type City } from './cities';
 import { parseLetterArt, type LetterArt } from './letters';
 import { parseOutlines, type Outlines } from './outlines';
 import type { Country, WorldTopology } from './types';
@@ -22,6 +23,8 @@ export interface Datasets {
   letterArt: LetterArt;
   /** The few of them on the home page. */
   tileLetters: LetterArt;
+  /** The cities of Find the city (ADR 0078). */
+  cities: readonly City[];
 }
 
 export type DatasetId = keyof Datasets;
@@ -74,6 +77,7 @@ export const datasetLoaders: DatasetLoaders = {
   tileOutlines: async () => parseOutlines(await fetchJson('outlines/tiles.json')),
   letterArt: async () => parseLetterArt(await fetchJson('a-to-z/letters.json')),
   tileLetters: async () => parseLetterArt(await fetchJson('a-to-z/tile.json')),
+  cities: async () => parseCities(await fetchJson('cities.json')),
 };
 
 /** The display name for a country id; falls back to the id itself if it is unknown. */
