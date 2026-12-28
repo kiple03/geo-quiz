@@ -13,6 +13,7 @@ import PageTitle from '../../ui/PageTitle';
 import ScaleBar from '../../ui/ScaleBar';
 import { pageTitle } from '../../ui/titles';
 import RegionPicker from '../RegionPicker';
+import { roundSearchFor } from '../settings';
 import ResultsRow from '../results/ResultsRow';
 import '../results/results.css';
 import type { ShownCities } from '../shownResults';
@@ -242,6 +243,16 @@ function CityResults({
             }}
           >
             Change level
+          </Link>
+          {/* Back to the home page with the region picked above chosen, as in the other games. */}
+          <Link
+            className="button"
+            to={{
+              pathname: '/',
+              search: roundSearchFor({ regions: nextRegion ? [nextRegion] : [] }),
+            }}
+          >
+            Back to the atlas
           </Link>
         </div>
       </div>
