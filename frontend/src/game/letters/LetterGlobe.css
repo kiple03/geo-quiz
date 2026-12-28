@@ -22,26 +22,24 @@
 }
 
 .letter-globe-sea {
-  fill: var(--map-land-glow);
-  fill-opacity: 0.17;
+  fill: light-dark(rgb(169 127 63 / 0.17), rgb(196 165 102 / 0.26));
 }
 
 .letter-globe-grid {
   stroke: var(--color-ink);
   stroke-width: 0.7;
-  opacity: 0.32;
+  stroke-opacity: 0.35;
 }
 
 .letter-globe-blank {
-  fill: var(--page, var(--color-paper));
-  fill-opacity: 0.85;
+  fill: light-dark(rgb(239 227 200 / 0.85), rgb(205 187 148 / 0.54));
 }
 
 .letter-globe-pencil {
   fill: none;
   stroke: var(--color-ink);
   stroke-dasharray: 3 2.2;
-  stroke-opacity: 0.6;
+  stroke-opacity: 0.65;
   stroke-width: 2.2;
 }
 

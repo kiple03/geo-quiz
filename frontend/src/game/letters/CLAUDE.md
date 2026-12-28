@@ -5,7 +5,7 @@ A collection, a game of its own (`OwnGame` with `collection`): on no leaderboard
 
 - Nothing may tell which countries a letter has before it is played: not the small globes, the places or a collected
   letter. A country is under the first letter of the name the game shows (`letterOf`; the server's is `LetterData`).
-- The book (`LetterBook`) is A to Z's own; the home page's (`RegionBook`) stays as it is. The curve of its pages is only
+- The start page has the other start pages' frame (`StartScreen.css`). The book in it (`LetterBook`) is A to Z's own; the home page's (`RegionBook`) stays as it is. The curve of its pages is only
   in `bookPage.ts`: their edges and the letters' shift and slant both come from it. A letter's box isn't square, so its
   print stretches and goes half a pixel under the border, or paper shows between them.
 - Typing is `fill/fillGame.ts` with the letter as the area; only the "whole name at once" rule is its own.

@@ -1,38 +1,35 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { useNarrow } from '../../ui/useNarrow';
 import BookEmblem from './BookEmblem';
 import { pageShape, printedAt } from './bookPage';
 import CompassRose from './CompassRose';
-import { LETTERS_TITLE } from './letterGames';
 import './LetterBook.css';
 
-/** Room for two pages (LetterBook.css). */
-const ONE_PAGE = '(max-width: 61rem)';
 const SHAPES = {
   '--left-page': pageShape('left'),
   '--right-page': pageShape('right'),
 } as CSSProperties;
 
 interface LetterBookProps {
-  /** How many are collected, e.g. "7 of 24". */
+  /** Open at two pages, where there is room (CollectionScreen); else it is one flat page. */
+  open: boolean;
+  /** How many are collected, for the left page. */
   count: ReactNode;
   /** The letters, a list item each. */
   children: ReactNode;
 }
 
 /**
- * The leather atlas that A to Z's letters are printed in (ADR 0077). On a wide screen it lies open:
- * the title page, and the letters on a page that curves into the fold. Else it is one flat page.
+ * The leather atlas that A to Z's letters are printed in (ADR 0077). Open it has
+ * a globe on the left, and the letters on a page that curves into the fold. Else it is one flat page.
  */
-function LetterBook({ count, children }: LetterBookProps) {
-  const onePage = useNarrow(ONE_PAGE);
+function LetterBook({ open, count, children }: LetterBookProps) {
   return (
     <div className="letter-book" style={SHAPES}>
       <div className="letter-book-cover">
         {['tl', 'tr', 'bl', 'br'].map((corner) => (
           <i key={corner} className={`letter-book-corner letter-book-corner--${corner}`} />
         ))}
-        {onePage ? (
+        {!open ? (
           <>
             <i className="letter-book-hinge" />
             <div className="letter-book-leaves">
@@ -43,10 +40,6 @@ function LetterBook({ count, children }: LetterBookProps) {
                 />
               ))}
               <div className="letter-book-page letter-book-page--one">
-                <div className="letter-book-head">
-                  <h1>{LETTERS_TITLE}</h1>
-                  {count}
-                </div>
                 <ul className="letter-case">{children}</ul>
               </div>
             </div>
@@ -64,7 +57,6 @@ function LetterBook({ count, children }: LetterBookProps) {
                 )),
               )}
               <div className="letter-book-page letter-book-page--left">
-                <h1 className="visually-hidden">{LETTERS_TITLE}</h1>
                 <BookEmblem />
                 {count}
               </div>
