@@ -39,7 +39,8 @@ class StatisticsService {
 
   /**
    * @param today the last day
-   * @param since the day of the first account; null without any
+   * @param since the first day anything is known of: the first account there still is, or the first
+   *     count (a deleted account's days stay counted); null without any
    * @param visitsSince the first day visits were counted; null before that. What was before is
    *     unknown, not 0.
    * @param players how many accounts there are
@@ -64,9 +65,15 @@ class StatisticsService {
 
   Statistics read() {
     LocalDate today = LocalDate.ofInstant(clock.instant(), DailyCounts.ZONE);
-    OffsetDateTime first =
-        jdbc.sql("SELECT min(created_at) FROM users")
-            .query((rs, row) -> rs.getObject(1, OffsetDateTime.class))
+    LocalDate since =
+        jdbc.sql(
+                """
+                SELECT least(
+                  (SELECT min(created_at AT TIME ZONE :zone)::date FROM users),
+                  (SELECT min(day) FROM daily_counts))
+                """)
+            .param("zone", DailyCounts.ZONE.getId())
+            .query((rs, row) -> rs.getObject(1, LocalDate.class))
             .list()
             .getFirst();
     LocalDate visitsSince =
@@ -81,7 +88,7 @@ class StatisticsService {
             .single();
     return new Statistics(
         today,
-        first == null ? null : LocalDate.ofInstant(first.toInstant(), DailyCounts.ZONE),
+        since,
         visitsSince,
         jdbc.sql("SELECT count(*) FROM users").query(Long.class).single(),
         active,

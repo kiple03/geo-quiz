@@ -12,7 +12,7 @@ export interface DayCount {
 /** How much the site is used (ADR 0071), in days in Oslo. */
 export interface Statistics {
   today: number;
-  /** The day of the first account; null without any. */
+  /** The first day anything is known of; null without any. */
   since: number | null;
   /** The first day visits were counted, null before that: what was before is unknown, not 0. */
   visitsSince: number | null;

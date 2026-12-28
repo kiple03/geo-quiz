@@ -82,6 +82,12 @@ describe('StatisticsScreen', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
+  it('shows the admin as logged out once the session has ended', async () => {
+    const read = () => Promise.reject(new ApiError('Log in.', { status: 401, reachedApi: true }));
+    renderApp('/statistics', { auth, statistics: { read } });
+    expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument();
+  });
+
   it('says when the server can’t be reached, and tries again', async () => {
     const user = userEvent.setup();
     const read = vi

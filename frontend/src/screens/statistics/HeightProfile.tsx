@@ -9,9 +9,9 @@ const BOTTOM = 28;
 const TOP = 30;
 /** Where the box can't be measured (jsdom). */
 const SOME_WIDTH = 360;
-/** The least room for a day's name, and how many points apart they may be. */
-const DAY_ROOM = 56;
-const DAY_STEPS = [1, 2] as const;
+/** The least room for a day's name (the first begins at its point, the next is centred), and how many points apart they may be. */
+const DAY_ROOM = 61;
+const DAY_STEPS = [1, 2, 4, 7] as const;
 const MANY_DAYS_STEPS = [7, 14] as const;
 const WEEK_STEPS = [4, 8, 13, 26] as const;
 

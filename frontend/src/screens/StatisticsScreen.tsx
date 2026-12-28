@@ -41,6 +41,7 @@ function StatisticsScreen() {
 
 function useStatistics(): { result: Loaded; retry: () => void } {
   const api = useStatisticsApi();
+  const { sessionExpired } = useAuth();
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{ attempt: number; result: Loaded } | null>(null);
   useEffect(() => {
@@ -50,12 +51,18 @@ function useStatistics(): { result: Loaded; retry: () => void } {
     };
     api.read().then(
       (statistics) => done({ status: 'ready', statistics }),
-      (error: unknown) => done(failed(error)),
+      (error: unknown) => {
+        if (current && error instanceof ApiError && error.reachedApi && error.status === 401) {
+          sessionExpired();
+          return;
+        }
+        done(failed(error));
+      },
     );
     return () => {
       current = false;
     };
-  }, [api, attempt]);
+  }, [api, attempt, sessionExpired]);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   return { result: loaded?.attempt === attempt ? loaded.result : { status: 'loading' }, retry };
 }
@@ -65,7 +72,7 @@ function failed(error: unknown): Loaded {
     if (!error.reachedApi) {
       return { status: 'error', message: 'Can’t reach the server right now.' };
     }
-    if (error.status === 404 || error.status === 401) return { status: 'missing' };
+    if (error.status === 404) return { status: 'missing' };
     if (error.status === 429) return { status: 'error', message: error.message };
   }
   return { status: 'error', message: 'Something went wrong loading this page.' };

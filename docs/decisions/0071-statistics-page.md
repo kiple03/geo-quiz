@@ -25,7 +25,7 @@ owner wants to read these numbers, on a phone too, without a tool beside the sit
 - **Worked out when read**, with a rate limit of its own; nothing new is stored. One answer holds the whole
   year, so changing the period asks for nothing.
 - **What isn't known isn't 0.** A curve begins on the first day that was counted: the visits' with
-  `daily_counts`, the others' with the first account.
+  `daily_counts`, the others' with the first account or count.
 - **A year is drawn by the week** (once more than 60 days are known): by the day it is too jagged to read.
 
 Rejected: the owner's own account, whose name is on the leaderboards; roles in the database, which one admin

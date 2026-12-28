@@ -214,6 +214,18 @@ class StatisticsApiTests {
   }
 
   @Test
+  void theFirstAccountsDaysStayKnownWithoutIt() {
+    BrowserClient admin = admin();
+    LocalDate day = TODAY.minusDays(20);
+    jdbc.sql("INSERT INTO daily_counts VALUES (:day, 'logged-out:capital', 2)")
+        .param("day", day)
+        .update();
+    JsonNode statistics = admin.get("/api/statistics").json();
+    assertThat(statistics.get("since").asString()).isEqualTo(day.toString());
+    assertThat(statistics.get("visitsSince").isNull()).isTrue();
+  }
+
+  @Test
   void saysWhatIsNotKnownYet() {
     BrowserClient admin = admin();
     JsonNode statistics = admin.get("/api/statistics").json();
