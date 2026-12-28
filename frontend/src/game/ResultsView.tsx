@@ -381,7 +381,11 @@ function LogRow({
       <span className="results-row-number">{index + 1}</span>
       {/* The round is over, so flags give nothing away (ADR 0008). */}
       <span className="results-row-flag">
-        <CountryFlag data={data} id={question.targetId} />
+        {mode.LogPicture ? (
+          <mode.LogPicture data={data} id={question.targetId} />
+        ) : (
+          <CountryFlag data={data} id={question.targetId} />
+        )}
       </span>
       <span className="results-row-question">
         {mode.describeQuestion(question, data)}

@@ -27,9 +27,19 @@
   opacity: 0.55;
 }
 
+.scene-shade--light {
+  opacity: 0.25;
+}
+
 /* Sails, a globe's sea, a balloon's light strips. */
 .scene-pale {
   fill: color-mix(in srgb, var(--tint) 45%, var(--color-sheet));
+}
+
+/* A lighthouse's light: lighter than the sky at night too, when the sheet is dark. */
+.scene-beam {
+  fill: color-mix(in srgb, var(--tint) 45%, light-dark(var(--color-sheet), var(--color-ink)));
+  opacity: 0.75;
 }
 
 .scene-line {

@@ -32,6 +32,7 @@ function Status({ name, extra }: { name: string; extra?: readonly ExtraDatasetId
 
 function spyLoaders() {
   return {
+    ...fixtureLoaders,
     countries: vi.fn(fixtureLoaders.countries),
     world: vi.fn(fixtureLoaders.world),
   };
@@ -98,6 +99,7 @@ describe('GameDataProvider', () => {
   it('shows an error and loads only the failed dataset again on retry', async () => {
     const user = userEvent.setup();
     const loaders = {
+      ...fixtureLoaders,
       countries: vi.fn(() => Promise.resolve(fixtureCountries)),
       world: vi
         .fn()
@@ -152,6 +154,7 @@ describe('GameDataProvider', () => {
       return <p>{state.status}</p>;
     }
     const loaders = {
+      ...fixtureLoaders,
       ...spyLoaders(),
       world: vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(fixtureWorld),
     };

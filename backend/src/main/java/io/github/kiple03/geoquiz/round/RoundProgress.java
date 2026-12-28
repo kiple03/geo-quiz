@@ -18,6 +18,9 @@ public interface RoundProgress {
    */
   record Changes(List<String> discovered, List<String> spotted) {}
 
-  /** What the player's saved round changed, counting the rounds saved before it. */
+  /**
+   * What the player's saved round changed, counting the rounds saved before it; null for a game
+   * that counts on no globe (ADR 0076).
+   */
   Changes changesBy(long userId, UUID roundId);
 }

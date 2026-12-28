@@ -18,6 +18,8 @@
 - Each answer method, and rounds with territories, have their own bests (ADRs 0022, 0027). Rounds with
   territories or several regions are on no leaderboard (ADR 0046).
 - Each country has one region, the source's: Turkey is in Asia, Russia in Europe (ADR 0050).
+- Outlines (`outline/`, ADR 0076): nothing may tell how large the country is (no scale, no map before the results). Places
+  without a good shape are in `NO_OUTLINE` (`data/outlines.ts`).
 - A mode lists the datasets it needs besides the countries in `GameMode.datasets`. `world` is loaded for every
   round; if only that fails, the round goes on without its maps.
 - Multiple choice (`choice/`): wrong options are drawn from nearby, never two with the same label, and no

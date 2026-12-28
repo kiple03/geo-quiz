@@ -48,21 +48,18 @@ function Specimen({ mode, answerMethod, regions }: SpecimenProps) {
     }),
     [mode.id, answerMethod, regionsKey],
   );
-  const question = useMemo(
-    () =>
-      ready
-        ? createRoundQuestions(
-            mode,
-            {
-              ...ready,
-              countries: ready.countries.filter((c) => !LEFT_OUT_OF_EXAMPLES.has(c.id)),
-            },
-            config,
-            seededRng(seedFor(config.regions)),
-          )[0]
-        : undefined,
-    [mode, ready, config],
-  );
+  const question = useMemo(() => {
+    if (!ready) return undefined;
+    const example = mode.example?.(ready, config.regions);
+    const countries = (example?.from ?? ready.countries).filter(
+      (c) => !LEFT_OUT_OF_EXAMPLES.has(c.id),
+    );
+    const asking = example
+      ? { ...mode, questionPool: () => countries.filter(({ id }) => id === example.asked) }
+      : mode;
+    const rng = seededRng(seedFor(config.regions));
+    return createRoundQuestions(asking, { ...ready, countries }, config, rng)[0];
+  }, [mode, ready, config]);
   const { Play } = mode;
 
   return (

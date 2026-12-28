@@ -230,6 +230,34 @@ class LeaderboardApiTests {
     assertThat(usernames(world)).isEmpty();
   }
 
+  /** Outlines has one leaderboard: naming, picking from four (ADR 0076). */
+  @Test
+  void aWayToPlayWithoutALeaderboardIsSavedButRankedNowhere() {
+    String name = uniqueName();
+    BrowserClient browser = registered(name);
+
+    assertThat(play(browser, "outline-pick", List.of(), 10, 10, 20).get("place").isNull()).isTrue();
+    assertThat(
+            play(browser, "outline-name", "type", List.of(), false, 10, 10, 20)
+                .get("place")
+                .isNull())
+        .isTrue();
+    JsonNode first = board(browser, "/api/leaderboards");
+    assertThat(first.get("boards").values())
+        .extracting(b -> b.get("modeId").asString())
+        .doesNotContain("outline-name", "outline-pick");
+    assertThat(browser.get("/api/leaderboards/outline-pick?method=pick").status()).isEqualTo(400);
+    assertThat(browser.get("/api/leaderboards/outline-name?method=type").status()).isEqualTo(400);
+    Response place =
+        browser.get("/api/leaderboards/outline-pick/place?method=pick&score=10&durationMs=20000");
+    assertThat(place.json().get("rank").isNull()).isTrue();
+
+    assertThat(play(browser, "outline-name", List.of(), 10, 10, 20).get("place").isNull())
+        .isFalse();
+    assertThat(usernames(board(browser, "/api/leaderboards/outline-name?method=pick")))
+        .containsExactly(name);
+  }
+
   @Test
   void onlyRoundsThatCountAreRanked() {
     long other = player(uniqueName());

@@ -50,7 +50,7 @@ supersede it with a new one.
 | [0041](0041-round-window-on-wide-screens.md)          | Capital and flag rounds: a window in the middle, plain flags  | Accepted                                          |
 | [0042](0042-finer-map-shapes.md)                      | Finer map shapes from 1:10m, loaded per country when zoomed   | Partly superseded by 0043                         |
 | [0043](0043-round-the-world-map.md)                   | The map goes all the way round, on the Miller projection      | Accepted                                          |
-| [0044](0044-fill-the-map.md)                          | Fill the map: type every country until the map is full        | Partly superseded by 0054                         |
+| [0044](0044-fill-the-map.md)                          | Fill the map: type every country until the map is full        | Partly superseded by 0054, 0076                   |
 | [0045](0045-logins-that-last.md)                      | Logins last 90 days without a visit, and outlast the browser  | Accepted                                          |
 | [0046](0046-fewer-leaderboards.md)                    | Fewer leaderboards, and a first page with the world's nine    | Partly superseded by 0063                         |
 | [0047](0047-fill-the-map-build.md)                    | Fill the map: a game of its own, its table and its board      | Partly superseded by 0050, 0054                   |
@@ -81,3 +81,4 @@ supersede it with a new one.
 | [0073](0073-smaller-font-files.md)                    | Font files with only the weights and widths the pages use     | Accepted                                          |
 | [0074](0074-one-list-of-games.md)                     | One list of games that every page reads                       | Accepted                                          |
 | [0075](0075-states-and-counties-board.md)             | The leaderboard of States and counties is for finding         | Accepted                                          |
+| [0076](0076-outlines.md)                              | Outlines: a country from its shape alone                      | Accepted                                          |

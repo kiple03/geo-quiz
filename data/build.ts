@@ -5,6 +5,8 @@
  *   - Natural Earth 1:10m admin-0 countries (geometry, public domain; ADR 0042)
  *   - Natural Earth 1:10m populated places (capital positions, public domain)
  *   - mledoze/countries (metadata, ODbL)
+ *   - OpenStreetMap, for the outlines of small countries: an exact npm devDependency, and
+ *     monaco.json (ODbL; outlines.ts, ADR 0076)
  *   - flag-icons, an exact npm devDependency (flag SVGs, MIT; ADR 0008)
  *
  * Outputs (committed):
@@ -13,6 +15,7 @@
  *   - frontend/public/data/detail/         — finer shapes per country or piece, and index.json
  *   - frontend/public/data/facts/<id>.json — what a country's page tells, from facts.json
  *   - frontend/public/data/areas/          — counties and states with their maps (areas.ts, ADR 0069)
+ *   - frontend/public/data/outlines/       — each country's shape for the Outlines game (outlines.ts)
  *   - frontend/public/data/flags/<id>.svg  — one 4:3 flag per country, plus LICENSE.txt
  *
  * Run with: npm run build (from data/)
@@ -21,6 +24,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
+import type { MultiPolygon, Polygon } from 'geojson';
 import mapshaper from 'mapshaper';
 // Shared with the frontend, so the output and the app agree on one schema.
 import type { Country } from '../frontend/src/data/types.ts';
@@ -29,6 +33,7 @@ import { nameProblems } from '../frontend/src/game/typing/names.ts';
 import { WORLD_EAST, WORLD_WEST } from '../frontend/src/map/worldEdge.ts';
 import { parseFacts, type CountryFacts } from '../frontend/src/data/facts.ts';
 import { buildAreas } from './areas.ts';
+import { buildOutlines } from './outlines.ts';
 import { LOOK_ALIKE_FLAGS, NO_FLAG, SHARED_FLAGS } from '../frontend/src/data/flags.ts';
 
 // ---------------------------------------------------------------------------
@@ -266,6 +271,7 @@ const CACHE_DIR = path.join(import.meta.dirname, '.cache');
 const OUT_DIR = path.join(ROOT, 'frontend', 'public', 'data');
 const FLAGS_OUT_DIR = path.join(OUT_DIR, 'flags');
 const AREAS_OUT_DIR = path.join(OUT_DIR, 'areas');
+const OUTLINES_OUT_DIR = path.join(OUT_DIR, 'outlines');
 const FACTS_OUT_DIR = path.join(OUT_DIR, 'facts');
 const DETAIL_OUT_DIR = path.join(OUT_DIR, 'detail');
 /** flag-icons' 4:3 SVGs, named by lower-case ISO alpha-2 code (the version is in package.json). */
@@ -850,7 +856,10 @@ async function buildMaps(shapes: FeatureCollection) {
   entries.sort((a, b) => a.file.localeCompare(b.file, 'en'));
   // One file per line, like countries.json.
   const index = `{"files": [\n${entries.map((e) => JSON.stringify(e)).join(',\n')}\n]}\n`;
-  return { topoJson, files, index };
+  const finest = new Map(
+    detail.features.map((f) => [String(f.properties.id), f.geometry as Polygon | MultiPolygon]),
+  );
+  return { topoJson, files, index, finest };
 }
 
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`;
@@ -983,11 +992,12 @@ parseCountries(countries); // the same check the frontend applies; throws if inv
 // One country per line: a third smaller than indented, and a change still shows as a line.
 const countriesJson = `[\n${countries.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`;
 checkSamePlaces(countries);
-const { topoJson, files: detailFiles, index: detailIndex } = await buildMaps(shapes);
+const { topoJson, files: detailFiles, index: detailIndex, finest } = await buildMaps(shapes);
 parseWorld(JSON.parse(topoJson)); // likewise for the map; throws if invalid
 const flags = await buildFlags(countries);
 const facts = await buildFacts(countries);
 const areas = await buildAreas(download);
+const outlines = await buildOutlines(countries, finest);
 
 await mkdir(OUT_DIR, { recursive: true });
 await writeFile(path.join(OUT_DIR, 'countries.json'), countriesJson);
@@ -1007,6 +1017,10 @@ await mkdir(FACTS_OUT_DIR);
 for (const [name, content] of facts) await writeFile(path.join(FACTS_OUT_DIR, name), content);
 await mkdir(AREAS_OUT_DIR, { recursive: true });
 for (const [name, content] of areas) await writeFile(path.join(AREAS_OUT_DIR, name), content);
+await mkdir(OUTLINES_OUT_DIR, { recursive: true });
+for (const [name, content] of outlines) {
+  await writeFile(path.join(OUTLINES_OUT_DIR, name), content);
+}
 
 console.log(
   `Countries: ${countries.length} (${countries.filter((c) => c.unMember).length} UN members, ` +
@@ -1031,3 +1045,4 @@ console.log(
 );
 console.log(`facts/: ${facts.size} files, loaded one by one, when shown`);
 for (const [name, content] of areas) console.log(sizeReport(`areas/${name}`, content));
+for (const [name, content] of outlines) console.log(sizeReport(`outlines/${name}`, content));

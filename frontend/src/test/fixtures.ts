@@ -12,6 +12,7 @@ import {
 } from '../data/fillResults';
 import type { LeaderboardsApi } from '../data/leaderboards';
 import { createGameData, type DatasetLoaders } from '../data/load';
+import { TILE_OUTLINES, type Outlines } from '../data/outlines';
 import type { PlayersApi } from '../data/players';
 import type { ProgressApi } from '../data/progress';
 import type { BoardPlace, RoundsApi, SavedRound, SettingsBest } from '../data/rounds';
@@ -83,13 +84,26 @@ export const fixtureWorldJson = {
 
 export const fixtureWorld = parseWorld(fixtureWorldJson);
 
+/** Every country a square. */
+export const fixtureOutlines: Outlines = new Map(
+  [...fixtureCountries.map(({ id }) => id), ...TILE_OUTLINES].map((id) => [
+    id,
+    { width: 1000, height: 1000, d: 'M0 0h1000v1000h-1000z' },
+  ]),
+);
+
 /** The fixture data with every dataset loaded. */
-export const fixtureGameData = createGameData(fixtureCountries, { world: fixtureWorld });
+export const fixtureGameData = createGameData(fixtureCountries, {
+  world: fixtureWorld,
+  outlines: fixtureOutlines,
+});
 
 /** Loaders that resolve with the fixture data, for `<GameDataProvider loaders>`. */
 export const fixtureLoaders: DatasetLoaders = {
   countries: () => Promise.resolve(fixtureCountries),
   world: () => Promise.resolve(fixtureWorld),
+  outlines: () => Promise.resolve(fixtureOutlines),
+  tileOutlines: () => Promise.resolve(fixtureOutlines),
 };
 
 /**

@@ -55,7 +55,7 @@
   position: absolute;
   display: grid;
   justify-items: center;
-  max-width: calc(100% / 4 - 0.25rem);
+  max-width: calc(100% / var(--mountains) - 0.25rem);
   padding-bottom: 0.2rem;
   font-size: 1.0625rem;
   font-weight: 700;
@@ -110,7 +110,7 @@
     --island-mark-width: 1.5rem;
     --island-mark-height: 1rem;
 
-    max-width: calc(100% / 4);
+    max-width: calc(100% / var(--mountains));
     font-size: 0.75rem;
   }
 

@@ -23,6 +23,11 @@ export interface GameModeInfo {
    */
   answerMethods: readonly [AnswerMethod, ...AnswerMethod[]];
   /**
+   * The answer methods with leaderboards, all if left out; the others only count for the player's
+   * own bests (ADR 0076). In step with the backend's `GameModes.RANKED`.
+   */
+  ranked?: readonly AnswerMethod[];
+  /**
    * What a round is like with each answer method the mode offers, for its start screen,
    * e.g. "A country is named. Click it on the map." (one per method, tested).
    */
@@ -96,6 +101,12 @@ export interface GameMode extends GameModeInfo {
     rng: Rng,
   ): Question[];
   /**
+   * Optional: what the start screen's example (`start/Specimen`) asks about for a round on these
+   * regions, and which countries may be its wrong options. Without it, one is picked at random,
+   * the same each time.
+   */
+  example?(data: GameData, regions: readonly string[]): { asked: string; from: Country[] };
+  /**
    * Optional: called once when a round starts, e.g. to fetch the round's flag images
    * ahead, so later questions don't wait for them.
    */
@@ -111,6 +122,10 @@ export interface GameMode extends GameModeInfo {
   describeQuestion(question: Question, data: GameData): string;
   /** How an answer reads in the results list, e.g. a country name. */
   describeAnswer(answer: string, data: GameData): string;
+  /** Its right answers count on none of the player's globes (ADR 0057). */
+  offGlobe?: true;
+  /** Optional: the picture of what was asked in the results' log, instead of its flag. */
+  LogPicture?: ComponentType<{ data: GameData; id: string }>;
   /** Renders the prompt and the input for one question, plus its feedback. */
   Play: ComponentType<PlayProps>;
 }

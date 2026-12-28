@@ -2,6 +2,7 @@ import type { GameId } from '../../../game/games';
 import Balloon from './Balloon';
 import Globe from './Globe';
 import type { Place } from './layout';
+import Lighthouse from './Lighthouse';
 import Monument from './Monument';
 import Ship from './Ship';
 import Signpost from './Signpost';
@@ -23,7 +24,7 @@ interface ScenePicture {
    * from 0 to 460; the drawing goes from -230 to 690.
    */
   beside: readonly Beside[];
-  behind?: 'hills' | 'trees' | 'border';
+  behind?: 'hills' | 'trees' | 'border' | 'gulls';
   /** At sea there is water for ground, in front of the hills' feet, and the things sail in. */
   atSea?: boolean;
 }
@@ -62,6 +63,16 @@ export const pictures: Readonly<Record<GameId, ScenePicture>> = {
       { place: 2, x: 520, size: 0.6 },
       { place: 1, x: 620, size: 0.68 },
     ],
+    atSea: true,
+  },
+  outlines: {
+    Thing: Lighthouse,
+    beside: [
+      { place: 2, x: -165, size: 0.9 },
+      { place: 1, x: -72, size: 0.72 },
+      { place: 0, x: 600, size: 0.8 },
+    ],
+    behind: 'gulls',
     atSea: true,
   },
   areas: {

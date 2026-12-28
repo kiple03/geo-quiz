@@ -73,7 +73,8 @@ need Docker running.
 ## Progress (ADRs 0057, 0064)
 
 - Worked out from the saved rounds when read. `progress/Steps` is the rule: a right answer is a step on, a miss changes
-  nothing, so a country never goes back. `GlobeGame` says which modes count on which globe, and throws for a mode without one.
+  nothing, so a country never goes back. `GlobeGame` says which modes count on which globe, or on none (`OFF_GLOBE`), and
+  throws for a mode it doesn't list.
 
 ## Players' pages (ADR 0060)
 

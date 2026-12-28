@@ -15,7 +15,7 @@ import {
   type GameId,
   type RoundsGame,
 } from '../game/games';
-import { defaultAnswerMethod, leaderboardLink } from '../game/settings';
+import { defaultAnswerMethod, leaderboardLink, rankedTitle } from '../game/settings';
 import { focusInPlace } from '../ui/focusInPlace';
 import PageTitle from '../ui/PageTitle';
 import { pageTitle } from '../ui/titles';
@@ -150,6 +150,7 @@ function Cards({
         key={game.id}
         game={game}
         seed={games.indexOf(game)}
+        ranked={isOwnGame(game) ? undefined : rankedTitle(game)}
         board={boards === null ? undefined : (boards.get(game.id) ?? null)}
         username={username}
         more="All regions"
@@ -161,7 +162,7 @@ function Cards({
 
   return (
     <div ref={listRef}>
-      <div className="board-cards" aria-busy={boards === null}>
+      <div className="board-cards board-cards--main" aria-busy={boards === null}>
         {boards === null && (
           <p className="visually-hidden" role="status">
             Loading the leaderboards…

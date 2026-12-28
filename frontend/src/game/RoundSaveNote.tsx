@@ -9,6 +9,7 @@ import type { BoardPlace } from '../data/rounds';
 import { useRoundsApi } from '../data/roundsContext';
 import { ordinal } from '../screens/format';
 import { areaOfMode, AREA_WORDS } from './areas/areaGames';
+import { findGameMode } from './modes/registry';
 import { askPlaceOnce } from './askPlaceOnce';
 import { regionsLabel } from './regions';
 import { DEFAULT_QUESTION_COUNT, type RoundConfig, type RoundResult } from './engine/types';
@@ -111,6 +112,7 @@ function RoundSaveNote({
   const wouldBe = useWouldBe(offerLogin, roundId, result);
 
   const board = boardName(result.config);
+  const { modeId } = result.config;
 
   function retry() {
     // "Try again" is about to disappear: keep focus on the note instead of the page.
@@ -168,7 +170,7 @@ function RoundSaveNote({
             register
           </Link>{' '}
           to save this round
-          {result.score > 0 && !areaOfMode(result.config.modeId) && (
+          {result.score > 0 && !areaOfMode(modeId) && !findGameMode(modeId)?.offGlobe && (
             <> and put the countries you got right on your globe</>
           )}
           .

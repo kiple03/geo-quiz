@@ -51,10 +51,9 @@ describe('list of games (ADR 0074)', () => {
     }
   });
 
-  it('has the groups and games of the home page (ADRs 0044, 0069)', () => {
+  it('has the groups and games of the home page (ADRs 0069, 0076)', () => {
     expect(gameGroups.map(({ group, games }) => [group.label, games.map((g) => g.title)])).toEqual([
-      ['Map modes', ['Find the country', 'Fill the map']],
-      ['Capitals and flags', ['Capitals', 'Flags']],
+      ['Main games', ['Find the country', 'Fill the map', 'Capitals', 'Flags', 'Outlines']],
       ['Other modes', ['States and counties']],
     ]);
   });

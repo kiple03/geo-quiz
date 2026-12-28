@@ -5,6 +5,8 @@ import { capitalCountryMode } from './modes/capital-country/mode';
 import { flagNameMode } from './modes/flag-name/mode';
 import { flagPickMode } from './modes/flag-pick/mode';
 import { mapClickMode } from './modes/map-click/mode';
+import { outlineNameMode } from './modes/outline-name/mode';
+import { outlinePickMode } from './modes/outline-pick/mode';
 import type { GameMode } from './modes/types';
 
 /**
@@ -15,17 +17,18 @@ import type { GameMode } from './modes/types';
  */
 
 /** The atlas tints (`--tint-*` in index.css), like countries on a political map. */
-export type Tint = 'rose' | 'ochre' | 'sage' | 'lilac' | 'sky';
+export type Tint = 'rose' | 'ochre' | 'sage' | 'lilac' | 'amber' | 'sky';
 
 /**
  * What a home tile's small drawing shows, for the region chosen on the home page (the
  * countries and flags per region are in `screens/home/tileSamples.ts`): a country among
- * its neighbours, the region's capitals, or three of its flags.
+ * its neighbours, the region's capitals, three of its flags, or a country's shape.
  */
 export type TilePicture =
   | { kind: 'map' }
   | { kind: 'capital' }
   | { kind: 'flags' }
+  | { kind: 'outline' }
   /** Fill the map: the region's map, some countries hatched (ADR 0044). */
   | { kind: 'fill' };
 
@@ -41,8 +44,8 @@ export interface GameGroup {
   /** The group's heading on the home page and My scores. */
   label: string;
   /**
-   * Games on something else than the world's countries (ADR 0069): on the leaderboards they have
-   * no mountain, and are under a heading of their own.
+   * Beside the main games (ADRs 0069, 0076): on the leaderboards its games have no mountain, and
+   * are under a heading of their own.
    */
   apart?: boolean;
 }
@@ -72,8 +75,8 @@ interface OwnGameEntry extends GameBase {
   regions: boolean;
 }
 
-const MAP_MODES: GameGroup = { id: 'map', label: 'Map modes' };
-const CAPITALS_AND_FLAGS: GameGroup = { id: 'capitals-flags', label: 'Capitals and flags' };
+/** What there is to know of a country (ADR 0076): where it is, its capital, its flag, its shape. */
+const MAIN_GAMES: GameGroup = { id: 'main', label: 'Main games' };
 const OTHER_MODES: GameGroup = { id: 'other', label: 'Other modes', apart: true };
 
 /** In the home page's order; a group's games stay together. */
@@ -81,7 +84,7 @@ const LIST = [
   {
     id: 'country',
     title: 'Find the country',
-    group: MAP_MODES,
+    group: MAIN_GAMES,
     tint: 'rose',
     picture: { kind: 'map' },
     start: { kind: 'globe', marks: 'countries' },
@@ -90,7 +93,7 @@ const LIST = [
   {
     id: 'fill',
     title: FILL_TITLE,
-    group: MAP_MODES,
+    group: MAIN_GAMES,
     tint: 'lilac',
     page: FILL_ID,
     regions: true,
@@ -98,7 +101,7 @@ const LIST = [
   {
     id: 'capitals',
     title: 'Capitals',
-    group: CAPITALS_AND_FLAGS,
+    group: MAIN_GAMES,
     tint: 'sage',
     picture: { kind: 'capital' },
     start: { kind: 'globe', marks: 'capitals' },
@@ -107,11 +110,20 @@ const LIST = [
   {
     id: 'flags',
     title: 'Flags',
-    group: CAPITALS_AND_FLAGS,
+    group: MAIN_GAMES,
     tint: 'ochre',
     picture: { kind: 'flags' },
     start: { kind: 'specimen' },
     modes: [flagNameMode, flagPickMode],
+  },
+  {
+    id: 'outlines',
+    title: 'Outlines',
+    group: MAIN_GAMES,
+    tint: 'amber',
+    picture: { kind: 'outline' },
+    start: { kind: 'specimen' },
+    modes: [outlineNameMode, outlinePickMode],
   },
   {
     id: 'areas',
@@ -137,7 +149,7 @@ export const isOwnGame = (game: Game): game is OwnGame => 'page' in game;
 
 export const roundsGames = games.filter((game): game is RoundsGame => !isOwnGame(game));
 export const ownGames = games.filter(isOwnGame);
-/** The games on the world's countries: those with a mountain on the leaderboards. */
+/** The main games: those with a mountain on the leaderboards. */
 export const worldGames = games.filter(({ group }) => !group.apart);
 
 /** The groups, in the home page's order, each with its games. */

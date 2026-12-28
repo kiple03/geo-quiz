@@ -104,18 +104,12 @@
   background: var(--color-frame);
 }
 
-/* The groups: the map games beside the rest, each under a heading with a double rule. Both
-   are equally wide, two tiles each (ADR 0044). */
+/* The groups, one under the other, each under a heading with a double rule. */
 .home-groups {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(var(--space-6), 3vw, 3rem);
   scroll-margin-top: var(--space-4);
-}
-
-/* "Other modes", a row of its own under the others. */
-.home-group:nth-child(n + 3) {
-  margin-top: var(--space-4);
 }
 
 /* Focused by "Choose a game" only, to go on from there. */
@@ -156,6 +150,12 @@
   list-style: none;
 }
 
+/* The five main games in a row (ADR 0076). */
+.home-group--main .home-tiles {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(var(--space-3), 1.6vw, var(--space-6));
+}
+
 .home-tile-wide {
   grid-column: 1 / -1;
 }
@@ -171,7 +171,8 @@
   display: grid;
   grid-template-rows: 1fr auto auto;
   gap: var(--space-2);
-  min-height: 12rem;
+  box-sizing: border-box;
+  min-height: 14rem;
   height: 100%;
   padding: var(--space-4);
   border: 1.5px dashed var(--color-frame);
@@ -199,6 +200,10 @@
 
 .home-tile.tint-lilac {
   --tint: var(--tint-lilac);
+}
+
+.home-tile.tint-amber {
+  --tint: var(--tint-amber);
 }
 
 .home-tile.tint-sky {
@@ -330,6 +335,17 @@
 .tile-hatch-line {
   stroke: currentcolor;
   stroke-width: 1.1;
+}
+
+/* Outlines: shaded like an engraving, as solid ink stood out from the tiles beside it. */
+.tile-engraved-ground {
+  fill: color-mix(in srgb, currentcolor 62%, var(--tint));
+}
+
+.tile-engraved-line {
+  stroke: var(--tint);
+  stroke-width: 8;
+  stroke-opacity: 0.7;
 }
 
 .tile-picture-graticule {
@@ -483,9 +499,36 @@
   }
 }
 
+/* A game alone in its group: half the page, as its card on the leaderboards. */
+@media (min-width: 53.76rem) {
+  .home-tiles:has(> .home-tile-wide) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-tile-wide {
+    grid-column: auto;
+  }
+}
+
+/* Five narrow tiles in a row: the flags as on a phone. */
+@media (min-width: 53.76rem) and (max-width: 72rem) {
+  .tile-flags {
+    --fan: 1;
+  }
+}
+
+/* Two, and three under them. */
 @media (max-width: 53.75rem) {
-  .home-groups {
-    grid-template-columns: minmax(0, 1fr);
+  .home-group--main .home-tiles {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .home-group--main li {
+    grid-column: span 2;
+  }
+
+  .home-group--main li:nth-child(-n + 2) {
+    grid-column: span 3;
   }
 }
 
@@ -509,13 +552,23 @@
     --fan: 1;
   }
 
-  .home-tiles {
+  .home-tiles,
+  .home-group--main .home-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
   }
 
+  /* The first of the five on a row of its own, the others two by two. */
+  .home-group--main li:nth-child(n) {
+    grid-column: auto;
+  }
+
+  .home-group--main li:first-child {
+    grid-column: 1 / -1;
+  }
+
   .home-tile {
-    min-height: 9.5rem;
+    min-height: 11rem;
     padding: var(--space-3);
   }
 
@@ -581,7 +634,7 @@
 }
 
 /* "States and counties": two countries side by side, their many small places in finer lines. */
-.home-tile--areas .tile-picture--areas {
+.home-tile-wide .tile-picture--areas {
   height: 9.5rem;
 }
 
@@ -594,7 +647,7 @@
 }
 
 @media (max-width: 37.5rem) {
-  .home-tile--areas .home-tile-name {
+  .home-tile-wide .home-tile--areas .home-tile-name {
     font-size: 1.02rem;
     letter-spacing: 0.09em;
     white-space: nowrap;

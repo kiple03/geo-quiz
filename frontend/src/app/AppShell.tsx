@@ -74,7 +74,9 @@ function AppShell() {
               </p>
               <p className="app-colophon-sources">
                 Maps: <a href="https://www.naturalearthdata.com/">Natural Earth</a>,{' '}
-                <a href="https://www.kartverket.no/">Kartverket</a> (CC BY 4.0) · Countries:{' '}
+                <a href="https://www.kartverket.no/">Kartverket</a> (CC BY 4.0),{' '}
+                <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>{' '}
+                (ODbL) · Countries:{' '}
                 <a href="https://github.com/mledoze/countries">mledoze/countries</a> (ODbL) · Flags:{' '}
                 <a href="https://github.com/lipis/flag-icons">flag-icons</a>
               </p>

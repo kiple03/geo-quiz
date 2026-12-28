@@ -39,6 +39,21 @@
   padding: 8px;
 }
 
+/* The five main games: two, and three under them, where a third has room for the names. */
+@media (min-width: 68.01rem) {
+  .board-cards--main {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .board-cards--main > .board-card {
+    grid-column: span 2;
+  }
+
+  .board-cards--main > .board-card:nth-of-type(-n + 2) {
+    grid-column: span 3;
+  }
+}
+
 /* A home page tile that holds a board. The whole card opens it: its link's box covers it. */
 .home-tile.board-card {
   display: flex;
