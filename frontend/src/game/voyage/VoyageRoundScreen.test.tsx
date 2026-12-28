@@ -9,6 +9,7 @@ import '../../data/voyageTrial/trialArrival';
 import { fixtureCountries, fixtureLoaders } from '../../test/fixtures';
 import { fakeClock } from '../../test/clock';
 import { logOutFromHeader } from '../../test/accountMenu';
+import { heldCall } from '../../test/heldCall';
 import { renderApp } from '../../test/renderApp';
 import {
   clearKeptVoyage,
@@ -189,6 +190,43 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
       // The guest's is still theirs.
       expect(playingVoyage(undefined)?.owner).toBeUndefined();
       expect(playingVoyage(undefined)).toBeDefined();
+    });
+
+    it('gives a player known late their own round, not the guest’s on screen', async () => {
+      const { voyage, left } = await annThenGuest();
+      noteLoggedIn('Ann');
+      const session = heldCall<{ username: string }>();
+      renderApp('/play/voyage', { voyage, auth: { getSession: session.call } });
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(await screen.findByText(/Question 1 of 2/)).toBeInTheDocument();
+      await session.answer({ username: 'Ann' });
+      expect(await screen.findByText(/Question 2 of 2/)).toBeInTheDocument();
+      expect(playingVoyage('Ann')!.state.answers).toEqual(left.answers);
+      expect(playingVoyage('Bo')?.owner).toBeUndefined();
+      expect(playingVoyage('Bo')).toBeDefined();
+    });
+
+    it('never gives a player known late the round of someone whose login ended', async () => {
+      const voyage = await server();
+      const page = renderApp('/play/voyage', { voyage, auth: ann });
+      await answerFirst();
+      page.unmount();
+      const session = heldCall<{ username: string }>();
+      renderApp('/play/voyage', { voyage, auth: { getSession: session.call } });
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(await screen.findByText(/Question 2 of 2/)).toBeInTheDocument();
+      await session.answer({ username: 'Bo' });
+      expect(await screen.findByText(/Question 1 of 2/)).toBeInTheDocument();
+      expect(playingVoyage('Ann')!.state.answers).toHaveLength(1);
+    });
+
+    it('gives no guest’s round to a player who has arrived', async () => {
+      const { voyage } = await annThenGuest();
+      dropKeptVoyageOwnedBy('Ann');
+      noteLoggedIn('Ann');
+      voyage.voyage.mockResolvedValue(voyage.after);
+      renderApp('/play/voyage', { voyage, auth: ann });
+      expect(await screen.findByAltText('Stamp: The Bahamas')).toBeInTheDocument();
     });
 
     it('drops the round when its day is over: nothing is sent, and there is no stamp', async () => {

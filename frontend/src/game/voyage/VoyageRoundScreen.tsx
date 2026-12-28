@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/authContext';
 import { useGameData } from '../../data/gameDataContext';
 import type { GameData } from '../../data/load';
-import type { VoyageQuestion } from '../../data/voyage';
+import type { VoyageApi, VoyageQuestion } from '../../data/voyage';
 import { useVoyageApi } from '../../data/voyageContext';
 import { warmPaper } from '../../map/paper/paperPress';
 import { autoAdvanceFor, useSpeedrun } from '../../settings/speedrun';
@@ -91,6 +91,19 @@ function VoyageRoundScreen() {
   );
 }
 
+/** Whether `username`, known late, goes on with the round on screen: not if they have their own. */
+function isFor({ owner }: PlayingVoyage, username: string) {
+  if (owner !== undefined) return owner.toLowerCase() === username.toLowerCase();
+  return (playingVoyage(username) ?? finishedVoyage(username))?.owner === undefined;
+}
+
+/** False also when the server can't say. */
+const hasArrived = (api: VoyageApi, username: string) =>
+  loadVoyage(api, username).then(
+    (voyage) => voyage?.arrival != null,
+    () => false,
+  );
+
 /** The round the player left, or the day's; a player who finished it goes to the voyage. */
 function useDayRound(canBegin: boolean, username: string | undefined) {
   const api = useVoyageApi();
@@ -101,7 +114,7 @@ function useDayRound(canBegin: boolean, username: string | undefined) {
   // A session that ends in the round changes nothing; someone else gets a round of their own.
   const [player, setPlayer] = useState(username);
   if (username !== undefined && username !== player) {
-    if (player !== undefined) setPlaying(undefined);
+    if (player !== undefined || (playing && !isFor(playing, username))) setPlaying(undefined);
     setPlayer(username);
   }
   const needed = canBegin && !playing;
@@ -111,7 +124,9 @@ function useDayRound(canBegin: boolean, username: string | undefined) {
     const load = async (): Promise<PlayingVoyage | undefined> => {
       if (finishedVoyage(player)) return undefined;
       const left = playingVoyage(player);
-      if (left) return left;
+      // A guest's isn't for a player who has arrived already.
+      const isGuests = player !== undefined && left?.owner === undefined;
+      if (left && !(isGuests && (await hasArrived(api, player)))) return left;
       const [voyage, round] = await Promise.all([loadVoyage(api, player), api.round()]);
       if (!voyage || voyage.arrival) return undefined;
       // The round's own settings: each question has those of its game.
