@@ -374,18 +374,9 @@ function CityMap({
               <g data-fade="" aria-hidden="true" />
             </g>
           ))}
-          {/* On every copy, and beside them: an area may cross the map's cut. */}
-          {areas.map(({ at, km, kind }, i) => {
-            const d = circlePath(at, km);
-            return [-1, 0, 1, 2].map((copy) => (
-              <path
-                key={`${i} ${copy}`}
-                className={`city-area city-area--${kind}`}
-                d={d}
-                transform={`translate(${copy * width})`}
-              />
-            ));
-          })}
+          {areas.map((area, i) => (
+            <Area key={i} {...area} />
+          ))}
         </g>
         {drawn.map(({ mark, index }) => (
           <Mark key={`${index}-${mark.kind}`} mark={mark} number={index + 1} />
@@ -475,6 +466,22 @@ const Countries = memo(function Countries({
       )),
     ];
   });
+});
+
+/**
+ * On every copy of the map, and beside them: it may cross the map's cut. Memoized, as results have
+ * ten that never change, and are drawn at every row pointed at.
+ */
+const Area = memo(function Area({ at, km, kind }: CityArea) {
+  const d = circlePath(at, km);
+  return [-1, 0, 1, 2].map((copy) => (
+    <path
+      key={copy}
+      className={`city-area city-area--${kind}`}
+      d={d}
+      transform={`translate(${copy * MAP_WIDTH})`}
+    />
+  ));
 });
 
 /** In screen px; `update` puts it in its place. */
