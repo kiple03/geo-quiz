@@ -9,6 +9,7 @@ import type { BoardPlace } from '../data/rounds';
 import { useRoundsApi } from '../data/roundsContext';
 import { ordinal } from '../screens/format';
 import { areaOfMode } from './areas/areaGames';
+import { askPlaceOnce } from './askPlaceOnce';
 import { regionsLabel } from './regions';
 import { DEFAULT_QUESTION_COUNT, type RoundResult } from './engine/types';
 import { clearPendingRound, keepPendingRound } from './pendingRound';
@@ -107,7 +108,7 @@ function RoundSaveNote({
   useEffect(() => {
     if (offerLogin) keepPendingRound(roundId, result, owner);
   }, [offerLogin, roundId, result, owner]);
-  const wouldBe = useWouldBe(offerLogin, result);
+  const wouldBe = useWouldBe(offerLogin, roundId, result);
 
   function retry() {
     // "Try again" is about to disappear: keep focus on the note instead of the page.
@@ -185,7 +186,7 @@ const boardName = (region: string | null) =>
  * for a round on no board (several regions, territories, another question count, too fast). If the
  * server can't say, the note just goes without it.
  */
-function useWouldBe(ask: boolean, { config, score, total, durationMs }: RoundResult) {
+function useWouldBe(ask: boolean, id: string, { config, score, total, durationMs }: RoundResult) {
   const api = useLeaderboardsApi();
   const [rank, setRank] = useState<number | null>(null);
   const { modeId, answerMethod, regions, territories } = config;
@@ -197,7 +198,7 @@ function useWouldBe(ask: boolean, { config, score, total, durationMs }: RoundRes
   useEffect(() => {
     if (!ask || !onABoard) return;
     let current = true;
-    api.wouldRank(modeId, answerMethod, region, { score, durationMs }).then(
+    askPlaceOnce(id, () => api.wouldRank(modeId, answerMethod, region, { score, durationMs })).then(
       (found) => {
         if (current) setRank(found);
       },
@@ -206,7 +207,7 @@ function useWouldBe(ask: boolean, { config, score, total, durationMs }: RoundRes
     return () => {
       current = false;
     };
-  }, [api, ask, onABoard, modeId, answerMethod, region, score, durationMs]);
+  }, [api, ask, id, onABoard, modeId, answerMethod, region, score, durationMs]);
   return rank;
 }
 
