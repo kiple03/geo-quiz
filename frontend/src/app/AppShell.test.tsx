@@ -57,8 +57,6 @@ describe('AppShell contour paper', () => {
     '/play/map-click/extra',
     '/play/no-such-game',
     '/games/no-such-game',
-    // A collection's start page: a book on the atlas.
-    '/games/a-to-z',
   ])('lies behind %s', (path) => {
     const { container } = renderApp(path);
     expect(container.querySelector('.app-sheet > .contour-paper')).toHaveAttribute(

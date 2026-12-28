@@ -77,8 +77,6 @@ interface OwnGameEntry extends GameBase {
   regions: boolean;
   /** On no leaderboard, and with no list of its games (ADRs 0077, 0078). */
   unranked?: true;
-  /** The player's own collection (ADR 0077): its start page is a book on the atlas. */
-  collection?: true;
 }
 
 /** What there is to know of a country (ADR 0076): where it is, its capital, its flag, its shape. */
@@ -147,7 +145,6 @@ const LIST = [
     page: LETTERS_ID,
     regions: false,
     unranked: true,
-    collection: true,
   },
   {
     id: 'cities',

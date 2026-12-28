@@ -35,7 +35,6 @@ and `src/screens/voyage/`.
   colours. SVG patterns (`app/HatchPatterns.tsx`) are in user units and would thicken on a zoomed map.
 - Backgrounds: contour paper (`ui/ContourPaper`) on most pages, old paper on Discoveries, My scores and
   players' pages, a sea chart on the leaderboards, nothing but a faint corner globe on game pages: they stay calm.
-  A collection's start page (A to Z) has contour paper, as the home page.
 - Drawings are `aria-hidden`, so the text beside them must say all they show.
 - Roboto Serif is loaded without its optical-size axis on purpose (ADR 0019).
 - The fonts in `src/fonts/` have only weights 400 to 900 and normal or wider widths, the italic normal width only

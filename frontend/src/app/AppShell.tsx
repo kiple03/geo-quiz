@@ -9,14 +9,14 @@ import HatchPatterns from './HatchPatterns';
 import { usePageScroll } from './pageScroll';
 import ContourPaper from '../ui/ContourPaper';
 import SeaChart from '../ui/SeaChart';
-import { gameTitleAt, ownGames } from '../game/games';
+import { gameTitleAt } from '../game/games';
 import { VOYAGE_ID } from '../game/voyage/voyageId';
 import { IntroContext } from '../screens/home/introState';
 
 /**
  * Layout shared by every screen: header (`AppHeader`), the page, and a footer with the
  * colophon, which credits the map, data and flag sources (ADR 0026). Every page but a game's (its start
- * screen, but a collection's, and its round) has paper behind it (ADR 0018: game pages stay calm): contour lines with
+ * screen and its round) has paper behind it (ADR 0018: game pages stay calm): contour lines with
  * terrain of its own, old paper without lines on players' globes and scores (ADR 0059), or a sea
  * chart on the leaderboards (ADR 0063); the Daily voyage has the day's old paper at night too.
  */
@@ -33,13 +33,8 @@ function AppShell() {
   // that doesn't exist are "not found", which has paper.
   const game =
     matchPath('/games/:modeId', location.pathname) ?? matchPath('/play/:modeId', location.pathname);
-  // A collection's start page (ADR 0077) is a book on the atlas, as the home page's.
-  const collection = ownGames.some(
-    (own) => own.collection && location.pathname === `/games/${own.page}`,
-  );
   const inGame =
     game !== null &&
-    !collection &&
     (gameTitleAt(game.params.modeId) !== undefined || location.pathname === `/play/${VOYAGE_ID}`);
   // The player's page is one page with two tabs (ADR 0057): the same paper under both, and
   // under other players' pages (ADR 0060) and the admin's statistics (ADR 0071).

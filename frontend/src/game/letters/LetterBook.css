@@ -16,7 +16,7 @@
 .letter-book-cover {
   position: relative;
   z-index: 0;
-  padding: 15px 17px 21px 15px;
+  padding: 12px 14px 18px 13px;
   border-radius: 7px 7px 9px 9px;
   background:
     var(--leather), radial-gradient(110% 80% at 28% 18%, var(--cover-light), transparent 62%),
@@ -129,7 +129,7 @@
 }
 
 .letter-book-page--one {
-  padding: 13px 11px;
+  padding: 10px 8px;
   border-radius: 0 3px 4px 0;
   background:
     radial-gradient(circle at 88% 8%, var(--fox), transparent 8%),
@@ -143,21 +143,6 @@
       rgb(90 55 20 / 0.12)
     ),
     var(--page);
-}
-
-.letter-book-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-  padding-bottom: 8px;
-  border-bottom: 4px double var(--color-ink);
-}
-
-.letter-book-head h1 {
-  margin: 0;
-  font-size: 1.4375rem;
-  line-height: 1.1;
 }
 
 .letter-book-count {
@@ -176,7 +161,7 @@
 .letter-case {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 5px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -203,7 +188,11 @@
   content: '';
   position: absolute;
   inset: -1px;
-  border: 1px solid color-mix(in srgb, var(--color-ink) 48%, transparent);
+  border: 1px solid
+    light-dark(
+      color-mix(in srgb, var(--color-ink) 48%, transparent),
+      color-mix(in srgb, var(--color-ink) 58%, transparent)
+    );
 }
 
 .letter-cell--collected::after {
@@ -254,18 +243,23 @@
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   line-height: 1;
+  /* At night the letter behind it is pale. */
+  text-shadow:
+    0 0 2px light-dark(transparent, var(--page)),
+    0 0 3px light-dark(transparent, var(--page)),
+    0 0 4px light-dark(transparent, var(--page));
 }
 
-@media (min-width: 61.01rem) {
+@media (min-width: 65.01rem) {
   .letter-book {
-    --page-height: 498px;
+    --page-height: 478px;
 
-    width: 940px;
+    width: 902px;
     max-width: none;
   }
 
   .letter-book-cover {
-    padding: 17px 24px 27px;
+    padding: 16px 23px 26px;
   }
 
   .letter-book-spine {
@@ -362,7 +356,7 @@
   }
 
   .letter-book-page--right {
-    padding: 25px 16px 0 24px;
+    padding: 24px 15px 0 23px;
     background:
       radial-gradient(circle at 88% 12%, var(--fox), transparent 8%),
       radial-gradient(circle at 24% 86%, var(--fox), transparent 10%),
@@ -398,9 +392,9 @@
 
   /* Narrower by the fold, where the paper turns away. */
   .letter-book-page--right .letter-case {
-    grid-template-columns: 72px 77px repeat(3, 78px);
-    grid-auto-rows: 78px;
-    gap: 9px;
+    grid-template-columns: 69px 74px repeat(3, 75px);
+    grid-auto-rows: 75px;
+    gap: 8.5px;
     justify-content: center;
   }
 
@@ -418,34 +412,29 @@
   }
 
   .book-emblem {
-    width: 286px;
-    height: 286px;
-    margin-top: 52px;
-    overflow: visible;
+    width: 275px;
+    height: 275px;
   }
 
   .book-emblem-sea {
-    fill: light-dark(#d9c9a2, #231f17);
+    fill: light-dark(#d9c9a2, #4b4231);
   }
 
   .book-emblem-grid {
     fill: none;
-    stroke: var(--map-land-glow);
+    stroke: light-dark(rgb(169 127 63 / 0.6), rgb(205 178 122 / 0.45));
     stroke-width: 1.8;
-    opacity: 0.6;
   }
 
   .book-emblem-land {
-    fill: light-dark(#c39a5c, #5b4a2d);
-    fill-opacity: 0.62;
-    stroke: var(--map-coast);
+    fill: light-dark(rgb(195 154 92 / 0.62), rgb(201 161 98 / 0.9));
+    stroke: light-dark(rgb(67 56 42 / 0.75), rgb(240 223 184 / 0.7));
     stroke-width: 2.6;
-    stroke-opacity: 0.75;
   }
 
   .book-emblem-rim {
     fill: none;
-    stroke: var(--map-coast);
+    stroke: light-dark(#43382a, #dcc99d);
     stroke-width: 5;
   }
 
@@ -453,19 +442,8 @@
     stroke-width: 1;
   }
 
-  .book-emblem-name {
-    fill: var(--color-ink);
-    font-family: var(--font-letter);
-    font-size: 128px;
-    font-stretch: var(--letter-stretch);
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-anchor: middle;
-    text-transform: uppercase;
-  }
-
   .letter-book-page--left .letter-book-count {
-    margin-top: 14px;
+    margin-top: 20px;
     font-size: 0.9375rem;
   }
 
@@ -475,7 +453,7 @@
 }
 
 /* A low screen: all of the book fits in it. */
-@media (min-width: 61.01rem) and (max-height: 45rem) {
+@media (min-width: 65.01rem) and (max-height: 45rem) {
   .letter-book {
     --page-height: 422px;
 
@@ -495,6 +473,5 @@
   .book-emblem {
     width: 240px;
     height: 240px;
-    margin-top: 44px;
   }
 }
