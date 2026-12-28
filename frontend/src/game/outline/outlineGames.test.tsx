@@ -1,10 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { GameData } from '../../data/load';
 import type { Outlines } from '../../data/outlines';
 import type { Country } from '../../data/types';
 import { fakeClock } from '../../test/clock';
 import { fixtureCountries } from '../../test/fixtures';
 import { renderApp } from '../../test/renderApp';
+import { findGameMode } from '../modes/registry';
 
 fakeClock();
 
@@ -85,6 +87,23 @@ describe('Name the outline', () => {
     const { name } = countryOf(sheet());
     await user.type(screen.getByRole('textbox'), `${name.toLowerCase()}{Enter}`);
     expect(screen.getByRole('status')).toHaveTextContent(`Correct: ${name}.`);
+  });
+});
+
+describe('The example on the start screen', () => {
+  it.each([
+    [[], 'ITA'],
+    [['Africa'], 'ZAF'],
+    [['Oceania'], 'NZL'],
+    [['Africa', 'Oceania'], 'ITA'],
+  ])('asks about a country with a clear shape: %j', (regions, asked) => {
+    const dots = { width: 9, height: 9, d: 'M0 0h1v1z', scattered: true } as const;
+    const example = findGameMode('outline-pick')!.example!(
+      { countries, datasets: { outlines: new Map([['AAA', dots]]) } } as unknown as GameData,
+      regions,
+    );
+    expect(example.asked).toBe(asked);
+    expect(example.from.map(({ id }) => id)).not.toContain('AAA');
   });
 });
 

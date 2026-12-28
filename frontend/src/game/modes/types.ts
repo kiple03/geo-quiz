@@ -96,6 +96,12 @@ export interface GameMode extends GameModeInfo {
     rng: Rng,
   ): Question[];
   /**
+   * Optional: what the start screen's example (`start/Specimen`) asks about for a round on these
+   * regions, and which countries may be its wrong options. Without it, one is picked at random,
+   * the same each time.
+   */
+  example?(data: GameData, regions: readonly string[]): { asked: string; from: Country[] };
+  /**
    * Optional: called once when a round starts, e.g. to fetch the round's flag images
    * ahead, so later questions don't wait for them.
    */
