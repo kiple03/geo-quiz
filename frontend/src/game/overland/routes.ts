@@ -203,14 +203,9 @@ export function showCountry(borders: Borders, journey: Journey): Journey {
 export const longerThanPerfect = ({ named, perfect }: Journey): number =>
   named.filter(({ ok }) => ok).length - perfect;
 
-/**
- * Whether every country named is on a perfect route, also the ones that didn't border yet: then
- * it was only named too early, and the player's route can still be perfect.
- */
-export function onlyPerfectNamed(borders: Borders, { from, to, named }: Journey): boolean {
-  const perfect = new Set(perfectSteps(borders, from, to).flat());
-  return named.every(({ id }) => perfect.has(id));
-}
+/** Whether a country that didn't border was only named too early: it is on the way, or could be. */
+export const isEarly = (id: string, reached: ReadonlySet<string>, perfect: ReadonlySet<string>) =>
+  reached.has(id) || perfect.has(id);
 
 /** The player's own way from end to end, once there is one. */
 export const lineOf = (borders: Borders, journey: Journey): string[] | undefined =>

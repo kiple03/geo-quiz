@@ -12,6 +12,7 @@ import { useOverlandResultsApi } from '../../data/overlandResultsContext';
 import { FlagImage } from '../../flags/CountryFlag';
 import DegreeFrame from '../../ui/DegreeFrame';
 import Glide from '../../ui/Glide';
+import Ink from '../../ui/Ink';
 import PageTitle from '../../ui/PageTitle';
 import { pageTitle } from '../../ui/titles';
 import { formatFillClock } from '../fill/fillSettings';
@@ -20,7 +21,7 @@ import OwnSaveNote from '../OwnSaveNote';
 import ResultsRow from '../results/ResultsRow';
 import '../results/results.css';
 import type { ShownJourney } from '../shownResults';
-import { feedbackOf, isEarly } from './feedback';
+import CountBars from './CountBars';
 import { countOf, reachedOf, scoreOf, shownIn, type Journey } from './journey';
 import JourneyEnds from './JourneyEnds';
 import { journeySlot } from './keptJourney';
@@ -35,11 +36,11 @@ import {
 import OverlandMap, { type CountryLook, type MapLine, type StopNumber } from './OverlandMap';
 import {
   countriesLeft,
+  isEarly,
   legsOf,
   legsTaken,
   lineOf,
   longerThanPerfect,
-  onlyPerfectNamed,
   perfectSteps,
   routeBy,
   shortestRoute,
@@ -53,9 +54,7 @@ interface OverlandResultsProps {
   journey: Journey;
   /** The id its results are kept under in the tab. */
   journeyId: string;
-  /** The player's best of this length before. */
-  before: JourneyScore | undefined;
-  /** False to hold the save back, until the best before is read. */
+  /** False to hold the save back: it may be another player's. */
   ready: boolean;
   /** The results the player came back to, as they were kept (ADR 0052). */
   shown?: ShownJourney;
@@ -66,8 +65,8 @@ interface OverlandResultsProps {
 
 /**
  * The end of a journey (ADR 0080), like the other games' (`game/ResultsView`) but calmer: the
- * count beside a perfect route's and one sentence, or only how many were left after giving up.
- * Then one route at a time, on the map and in the list: the player's own, or a perfect one, which
+ * count over the best possible, or only how many were left after giving up. What cost each extra
+ * country is marked in the list. Then one route at a time, on the map and in the list: the player's own, or a perfect one, which
  * can be changed step by step.
  */
 function OverlandResults({
@@ -75,7 +74,6 @@ function OverlandResults({
   borders,
   journey,
   journeyId,
-  before,
   ready,
   shown,
   owner,
@@ -87,13 +85,8 @@ function OverlandResults({
   const { nameOf, capitalOf } = useCountries(data);
   const line = useMemo(() => lineOf(borders, journey), [borders, journey]);
   const steps = useMemo(() => perfectSteps(borders, from, to), [borders, from, to]);
-  const feedback = useMemo(
-    () => (arrived ? feedbackOf(borders, journey, nameOf) : undefined),
-    [arrived, borders, journey, nameOf],
-  );
-  // Also one that was shown to them.
-  const onPerfectRoute =
-    arrived && longerThanPerfect(journey) === 0 && onlyPerfectNamed(borders, journey);
+  // Also one that was shown to them, or with others named that aren't on it.
+  const onPerfectRoute = arrived && longerThanPerfect(journey) === 0;
 
   const [showing, setShowing] = useState<'mine' | 'perfect'>(line ? 'mine' : 'perfect');
   // The perfect route on the map: at first the one most like theirs, or another if theirs is one.
@@ -202,11 +195,6 @@ function OverlandResults({
     if (!best || !isBetterJourney(best, mine)) return undefined;
     return `Your best here is still ${scoreText(best)}.`;
   }, [api, journey]);
-  // How long after the results showed the journey was saved, s (see `ResultsView`).
-  const [shownAt] = useState(() => performance.now());
-  const [savedAfter, setSavedAfter] = useState<number | null>(shown?.saved ? 0 : null);
-  const onSaved = useCallback(() => setSavedAfter((performance.now() - shownAt) / 1000), [shownAt]);
-  const newBest = savedAfter !== null && before !== undefined && isBetterJourney(score, before);
   const left = useMemo(
     () => (arrived ? 0 : countriesLeft(borders, journey)),
     [arrived, borders, journey],
@@ -220,18 +208,13 @@ function OverlandResults({
     scrollToTop();
   }, []);
 
-  const figures = arrived
-    ? [
-        { value: countOf(journey), label: countOf(journey) === 1 ? 'country' : 'countries' },
-        { value: perfect, label: 'perfect' },
-      ]
-    : [{ value: left, label: left === 1 ? 'country left' : 'countries left' }];
+  const count = countOf(journey);
   const time = formatFillClock(score.durationMs);
   const kicker = `${OVERLAND_TITLE}, ${arrived ? 'you arrived' : 'given up'}`;
   const told = arrived
-    ? `${countriesText(countOf(journey))}, a perfect route has ${perfect}`
+    ? `${countriesText(count)}, the best possible is ${perfect}`
     : `${countriesText(left)} left`;
-  const perfectLabel = steps.some((ids) => ids.length > 1) ? 'Perfect routes' : 'Perfect route';
+  const perfectLabel = steps.some((ids) => ids.length > 1) ? 'Best routes' : 'Best route';
 
   return (
     <section
@@ -241,7 +224,7 @@ function OverlandResults({
     >
       <PageTitle
         title={pageTitle(
-          arrived ? countriesText(countOf(journey)) : 'Given up',
+          arrived ? countriesText(count) : 'Given up',
           ...overlandTitleParts(length),
         )}
         over
@@ -253,15 +236,19 @@ function OverlandResults({
           </p>
           <h2
             id="results-heading"
-            className="results-figures"
+            className={arrived ? undefined : 'results-figures'}
             aria-label={`${kicker}: ${told}, in ${time}`}
           >
-            {figures.map(({ value, label }) => (
-              <span key={label} className="results-figure">
-                <span className="results-figure-value">{value}</span>
-                <span className="results-figure-label">{label}</span>
+            {arrived ? (
+              <CountBars count={count} best={perfect} />
+            ) : (
+              <span className="results-figure">
+                <span className="results-figure-value">{left}</span>
+                <span className="results-figure-label">
+                  {left === 1 ? 'country left' : 'countries left'}
+                </span>
               </span>
-            ))}
+            )}
           </h2>
           <div className="overland-ends-line">
             <JourneyEnds from={from} to={to} nameOf={nameOf} />
@@ -270,29 +257,13 @@ function OverlandResults({
               {time}
             </span>
           </div>
-          {feedback && (
-            <p
-              className={`overland-feedback note${feedback.good ? ' overland-feedback--good' : ''}`}
-            >
-              {feedback.sentence}
-            </p>
-          )}
-        </div>
-        {/* Always there, so screen readers hear the cartouche when it appears. */}
-        <div className="results-best-slot" aria-live="polite">
-          {(isPerfect || newBest) && (
-            <p
-              className="results-best"
-              style={{ '--saved-after': `${isPerfect ? 0 : savedAfter}s` } as CSSProperties}
-            >
-              <strong className="results-best-title">
-                {isPerfect ? 'Perfect route' : 'New best'}
-              </strong>{' '}
-              {newBest && (
-                <span className="results-best-detail">
-                  {isPerfect && 'New best. '}Your best was {scoreText(before)}
-                </span>
-              )}
+          {isPerfect && (
+            <p className="overland-stamp ink-holder">
+              <Ink kind="box" seed={4} />
+              <span className="ink-holder">
+                <Ink kind="box" seed={9} />
+                Perfect route
+              </span>
             </p>
           )}
         </div>
@@ -301,10 +272,22 @@ function OverlandResults({
         <div className="round-map">
           {route && (
             <div className="overland-tabs" role="group" aria-label="Route on the map">
-              <button type="button" aria-pressed={onMine} onClick={showMine}>
+              <button
+                type="button"
+                className="ink-holder ink-holder--box"
+                aria-pressed={onMine}
+                onClick={showMine}
+              >
+                <Ink kind="box" seed={21} />
                 Your route
               </button>
-              <button type="button" aria-pressed={!onMine} onClick={() => showPerfect()}>
+              <button
+                type="button"
+                className="ink-holder ink-holder--box"
+                aria-pressed={!onMine}
+                onClick={() => showPerfect()}
+              >
+                <Ink kind="box" seed={22} />
                 {perfectLabel}
               </button>
             </div>
@@ -393,7 +376,6 @@ function OverlandResults({
               slot={journeySlot}
               send={send}
               ready={ready}
-              onSaved={onSaved}
               saved={shown?.saved}
               owner={owner}
             />

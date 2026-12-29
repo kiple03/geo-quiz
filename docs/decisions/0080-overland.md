@@ -32,11 +32,10 @@ by land by naming the countries on the way.
   only there. It never zooms in on one country, and a huge end doesn't fill it.
 - **On an upright phone the field is under the map**, unlike in Fill the map: the keyboard comes up from below, so the field
   stays by it and the map isn't covered. The title gives its room to the map.
-- **The results are calm:** the count beside a perfect route's, and one sentence; after giving up, only how many were left.
-  The list marks what each extra country was: too early, not bordering, a detour or shown. Only the list of the route on
-  the map shows, and the length is chosen on the start page. A route is called
-  perfect only if every country named is on a perfect route: a detour or a country far off it spoils it, but one named
-  too early only costs a try.
+- **The results are calm:** the player's count over the best possible as two bars, a hand-hatched block for each country and
+  red for each one too many; after giving up, only how many were left. The list marks what each extra country was: too
+  early, not bordering, a detour or shown. Only the list of the route on the map shows, the length is chosen on the start
+  page, and there is no "New best", as no two journeys are equally hard. A perfect one gets a stamp.
 - **The perfect routes are one list**, with the countries to choose from at each step, and the map shows the one chosen.
   There can be 140 of them between two countries, mostly the same choices combined, but never more than five
   countries at a step.

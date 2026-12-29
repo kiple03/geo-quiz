@@ -8,9 +8,8 @@ A game of its own, `unranked`. `OverlandStartScreen`, then `OverlandScreen` → 
 - How many countries a perfect route has (`Journey.perfect`) or how many are left must not show while playing, nor anything that tells it.
 - `routes.ts` is pure. The server makes the journey again: keep `bordersOf` and `BETWEEN` in step with its `Borders` and
   `JourneyLength`.
-- The results' sentence is one; what cost each other country is marked in the list, so nothing is left unexplained.
+- The results' bars only count; what cost each extra country is marked in the list, so nothing is left unexplained.
 - `Named.shown` costs one more: count with `countOf`, never `named.length`.
-- A route is perfect only if every country named is on a perfect one; one of those named too early is fine.
 - `OverlandMap`: the names, dots and pins are in screen px and placed by `placeNames` on every frame, outside React. A border
   that is only at a far part of a country gets a point in `BY_WAY_OF`, or its line crosses a third country.
 - On an upright phone the field is under the map, right above the keyboard, whether it is open or not.

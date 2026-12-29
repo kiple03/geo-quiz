@@ -191,15 +191,95 @@
   line-height: 1.2;
 }
 
-.overland-feedback {
-  max-width: 44rem;
-  margin: var(--space-3) 0 0;
-  font-size: 1.1rem;
-  line-height: 1.4;
+/* The player's count over the best possible, a hatched block for each country. */
+.overland-results h2:has(.overland-bars) {
+  margin: 0;
 }
 
-.overland-feedback--good {
+.overland-bars {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+  max-width: 36rem;
+  margin-top: var(--space-2);
+}
+
+.overland-bar-name {
+  font-family: var(--font-letter);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.overland-bar-count {
+  font-family: var(--font-text);
+  font-size: 2rem;
+  font-stretch: var(--figure-stretch);
+  font-weight: var(--figure-weight);
+  line-height: 1;
+}
+
+.overland-bar-count--best {
   color: var(--color-ok);
+}
+
+.overland-blocks {
+  display: grid;
+  grid-template-columns: repeat(var(--across), minmax(0, 2.75rem));
+  gap: 2px 1px;
+}
+
+.overland-block {
+  width: 100%;
+  overflow: visible;
+}
+
+.overland-block--mine {
+  --block-hatch: light-dark(#a67c4b, #b8915f);
+}
+
+.overland-block--extra {
+  --block-hatch: var(--color-red);
+  --block-line: var(--color-red);
+}
+
+.overland-block--best {
+  --block-hatch: var(--color-ok);
+}
+
+.overland-block path {
+  fill: none;
+  stroke: var(--block-hatch);
+  stroke-width: 1.4;
+}
+
+.overland-block .overland-block-line {
+  stroke: var(--block-line, var(--color-ink));
+}
+
+/* A rubber stamp, pressed on a little askew. */
+.overland-stamp {
+  --ink-line: var(--color-red);
+  --ink-fill: transparent;
+
+  width: fit-content;
+  margin: var(--space-4) 0 0 0.3rem;
+  padding: 5px;
+  transform: rotate(-3deg);
+  color: var(--color-red);
+  font-family: var(--font-letter);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.overland-stamp > span {
+  display: block;
+  padding: 0.4rem 0.9rem;
 }
 
 .overland-results .round-map {
@@ -223,9 +303,8 @@
 .overland-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
   margin-bottom: var(--space-3);
-  border: 1.5px solid var(--color-frame);
-  border-radius: var(--radius);
 }
 
 .overland-results .overland-tabs button {
@@ -236,12 +315,13 @@
 }
 
 .overland-results .overland-tabs button[aria-pressed='true'] {
-  background: var(--color-ink);
+  --ink-fill: var(--color-ink);
+
   color: var(--color-paper);
 }
 
 .overland-results .overland-tabs button:last-child[aria-pressed='true'] {
-  background: var(--color-ok);
+  --ink-fill: var(--color-ok);
 }
 
 /* The perfect routes in one: the countries to choose from at each step, those on the map marked. */
@@ -496,21 +576,6 @@
 
   .overland-game.fill-game--typing .fill-form {
     margin: 6px 12px 8px;
-  }
-}
-
-/* "12 countries, 10 perfect, 12:36" on one line of a small phone. */
-@media (max-width: 430px) {
-  .overland-results .results-figures {
-    column-gap: 2.9vw;
-  }
-
-  .overland-results .results-figure + .results-figure {
-    padding-left: 2.9vw;
-  }
-
-  .overland-results .results-figure-value {
-    font-size: min(2.5rem, 9.1vw);
   }
 }
 

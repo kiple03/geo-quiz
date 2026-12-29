@@ -1,16 +1,17 @@
 import countriesRaw from '../../../public/data/countries.json?raw';
 import { JOURNEY_LENGTHS, type JourneyLength } from '../../data/overlandResults';
 import { parseCountries } from '../../data/validate';
-import { feedbackOf } from './feedback';
-import { endJourney, reachedOf, scoreOf, type Journey } from './journey';
+import { endJourney, reachedOf, scoreOf, shownIn, type Journey } from './journey';
 import {
   BETWEEN,
   bordersOf,
   countriesLeft,
   countryToShow,
   fitsBorders,
+  isEarly,
   legsTaken,
   lineOf,
+  longerThanPerfect,
   nameCountry,
   newJourney,
   shortestRoute,
@@ -22,7 +23,6 @@ import {
 
 const countries = parseCountries(JSON.parse(countriesRaw));
 const borders = bordersOf(countries);
-const nameOf = (id: string) => countries.find((country) => country.id === id)!.name;
 
 /** Numbers that look random and are the same in every run. */
 function seeded(seed: number) {
@@ -197,41 +197,22 @@ describe('a country shown', () => {
   });
 });
 
-describe('the feedback', () => {
-  // "+" shows the next country.
-  it.each([
-    ['PRT', 'DEU', 'ESP FRA', 'You found the only perfect route.'],
-    ['ESP', 'GRC', 'FRA CHE AUT HUN ROU BGR', 'You found a perfect route.'],
-    ['PRT', 'DEU', 'ESP EGY FRA', 'Almost perfect, but Egypt didn’t border your route.'],
-    ['PRT', 'DEU', 'ESP AND FRA', 'Your route was 1 country longer than a perfect one.'],
-    ['PRT', 'DEU', 'ESP EGY PER JPN FRA', '3 countries didn’t border your route.'],
-    ['PRT', 'POL', 'FRA ESP FRA DEU', 'Your route was perfect, but you named France too early.'],
-    // It borders the destination, but the way there isn't made yet.
-    ['PRT', 'DEU', 'FRA ESP FRA', 'Your route was perfect, but you named France too early.'],
-    // On another perfect route, so it was only too early.
-    [
-      'ESP',
-      'GRC',
-      'SVN FRA CHE AUT HUN ROU BGR',
-      'Your route was perfect, but you named Slovenia too early.',
-    ],
-    ['ESP', 'POL', 'FRA ITA AUT CZE', 'Your route was 2 countries longer than a perfect one.'],
-    ['PRT', 'DEU', 'ESP +', 'Almost perfect, but France was shown to you.'],
-    ['PRT', 'DEU', '+ +', 'Almost perfect, but Spain and France were shown to you.'],
-    [
-      'PRT',
-      'DEU',
-      'EGY ESP +',
-      'Almost perfect, but Egypt didn’t border your route, and France was shown to you.',
-    ],
-    ['PRT', 'POL', '+ + +', '3 countries were shown to you.'],
-  ])('of %s to %s by "%s"', (from, to, named, expected) => {
-    const made = journey(from, to, named);
-    expect(lineOf(borders, made)).toBeDefined();
-    expect(feedbackOf(borders, made, nameOf).sentence).toBe(expected);
+describe('what cost countries', () => {
+  it('is too early if it is on the way, or could be', () => {
+    const early = (from: string, to: string, named: string) => {
+      const made = journey(from, to, named);
+      const perfect = new Set(perfectSteps(borders, from, to).flat());
+      return isEarly(made.named[0].id, reachedOf(made), perfect);
+    };
+    expect(early('PRT', 'POL', 'FRA ESP FRA DEU')).toBe(true);
+    // On another perfect route than theirs.
+    expect(early('ESP', 'GRC', 'SVN FRA CHE AUT HUN ROU BGR')).toBe(true);
+    // On a longer route, but theirs.
+    expect(early('PRT', 'DEU', 'BEL ESP FRA BEL')).toBe(true);
+    expect(early('PRT', 'DEU', 'EGY ESP FRA')).toBe(false);
   });
 
-  it('says a route is perfect just when nothing cost a country, on any journey', () => {
+  it('is always marked in the list, on any journey', () => {
     const random = seeded(11);
     const all = [...borders.keys()];
     const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)];
@@ -251,12 +232,10 @@ describe('the feedback', () => {
         continue;
       }
       arrived++;
-      // Every extra one is marked in the list: wrong, a detour or shown.
       const wrong = made.named.filter(({ ok }) => !ok).length;
       const detours = made.named.filter(({ id, ok }) => ok && !line.includes(id)).length;
       expect(wrong + detours + line.length - 2).toBe(made.named.length);
-      const { good, sentence } = feedbackOf(borders, made, nameOf);
-      expect(good && !sentence.includes('but')).toBe(scoreOf(made).extra === 0);
+      expect(scoreOf(made).extra).toBe(wrong + longerThanPerfect(made) + shownIn(made));
     }
     expect(arrived).toBeGreaterThan(50);
   });
