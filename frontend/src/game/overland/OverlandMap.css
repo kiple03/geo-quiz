@@ -167,6 +167,51 @@
   fill: var(--color-red);
 }
 
+/* A cut-off piece of a country that the line goes by, as Cabinda; the boxes are in `placeNames`. */
+.overland-piece-outline {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.overland-piece,
+.overland-piece-outline {
+  pointer-events: none;
+}
+
+.overland-piece[data-hidden] {
+  display: none;
+}
+
+.overland-piece .overland-name {
+  font-size: 12.5px;
+  transform: translateY(var(--at));
+}
+
+.overland-piece .overland-piece-of {
+  font-size: 10.5px;
+  transform: translateY(calc(var(--at) + 13px));
+}
+
+.overland-piece--left {
+  --at: -3px;
+}
+
+.overland-piece--left .overland-name {
+  text-anchor: end;
+  translate: -12px;
+}
+
+.overland-piece--above {
+  --at: -23px;
+}
+
+.overland-piece--below {
+  --at: 18px;
+}
+
 /* A country that didn't border flashes, so the player learns where it is. */
 .overland-wrong {
   animation: overland-flash 3.4s ease-in-out forwards;

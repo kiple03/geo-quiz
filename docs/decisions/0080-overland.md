@@ -30,7 +30,7 @@ by land by naming the countries on the way.
   Guiana. Naming one of these is free and says why: the player isn't wrong.
 - **The map** (`OverlandMap`) is blank land, as the hard map of Fill the map, on which the countries named appear with a
   straight line from capital to capital. The line is the way the player went, detours too, never a shorter one through the same countries. One that would lie on top of another bends. It goes round by Cabinda, Kaliningrad or Nakhchivan where two countries meet
-  only there. It never zooms in on one country, and a huge end doesn't fill it.
+  only there. That piece then has an outline, and its name with the country it is part of, if there is room. It never zooms in on one country, and a huge end doesn't fill it.
 - **The goal is a checkered flag:** its country is filled with hand-hatched squares in ink, smaller in a small country. "Start" and "Goal" are over the names above the map, not on it.
 - **On an upright phone the field is under the map**, unlike in Fill the map: the keyboard comes up from below, so the field
   stays by it and the map isn't covered. The title gives its room to the map.

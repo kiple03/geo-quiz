@@ -23,6 +23,7 @@ import ZoomButtons from '../../map/ZoomButtons';
 import { bendsOf } from './bends';
 import { checksTransform } from './checksTransform';
 import GoalChecks from './GoalChecks';
+import { pieceBetween, ringRound, type Piece } from './pieces';
 import type { Leg } from './routes';
 import '../fill/FillMap.css';
 import './OverlandMap.css';
@@ -74,17 +75,6 @@ interface OverlandMapProps {
   label: string;
 }
 
-/**
- * Neighbours that meet only at a part of one of them that lies apart: the line goes by it, or it
- * would cross a country that isn't on the route (Angola to Congo is through Cabinda, not DR
- * Congo). Russia to Lithuania stays straight: by Kaliningrad it would double back.
- */
-const BY_WAY_OF: Readonly<Record<string, [lon: number, lat: number]>> = {
-  'AGO-COG': [12.45, -4.75], // Cabinda
-  'POL-RUS': [21.3, 54.7], // Kaliningrad
-  'AZE-TUR': [45.4, 39.25], // Nakhchivan
-};
-
 /** A country looks small under this width on screen (px): it gets a ring, not an outline. */
 const SMALL_PX = 24;
 /** A ring's radius on screen, px. */
@@ -107,6 +97,13 @@ const NAME_AT = { country: -8, number: 24, ends: [-14, 24, -32] } as const;
 const END_MARK = 9;
 /** The goal's name is over its country, so the checks show, unless that is further off than this. */
 const OVER_GOAL = { gap: 6, most: 90 };
+/** A cut-off piece's name, px: a letter's width, and its box from the point the line goes by. */
+const PIECE_LETTER = 6.4;
+const PIECE_BOX = {
+  left: { right: -9, top: -15, bottom: 14 },
+  above: { right: 0, top: -36, bottom: -7 },
+  below: { right: 0, top: 6, bottom: 35 },
+} as const;
 /** The zoom buttons, in the corner at the bottom left, px. */
 const BUTTONS = { width: 52, height: 126 };
 
@@ -241,8 +238,29 @@ function OverlandMap({
         text.toggleAttribute('data-hidden', !fits);
         if (fits) taken.push(box);
       }
+
+      // Last, as a country's name matters more.
+      for (const mark of svg.querySelectorAll<SVGGElement>('.overland-piece')) {
+        const [a, b] = mark.dataset.leg!.split('-');
+        const { name, of, at, side, least } = pieceBetween(a, b)!;
+        const [x, y] = onScreen(map.toPoint([...at]));
+        place(mark, [x, y]);
+        const wide = Math.max(name.length, nameOf(of).length + 6) * PIECE_LETTER;
+        const { right: end, top: over, bottom: under } = PIECE_BOX[side];
+        const most = x + (side === 'left' ? end : wide / 2);
+        const box: Box = [most - wide, y + over, most, y + under];
+        const fits =
+          k * px >= least &&
+          box[0] >= left &&
+          box[2] <= right &&
+          box[1] >= top &&
+          box[3] <= bottom &&
+          !taken.some((other) => meet(box, other));
+        mark.toggleAttribute('data-hidden', !fits);
+        if (fits) taken.push(box);
+      }
     },
-    [stopOf, shapeById, around, to],
+    [stopOf, shapeById, around, to, map, nameOf],
   );
 
   /** On every zoom frame, outside React: culls what is out of view, sizes and places marks. */
@@ -434,12 +452,23 @@ function OverlandMap({
     ];
   };
 
+  /** A cut-off piece's own outline, of the detail if that is shown. */
+  const outlineOf = ({ of, at }: Piece) => {
+    const point = map.toPoint([...at]);
+    const finer = detail.get(of);
+    const shape = shapeById.get(of);
+    return (
+      (finer && ringRound(finer.fill, point)) ??
+      (shape && (!finer || finer.clip) ? ringRound(shape.d, point) : undefined)
+    );
+  };
+
   /** The paths of a line's legs: straight, but for one that would lie on top of another. */
   const pathsOf = (legs: readonly Leg[]) => {
     const routes = legs.map(([a, b]) => {
       const start = stopOf(a);
-      const over = BY_WAY_OF[[a, b].sort().join('-')];
-      return [start, ...(over ? [map.toPoint(over) as Point] : []), stopOf(b)].map(
+      const over = pieceBetween(a, b);
+      return [start, ...(over ? [map.toPoint([...over.at]) as Point] : []), stopOf(b)].map(
         ([x, y]): Point => [nearestX(x, start[0], around), y],
       );
     });
@@ -451,6 +480,15 @@ function OverlandMap({
         : `M${points.map((at) => at.join()).join('L')}`;
     });
   };
+
+  // The pieces that a line in full goes by.
+  const pieces = lines
+    .filter(({ faint }) => !faint)
+    .flatMap(({ legs }) => legs)
+    .flatMap(([a, b]) => {
+      const piece = pieceBetween(a, b);
+      return piece ? [{ piece, leg: `${a}-${b}`, outline: outlineOf(piece) }] : [];
+    });
 
   const wrongShape = wrong && shapeById.get(wrong.id);
   const marks = [
@@ -473,6 +511,9 @@ function OverlandMap({
           fill={hatch}
         />
       )}
+      {pieces.map(({ piece, outline }) => (
+        <path key={piece.name} className="overland-piece-outline" d={outline} />
+      ))}
       {lines.map((line) => (
         <g
           key={line.kind}
@@ -582,6 +623,13 @@ function OverlandMap({
             </g>
           );
         })}
+        {pieces.map(({ piece: { name, of, side }, leg }) => (
+          <g key={name} data-leg={leg} className={`overland-piece overland-piece--${side}`}>
+            <circle className="overland-dot" r="2.6" />
+            <text className="overland-name">{name}</text>
+            <text className="overland-name overland-piece-of">part of {nameOf(of)}</text>
+          </g>
+        ))}
         <g data-at={from} className="overland-end">
           <circle className="overland-start" r="7" />
           <circle className="overland-foot" r="2.8" />
