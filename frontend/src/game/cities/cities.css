@@ -257,3 +257,19 @@
 .city-results .results-figure {
   align-content: start;
 }
+
+/* Three figures, the km of up to six digits, stay on one line within the sheet. */
+@media (max-width: 600px) {
+  .city-results .results-figures {
+    column-gap: 0.6rem;
+  }
+
+  .city-results .results-figure + .results-figure {
+    padding-left: 0.6rem;
+  }
+
+  .city-results .results-figure-value {
+    font-size: clamp(1.25rem, 7vw, 2.5rem);
+    white-space: nowrap;
+  }
+}

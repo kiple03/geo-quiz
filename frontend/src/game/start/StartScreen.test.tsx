@@ -184,6 +184,15 @@ describe('StartScreen (ADR 0018, Screens)', () => {
     expect(within(specimen as HTMLElement).getByText(/Alphaland/)).toBeInTheDocument();
   });
 
+  it('names no territories on the start page of Outlines', async () => {
+    const gammaland = { ...fixtureCountries[0], id: 'GGG', name: 'Gammaland', isCountry: false };
+    renderApp('/games/outline-name?region=europe', {
+      loaders: { countries: () => Promise.resolve([...fixtureCountries, gammaland]) },
+    });
+    expect(await screen.findByRole('radio', { name: '1 country' })).toBeChecked();
+    expect(screen.queryByText(/Territories not asked/)).not.toBeInTheDocument();
+  });
+
   it('shows no best when logged out', async () => {
     renderApp('/games/map-click');
     await act(async () => {});

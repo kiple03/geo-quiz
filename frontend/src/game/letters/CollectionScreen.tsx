@@ -51,6 +51,7 @@ function CollectionScreen() {
                 {LETTERS_TITLE}
               </h1>
               {!open && count}
+              <p className="collection-how note">Pick a letter, name its countries.</p>
             </div>
           </div>
           {dataState.status === 'loading' && <p role="status">Loading the letters…</p>}

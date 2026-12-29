@@ -105,6 +105,7 @@ function StartScreen() {
       )}
       <AnswerChoice mode={mode} answerMethod={answerMethod} onChoose={chooseMethod} />
       <CountriesChoice
+        named={game.namesTerritories !== false}
         mode={mode}
         regions={regions}
         territories={territories}

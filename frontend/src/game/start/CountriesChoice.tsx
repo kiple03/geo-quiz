@@ -14,16 +14,18 @@ interface CountriesChoiceProps {
   /** The round's regions; empty for the whole world. */
   regions: readonly string[];
   territories: boolean;
+  /** Whether the line above the chips names the territories. */
+  named: boolean;
   onChoose: (territories: boolean) => void;
 }
 
 /**
  * The start screen's "Countries" row (ADR 0027): countries only, or territories too,
  * counted from what a round of this game on these regions can ask, with the territories
- * named above the chips. Until the data loads, the chips have no counts. Only the
+ * named above the chips (unless the game leaves that line out, `games.ts`). Until the data loads, the chips have no counts. Only the
  * countries are loaded (a pool reads nothing else), so a leaderboard never fetches the map.
  */
-function CountriesChoice({ mode, regions, territories, onChoose }: CountriesChoiceProps) {
+function CountriesChoice({ mode, regions, territories, named, onChoose }: CountriesChoiceProps) {
   const data = useGameData();
   const ready = data.status === 'ready' ? data.data : null;
   const regionsKey = regions.join('\n');
@@ -64,7 +66,7 @@ function CountriesChoice({ mode, regions, territories, onChoose }: CountriesChoi
       ]}
       checked={territories ? ALL : COUNTRIES}
       onChoose={(value) => onChoose(value === ALL)}
-      hint={hint}
+      hint={named ? hint : undefined}
     />
   );
 }
