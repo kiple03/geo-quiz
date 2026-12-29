@@ -23,7 +23,7 @@ import {
 } from './geometry';
 import { cull, culledPaths, playAgain, showSecondCopy } from './cull';
 import { ARROW_KEYS, nearestTo, nextInDirection } from './keyboardNav';
-import { resetLabelOf } from './phoneWorld';
+import { boundsToShow, resetLabelOf } from './phoneWorld';
 import PointedPicture from './PointedPicture';
 import {
   DOT_RADIUS,
@@ -600,11 +600,14 @@ function WorldMap({
       : [];
     // The pin and its line first: the rest is brought to the copy of the map they are on.
     const bounds = unionBounds(
-      [...points, ...shapes.filter((s) => ids.has(s.id)).map((s) => s.labelBounds)],
+      [
+        ...points,
+        ...shapes.filter((s) => ids.has(s.id)).map((s) => boundsToShow(s.labelBounds, homeArea)),
+      ],
       around,
     );
     if (bounds) zoom.reveal(bounds);
-  }, [revealKey, answerKey, shapes, zoom, around]);
+  }, [revealKey, answerKey, shapes, zoom, around, homeArea]);
 
   // Countries the cursor can visit: every clickable shape, at its label point.
   const navPoints = useMemo(
@@ -621,7 +624,7 @@ function WorldMap({
     setAnnouncement(nameOf(id));
     // The main part only: revealing all of France would zoom out to French Guiana.
     const shape = shapeById.get(id);
-    if (shape) zoom.reveal(shape.labelBounds);
+    if (shape) zoom.reveal(boundsToShow(shape.labelBounds, homeArea));
   };
 
   const handleKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
@@ -656,7 +659,7 @@ function WorldMap({
       case '=':
         zoom.zoomIn();
         // Closer to the country the cursor is on, not only to the middle.
-        if (cursorId) zoom.reveal(shapeById.get(cursorId)!.labelBounds);
+        if (cursorId) zoom.reveal(boundsToShow(shapeById.get(cursorId)!.labelBounds, homeArea));
         break;
       case '-':
         zoom.zoomOut();

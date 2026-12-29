@@ -402,12 +402,13 @@
 
 /* Stronger than Find the city's own rows (cities.css). */
 .round.round.round:has(.map-click--world) {
-  grid-template-rows: auto auto auto auto minmax(5.1rem, 1fr) auto;
+  grid-template-rows: auto auto auto auto minmax(var(--feedback-room, 5.1rem), 1fr) auto;
 }
 
 .round .map-click--world .map-click-frame {
-  /* The frame's own bars reach the edges (DegreeFrame's margin). */
-  height: calc((100vw - 22px) / var(--world-ratio));
+  /* Lower on a low screen, where the rest takes 24rem, so Next is never below it. The frame's own
+     bars reach the edges (DegreeFrame's margin). */
+  height: min((100vw - 22px) / var(--world-ratio), max(11rem, 100svh - 24rem));
   min-height: 0;
   margin-inline: calc(11px - var(--space-3));
 }

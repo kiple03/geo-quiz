@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useNarrow } from '../ui/useNarrow';
-import { projectBox, type GeoBox } from './geometry';
+import { projectBox, type GeoBox, type MapBounds } from './geometry';
+import { nearestBounds } from './wrap';
 
 /** Narrower than any layout with something beside the map. */
 const PHONE = '(max-width: 560px)';
@@ -25,6 +26,19 @@ export const PHONE_WORLD_STYLE = {
 /** That view, on a phone and for a round of the whole world's countries; else undefined. */
 export const usePhoneWorld = (wholeWorld: boolean): GeoBox | undefined =>
   useNarrow(PHONE) && wholeWorld ? PHONE_WORLD : undefined;
+
+/**
+ * A country's bounds, to bring it into view on a map that starts on `homeArea`: without what is
+ * beside `PHONE_WORLD` (Canada's west), or the map would slide to a country already in view.
+ */
+export function boundsToShow(bounds: MapBounds, homeArea: GeoBox | undefined): MapBounds {
+  if (homeArea !== PHONE_WORLD) return bounds;
+  const [[x0, y0], [x1, y1]] = nearestBounds(bounds, (left + right) / 2);
+  return [
+    [Math.max(x0, left), y0],
+    [Math.min(x1, right), y1],
+  ];
+}
 
 /** The label of the button back to what a map starts on. */
 export const resetLabelOf = (homeArea: GeoBox | undefined) =>

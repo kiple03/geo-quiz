@@ -3,7 +3,7 @@ import countriesRaw from '../../public/data/countries.json?raw';
 import worldRaw from '../../public/data/world.topo.json?raw';
 import { parseCountries, parseWorld } from '../data/validate';
 import { getMapGeometry, projectBox } from './geometry';
-import { PHONE_WORLD, resetLabelOf, usePhoneWorld } from './phoneWorld';
+import { boundsToShow, PHONE_WORLD, resetLabelOf, usePhoneWorld } from './phoneWorld';
 import { isSmallCountry } from './smallCountries';
 import { nearestX } from './wrap';
 
@@ -26,6 +26,22 @@ describe('The whole world on a phone', () => {
       return x < left + room || x > right - room || y < top + room || y > bottom - room;
     });
     expect(outside.map(({ name }) => name)).toEqual([]);
+  });
+
+  it('need not move for a country, also Canada, whose west is beside it', () => {
+    const [[left, top], [right, bottom]] = projectBox(PHONE_WORLD);
+    const { shapes } = getMapGeometry(parseWorld(JSON.parse(worldRaw)));
+    const ids = new Set(
+      parseCountries(JSON.parse(countriesRaw)).flatMap((c) => (c.isCountry ? [c.id] : [])),
+    );
+    for (const { id, labelBounds } of shapes.filter((s) => ids.has(s.id))) {
+      const [[x0, y0], [x1, y1]] = boundsToShow(labelBounds, PHONE_WORLD);
+      expect([id, x0 >= left, x1 <= right, x0 <= x1]).toEqual([id, true, true, true]);
+      expect([id, y0 >= top, y1 <= bottom]).toEqual([id, true, true]);
+    }
+    const canada = shapes.find(({ id }) => id === 'CAN')!.labelBounds;
+    expect(canada[0][0]).toBeLessThan(left);
+    expect(boundsToShow(canada, undefined)).toBe(canada);
   });
 
   it('is only for a phone, and a round of the whole world', () => {

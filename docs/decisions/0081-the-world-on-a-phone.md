@@ -22,6 +22,7 @@ In Find the city's results the km off in total was a third large figure, beside 
   city, 8 % in Fill the map, which was edge to edge already.
 - **The zoom buttons are side by side at the bottom, in the sea south of Africa:** in the corner they covered
   Central America.
+- **On a low screen the map is lower,** so that "Next" is never below the screen.
 - **Zoomed out it still shows the whole world,** and the map can be dragged round it as before.
 - **Rounds with territories, region rounds and wider screens are as they were:** some territories are
   outside the view.
