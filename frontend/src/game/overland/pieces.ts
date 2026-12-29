@@ -1,6 +1,8 @@
 /** The parts of countries that lie apart, which a line goes by where neighbours meet only there. Pure. */
 export interface Piece {
   name: string;
+  /** An island that others have a part of too, so it isn't all "part of" this country. */
+  shared?: true;
   /** The country it is part of. */
   of: string;
   /** A point in it, for the line. */
@@ -11,14 +13,19 @@ export interface Piece {
   least: number;
 }
 
+/** The part of Borneo that both Brunei and Indonesia border. */
+const BORNEO = { name: 'Borneo', shared: true, of: 'MYS', at: [113.2, 2.6], least: 1.5 } as const;
+
 /**
  * By the two neighbours: a straight line would cross a country that isn't on the route (Angola to
- * Congo is through Cabinda, not DR Congo). Russia to Lithuania stays straight: by Kaliningrad it
+ * Congo is through Cabinda, not DR Congo), or only sea. Russia to Lithuania stays straight: by Kaliningrad it
  * would double back.
  */
 const BY_WAY_OF: Readonly<Record<string, Piece>> = {
   'AGO-COG': { name: 'Cabinda', of: 'AGO', at: [12.45, -4.75], side: 'left', least: 1 },
   'POL-RUS': { name: 'Kaliningrad', of: 'RUS', at: [21.3, 54.7], side: 'above', least: 3.5 },
+  'BRN-MYS': { ...BORNEO, side: 'below' },
+  'IDN-MYS': { ...BORNEO, side: 'above' },
   'AZE-TUR': { name: 'Nakhchivan', of: 'AZE', at: [45.4, 39.25], side: 'below', least: 3.5 },
 };
 
@@ -47,3 +54,7 @@ export function ringRound(d: string, point: readonly [number, number]): string |
     ),
   );
 }
+
+/** The second line of a piece's name: "part of Angola", "Malaysia’s part". */
+export const partOf = ({ shared }: Piece, country: string) =>
+  shared ? `${country}’s part` : `part of ${country}`;

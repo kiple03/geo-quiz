@@ -23,7 +23,7 @@ import ZoomButtons from '../../map/ZoomButtons';
 import { bendsOf } from './bends';
 import { checksTransform } from './checksTransform';
 import GoalChecks from './GoalChecks';
-import { pieceBetween, ringRound, type Piece } from './pieces';
+import { partOf, pieceBetween, ringRound, type Piece } from './pieces';
 import type { Leg } from './routes';
 import '../fill/FillMap.css';
 import './OverlandMap.css';
@@ -242,10 +242,11 @@ function OverlandMap({
       // Last, as a country's name matters more.
       for (const mark of svg.querySelectorAll<SVGGElement>('.overland-piece')) {
         const [a, b] = mark.dataset.leg!.split('-');
-        const { name, of, at, side, least } = pieceBetween(a, b)!;
+        const piece = pieceBetween(a, b)!;
+        const { name, of, at, side, least } = piece;
         const [x, y] = onScreen(map.toPoint([...at]));
         place(mark, [x, y]);
-        const wide = Math.max(name.length, nameOf(of).length + 6) * PIECE_LETTER;
+        const wide = Math.max(name.length, partOf(piece, nameOf(of)).length) * PIECE_LETTER;
         const { right: end, top: over, bottom: under } = PIECE_BOX[side];
         const most = x + (side === 'left' ? end : wide / 2);
         const box: Box = [most - wide, y + over, most, y + under];
@@ -482,12 +483,16 @@ function OverlandMap({
   };
 
   // The pieces that a line in full goes by.
+  const seen = new Set<string>();
   const pieces = lines
     .filter(({ faint }) => !faint)
     .flatMap(({ legs }) => legs)
     .flatMap(([a, b]) => {
       const piece = pieceBetween(a, b);
-      return piece ? [{ piece, leg: `${a}-${b}`, outline: outlineOf(piece) }] : [];
+      // On the way in and out again, as by Borneo, it is there once.
+      const isThere = piece && seen.has(piece.name);
+      if (piece) seen.add(piece.name);
+      return piece && !isThere ? [{ piece, leg: `${a}-${b}`, outline: outlineOf(piece) }] : [];
     });
 
   const wrongShape = wrong && shapeById.get(wrong.id);
@@ -623,11 +628,11 @@ function OverlandMap({
             </g>
           );
         })}
-        {pieces.map(({ piece: { name, of, side }, leg }) => (
+        {pieces.map(({ piece, piece: { name, of, side }, leg }) => (
           <g key={name} data-leg={leg} className={`overland-piece overland-piece--${side}`}>
             <circle className="overland-dot" r="2.6" />
             <text className="overland-name">{name}</text>
-            <text className="overland-name overland-piece-of">part of {nameOf(of)}</text>
+            <text className="overland-name overland-piece-of">{partOf(piece, nameOf(of))}</text>
           </g>
         ))}
         <g data-at={from} className="overland-end">
