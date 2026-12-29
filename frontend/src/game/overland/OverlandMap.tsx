@@ -102,12 +102,11 @@ const WRONG_REACH = 25;
 /** The names on the map, px: a letter's width, the height, and how far from their stop. */
 const LETTER = 7.4;
 const LINE = { above: 12, below: 4 };
-const NAME_AT = { country: -8, number: 24, ends: [-33, 20, -51] } as const;
-/** The ends' pins, px, which no name covers: the start's ring, and the goal's flag. */
-const PINS = {
-  start: { left: 9, top: 9, right: 9, bottom: 9 },
-  goal: { left: 9, top: 31, right: 21, bottom: 6 },
-};
+const NAME_AT = { country: -8, number: 24, ends: [-14, 24, -32] } as const;
+/** An end's ring or dot, px, which no name covers. */
+const END_MARK = 9;
+/** The goal's name is over its country, so the checks show, unless that is further off than this. */
+const OVER_GOAL = { gap: 6, most: 90 };
 /** The zoom buttons, in the corner at the bottom left, px. */
 const BUTTONS = { width: 52, height: 126 };
 
@@ -200,8 +199,11 @@ function OverlandMap({
           const shift = Math.max(least - (x - half), Math.min(0, right - 4 - (x + half)));
           return [x - half + shift, y + at - LINE.above, x + half + shift, y + at + LINE.below];
         };
+        const goal = end.dataset.at === to ? shapeById.get(to) : undefined;
+        const over = goal ? t.applyY(goal.labelBounds[0][1]) * px - OVER_GOAL.gap - y : 0;
+        const isOver = goal !== undefined && over > -OVER_GOAL.most;
         const at =
-          NAME_AT.ends.find((dy) => {
+          [...(isOver ? [Math.min(over, NAME_AT.ends[0])] : []), ...NAME_AT.ends].find((dy) => {
             const box = boxAt(dy);
             return box[1] >= top && !taken.some((other) => meet(box, other));
           }) ?? NAME_AT.ends[1];
@@ -210,8 +212,7 @@ function OverlandMap({
         const inView = x > left && x < right;
         text.setAttribute('x', String(inView ? (box[0] + box[2]) / 2 - x : 0));
         text.setAttribute('y', String(at));
-        const pin = end.dataset.at === to ? PINS.goal : PINS.start;
-        taken.push(box, [x - pin.left, y - pin.top, x + pin.right, y + pin.bottom]);
+        taken.push(box, [x - END_MARK, y - END_MARK, x + END_MARK, y + END_MARK]);
       }
 
       for (const stop of svg.querySelectorAll<SVGGElement>('.overland-stop')) {
@@ -587,9 +588,7 @@ function OverlandMap({
           <text className="overland-name">{nameOf(from)}</text>
         </g>
         <g data-at={to} className="overland-end">
-          <path className="overland-pole" d="M0 0V-29" />
-          <path className="overland-pennant" d="M0 -29L20 -22L0 -15Z" />
-          <circle className="overland-foot" r="3" />
+          <circle className="overland-dot" r="3.8" />
           <text className="overland-name">{nameOf(to)}</text>
         </g>
         {wrongShape && (

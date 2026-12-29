@@ -110,18 +110,6 @@
   fill: var(--color-ink);
 }
 
-.overland-pole {
-  stroke: var(--color-ink);
-  stroke-linecap: round;
-  stroke-width: 2.4;
-}
-
-.overland-pennant {
-  fill: var(--color-red);
-  stroke: var(--color-sheet);
-  stroke-width: 1;
-}
-
 .overland-dot {
   fill: var(--color-ink);
   stroke: var(--color-sheet);
