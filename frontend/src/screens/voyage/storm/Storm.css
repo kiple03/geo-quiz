@@ -2,13 +2,25 @@
  * A Sunday's danger (issue #109): over the painting (`--px`, as in Journey.css), and over the
  * page. It is gone once the round is done.
  */
+.storm,
+.storm-clearing {
+  /*
+   * An empty edge on the side that moves over the view: Safari shows what is under a mask's own
+   * edge while it moves, as a thin dark line down the whole page.
+   */
+  --storm-edge: 4px;
+}
+
 .storm {
   --soft: 400px;
 
   position: absolute;
   inset-block: 0;
-  left: calc(var(--storm) * var(--px) - var(--soft) / 2);
+  left: calc(var(--storm) * var(--px) - var(--soft) / 2 - var(--storm-edge));
   right: 0;
+  box-sizing: border-box;
+  border-left: var(--storm-edge) solid transparent;
+  overflow-x: clip;
   mask: linear-gradient(90deg, transparent, #000 var(--soft));
   pointer-events: none;
 }
@@ -274,7 +286,10 @@
 
 .storm-clearing {
   position: absolute;
-  inset: 0 0 0 -400px;
+  inset: 0 0 0 calc(-400px - var(--storm-edge));
+  box-sizing: border-box;
+  border-left: var(--storm-edge) solid transparent;
+  overflow-x: clip;
   mask: linear-gradient(90deg, transparent, #000 400px);
   pointer-events: none;
 }

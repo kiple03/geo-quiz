@@ -27,6 +27,9 @@ import { middleOf } from './voyage/rides/trip';
 import { StormOnPage, StormySky } from './voyage/storm/Storm';
 import VoyageBoard from './voyage/VoyageBoard';
 import { paintingUrl } from './voyage/scenes';
+import signBrokenUrl from './voyage/sign-broken.webp';
+import signUrl from './voyage/sign.webp';
+import tagUrl from './voyage/tag-leather.webp';
 import { NOT_WIDE } from './voyage/wide';
 import './VoyageScreen.css';
 
@@ -45,6 +48,10 @@ const wayReady = ({ day, scene, way, board }: VoyageArrival) =>
       ...ridePictures(way),
     ].filter((url) => url !== undefined),
   );
+
+/** What only the results' CSS asks for, or it comes after the words on it. The sign is on a wide page. */
+const resultsReady = (wide: boolean) =>
+  picturesReady(wide ? [tagUrl, signUrl, signBrokenUrl] : [tagUrl]);
 
 /** The journal opens on it for today's stamp. */
 const todaysPageReady = (voyage: Voyage) =>
@@ -156,6 +163,10 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
       focusInPlace(skipRef.current);
     }
   }, [phase]);
+
+  useEffect(() => {
+    if (phase === 'sailing') void resultsReady(!narrow);
+  }, [phase, narrow]);
 
   /** The made-up weeks have no round: they arrive by themselves. */
   const pretend = async (arrive: NonNullable<typeof api.arrive>) => {
