@@ -130,10 +130,6 @@ function CityResults({
               <span className="results-figure-value">{score.tries}</span>
               <span className="results-figure-label">tries</span>
             </span>
-            <span className="results-figure">
-              <span className="results-figure-value">{formatKm(score.km)}</span>
-              <span className="results-figure-label">km off in total</span>
-            </span>
           </h2>
           <p className="results-meta note">
             <strong>{CITIES_TITLE}</strong>, {region ? cityAreaLabel(round) : 'the whole world'},{' '}
@@ -180,32 +176,39 @@ function CityResults({
             </div>
           </DegreeFrame>
         </div>
-        <ol ref={logRef} className="results-log" aria-label="Every city">
-          {cities.map((name, i) => {
-            const answer = answers[i];
-            const found = isFound(round, answer);
-            const { country } = byName.get(name)!;
-            return (
-              <ResultsRow
-                key={name}
-                index={i}
-                correct={found}
-                picture={<CountryFlag data={data} id={country} />}
-                figure={<span className="city-row-km">{kmText(kmOf(answer))}</span>}
-                active={active === i}
-                selected={selected === i}
-                onActive={setPointed}
-                onSelect={toggle}
-              >
-                {name}, <span className="city-row-country">{countryName(data, country)}</span>
-                <span className="results-row-answer note">
-                  {found ? `${ordinal(answer.guesses.length)} try` : 'Not found'}
-                  {answer.hinted && ', with the country shown'}
-                </span>
-              </ResultsRow>
-            );
-          })}
-        </ol>
+        <div>
+          <ol ref={logRef} className="results-log" aria-label="Every city">
+            {cities.map((name, i) => {
+              const answer = answers[i];
+              const found = isFound(round, answer);
+              const { country } = byName.get(name)!;
+              return (
+                <ResultsRow
+                  key={name}
+                  index={i}
+                  correct={found}
+                  picture={<CountryFlag data={data} id={country} />}
+                  figure={<span className="city-row-km">{kmText(kmOf(answer))}</span>}
+                  active={active === i}
+                  selected={selected === i}
+                  onActive={setPointed}
+                  onSelect={toggle}
+                >
+                  {name}, <span className="city-row-country">{countryName(data, country)}</span>
+                  <span className="results-row-answer note">
+                    {found ? `${ordinal(answer.guesses.length)} try` : 'Not found'}
+                    {answer.hinted && ', with the country shown'}
+                  </span>
+                </ResultsRow>
+              );
+            })}
+          </ol>
+          {/* A sum under the km; the heading says it too. */}
+          <p className="city-total" aria-hidden="true">
+            <span className="note">km off in total</span>
+            <strong>{kmText(score.km)}</strong>
+          </p>
+        </div>
       </div>
       <div className="results-foot">
         {choice !== 'custom' && (

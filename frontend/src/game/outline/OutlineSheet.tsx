@@ -48,4 +48,29 @@ function OutlineSheet({ outline, label }: { outline: Outline | undefined; label?
   );
 }
 
+interface OutlinePairProps {
+  right: { outline: Outline; name: string };
+  wrong: { outline: Outline; name: string };
+}
+
+/** After a wrong answer: the asked shape and the answered one, side by side on the sheet. */
+export function OutlinePair({ right, wrong }: OutlinePairProps) {
+  return (
+    <span
+      className="outline-sheet outline-pair"
+      role="img"
+      aria-label={`Outline of ${right.name}, beside your answer, ${wrong.name}`}
+    >
+      <span className="outline-half outline-half--right">
+        <OutlineShape outline={right.outline} />
+        <b>✓ {right.name}</b>
+      </span>
+      <span className="outline-half outline-half--wrong">
+        <OutlineShape outline={wrong.outline} />
+        <b>✗ {wrong.name}</b>
+      </span>
+    </span>
+  );
+}
+
 export default OutlineSheet;

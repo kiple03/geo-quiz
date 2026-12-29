@@ -228,7 +228,7 @@ function addressesInTheCode() {
     .map(([, address]) => address);
 }
 
-/** HTTP/3 stays off, and browsers are told to forget it (ADR 0081). */
+/** HTTP/3 stays off, and browsers are told to forget it (ADR 0083). */
 async function tryProtocol() {
   const { headers } = await ask('/', '127.0.1.1', '');
   if (headers['alt-svc'] !== 'clear') problems.push(`/ has Alt-Svc "${headers['alt-svc']}"`);

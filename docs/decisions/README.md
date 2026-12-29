@@ -42,14 +42,14 @@ supersede it with a new one.
 | [0033](0033-hosting.md)                               | Hosting: one small server, Docker Compose, deploys from main  | Partly superseded by 0034, 0045                   |
 | [0034](0034-server-at-netcup.md)                      | The server is at netcup, not OVHcloud                         | Accepted                                          |
 | [0035](0035-watching-the-site.md)                     | Watching the site: Better Stack, and a monthly deploy         | Accepted                                          |
-| [0036](0036-round-on-one-screen.md)                   | A round fits on one screen, and pages don't jump              | Partly superseded by 0037, 0041                   |
+| [0036](0036-round-on-one-screen.md)                   | A round fits on one screen, and pages don't jump              | Partly superseded by 0037, 0041, 0081             |
 | [0037](0037-small-countries-on-the-map.md)            | Small countries: dots, room for a finger, a fresh view        | Partly superseded by 0062                         |
 | [0038](0038-globe-beside-the-question.md)             | A globe beside the question, and a map to explore after it    | Accepted                                          |
 | [0039](0039-names-that-count-and-nearby-options.md)   | Typed answers take other names; wrong options from nearby     | Accepted                                          |
 | [0040](0040-page-polish.md)                           | Page polish: fixed header, gliding boxes, leaderboard slip    | Partly superseded by 0063                         |
 | [0041](0041-round-window-on-wide-screens.md)          | Capital and flag rounds: a window in the middle, plain flags  | Accepted                                          |
 | [0042](0042-finer-map-shapes.md)                      | Finer map shapes from 1:10m, loaded per country when zoomed   | Partly superseded by 0043                         |
-| [0043](0043-round-the-world-map.md)                   | The map goes all the way round, on the Miller projection      | Accepted                                          |
+| [0043](0043-round-the-world-map.md)                   | The map goes all the way round, on the Miller projection      | Partly superseded by 0081                         |
 | [0044](0044-fill-the-map.md)                          | Fill the map: type every country until the map is full        | Partly superseded by 0054, 0076                   |
 | [0045](0045-logins-that-last.md)                      | Logins last 90 days without a visit, and outlast the browser  | Accepted                                          |
 | [0046](0046-fewer-leaderboards.md)                    | Fewer leaderboards, and a first page with the world's nine    | Partly superseded by 0063                         |
@@ -81,10 +81,11 @@ supersede it with a new one.
 | [0073](0073-smaller-font-files.md)                    | Font files with only the weights and widths the pages use     | Accepted                                          |
 | [0074](0074-one-list-of-games.md)                     | One list of games that every page reads                       | Accepted                                          |
 | [0075](0075-states-and-counties-board.md)             | The leaderboard of States and counties is for finding         | Accepted                                          |
-| [0076](0076-outlines.md)                              | Outlines: a country from its shape alone                      | Accepted                                          |
+| [0076](0076-outlines.md)                              | Outlines: a country from its shape alone                      | Partly superseded by 0081                         |
 | [0077](0077-a-to-z.md)                                | A to Z: collect the letters                                   | Accepted                                          |
 | [0078](0078-find-the-city.md)                         | Find the city: point at a city on the map                     | Accepted                                          |
 | [0079](0079-log-out-hides-the-round.md)               | Log out hides the player's unfinished round                   | Accepted                                          |
 | [0080](0080-overland.md)                              | Overland: travel by naming neighbouring countries             | Accepted                                          |
-| [0081](0081-no-http-3.md)                             | No HTTP/3 for now                                             | Accepted                                          |
+| [0081](0081-the-world-on-a-phone.md)                  | The whole world on a phone; two shapes after a wrong answer   | Accepted                                          |
 | [0082](0082-outlines-names-no-territories.md)         | Outlines names no territories on its start page               | Accepted                                          |
+| [0083](0083-no-http-3.md)                             | No HTTP/3 for now                                             | Accepted                                          |

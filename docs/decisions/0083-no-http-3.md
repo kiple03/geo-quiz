@@ -1,4 +1,4 @@
-# 0081. No HTTP/3 for now
+# 0083. No HTTP/3 for now
 
 - **Status:** Accepted. Adds to [ADR 0033](0033-hosting.md).
 - **Date:** 2026-12-28

@@ -4,7 +4,7 @@
 	# Nothing changes the configuration while Caddy runs.
 	admin off
 
-	# No HTTP/3: single connections got stuck without an answer (ADR 0081). Alt-Svc below makes
+	# No HTTP/3: single connections got stuck without an answer (ADR 0083). Alt-Svc below makes
 	# browsers forget that the site had it.
 	servers {
 		protocols h1 h2
