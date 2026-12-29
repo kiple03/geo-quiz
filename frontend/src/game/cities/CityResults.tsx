@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
+import { useAtlasSearch } from '../../app/atlasSearch';
 import { scrollToTop } from '../../app/pageScroll';
 import type { City } from '../../data/cities';
 import { countryName, requireDataset, type GameData } from '../../data/load';
@@ -13,6 +14,7 @@ import PageTitle from '../../ui/PageTitle';
 import ScaleBar from '../../ui/ScaleBar';
 import { pageTitle } from '../../ui/titles';
 import RegionPicker from '../RegionPicker';
+import { roundConfigFromSearch, roundSearchFor } from '../settings';
 import ResultsRow from '../results/ResultsRow';
 import '../results/results.css';
 import type { ShownCities } from '../shownResults';
@@ -29,7 +31,7 @@ import CityMap from './CityMap';
 import { isBetterScore, isFound, kmOf, scoreOf, segmentsOf } from './cityRound';
 import type { CityRound, CityScore } from './cityRound';
 import CitySaveNote from './CitySaveNote';
-import { ignoreHeldEnter } from './heldEnter';
+import { ignoreHeldEnter } from '../heldEnter';
 import { kmText, triesAndKm } from './kmText';
 import { useRegionOnMap } from './useRegionOnMap';
 
@@ -89,6 +91,9 @@ function CityResults({
   const onSaved = useCallback(() => setSavedAfter((performance.now() - shownAt) / 1000), [shownAt]);
   const newBest = savedAfter !== null && before !== undefined && isBetterScore(score, before);
   const [nextRegion, setNextRegion] = useState(region);
+  // This game has no territories: the home page keeps the setting it had.
+  const atlasSearch = useAtlasSearch();
+  const { territories } = roundConfigFromSearch('', new URLSearchParams(atlasSearch));
 
   // They open at the top; "Play again" has the focus all the same (ADR 0005).
   const playAgainRef = useRef<HTMLButtonElement>(null);
@@ -124,10 +129,6 @@ function CityResults({
             <span className="results-figure">
               <span className="results-figure-value">{score.tries}</span>
               <span className="results-figure-label">tries</span>
-            </span>
-            <span className="results-figure">
-              <span className="results-figure-value">{formatKm(score.km)}</span>
-              <span className="results-figure-label">km off in total</span>
             </span>
           </h2>
           <p className="results-meta note">
@@ -175,32 +176,39 @@ function CityResults({
             </div>
           </DegreeFrame>
         </div>
-        <ol ref={logRef} className="results-log" aria-label="Every city">
-          {cities.map((name, i) => {
-            const answer = answers[i];
-            const found = isFound(round, answer);
-            const { country } = byName.get(name)!;
-            return (
-              <ResultsRow
-                key={name}
-                index={i}
-                correct={found}
-                picture={<CountryFlag data={data} id={country} />}
-                figure={<span className="city-row-km">{kmText(kmOf(answer))}</span>}
-                active={active === i}
-                selected={selected === i}
-                onActive={setPointed}
-                onSelect={toggle}
-              >
-                {name}, <span className="city-row-country">{countryName(data, country)}</span>
-                <span className="results-row-answer note">
-                  {found ? `${ordinal(answer.guesses.length)} try` : 'Not found'}
-                  {answer.hinted && ', with the country shown'}
-                </span>
-              </ResultsRow>
-            );
-          })}
-        </ol>
+        <div>
+          <ol ref={logRef} className="results-log" aria-label="Every city">
+            {cities.map((name, i) => {
+              const answer = answers[i];
+              const found = isFound(round, answer);
+              const { country } = byName.get(name)!;
+              return (
+                <ResultsRow
+                  key={name}
+                  index={i}
+                  correct={found}
+                  picture={<CountryFlag data={data} id={country} />}
+                  figure={<span className="city-row-km">{kmText(kmOf(answer))}</span>}
+                  active={active === i}
+                  selected={selected === i}
+                  onActive={setPointed}
+                  onSelect={toggle}
+                >
+                  {name}, <span className="city-row-country">{countryName(data, country)}</span>
+                  <span className="results-row-answer note">
+                    {found ? `${ordinal(answer.guesses.length)} try` : 'Not found'}
+                    {answer.hinted && ', with the country shown'}
+                  </span>
+                </ResultsRow>
+              );
+            })}
+          </ol>
+          {/* A sum under the km; the heading says it too. */}
+          <p className="city-total" aria-hidden="true">
+            <span className="note">km off in total</span>
+            <strong>{kmText(score.km)}</strong>
+          </p>
+        </div>
       </div>
       <div className="results-foot">
         {choice !== 'custom' && (
@@ -242,6 +250,16 @@ function CityResults({
             }}
           >
             Change level
+          </Link>
+          {/* Back to the home page with the region picked above chosen, as in the other games. */}
+          <Link
+            className="button"
+            to={{
+              pathname: '/',
+              search: roundSearchFor({ regions: nextRegion ? [nextRegion] : [], territories }),
+            }}
+          >
+            Back to the atlas
           </Link>
         </div>
       </div>

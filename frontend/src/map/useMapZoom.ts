@@ -555,7 +555,18 @@ export function useMapZoom(
     return {
       zoomIn: () => zoomBy(BUTTON_ZOOM_STEP),
       zoomOut: () => zoomBy(1 / BUTTON_ZOOM_STEP),
-      reset: () => moveTo(() => homeViewRef.current),
+      reset: () =>
+        moveTo(() => {
+          // The home may have changed since it was measured.
+          homeViewRef.current = clampView(
+            behaviorRef.current!,
+            viewOf(homeRef.current, extentRef.current, width, height),
+            extentRef.current,
+            width,
+            height,
+          );
+          return homeViewRef.current;
+        }),
       nextQuestion: () =>
         moveTo(
           (t) => nextQuestionView(t, homeViewRef.current, extentRef.current, width, height, around),

@@ -3,6 +3,7 @@ import type { City, LonLat } from '../../data/cities';
 import { countryName, requireDataset, type GameData } from '../../data/load';
 import CountryFlag from '../../flags/CountryFlag';
 import { compassDirection } from '../../map/distance';
+import { PHONE_WORLD_STYLE, usePhoneWorld } from '../../map/phoneWorld';
 import DegreeFrame from '../../ui/DegreeFrame';
 import { focusInPlace } from '../../ui/focusInPlace';
 import ScaleBar from '../../ui/ScaleBar';
@@ -18,7 +19,7 @@ import {
   type CityRound,
 } from './cityRound';
 import { kmToCity } from './cityRules';
-import { ignoreHeldEnter } from './heldEnter';
+import { ignoreHeldEnter } from '../heldEnter';
 import { kmText } from './kmText';
 import { useRegionOnMap } from './useRegionOnMap';
 
@@ -45,6 +46,7 @@ function CityQuestion({ data, round, city, onGuess, onHint, onNext }: CityQuesti
   const last = guesses.at(-1);
   const [marker, setMarker] = useState<LonLat | null>(null);
   const { frame, inPlay } = useRegionOnMap(data, round.region);
+  const phoneWorld = usePhoneWorld(!frame);
 
   const guess = () => {
     if (!marker || answered) return;
@@ -126,7 +128,10 @@ function CityQuestion({ data, round, city, onGuess, onHint, onNext }: CityQuesti
           City {index + 1} of {cities.length}
         </p>
       </div>
-      <div className="map-click">
+      <div
+        className={`map-click${phoneWorld ? ' map-click--world' : ''}`}
+        style={phoneWorld && PHONE_WORLD_STYLE}
+      >
         <div className="game-prompt map-click-prompt">
           <span className="map-click-verb">
             Find
@@ -167,7 +172,7 @@ function CityQuestion({ data, round, city, onGuess, onHint, onNext }: CityQuesti
         <DegreeFrame className="map-click-frame">
           <CityMap
             world={requireDataset(data, 'world')}
-            homeArea={frame}
+            homeArea={frame ?? phoneWorld}
             question={index}
             inPlay={inPlay}
             shownCountry={answered ? { id: city.country, found } : undefined}

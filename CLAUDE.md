@@ -34,6 +34,7 @@ read the guide yourself first then.
 | `frontend/src/game/areas/`          | States and counties                                                       |
 | `frontend/src/game/letters/`        | A to Z                                                                    |
 | `frontend/src/game/cities/`         | Find the city                                                             |
+| `frontend/src/game/overland/`       | Overland                                                                  |
 | `frontend/src/map/`                 | The flat maps: zoom, detail, small countries, paper                       |
 | `frontend/src/screens/home/`        | The home page and the intro                                               |
 | `frontend/src/screens/leaderboard/` | The leaderboards                                                          |

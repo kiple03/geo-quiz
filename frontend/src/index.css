@@ -55,8 +55,9 @@
   /* Two more, so each region has its own (game/regions.ts, the home page's region book). */
   --tint-amber: light-dark(#eaad78, #7a5231);
   --tint-sky: light-dark(#a9c6dc, #3d5664);
-  /* A to Z's own: no region has it. */
+  /* A to Z's own, and Overland's: no region has them. */
   --tint-mint: light-dark(#a2ccba, #3e5a4e);
+  --tint-sand: light-dark(#c9ab85, #624f35);
 
   /* The tiles' tints, darker: the leaderboards' pictures and the player's own row (ADR 0063). */
   --rich-rose: light-dark(#cf8f76, #8f5c4b);

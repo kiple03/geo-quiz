@@ -2,6 +2,7 @@ import { AREAS_ID, AREAS_TITLE } from './areas/areaGames';
 import { CITIES_ID, CITIES_TITLE } from './cities/cityGames';
 import { FILL_ID, FILL_TITLE } from './fill/fillSettings';
 import { LETTERS_ID, LETTERS_TITLE } from './letters/letterGames';
+import { OVERLAND_ID, OVERLAND_TITLE } from './overland/overlandGames';
 import { capitalMode } from './modes/capital/mode';
 import { capitalCountryMode } from './modes/capital-country/mode';
 import { flagNameMode } from './modes/flag-name/mode';
@@ -19,7 +20,7 @@ import type { GameMode } from './modes/types';
  */
 
 /** The atlas tints (`--tint-*` in index.css), like countries on a political map. */
-export type Tint = 'rose' | 'ochre' | 'sage' | 'lilac' | 'amber' | 'sky' | 'mint' | 'pink';
+export type Tint = 'rose' | 'ochre' | 'sage' | 'lilac' | 'amber' | 'sky' | 'mint' | 'pink' | 'sand';
 
 /**
  * What a home tile's small drawing shows, for the region chosen on the home page (the
@@ -65,6 +66,8 @@ interface GameBase {
 interface RoundsGameEntry extends GameBase {
   picture: TilePicture;
   start: StartLayout;
+  /** `false`: the start page doesn't list the region's territories by name. */
+  namesTerritories?: false;
   /** The game's modes, the one its tile opens first. */
   modes: readonly [GameMode, ...GameMode[]];
 }
@@ -75,7 +78,7 @@ interface OwnGameEntry extends GameBase {
   page: string;
   /** Whether its pages are about a region of the world, in their URL as `?region=`. */
   regions: boolean;
-  /** On no leaderboard, and with no list of its games (ADRs 0077, 0078). */
+  /** On no leaderboard, and with no list of its games (ADRs 0077, 0078, 0080). */
   unranked?: true;
 }
 
@@ -127,6 +130,7 @@ const LIST = [
     tint: 'amber',
     picture: { kind: 'outline' },
     start: { kind: 'specimen' },
+    namesTerritories: false,
     modes: [outlineNameMode, outlinePickMode],
   },
   {
@@ -153,6 +157,15 @@ const LIST = [
     tint: 'pink',
     page: CITIES_ID,
     regions: true,
+    unranked: true,
+  },
+  {
+    id: 'overland',
+    title: OVERLAND_TITLE,
+    group: OTHER_MODES,
+    tint: 'sand',
+    page: OVERLAND_ID,
+    regions: false,
     unranked: true,
   },
 ] as const satisfies readonly (RoundsGameEntry | OwnGameEntry)[];

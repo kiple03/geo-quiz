@@ -121,6 +121,12 @@ jobs:
         if: failure()
         run: docker logs --tail 200 paper-globe-backend-1
 
+      - name: Show the web server's log
+        if: failure()
+        run: |
+          docker inspect --format '{{json .State}}' paper-globe-web-1
+          docker logs --tail 200 paper-globe-web-1
+
   # Puts main on the hosted site (ADR 0033, docs/hosting.md): builds the images, starts them
   # on the server, and goes back to the last version that worked if these don't. Off until
   # the repository variable DEPLOY_ENABLED is true. Runs on main wait for each other (the

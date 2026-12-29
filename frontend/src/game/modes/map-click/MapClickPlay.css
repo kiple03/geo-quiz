@@ -377,3 +377,38 @@
     max-height: max(38rem, 100vw + 14.5rem);
   }
 }
+
+/*
+ * The whole world on a phone (ADR 0081): the map from edge to edge, as high as the view it starts
+ * on (`map/phoneWorld.ts` sets the class and `--world-ratio`), and the feedback right under it.
+ */
+.app-main:has(.round .map-click--world) {
+  padding-inline: 0;
+}
+
+.game-screen:has(.round .map-click--world) .game-title-line {
+  margin-inline: var(--space-3);
+}
+
+.round-card:has(.map-click--world) {
+  margin-inline: 0;
+  border: 0;
+  outline: 0;
+}
+
+.game-screen .round-card:has(.map-click--world) .round-card-body {
+  padding: var(--space-1) var(--space-3) var(--space-3);
+}
+
+/* Stronger than Find the city's own rows (cities.css). */
+.round.round.round:has(.map-click--world) {
+  grid-template-rows: auto auto auto auto minmax(var(--feedback-room, 5.1rem), 1fr) auto;
+}
+
+.round .map-click--world .map-click-frame {
+  /* Lower on a low screen, where the rest takes 24rem, so Next is never below it. The frame's own
+     bars reach the edges (DegreeFrame's margin). */
+  height: min((100vw - 22px) / var(--world-ratio), max(11rem, 100svh - 24rem));
+  min-height: 0;
+  margin-inline: calc(11px - var(--space-3));
+}

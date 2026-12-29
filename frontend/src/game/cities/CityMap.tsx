@@ -32,6 +32,7 @@ import { ARROW_KEYS } from '../../map/keyboardNav';
 import { landOf } from '../../map/paper/land';
 import { inPixels } from '../../map/paper/sheet';
 import { usePaper } from '../../map/paper/usePaper';
+import { resetLabelOf } from '../../map/phoneWorld';
 import { useMapDetail } from '../../map/useMapDetail';
 import { useMapZoom, type MapView } from '../../map/useMapZoom';
 import { needsSecondCopy, nearestX, onFirstCopy, shortWay, unionBounds } from '../../map/wrap';
@@ -396,7 +397,7 @@ function CityMap({
         </>
       )}
       <ZoomButtons
-        resetLabel={homeArea ? 'Show the whole region' : 'Show the whole map'}
+        resetLabel={resetLabelOf(homeArea)}
         onZoomIn={zoom.zoomIn}
         onZoomOut={zoom.zoomOut}
         onReset={zoom.reset}
@@ -474,14 +475,26 @@ const Countries = memo(function Countries({
  */
 const Area = memo(function Area({ at, km, kind }: CityArea) {
   const d = circlePath(at, km);
-  return [-1, 0, 1, 2].map((copy) => (
-    <path
-      key={copy}
-      className={`city-area city-area--${kind}`}
-      d={d}
-      transform={`translate(${copy * MAP_WIDTH})`}
-    />
-  ));
+  const ref = useRef<SVGGElement>(null);
+  // Safari paints only a corner of a new path in the zoomed layer, but all of one that changes.
+  useLayoutEffect(() => {
+    for (const path of ref.current?.querySelectorAll('path') ?? []) {
+      path.getBoundingClientRect();
+      path.setAttribute('d', path.getAttribute('d') ?? '');
+    }
+  }, []);
+  return (
+    <g ref={ref}>
+      {[-1, 0, 1, 2].map((copy) => (
+        <path
+          key={copy}
+          className={`city-area city-area--${kind}`}
+          d={d}
+          transform={`translate(${copy * MAP_WIDTH})`}
+        />
+      ))}
+    </g>
+  );
 });
 
 /** In screen px; `update` puts it in its place. */

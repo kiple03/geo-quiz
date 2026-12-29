@@ -1,12 +1,14 @@
 import { freshVisit } from '../app/pageScroll';
 import type { FillPlace, SavedFill } from '../data/fillResults';
 import type { GlobeChanges } from '../data/progress';
+import type { JourneyLength } from '../data/overlandResults';
 import type { BoardPlace, SettingsBest } from '../data/rounds';
 import { sameCitySettings, type CitySettings } from './cities/cityGames';
 import type { CityRound, CityScore } from './cities/cityRound';
 import type { RoundConfig, RoundResult } from './engine/types';
 import type { FillGame, FillSettings } from './fill/fillGame';
 import { sameSettings as sameFillSettings } from './fill/fillSettings';
+import type { Journey } from './overland/journey';
 import { ownedBy, parseRoundResult, sameSettings } from './pendingRound';
 
 /**
@@ -48,7 +50,13 @@ export interface ShownCities extends Shown {
   saved?: true;
 }
 
-type ShownResults = ShownRound | ShownMap | ShownCities;
+export interface ShownJourney extends Shown {
+  kind: 'journey';
+  round: Journey;
+  saved?: true;
+}
+
+type ShownResults = ShownRound | ShownMap | ShownCities | ShownJourney;
 
 const KEY = 'geo-quiz.shownResults';
 /** Up when what is kept no longer reads the same, e.g. a place on a board that is gone. */
@@ -69,6 +77,9 @@ function read(): ShownResults | undefined {
     }
     if (value.kind === 'cities') {
       return Array.isArray(value.round?.answers) ? (value as ShownCities) : undefined;
+    }
+    if (value.kind === 'journey') {
+      return Array.isArray(value.round?.named) ? (value as ShownJourney) : undefined;
     }
     const { game } = value as Partial<ShownMap>;
     return Array.isArray(game?.found) ? (value as ShownMap) : undefined;
@@ -92,7 +103,7 @@ type ToKeep<T extends Shown> = Omit<T, 'entries' | 'saved'> & { entry: string };
 export function keepShownResults({
   entry,
   ...results
-}: ToKeep<ShownRound> | ToKeep<ShownMap> | ToKeep<ShownCities>) {
+}: ToKeep<ShownRound> | ToKeep<ShownMap> | ToKeep<ShownCities> | ToKeep<ShownJourney>) {
   shownHere = true;
   const old = read();
   const same = old?.id === results.id ? old : undefined;
@@ -100,7 +111,9 @@ export function keepShownResults({
     ...same,
     ...results,
     owner: results.owner ?? same?.owner,
-    before: results.before ?? same?.before,
+    before:
+      ('before' in results ? results.before : undefined) ??
+      (same && 'before' in same ? same.before : undefined),
     entries: [...new Set([...(same?.entries ?? []), entry])],
   } as ShownResults);
 }
@@ -140,6 +153,12 @@ export function shownMapAt(entry: string, settings: FillSettings, username: stri
 export function shownCitiesAt(entry: string, settings: CitySettings, username: string | undefined) {
   const shown = shownResultsAt(entry, username);
   return shown?.kind === 'cities' && sameCitySettings(shown.round, settings) ? shown : undefined;
+}
+
+/** A finished journey of Overland shown on this entry, of this length. */
+export function shownJourneyAt(entry: string, length: JourneyLength, username: string | undefined) {
+  const shown = shownResultsAt(entry, username);
+  return shown?.kind === 'journey' && shown.round.length === length ? shown : undefined;
 }
 
 /** Forgets the results: a new round began. */

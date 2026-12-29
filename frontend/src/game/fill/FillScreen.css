@@ -647,6 +647,13 @@
     margin: 0;
   }
 
+  /* As high as what it starts on (map/phoneWorld.ts, which has the same width). */
+  @media (max-width: 560px) {
+    .fill-game--world.fill-game--playing:not(.fill-game--typing) .fill-frame {
+      height: calc(100vw / var(--world-ratio));
+    }
+  }
+
   /* The map edge to edge, no bars. */
   .fill-frame .degree-frame-bars {
     display: none;

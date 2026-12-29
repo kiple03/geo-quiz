@@ -19,6 +19,15 @@ import {
 import { fillKeptAt } from '../game/fill/keptGame';
 import { useWaitingFill } from '../game/fill/useWaitingFill';
 import { findGameMode } from '../game/modes/registry';
+import {
+  countriesText,
+  lengthFrom,
+  OVERLAND_ID,
+  overlandSearchFor,
+  overlandTitleParts,
+} from '../game/overland/overlandGames';
+import { countOf } from '../game/overland/journey';
+import { useWaitingJourney } from '../game/overland/useWaitingJourney';
 import { sameSettings } from '../game/pendingRound';
 import { roundTitleParts } from '../game/roundTitle';
 import { gameIdOf, roundConfigFromSearch, roundSearchFor } from '../game/settings';
@@ -28,11 +37,11 @@ import './WaitingStrip.css';
 
 /** What waits, in words, and the way to it. */
 interface Waiting {
-  what: 'round' | 'map';
+  what: 'round' | 'map' | 'journey';
   title: string;
-  /** "question 4 of 10", "city 4 of 10", "12 of 47". */
+  /** "question 4 of 10", "city 4 of 10", "12 of 47", "3 countries". */
   at: string;
-  /** A round's progress; a map has no bar. */
+  /** A round's progress; a map or a journey has no bar. */
   segments?: ScaleSegment[];
   to: { pathname: string; search: string };
   /** Whether this is its own start page, which offers to go on with it. */
@@ -43,7 +52,7 @@ interface Waiting {
 const WITHOUT_STRIP = ['/play/:id', '/login', '/register'];
 
 /**
- * The strip under the header (ADR 0052): the round or map the player left unfinished, with
+ * The strip under the header (ADR 0052): the round, map or journey the player left unfinished, with
  * the way back to it, on every page but the play page, its own start page, and log in and
  * register. With several waiting it shows the one left last. Read on every render, like
  * `useWaitingRound`: what waits only changes on pages without the strip, or with a navigation.
@@ -78,11 +87,27 @@ function useWaiting(): Waiting | undefined {
   const round = useWaitingRound();
   const map = useWaitingFill();
   const cities = useWaitingCities();
+  const journey = useWaitingJourney();
   const start = matchPath('/games/:id', pathname)?.params.id;
   const params = new URLSearchParams(search);
 
-  const lastKept = Math.max(round?.keptAt ?? 0, map ? fillKeptAt() : 0);
-  if (cities && cities.keptAt >= lastKept) {
+  const lastKept = Math.max(
+    round?.keptAt ?? 0,
+    map ? fillKeptAt() : 0,
+    cities?.keptAt ?? 0,
+    journey?.keptAt ?? 0,
+  );
+  if (journey?.keptAt === lastKept) {
+    const { length } = journey.round;
+    return {
+      what: 'journey',
+      title: overlandTitleParts(length).join(' · '),
+      at: countriesText(countOf(journey.round)),
+      to: { pathname: `/play/${OVERLAND_ID}`, search: overlandSearchFor(length) },
+      onItsStart: start === OVERLAND_ID && length === lengthFrom(params),
+    };
+  }
+  if (cities?.keptAt === lastKept) {
     const { round: left } = cities;
     return {
       what: 'round',

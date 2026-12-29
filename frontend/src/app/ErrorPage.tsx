@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
 import { CITIES_ID, citySettingsFrom, sameCitySettings } from '../game/cities/cityGames';
 import { useWaitingCities } from '../game/cities/useWaitingCities';
+import { lengthFrom, OVERLAND_ID } from '../game/overland/overlandGames';
+import { useWaitingJourney } from '../game/overland/useWaitingJourney';
 import { sameSettings } from '../game/pendingRound';
 import { roundConfigFromSearch } from '../game/settings';
 import { useWaitingRound } from '../game/useWaitingRound';
@@ -40,14 +42,19 @@ function ErrorPage({ error }: ErrorPageProps) {
   // trying again shows that page or starts another round.
   const round = useWaitingRound();
   const cities = useWaitingCities()?.round;
+  const journey = useWaitingJourney()?.round;
   const id = matchPath('/play/:modeId', pathname)?.params.modeId;
   const params = new URLSearchParams(search);
-  const roundKept =
-    id === CITIES_ID
-      ? cities !== undefined && sameCitySettings(cities, citySettingsFrom(params))
-      : round !== undefined &&
-        id !== undefined &&
-        sameSettings(round.state.config, roundConfigFromSearch(id, params));
+  const isKept = () => {
+    if (id === undefined) return false;
+    if (id === CITIES_ID) {
+      return cities !== undefined && sameCitySettings(cities, citySettingsFrom(params));
+    }
+    if (id === OVERLAND_ID) return journey?.length === lengthFrom(params);
+    return (
+      round !== undefined && sameSettings(round.state.config, roundConfigFromSearch(id, params))
+    );
+  };
 
   useEffect(() => {
     heading.current?.focus();
@@ -65,7 +72,11 @@ function ErrorPage({ error }: ErrorPageProps) {
       <DegreeFrame className="error-page-plate">
         <Wreck />
       </DegreeFrame>
-      {roundKept && <p>Your round is kept: trying again goes on with it.</p>}
+      {isKept() && (
+        <p>
+          Your {id === OVERLAND_ID ? 'journey' : 'round'} is kept: trying again goes on with it.
+        </p>
+      )}
       <div className="error-page-actions">
         <button type="button" className="button button--primary" onClick={reloadPage}>
           <span aria-hidden="true">↻&nbsp;</span>Try again

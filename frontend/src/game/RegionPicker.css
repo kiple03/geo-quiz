@@ -67,7 +67,8 @@
 @media (max-width: 37.5rem) {
   .region-chips {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* The first column is wider, for "Whole world". */
+    grid-template-columns: 1.3fr 1fr 1fr;
     gap: 0.4rem;
   }
 
@@ -94,10 +95,6 @@
 
 /* The narrowest phones: "Whole world" still fits its chip. */
 @media (max-width: 23.4rem) {
-  .region-chips {
-    grid-template-columns: 1.3fr 1fr 1fr;
-  }
-
   .region-chip {
     gap: 0.2rem;
     padding: 0 0.2rem;

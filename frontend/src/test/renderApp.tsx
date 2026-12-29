@@ -19,6 +19,8 @@ import { LeaderboardsApiContext } from '../data/leaderboardsContext';
 import type { LetterResultsApi } from '../data/letterResults';
 import { LetterResultsApiContext } from '../data/letterResultsContext';
 import type { DatasetLoaders } from '../data/load';
+import type { OverlandResultsApi } from '../data/overlandResults';
+import { OverlandResultsApiContext } from '../data/overlandResultsContext';
 import type { PlayersApi } from '../data/players';
 import { PlayersApiContext } from '../data/playersContext';
 import type { ProgressApi } from '../data/progress';
@@ -37,6 +39,7 @@ import {
   fixtureAreaLoaders,
   fakeAuthApi,
   fakeCityResultsApi,
+  fakeOverlandResultsApi,
   fakeFillResultsApi,
   fakeLeaderboardsApi,
   fakeLetterResultsApi,
@@ -68,6 +71,8 @@ interface RenderAppOptions {
   letterResults?: Partial<LetterResultsApi>;
   /** Replaces some calls of Find the city; by default saving works. */
   cityResults?: Partial<CityResultsApi>;
+  /** Replaces some calls of Overland; by default saving works. */
+  overlandResults?: Partial<OverlandResultsApi>;
   /** Replaces the player's globe; by default nothing is found yet. */
   progress?: Partial<ProgressApi>;
   /** Replaces other players' pages; by default there is no player. */
@@ -96,6 +101,7 @@ export function renderApp(
     areaResults,
     letterResults,
     cityResults,
+    overlandResults,
     progress,
     players,
     statistics,
@@ -124,10 +130,14 @@ export function renderApp(
                               <CityResultsApiContext
                                 value={{ ...fakeCityResultsApi(), ...cityResults }}
                               >
-                                <MemoryRouter initialEntries={[path]}>
-                                  <App />
-                                  {beside}
-                                </MemoryRouter>
+                                <OverlandResultsApiContext
+                                  value={{ ...fakeOverlandResultsApi(), ...overlandResults }}
+                                >
+                                  <MemoryRouter initialEntries={[path]}>
+                                    <App />
+                                    {beside}
+                                  </MemoryRouter>
+                                </OverlandResultsApiContext>
                               </CityResultsApiContext>
                             </LetterResultsApiContext>
                           </StatisticsApiContext>

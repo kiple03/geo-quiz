@@ -1,0 +1,669 @@
+/*
+ * Overland's pages (ADR 0080). The journey is laid out by Fill the map's FillScreen.css, with a
+ * row more for its two ends; the results by results.css.
+ */
+
+/* The start screen: "Set off" under the best. */
+.start-screen.tint-sand .start-foot {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--space-4);
+}
+
+.overland-between {
+  margin: var(--space-2) 0 0;
+}
+
+/* The two ends, with an arrow between them. */
+.overland-ends {
+  grid-area: ends;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.7rem;
+  margin: var(--space-4) 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.overland-ends span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.overland-ends .flag {
+  width: auto;
+  height: 1em;
+  margin: 0;
+}
+
+.overland-ends svg {
+  width: 34px;
+  height: 12px;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+/* On one line while playing: `JourneyEnds` makes long names smaller (`--fit`). */
+.overland-ends--labelled {
+  flex-wrap: nowrap;
+  gap: 0.6em;
+  overflow: hidden;
+  font-size: calc(var(--ends-size, 1.15rem) * var(--fit, 1));
+  white-space: nowrap;
+}
+
+.overland-ends--labelled > span {
+  flex: none;
+}
+
+.overland-ends--labelled > svg {
+  flex: none;
+  width: 1.85em;
+  height: 0.65em;
+}
+
+/* Too long even so: each name on two lines of its own. */
+.overland-ends--labelled[data-breaks] > span {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: normal;
+}
+
+.overland-ends--labelled .flag {
+  flex: none;
+}
+
+/* "Start" and "Goal" over the names. */
+.overland-ends--labelled > :is(span, svg) {
+  position: relative;
+  margin-top: 15px;
+}
+
+.overland-ends small {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  color: var(--color-muted);
+  font-family: var(--font-text);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 15px;
+  text-transform: uppercase;
+}
+
+.overland-ends .overland-goal-word {
+  color: var(--color-red);
+}
+
+/* Travelling. */
+.overland-game {
+  grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head map'
+    'ends map'
+    'score map'
+    'field map'
+    'message map'
+    'regions map'
+    'actions map';
+}
+
+.overland-count {
+  margin-left: 0.7rem;
+}
+
+.overland-message--wrong {
+  color: var(--color-red);
+}
+
+/* The flags of the countries named; a wrong one is crossed out. */
+.overland-named {
+  --flag-width: 36px;
+  --flag-height: 27px;
+
+  grid-area: regions;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: var(--flag-height);
+  max-height: 100%;
+  margin: 2px 0 0;
+  /* Room for the "+1" outside a flag. */
+  padding: 6px 4px 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.overland-named li {
+  position: relative;
+  display: grid;
+  flex: 0 1 var(--flag-width);
+  place-items: center;
+  width: var(--flag-width);
+  min-width: 0;
+  height: var(--flag-height);
+}
+
+.overland-named .flag {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  margin: 0;
+}
+
+.overland-named--wrong .flag {
+  opacity: 0.4;
+}
+
+.overland-named--wrong::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 1.3px),
+    var(--color-red) calc(50% - 1.3px) calc(50% + 1.3px),
+    transparent calc(50% + 1.3px)
+  );
+}
+
+/* Shown to the player, for one more. */
+.overland-named--shown::after {
+  content: '+1';
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--color-red);
+  color: var(--color-paper);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 14px;
+}
+
+.overland-game .fill-actions:not(:has(.fill-give-up-ask)) {
+  display: flex;
+  gap: 8px;
+}
+
+.overland-game .fill-actions > .button {
+  flex: 1 1 auto;
+  width: auto;
+  padding-inline: 0.6rem;
+  white-space: nowrap;
+}
+
+.overland-show b {
+  margin-left: 0.2rem;
+  color: var(--color-red);
+}
+
+/* The results. */
+.round-map-box .overland-map {
+  position: absolute;
+  inset: 0;
+}
+
+.overland-results .overland-ends {
+  gap: 0.4rem 0.6em;
+  font-size: clamp(1.1rem, 0.8rem + 1.3vw, 1.7rem);
+}
+
+.overland-results .overland-ends svg {
+  width: 1.9em;
+  height: 0.7em;
+}
+
+/* The time beside the two ends. */
+.overland-ends-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.2rem;
+  margin-top: var(--space-4);
+}
+
+.overland-ends-line .overland-ends {
+  margin: 0;
+}
+
+.overland-ends-line > .figure {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* The player's count over the best possible, a hatched block for each country. */
+.overland-results h2:has(.overland-bars) {
+  margin: 0;
+}
+
+.overland-bars {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+  max-width: 36rem;
+  margin-top: var(--space-2);
+}
+
+.overland-bar-name {
+  font-family: var(--font-letter);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.overland-bar-count {
+  font-family: var(--font-text);
+  font-size: 2rem;
+  font-stretch: var(--figure-stretch);
+  font-weight: var(--figure-weight);
+  line-height: 1;
+}
+
+.overland-bar-count--best {
+  color: var(--color-ok);
+}
+
+.overland-blocks {
+  display: grid;
+  grid-template-columns: repeat(var(--across), minmax(0, 2.75rem));
+  gap: 2px 1px;
+}
+
+.overland-block {
+  width: 100%;
+  overflow: visible;
+}
+
+.overland-block--mine {
+  --block-hatch: light-dark(#a67c4b, #b8915f);
+}
+
+.overland-block--extra {
+  --block-hatch: var(--color-red);
+  --block-line: var(--color-red);
+}
+
+.overland-block--best {
+  --block-hatch: var(--color-ok);
+}
+
+.overland-block path {
+  fill: none;
+  stroke: var(--block-hatch);
+  stroke-width: 1.4;
+}
+
+.overland-block .overland-block-line {
+  stroke: var(--block-line, var(--color-ink));
+}
+
+/* A rubber stamp, pressed on a little askew. */
+.overland-stamp {
+  --ink-line: var(--color-red);
+  --ink-fill: transparent;
+
+  width: fit-content;
+  margin: var(--space-4) 0 0 0.3rem;
+  padding: 5px;
+  transform: rotate(-3deg);
+  color: var(--color-red);
+  font-family: var(--font-letter);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.overland-stamp > span {
+  display: block;
+  padding: 0.4rem 0.9rem;
+}
+
+.overland-results .round-map {
+  flex-direction: column;
+}
+
+.overland-results :is(.overland-tabs, .overland-steps) button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.overland-results :is(.overland-tabs, .overland-steps) button:focus-visible {
+  outline: 2px solid var(--color-red);
+  outline-offset: 2px;
+}
+
+/* Which route the map shows; a perfect one is green there. */
+.overland-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-bottom: var(--space-3);
+}
+
+.overland-results .overland-tabs button {
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.overland-results .overland-tabs button[aria-pressed='true'] {
+  --ink-fill: var(--color-ink);
+
+  color: var(--color-paper);
+}
+
+.overland-results .overland-tabs button:last-child[aria-pressed='true'] {
+  --ink-fill: var(--color-ok);
+}
+
+/* The perfect routes in one: the countries to choose from at each step, those on the map marked. */
+.overland-steps {
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid var(--color-frame);
+  list-style: none;
+}
+
+.overland-steps li {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.overland-step-number {
+  flex: none;
+  width: 1.5rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 2.4rem;
+  text-align: right;
+}
+
+.overland-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+}
+
+.overland-results .overland-steps button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.4rem;
+  padding: 0 0.5rem;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius);
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.overland-results .overland-steps button[aria-pressed='true'] {
+  border-color: var(--color-ok);
+  color: var(--color-ink);
+}
+
+.overland-steps .flag {
+  width: auto;
+  height: 0.95em;
+  margin: 0;
+}
+
+/*
+ * A phone upright: the field under the map, as the keyboard comes up from below. The same with it
+ * open, but for the line with "Give up". All but the map has a fixed height, so nothing moves.
+ */
+@media (max-width: 560px), (max-width: 760px) and (min-height: 500.02px) {
+  .overland-game {
+    grid-template-areas:
+      'ends ends'
+      'map map'
+      'message message'
+      'regions score'
+      'field field'
+      'leave actions';
+  }
+
+  /* The map has the journey's name; "Leave journey" goes down to "Give up". */
+  .overland-game .fill-head {
+    display: contents;
+  }
+
+  .overland-game :is(.fill-title, .fill-area) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .overland-game .fill-leave {
+    grid-area: leave;
+    place-self: center start;
+    margin: var(--space-3) 12px 0;
+    white-space: nowrap;
+  }
+
+  .overland-game .overland-ends {
+    margin-top: 4px;
+  }
+
+  /* With its bars, outside its box. */
+  .overland-game .fill-frame {
+    height: max(200px, 100svh - var(--header-height) - 285px);
+    margin: 20px 23px 17px;
+  }
+
+  .overland-game .fill-frame .degree-frame-bars {
+    display: block;
+  }
+
+  .overland-game .fill-message {
+    height: 24px;
+    min-height: 0;
+    margin-block: 0;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 24px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .overland-named {
+    --flag-width: 30px;
+    --flag-height: 22px;
+
+    flex-wrap: nowrap;
+    place-self: center start;
+    justify-content: flex-end;
+    gap: 5px;
+    max-width: calc(100% - 24px);
+    margin-top: 0;
+    padding-top: 0;
+    /* The "+1" stands out above. */
+    overflow: clip visible;
+  }
+
+  /* No room for all: the newest stay in view. */
+  .overland-named li {
+    flex-shrink: 0;
+  }
+
+  .overland-game .fill-score {
+    align-items: baseline;
+    gap: 0.75rem;
+    margin: 0 12px 0 0;
+  }
+
+  .overland-game .fill-count {
+    white-space: nowrap;
+  }
+
+  .overland-game .fill-count-n {
+    font-size: 1.3rem;
+  }
+
+  .overland-game .overland-count {
+    margin-left: 0.3rem;
+    font-size: 0.8rem;
+  }
+
+  .overland-game .fill-clock {
+    font-size: 1.05rem;
+  }
+
+  .overland-game .fill-form {
+    margin-block: 8px 0;
+  }
+
+  .overland-game .fill-field {
+    height: 46px;
+  }
+
+  .overland-game .fill-actions {
+    /* Beside "Leave journey", and no reason to take room from the flags above. */
+    grid-area: leave / 1 / leave / -1;
+    justify-self: end;
+    margin-top: var(--space-3);
+  }
+
+  .overland-game:has(.fill-give-up-ask) .fill-leave {
+    display: none;
+  }
+
+  .overland-game .fill-actions:has(.fill-give-up-ask) {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    width: auto;
+  }
+
+  .overland-game.fill-game--typing {
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
+    grid-template-areas:
+      'ends ends'
+      'map map'
+      'message message'
+      'regions score'
+      'field field'
+      'actions actions';
+  }
+
+  /* Kept above the keyboard, or a stuck player would have to put it away to be shown a country. */
+  .overland-game.fill-game--typing .fill-actions {
+    display: flex;
+    grid-area: actions;
+    justify-self: stretch;
+    margin: 0 12px 8px;
+  }
+
+  .overland-game.fill-game--typing .fill-actions .button {
+    height: 36px;
+    min-height: 0;
+    padding-block: 0;
+    font-size: 0.875rem;
+  }
+
+  /* But not where the map would be left with next to nothing. */
+  .overland-game.fill-game--typing {
+    container: overland-typing / size;
+  }
+
+  @container overland-typing (height < 300px) {
+    .overland-game.fill-game--typing .fill-actions {
+      display: none;
+    }
+  }
+
+  .overland-game.fill-game--typing .fill-frame {
+    height: auto;
+    margin: 18px 13px 14px;
+  }
+
+  .overland-game.fill-game--typing .fill-score {
+    flex-direction: row;
+    margin: 0 12px 0 0;
+  }
+
+  .overland-game.fill-game--typing :is(.fill-title, .fill-area, .fill-leave) {
+    display: none;
+  }
+
+  .overland-game.fill-game--typing .fill-form {
+    margin: 6px 12px 8px;
+  }
+}
+
+/* "Leave journey" and the two buttons on one line of the smallest phones. */
+@media (max-width: 370px) {
+  .overland-game .fill-leave,
+  .overland-game .fill-actions > .button {
+    font-size: 0.8rem;
+  }
+
+  .overland-game .fill-actions > .button {
+    padding-inline: 0.4rem;
+  }
+}
+
+/* A phone held sideways. */
+@media (min-width: 561px) and (max-height: 500px) {
+  .overland-game {
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'ends map'
+      'field map'
+      'message map'
+      'regions map'
+      'actions map';
+  }
+
+  .overland-game .overland-ends {
+    --ends-size: 0.95rem;
+
+    margin: 0 0 4px;
+  }
+
+  /* No height for the buttons above the keyboard. */
+  .overland-game.fill-game--typing .fill-actions {
+    display: none;
+  }
+
+  /* Room for "12 countries" beside the field. */
+  .overland-game .fill-form {
+    margin-right: 122px;
+  }
+
+  .overland-game .overland-count {
+    margin-left: 0.35rem;
+  }
+
+  .overland-named {
+    --flag-width: 26px;
+    --flag-height: 19px;
+
+    gap: 5px;
+  }
+}

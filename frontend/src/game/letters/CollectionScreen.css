@@ -1,9 +1,15 @@
 /* The start page of A to Z (CollectionScreen.tsx), in the frame of the others (StartScreen.css). */
 .collection-title {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  justify-content: space-between;
   margin-bottom: 20px;
+}
+
+.collection-how {
+  grid-column: 1 / -1;
+  margin: 0.25rem 0 0;
+  color: var(--color-muted);
 }
 
 .collection > :not(.letter-book) {
