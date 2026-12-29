@@ -21,6 +21,14 @@
   }
 }
 
+/* The whole world on a phone (`phoneWorld.ts`): they would cover Central America, so they are
+   in the sea south of Africa. */
+[style*='--world-ratio'] .zoom-buttons {
+  flex-direction: row;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 .zoom-button {
   display: grid;
   place-items: center;

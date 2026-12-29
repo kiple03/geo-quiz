@@ -66,6 +66,8 @@ interface GameBase {
 interface RoundsGameEntry extends GameBase {
   picture: TilePicture;
   start: StartLayout;
+  /** `false`: the start page doesn't list the region's territories by name. */
+  namesTerritories?: false;
   /** The game's modes, the one its tile opens first. */
   modes: readonly [GameMode, ...GameMode[]];
 }
@@ -128,6 +130,7 @@ const LIST = [
     tint: 'amber',
     picture: { kind: 'outline' },
     start: { kind: 'specimen' },
+    namesTerritories: false,
     modes: [outlineNameMode, outlinePickMode],
   },
   {

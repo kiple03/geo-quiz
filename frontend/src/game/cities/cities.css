@@ -167,6 +167,11 @@
   height: 0.9em;
 }
 
+/* The whole world on a phone (MapClickPlay.css): two short lines at most. */
+.city-round {
+  --feedback-room: 1.6rem;
+}
+
 .city-buttons {
   gap: var(--space-2);
 }
@@ -208,6 +213,23 @@
 }
 
 .city-row-km {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Under the rows' km: the last column is the mark's. */
+.city-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0.6rem calc(var(--space-2) + 1.625rem + var(--space-3)) 0 var(--space-2);
+}
+
+.city-total strong {
+  font-stretch: var(--figure-stretch);
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -256,20 +278,4 @@
 
 .city-results .results-figure {
   align-content: start;
-}
-
-/* Three figures, the km of up to six digits, stay on one line within the sheet. */
-@media (max-width: 600px) {
-  .city-results .results-figures {
-    column-gap: 0.6rem;
-  }
-
-  .city-results .results-figure + .results-figure {
-    padding-left: 0.6rem;
-  }
-
-  .city-results .results-figure-value {
-    font-size: clamp(1.25rem, 7vw, 2.5rem);
-    white-space: nowrap;
-  }
 }
