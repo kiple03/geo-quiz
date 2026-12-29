@@ -14,6 +14,7 @@ import {
   longerThanPerfect,
   nameCountry,
   newJourney,
+  overseasOnly,
   shortestRoute,
   perfectSteps,
   routeBy,
@@ -62,6 +63,20 @@ describe('the borders of Overland', () => {
   it('leave out Spain and Morocco, which meet only at Ceuta and Melilla', () => {
     expect(borders.get('ESP')).not.toContain('MAR');
     expect(borders.get('MAR')).not.toContain('ESP');
+  });
+
+  it('tell of a border overseas, both ways, but only from what is reached', () => {
+    const why = (from: string, to: string, id: string, named = '') =>
+      overseasOnly(borders, journey(from, to, named), id);
+    expect(why('BRA', 'MEX', 'FRA')).toMatch('French Guiana');
+    expect(why('GUY', 'CHL', 'FRA', 'SUR')).toMatch('French Guiana');
+    expect(why('FRA', 'POL', 'BRA')).toMatch('French Guiana');
+    expect(why('PRT', 'DEU', 'MAR', 'ESP')).toMatch('Ceuta');
+    // Not reached, only the destination, or a border that does count.
+    expect(why('PRT', 'DEU', 'MAR')).toBeUndefined();
+    expect(why('COL', 'BRA', 'FRA')).toBeUndefined();
+    expect(why('PRT', 'DEU', 'FRA', 'ESP')).toBeUndefined();
+    expect(why('BRA', 'MEX', 'CHN')).toBeUndefined();
   });
 });
 

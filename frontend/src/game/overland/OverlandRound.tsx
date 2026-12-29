@@ -30,7 +30,7 @@ import {
 } from './overlandGames';
 import { useCountries } from './useCountries';
 import OverlandMap, { type CountryLook, type MapLine, type MarkedCountry } from './OverlandMap';
-import { legsTaken, lineOf, nameCountry, showCountry, type Borders } from './routes';
+import { legsTaken, lineOf, nameCountry, overseasOnly, showCountry, type Borders } from './routes';
 
 interface OverlandRoundProps {
   data: GameData;
@@ -109,6 +109,8 @@ function OverlandRound({ data, borders, journey, onChange }: OverlandRoundProps)
     const { id } = country;
     if (!country.isCountry) return say('free', `${country.name} is a territory`);
     if (reachedOf(journey).has(id)) return say('free', `You already have ${country.name}`);
+    const overseas = overseasOnly(borders, journey, id);
+    if (overseas) return say('free', overseas);
     const next = nameCountry(borders, journey, id);
     const mark = { id, key: keyRef.current++ };
     if (next.named.at(-1)!.ok) {

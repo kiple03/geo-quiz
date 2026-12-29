@@ -74,6 +74,7 @@ describe('Overland', () => {
     for (const [typed, answer] of [
       ['Spain', 'You already have Spain'],
       ['Germany', 'You already have Germany'],
+      ['Morocco', 'Ceuta and Melilla don’t count as a border'],
       ['Greenland', 'Greenland is a territory'],
       ['Atlantis', 'No country with that name'],
       ['Slovena', 'Close! It’s spelled Slovenia'],

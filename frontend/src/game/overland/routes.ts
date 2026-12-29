@@ -13,8 +13,14 @@ export const BETWEEN: Readonly<Record<JourneyLength, readonly [from: number, to:
 /** The countries each country borders by land. */
 export type Borders = ReadonlyMap<string, ReadonlySet<string>>;
 
-/** They meet only at Ceuta and Melilla. */
-const NOT_NEIGHBOURS = new Set(['ESP', 'MAR']);
+/** Countries that meet only at a part of one of them overseas, which doesn't count here. */
+const MEET_OVERSEAS: Readonly<Record<string, string>> = {
+  'BRA-FRA': 'French Guiana doesn’t count as a border',
+  'FRA-SUR': 'French Guiana doesn’t count as a border',
+  'ESP-MAR': 'Ceuta and Melilla don’t count as a border',
+};
+const meetOverseas = (a: string, b: string): string | undefined =>
+  MEET_OVERSEAS[[a, b].sort().join('-')];
 
 const known = new WeakMap<readonly Country[], Borders>();
 
@@ -28,7 +34,7 @@ export function bordersOf(countries: readonly Country[]): Borders {
   for (const { id, borders: others = [] } of countries) {
     for (const other of others) {
       if (!borders.has(id) || !borders.has(other)) continue;
-      if (NOT_NEIGHBOURS.has(id) && NOT_NEIGHBOURS.has(other)) continue;
+      if (meetOverseas(id, other)) continue;
       borders.get(id)!.add(other);
       borders.get(other)!.add(id);
     }
@@ -172,6 +178,18 @@ export function nameCountry(borders: Borders, journey: Journey, id: string): Jou
   const reached = reachedOf(journey);
   const ok = [...borders.get(id)!].some((other) => other !== journey.to && reached.has(other));
   return { ...journey, named: [...journey.named, { id, ok }] };
+}
+
+/**
+ * Why a country that would be wrong really does border what is reached, so naming it is free: a
+ * player who knows of French Guiana isn't wrong.
+ */
+export function overseasOnly(borders: Borders, journey: Journey, id: string): string | undefined {
+  if (nameCountry(borders, journey, id).named.at(-1)!.ok) return undefined;
+  return [...reachedOf(journey)]
+    .filter((other) => other !== journey.to)
+    .map((other) => meetOverseas(other, id))
+    .find(Boolean);
 }
 
 /**

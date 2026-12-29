@@ -26,7 +26,8 @@ by land by naming the countries on the way.
 - **The lengths** are the countries between the ends: Short 2 to 3, Medium 4 to 6, Long 7 to 10. The ends are at least 2,000 km²,
   to be seen on the map, and not in Oceania, where only one border is.
 - **The borders** are the dataset's, between countries only. Spain and Morocco don't count: they meet only at Ceuta and
-  Melilla, and with them most ways into Africa would go over the strait.
+  Melilla, and with them most ways into Africa would go over the strait. Nor do France and Brazil or Suriname, by French
+  Guiana. Naming one of these is free and says why: the player isn't wrong.
 - **The map** (`OverlandMap`) is blank land, as the hard map of Fill the map, on which the countries named appear with a
   straight line from capital to capital. The line is the way the player went, detours too, never a shorter one through the same countries. One that would lie on top of another bends. It goes round by Cabinda, Kaliningrad or Nakhchivan where two countries meet
   only there. It never zooms in on one country, and a huge end doesn't fill it.
