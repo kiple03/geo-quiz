@@ -13,8 +13,14 @@ export const BETWEEN: Readonly<Record<JourneyLength, readonly [from: number, to:
 /** The countries each country borders by land. */
 export type Borders = ReadonlyMap<string, ReadonlySet<string>>;
 
-/** They meet only at Ceuta and Melilla. */
-const NOT_NEIGHBOURS = new Set(['ESP', 'MAR']);
+/** Countries that meet only at a part of one of them overseas, which doesn't count here. */
+const MEET_OVERSEAS: Readonly<Record<string, string>> = {
+  'BRA-FRA': 'French Guiana doesn’t count as a border',
+  'FRA-SUR': 'French Guiana doesn’t count as a border',
+  'ESP-MAR': 'Ceuta and Melilla don’t count as a border',
+};
+const meetOverseas = (a: string, b: string): string | undefined =>
+  MEET_OVERSEAS[[a, b].sort().join('-')];
 
 const known = new WeakMap<readonly Country[], Borders>();
 
@@ -28,7 +34,7 @@ export function bordersOf(countries: readonly Country[]): Borders {
   for (const { id, borders: others = [] } of countries) {
     for (const other of others) {
       if (!borders.has(id) || !borders.has(other)) continue;
-      if (NOT_NEIGHBOURS.has(id) && NOT_NEIGHBOURS.has(other)) continue;
+      if (meetOverseas(id, other)) continue;
       borders.get(id)!.add(other);
       borders.get(other)!.add(id);
     }
@@ -149,32 +155,75 @@ function shuffled<T>(list: readonly T[], random: () => number): T[] {
     .map(({ item }) => item);
 }
 
-/** Whether a journey left earlier can still be made: the borders may have changed since. */
-export const fitsBorders = (borders: Borders, { from, to, perfect, named }: Journey): boolean =>
-  named.every(({ id }) => borders.has(id)) && stepsFrom(borders, from).get(to) === perfect + 1;
+/**
+ * Whether a journey left earlier can still be made just as it was: the borders, or the rule, may
+ * have changed since.
+ */
+export function fitsBorders(borders: Borders, journey: Journey): boolean {
+  const { from, to, perfect, named } = journey;
+  if (!named.every(({ id }) => borders.has(id))) return false;
+  if (stepsFrom(borders, from).get(to) !== perfect + 1) return false;
+  const again = named.reduce<Journey>((so, { id }) => nameCountry(borders, so, id), {
+    ...journey,
+    named: [],
+  });
+  return again.named.every(({ ok }, i) => ok === named[i].ok);
+}
 
 /**
  * The journey after naming a country not on the route yet: it is on it if it borders what is
- * reached, from either end.
+ * reached from the start. Bordering only the destination isn't enough.
  */
 export function nameCountry(borders: Borders, journey: Journey, id: string): Journey {
   const reached = reachedOf(journey);
-  const ok = [...borders.get(id)!].some((other) => reached.has(other));
+  const ok = [...borders.get(id)!].some((other) => other !== journey.to && reached.has(other));
   return { ...journey, named: [...journey.named, { id, ok }] };
+}
+
+/**
+ * Why a country that would be wrong really does border what is reached, so naming it is free: a
+ * player who knows of French Guiana isn't wrong.
+ */
+export function overseasOnly(borders: Borders, journey: Journey, id: string): string | undefined {
+  if (nameCountry(borders, journey, id).named.at(-1)!.ok) return undefined;
+  return [...reachedOf(journey)]
+    .filter((other) => other !== journey.to)
+    .map((other) => meetOverseas(other, id))
+    .find(Boolean);
+}
+
+/**
+ * The country to show a player who is stuck: the next one on a shortest way on from what they
+ * have reached. Of several, one on a perfect route, and one that goes on from the country named last.
+ */
+export function countryToShow(borders: Borders, journey: Journey): string {
+  const reached = reachedOf(journey);
+  const left = stepsFrom(borders, journey.to);
+  const perfect = new Set(perfectSteps(borders, journey.from, journey.to).flat());
+  return [...reached]
+    .filter((id) => id !== journey.to)
+    .reverse()
+    .flatMap((id) => [...borders.get(id)!])
+    .filter((id) => !reached.has(id))
+    .reduce((best, id) => {
+      const nearer = left.get(best)! - left.get(id)! || +perfect.has(id) - +perfect.has(best);
+      return nearer > 0 ? id : best;
+    });
+}
+
+/** The journey after showing them that country. */
+export function showCountry(borders: Borders, journey: Journey): Journey {
+  const shown = { id: countryToShow(borders, journey), ok: true, shown: true as const };
+  return { ...journey, named: [...journey.named, shown] };
 }
 
 /** How many countries the player's route has more than a perfect one, detours too. */
 export const longerThanPerfect = ({ named, perfect }: Journey): number =>
   named.filter(({ ok }) => ok).length - perfect;
 
-/**
- * Whether every country named is on a perfect route, also the ones that didn't border yet: then
- * it was only named too early, and the player's route can still be perfect.
- */
-export function onlyPerfectNamed(borders: Borders, { from, to, named }: Journey): boolean {
-  const perfect = new Set(perfectSteps(borders, from, to).flat());
-  return named.every(({ id }) => perfect.has(id));
-}
+/** Whether a country that didn't border was only named too early: it is on the way, or could be. */
+export const isEarly = (id: string, reached: ReadonlySet<string>, perfect: ReadonlySet<string>) =>
+  reached.has(id) || perfect.has(id);
 
 /** The player's own way from end to end, once there is one. */
 export const lineOf = (borders: Borders, journey: Journey): string[] | undefined =>
@@ -188,35 +237,22 @@ export const legsOf = (route: readonly string[]): Leg[] =>
 
 /**
  * The way the player went, detours too: to every country named from the neighbour named last
- * before it, and on to the other end's part once they meet. So a leg never changes as more
+ * before it, and on to the destination from the last. So a leg never changes as more
  * countries are named, and no shorter way is shown than the one taken.
  */
 export function legsTaken(borders: Borders, { from, to, named }: Journey): Leg[] {
   const legs: Leg[] = [];
-  // What is reached from each end, in the order it was named.
-  let parts = [[from], [to]];
+  const reached = [from];
   for (const { id, ok } of named) {
     if (!ok) continue;
     const near = borders.get(id)!;
-    const joined = parts.filter((part) => part.some((other) => near.has(other)));
-    for (const part of joined) legs.push([part.findLast((other) => near.has(other))!, id]);
-    parts = [...parts.filter((part) => !joined.includes(part)), [...joined.flat(), id]];
+    legs.push([reached.findLast((other) => near.has(other))!, id]);
+    if (near.has(to)) legs.push([id, to]);
+    reached.push(id);
   }
   return legs;
 }
 
-/** How many countries are still missing between the two ends. */
-export function countriesLeft(borders: Borders, journey: Journey): number {
-  const reached = reachedOf(journey);
-  const missing = new Map([[journey.from, 0]]);
-  const queue = [journey.from];
-  for (const at of queue) {
-    for (const next of borders.get(at)!) {
-      const n = missing.get(at)! + (reached.has(next) ? 0 : 1);
-      if (n >= (missing.get(next) ?? Infinity)) continue;
-      missing.set(next, n);
-      queue.push(next);
-    }
-  }
-  return missing.get(journey.to)!;
-}
+/** How many countries are still missing on the shortest way on. */
+export const countriesLeft = (borders: Borders, journey: Journey): number =>
+  stepsFrom(borders, journey.to).get(countryToShow(borders, journey))!;

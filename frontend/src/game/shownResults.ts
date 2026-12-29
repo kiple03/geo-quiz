@@ -1,7 +1,7 @@
 import { freshVisit } from '../app/pageScroll';
 import type { FillPlace, SavedFill } from '../data/fillResults';
 import type { GlobeChanges } from '../data/progress';
-import type { JourneyLength, JourneyScore } from '../data/overlandResults';
+import type { JourneyLength } from '../data/overlandResults';
 import type { BoardPlace, SettingsBest } from '../data/rounds';
 import { sameCitySettings, type CitySettings } from './cities/cityGames';
 import type { CityRound, CityScore } from './cities/cityRound';
@@ -53,7 +53,6 @@ export interface ShownCities extends Shown {
 export interface ShownJourney extends Shown {
   kind: 'journey';
   round: Journey;
-  before?: JourneyScore;
   saved?: true;
 }
 
@@ -112,7 +111,9 @@ export function keepShownResults({
     ...same,
     ...results,
     owner: results.owner ?? same?.owner,
-    before: results.before ?? same?.before,
+    before:
+      ('before' in results ? results.before : undefined) ??
+      (same && 'before' in same ? same.before : undefined),
     entries: [...new Set([...(same?.entries ?? []), entry])],
   } as ShownResults);
 }

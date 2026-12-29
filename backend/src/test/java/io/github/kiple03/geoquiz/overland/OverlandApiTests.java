@@ -40,10 +40,26 @@ class OverlandApiTests {
   }
 
   private Response save(String length, String from, String to, long ms, String... named) {
+    return save(length, from, to, ms, 0, named);
+  }
+
+  private Response save(
+      String length, String from, String to, long ms, int shown, String... named) {
     return browser.post(
         MINE,
         Map.of(
-            "length", length, "from", from, "to", to, "named", List.of(named), "durationMs", ms));
+            "length",
+            length,
+            "from",
+            from,
+            "to",
+            to,
+            "named",
+            List.of(named),
+            "shown",
+            shown,
+            "durationMs",
+            ms));
   }
 
   private Response toGermany(long ms, String... named) {
@@ -84,9 +100,22 @@ class OverlandApiTests {
   }
 
   @Test
-  void canBeBuiltFromBothEnds() {
-    // France borders Germany, the destination.
-    assertThat(bestsIn(toGermany(5000, "FRA", "ESP"))).containsExactly("short 0 extra in 5000");
+  void growsFromTheStartOnly() {
+    // France borders Germany, the destination, but nothing reached from Portugal yet.
+    assertThat(toGermany(5000, "FRA", "ESP").status()).isEqualTo(400);
+    assertThat(bestsIn(toGermany(5000, "FRA", "ESP", "FRA")))
+        .containsExactly("short 1 extra in 5000");
+  }
+
+  @Test
+  void countsOneExtraForEachCountryShown() {
+    assertThat(bestsIn(save("short", "PRT", "DEU", 5000, 2, "ESP", "EGY", "FRA")))
+        .containsExactly("short 3 extra in 5000");
+    assertThat(bestsIn(save("short", "PRT", "DEU", 5000, 1, "ESP", "FRA")))
+        .containsExactly("short 1 extra in 5000");
+    // Egypt isn't on the route, so it can't have been shown.
+    assertThat(save("short", "PRT", "DEU", 5000, 3, "ESP", "EGY", "FRA").status()).isEqualTo(400);
+    assertThat(save("short", "PRT", "DEU", 5000, -1, "ESP", "FRA").status()).isEqualTo(400);
   }
 
   @Test

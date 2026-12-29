@@ -76,7 +76,10 @@ class OverlandService {
     }
   }
 
-  /** Makes the journey again, and counts the countries named over those of a perfect route. */
+  /**
+   * Makes the journey again, and counts the countries named over those of a perfect route. One that
+   * was shown to the player counts twice.
+   */
   private int extraOf(SaveJourneyRequest journey) {
     Map<String, String> problems = new LinkedHashMap<>();
     Optional<JourneyLength> length = JourneyLength.of(journey.length());
@@ -90,21 +93,27 @@ class OverlandService {
       throw new InvalidFieldsException(Map.of("to", "is not that far by land"));
     }
 
-    Set<String> reached = new HashSet<>(Set.of(journey.from(), journey.to()));
+    // The route only grows from the start: bordering the destination isn't enough.
+    Set<String> reached = new HashSet<>(Set.of(journey.from()));
     boolean arrived = false;
     for (int i = 0; i < journey.named().size(); i++) {
       String id = journey.named().get(i);
       String field = "named[" + i + "]";
       if (!borders.isCountry(id)) problems.put(field, "is not a country");
       else if (arrived) problems.put(field, "comes after the end");
-      else if (reached.contains(id)) problems.put(field, "is on the route already");
+      else if (reached.contains(id) || id.equals(journey.to()))
+        problems.put(field, "is on the route already");
       if (!problems.isEmpty()) throw new InvalidFieldsException(problems);
       // One that borders nothing reached so far only counts against the player.
       if (borders.of(id).stream().noneMatch(reached::contains)) continue;
       reached.add(id);
-      arrived = borders.between(journey.from(), journey.to(), reached).isPresent();
+      arrived = borders.of(id).contains(journey.to());
     }
     if (!arrived) throw new InvalidFieldsException(Map.of("named", "stop too early"));
-    return journey.named().size() - perfect.getAsInt();
+    // Only a country on the route is ever shown, and the start isn't one named.
+    if (journey.shown() > reached.size() - 1) {
+      throw new InvalidFieldsException(Map.of("shown", "is more than there are on the route"));
+    }
+    return journey.named().size() + journey.shown() - perfect.getAsInt();
   }
 }

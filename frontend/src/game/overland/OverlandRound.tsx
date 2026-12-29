@@ -18,7 +18,8 @@ import { nameIndex, newFillGame, playingMs, readClose, readTyped } from '../fill
 import { formatFillClock } from '../fill/fillSettings';
 import { useTypingRoom } from '../fill/useTypingRoom';
 import { clipTyped, TYPED_MAX_LENGTH } from '../typing/typedKey';
-import { endJourney, reachedOf, type Journey } from './journey';
+import { ignoreHeldEnter } from '../heldEnter';
+import { countOf, endJourney, reachedOf, type Journey } from './journey';
 import JourneyEnds from './JourneyEnds';
 import {
   countriesText,
@@ -29,7 +30,7 @@ import {
 } from './overlandGames';
 import { useCountries } from './useCountries';
 import OverlandMap, { type CountryLook, type MapLine, type MarkedCountry } from './OverlandMap';
-import { legsTaken, lineOf, nameCountry, type Borders } from './routes';
+import { legsTaken, lineOf, nameCountry, overseasOnly, showCountry, type Borders } from './routes';
 
 interface OverlandRoundProps {
   data: GameData;
@@ -75,6 +76,7 @@ function JourneyClock({ journey }: { journey: Journey }) {
 function OverlandRound({ data, borders, journey, onChange }: OverlandRoundProps) {
   const { from, to, named, length } = journey;
   const over = journey.end !== undefined;
+  const count = countOf(journey);
   const index = useMemo(() => nameIndex(data.countries, null), [data.countries]);
   const { capitalOf, nameOf } = useCountries(data);
   const [text, setText] = useState('');
@@ -100,10 +102,15 @@ function OverlandRound({ data, borders, journey, onChange }: OverlandRoundProps)
   const say = (kind: Message['kind'], words: string) =>
     setMessage({ kind, text: words, key: keyRef.current++ });
 
+  const goOn = (next: Journey) =>
+    onChange(lineOf(borders, next) ? endJourney(next, 'arrived', Date.now()) : next);
+
   const name = (country: Country) => {
     const { id } = country;
     if (!country.isCountry) return say('free', `${country.name} is a territory`);
     if (reachedOf(journey).has(id)) return say('free', `You already have ${country.name}`);
+    const overseas = overseasOnly(borders, journey, id);
+    if (overseas) return say('free', overseas);
     const next = nameCountry(borders, journey, id);
     const mark = { id, key: keyRef.current++ };
     if (next.named.at(-1)!.ok) {
@@ -114,7 +121,19 @@ function OverlandRound({ data, borders, journey, onChange }: OverlandRoundProps)
       setWrong(mark);
       say('wrong', `✗ ${country.name} doesn’t border your route`);
     }
-    onChange(lineOf(borders, next) ? endJourney(next, 'arrived', Date.now()) : next);
+    goOn(next);
+  };
+
+  /** Shows a country on the way, for one extra. */
+  const show = (event: MouseEvent) => {
+    // A double click asks once.
+    if (over || event.detail > 1) return;
+    const next = showCountry(borders, journey);
+    const { id } = next.named.at(-1)!;
+    setLatest({ id, key: keyRef.current++ });
+    setWrong(undefined);
+    say('ok', `${nameOf(id)}, shown for 1 extra`);
+    goOn(next);
   };
 
   const handleSubmit = (event: FormEvent) => {
@@ -177,12 +196,12 @@ function OverlandRound({ data, borders, journey, onChange }: OverlandRoundProps)
           Leave journey
         </Link>
       </header>
-      <JourneyEnds from={from} to={to} nameOf={nameOf} />
+      <JourneyEnds from={from} to={to} nameOf={nameOf} labelled />
       <div className="fill-score">
         <p className="fill-count figure">
-          <span className="fill-count-n">{named.length}</span>
+          <span className="fill-count-n">{count}</span>
           <span className="fill-count-of overland-count">
-            {named.length === 1 ? 'country' : 'countries'}
+            {count === 1 ? 'country' : 'countries'}
           </span>
         </p>
         <JourneyClock journey={journey} />
@@ -236,16 +255,23 @@ function OverlandRound({ data, borders, journey, onChange }: OverlandRoundProps)
           <span key={message.key} className={`fill-message-text overland-message--${message.kind}`}>
             {message.text}
             {(message.kind === 'ok' || message.kind === 'wrong') && (
-              <span className="visually-hidden">. {countriesText(named.length)} named.</span>
+              <span className="visually-hidden">. {countriesText(count)} so far.</span>
             )}
           </span>
         )}
       </p>
       {/* Nothing says how many a perfect route has. */}
       <ul className="overland-named" aria-label="Countries named">
-        {named.map(({ id, ok }, i) => (
-          <li key={i} className={ok ? undefined : 'overland-named--wrong'} title={nameOf(id)}>
-            <FlagImage id={id} alt={`${nameOf(id)}${ok ? '' : ', not on your route'}`} />
+        {named.map(({ id, ok, shown }, i) => (
+          <li
+            key={i}
+            className={shown ? 'overland-named--shown' : ok ? undefined : 'overland-named--wrong'}
+            title={nameOf(id)}
+          >
+            <FlagImage
+              id={id}
+              alt={`${nameOf(id)}${shown ? ', shown for 1 extra' : ok ? '' : ', not on your route'}`}
+            />
           </li>
         ))}
       </ul>
@@ -273,13 +299,26 @@ function OverlandRound({ data, borders, journey, onChange }: OverlandRoundProps)
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            className="button fill-give-up"
-            onClick={() => setAskingGiveUp(true)}
-          >
-            Give up
-          </button>
+          <>
+            <button
+              type="button"
+              className="button overland-show"
+              // The focus stays where it is, so a phone's keyboard neither opens nor closes.
+              onPointerDown={(event) => event.preventDefault()}
+              onMouseDown={(event) => event.preventDefault()}
+              onKeyDown={ignoreHeldEnter}
+              onClick={show}
+            >
+              Show a country <b>+1</b>
+            </button>
+            <button
+              type="button"
+              className="button fill-give-up"
+              onClick={() => setAskingGiveUp(true)}
+            >
+              Give up
+            </button>
+          </>
         )}
       </div>
       <DegreeFrame className="fill-frame">

@@ -3,6 +3,25 @@
   fill: var(--tint-sand);
 }
 
+/* The goal, a checkered flag. */
+.overland-country--goal {
+  stroke: var(--color-ink);
+  stroke-width: 1.2;
+}
+
+.overland-checks-ground {
+  fill: var(--color-sheet);
+}
+
+.overland-checks-ink {
+  fill: none;
+  stroke: var(--color-ink);
+}
+
+.overland-checks-plain {
+  fill: color-mix(in srgb, var(--color-ink) 60%, var(--color-sheet));
+}
+
 /* The results: a country named that isn't on the player's shortest way. */
 .overland-country--detour {
   fill: color-mix(in srgb, var(--tint-sand) 38%, var(--color-sheet));
@@ -91,18 +110,6 @@
   fill: var(--color-ink);
 }
 
-.overland-pole {
-  stroke: var(--color-ink);
-  stroke-linecap: round;
-  stroke-width: 2.4;
-}
-
-.overland-pennant {
-  fill: var(--color-ink);
-  stroke: var(--color-sheet);
-  stroke-width: 1;
-}
-
 .overland-dot {
   fill: var(--color-ink);
   stroke: var(--color-sheet);
@@ -158,6 +165,51 @@
 
 .overland-stop--wrong .overland-name {
   fill: var(--color-red);
+}
+
+/* A cut-off piece of a country that the line goes by, as Cabinda; the boxes are in `placeNames`. */
+.overland-piece-outline {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.overland-piece,
+.overland-piece-outline {
+  pointer-events: none;
+}
+
+.overland-piece[data-hidden] {
+  display: none;
+}
+
+.overland-piece .overland-name {
+  font-size: 12.5px;
+  transform: translateY(var(--at));
+}
+
+.overland-piece .overland-piece-of {
+  font-size: 10.5px;
+  transform: translateY(calc(var(--at) + 13px));
+}
+
+.overland-piece--left {
+  --at: -3px;
+}
+
+.overland-piece--left .overland-name {
+  text-anchor: end;
+  translate: -12px;
+}
+
+.overland-piece--above {
+  --at: -23px;
+}
+
+.overland-piece--below {
+  --at: 18px;
 }
 
 /* A country that didn't border flashes, so the player learns where it is. */

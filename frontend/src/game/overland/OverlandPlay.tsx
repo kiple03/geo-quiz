@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { journeyBestFor, type JourneyLength, type JourneyScore } from '../../data/overlandResults';
+import type { JourneyLength } from '../../data/overlandResults';
 import { useOverlandResultsApi } from '../../data/overlandResultsContext';
 import type { GameData } from '../../data/load';
 import { randomUuid } from '../engine/random';
@@ -14,7 +14,6 @@ import { OVERLAND_ID, overlandSearchFor } from './overlandGames';
 import OverlandResults from './OverlandResults';
 import OverlandRound from './OverlandRound';
 import { bordersOf, fitsBorders, newJourney } from './routes';
-import { useOverlandBests } from './useOverlandBests';
 
 interface OverlandPlayProps {
   data: GameData;
@@ -74,16 +73,6 @@ function OverlandPlay({
     setJourneyState(next);
   };
 
-  // The best before this journey, read once: "New best" is measured against it.
-  const { bests, settled } = useOverlandBests();
-  const [bestBefore, setBestBefore] = useState<{ score: JourneyScore | undefined } | undefined>(
-    shown?.saved && { score: shown.before },
-  );
-  if (bestBefore === undefined && settled) {
-    setBestBefore({ score: bests ? journeyBestFor(bests, length) : undefined });
-  }
-  const before = bestBefore?.score;
-
   const over = isOver(journey);
   const keep = () => {
     const now = journeyRef.current;
@@ -99,12 +88,12 @@ function OverlandPlay({
     if (over) {
       // It isn't waiting any more; one still to be saved is kept by `OwnSaveNote`.
       if (journeySlot.waiting(owner)) journeySlot.drop();
-      keepShownResults({ kind: 'journey', entry, id: journeyId, round: journey, owner, before });
+      keepShownResults({ kind: 'journey', entry, id: journeyId, round: journey, owner });
     } else if (isBegun(journey)) {
       journeySlot.keep(pauseClock(journey, Date.now()), owner, journeyId);
       dropShownResults();
     }
-  }, [journey, over, owner, notTheirs, entry, journeyId, before]);
+  }, [journey, over, owner, notTheirs, entry, journeyId]);
 
   const api = useOverlandResultsApi();
   const [showsResults, setShowsResults] = useState(over);
@@ -132,8 +121,7 @@ function OverlandPlay({
         borders={borders}
         journey={journey}
         journeyId={journeyId}
-        before={before}
-        ready={bestBefore !== undefined && !notTheirs}
+        ready={!notTheirs}
         shown={shown}
         owner={owner}
         onPlayAgain={onPlayAgain}

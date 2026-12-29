@@ -21,6 +21,9 @@ import { useMapZoom, type MapView } from '../../map/useMapZoom';
 import { needsSecondCopy, nearestBounds, nearestX, unionBounds } from '../../map/wrap';
 import ZoomButtons from '../../map/ZoomButtons';
 import { bendsOf } from './bends';
+import { checksTransform } from './checksTransform';
+import GoalChecks from './GoalChecks';
+import { outlineRound, partOf, pieceBetween, type Piece } from './pieces';
 import type { Leg } from './routes';
 import '../fill/FillMap.css';
 import './OverlandMap.css';
@@ -72,17 +75,6 @@ interface OverlandMapProps {
   label: string;
 }
 
-/**
- * Neighbours that meet only at a part of one of them that lies apart: the line goes by it, or it
- * would cross a country that isn't on the route (Angola to Congo is through Cabinda, not DR
- * Congo). Russia to Lithuania stays straight: by Kaliningrad it would double back.
- */
-const BY_WAY_OF: Readonly<Record<string, [lon: number, lat: number]>> = {
-  'AGO-COG': [12.45, -4.75], // Cabinda
-  'POL-RUS': [21.3, 54.7], // Kaliningrad
-  'AZE-TUR': [45.4, 39.25], // Nakhchivan
-};
-
 /** A country looks small under this width on screen (px): it gets a ring, not an outline. */
 const SMALL_PX = 24;
 /** A ring's radius on screen, px. */
@@ -100,9 +92,18 @@ const WRONG_REACH = 25;
 /** The names on the map, px: a letter's width, the height, and how far from their stop. */
 const LETTER = 7.4;
 const LINE = { above: 12, below: 4 };
-const NAME_AT = { country: -8, number: 24, ends: [-30, 20, -48] } as const;
-/** An end's pin, px, which no name covers. */
-const PIN = { side: 9, top: 26, bottom: 6 };
+const NAME_AT = { country: -8, number: 24, ends: [-14, 24, -32] } as const;
+/** An end's ring or dot, px, which no name covers. */
+const END_MARK = 9;
+/** The goal's name is over its country, so the checks show, unless that is further off than this. */
+const OVER_GOAL = { gap: 6, most: 90 };
+/** A cut-off piece's name, px: a letter's width, and its box from the point the line goes by. */
+const PIECE_LETTER = 6.4;
+const PIECE_BOX = {
+  left: { right: -9, top: -15, bottom: 14 },
+  above: { right: 0, top: -36, bottom: -7 },
+  below: { right: 0, top: 6, bottom: 35 },
+} as const;
 /** The zoom buttons, in the corner at the bottom left, px. */
 const BUTTONS = { width: 52, height: 126 };
 
@@ -195,8 +196,11 @@ function OverlandMap({
           const shift = Math.max(least - (x - half), Math.min(0, right - 4 - (x + half)));
           return [x - half + shift, y + at - LINE.above, x + half + shift, y + at + LINE.below];
         };
+        const goal = end.dataset.at === to ? shapeById.get(to) : undefined;
+        const over = goal ? t.applyY(goal.labelBounds[0][1]) * px - OVER_GOAL.gap - y : 0;
+        const isOver = goal !== undefined && over > -OVER_GOAL.most;
         const at =
-          NAME_AT.ends.find((dy) => {
+          [...(isOver ? [Math.min(over, NAME_AT.ends[0])] : []), ...NAME_AT.ends].find((dy) => {
             const box = boxAt(dy);
             return box[1] >= top && !taken.some((other) => meet(box, other));
           }) ?? NAME_AT.ends[1];
@@ -205,7 +209,7 @@ function OverlandMap({
         const inView = x > left && x < right;
         text.setAttribute('x', String(inView ? (box[0] + box[2]) / 2 - x : 0));
         text.setAttribute('y', String(at));
-        taken.push(box, [x - PIN.side, y - PIN.top, x + PIN.side, y + PIN.bottom]);
+        taken.push(box, [x - END_MARK, y - END_MARK, x + END_MARK, y + END_MARK]);
       }
 
       for (const stop of svg.querySelectorAll<SVGGElement>('.overland-stop')) {
@@ -234,8 +238,30 @@ function OverlandMap({
         text.toggleAttribute('data-hidden', !fits);
         if (fits) taken.push(box);
       }
+
+      // Last, as a country's name matters more.
+      for (const mark of svg.querySelectorAll<SVGGElement>('.overland-piece')) {
+        const [a, b] = mark.dataset.leg!.split('-');
+        const piece = pieceBetween(a, b)!;
+        const { name, of, at, side, least } = piece;
+        const [x, y] = onScreen(map.toPoint([...at]));
+        place(mark, [x, y]);
+        const wide = Math.max(name.length, partOf(piece, nameOf(of)).length) * PIECE_LETTER;
+        const { right: end, top: over, bottom: under } = PIECE_BOX[side];
+        const most = x + (side === 'left' ? end : wide / 2);
+        const box: Box = [most - wide, y + over, most, y + under];
+        const fits =
+          k * px >= least &&
+          box[0] >= left &&
+          box[2] <= right &&
+          box[1] >= top &&
+          box[3] <= bottom &&
+          !taken.some((other) => meet(box, other));
+        mark.toggleAttribute('data-hidden', !fits);
+        if (fits) taken.push(box);
+      }
     },
-    [stopOf, shapeById, around],
+    [stopOf, shapeById, around, to, map, nameOf],
   );
 
   /** On every zoom frame, outside React: culls what is out of view, sizes and places marks. */
@@ -256,9 +282,19 @@ function OverlandMap({
       for (const pattern of svg.querySelectorAll('.fill-map__hatch')) {
         pattern.setAttribute('patternTransform', `rotate(45) scale(${1 / scale})`);
       }
+      const goal = shapeById.get(to);
+      if (goal) {
+        const [[x0, y0], [x1, y1]] = goal.labelBounds;
+        svg
+          .querySelector('.overland-checks')
+          ?.setAttribute(
+            'patternTransform',
+            checksTransform(Math.min(x1 - x0, y1 - y0) * scale, scale),
+          );
+      }
       placeNames(svg, view);
     },
-    [shapeById, around, placeNames],
+    [shapeById, around, placeNames, to],
   );
 
   // Both ends, and the routes in the results, with some room round them.
@@ -381,6 +417,7 @@ function OverlandMap({
   const clipOf = (id: string) => `url(#${defsId}-cells-${id})`;
   const cut = [...detail].filter(([id, finer]) => finer.clip && looks.has(id));
   const hatch = `url(#${defsId}-hatch)`;
+  const checks = `url(#${defsId}-checks)`;
 
   const renderShape = (shape: MapShape) => {
     const { id } = shape;
@@ -391,7 +428,7 @@ function OverlandMap({
     // The new one isn't culled: shown again, its animation would play again. Nor is finer
     // detail, which has islands far outside the shape's bounds, as in WorldMap.
     const culled = isNew || finer ? undefined : id;
-    const className = `fill-map__shape fill-map__shape--found overland-country--${look}${isNew ? ' fill-map__shape--new' : ''}`;
+    const className = `fill-map__shape fill-map__shape--found overland-country--${id === to ? 'goal' : look}${isNew ? ' fill-map__shape--new' : ''}`;
     return [
       ...shapeFills(shape, finer, clipOf(id)).map(({ d, clip, piece }, i) => (
         <path
@@ -401,7 +438,7 @@ function OverlandMap({
           data-cull={culled}
           clipPath={clip}
           className={`${className}${piece ? ' map-detail-piece' : ''}`}
-          style={look === 'wrong' ? { fill: hatch } : undefined}
+          style={id === to ? { fill: checks } : look === 'wrong' ? { fill: hatch } : undefined}
         />
       )),
       ...shapeCoasts(shape, finer, clipOf(id)).map(({ d, clip }, i) => (
@@ -416,12 +453,15 @@ function OverlandMap({
     ];
   };
 
+  const outlineOf = ({ of, at }: Piece) =>
+    outlineRound(shapeById.get(of)?.d ?? '', detail.get(of), map.toPoint([...at]));
+
   /** The paths of a line's legs: straight, but for one that would lie on top of another. */
   const pathsOf = (legs: readonly Leg[]) => {
     const routes = legs.map(([a, b]) => {
       const start = stopOf(a);
-      const over = BY_WAY_OF[[a, b].sort().join('-')];
-      return [start, ...(over ? [map.toPoint(over) as Point] : []), stopOf(b)].map(
+      const over = pieceBetween(a, b);
+      return [start, ...(over ? [map.toPoint([...over.at]) as Point] : []), stopOf(b)].map(
         ([x, y]): Point => [nearestX(x, start[0], around), y],
       );
     });
@@ -433,6 +473,19 @@ function OverlandMap({
         : `M${points.map((at) => at.join()).join('L')}`;
     });
   };
+
+  // The pieces that a line in full goes by.
+  const seen = new Set<string>();
+  const pieces = lines
+    .filter(({ faint }) => !faint)
+    .flatMap(({ legs }) => legs)
+    .flatMap(([a, b]) => {
+      const piece = pieceBetween(a, b);
+      // On the way in and out again, as by Borneo, it is there once.
+      const isThere = piece && seen.has(piece.name);
+      if (piece) seen.add(piece.name);
+      return piece && !isThere ? [{ piece, leg: `${a}-${b}`, outline: outlineOf(piece) }] : [];
+    });
 
   const wrongShape = wrong && shapeById.get(wrong.id);
   const marks = [
@@ -455,6 +508,9 @@ function OverlandMap({
           fill={hatch}
         />
       )}
+      {pieces.map(({ piece, outline }) => (
+        <path key={piece.name} className="overland-piece-outline" d={outline} />
+      ))}
       {lines.map((line) => (
         <g
           key={line.kind}
@@ -515,6 +571,7 @@ function OverlandMap({
             <rect className="overland-hatch-ground" width={5} height={5} />
             <rect className="overland-hatch-line" width={1.3} height={5} />
           </pattern>
+          <GoalChecks id={`${defsId}-checks`} />
           {cut.map(([id, finer]) => (
             <clipPath key={id} id={`${defsId}-cells-${id}`}>
               <path d={finer.clip!} clipRule="evenodd" />
@@ -563,15 +620,20 @@ function OverlandMap({
             </g>
           );
         })}
+        {pieces.map(({ piece, piece: { name, of, side }, leg }) => (
+          <g key={name} data-leg={leg} className={`overland-piece overland-piece--${side}`}>
+            <circle className="overland-dot" r="2.6" />
+            <text className="overland-name">{name}</text>
+            <text className="overland-name overland-piece-of">{partOf(piece, nameOf(of))}</text>
+          </g>
+        ))}
         <g data-at={from} className="overland-end">
           <circle className="overland-start" r="7" />
           <circle className="overland-foot" r="2.8" />
           <text className="overland-name">{nameOf(from)}</text>
         </g>
         <g data-at={to} className="overland-end">
-          <path className="overland-pole" d="M0 0V-23" />
-          <path className="overland-pennant" d="M0 -23L16 -17.5L0 -12Z" />
-          <circle className="overland-foot" r="3" />
+          <circle className="overland-dot" r="3.8" />
           <text className="overland-name">{nameOf(to)}</text>
         </g>
         {wrongShape && (
