@@ -86,3 +86,4 @@ supersede it with a new one.
 | [0078](0078-find-the-city.md)                         | Find the city: point at a city on the map                     | Accepted                                          |
 | [0079](0079-log-out-hides-the-round.md)               | Log out hides the player's unfinished round                   | Accepted                                          |
 | [0080](0080-overland.md)                              | Overland: travel by naming neighbouring countries             | Accepted                                          |
+| [0082](0082-outlines-names-no-territories.md)         | Outlines names no territories on its start page               | Accepted                                          |
