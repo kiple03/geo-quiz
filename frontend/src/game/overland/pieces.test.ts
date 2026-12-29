@@ -14,6 +14,8 @@ describe('the cut-off pieces', () => {
     ['TUR', 'AZE', 'Nakhchivan'],
     ['MYS', 'BRN', 'Borneo'],
     ['MYS', 'IDN', 'Borneo'],
+    ['TLS', 'IDN', 'Timor'],
+    ['PNG', 'IDN', 'New Guinea'],
   ])('has the outline of the piece alone between %s and %s: %s', (a, b, name) => {
     const piece = pieceBetween(a, b)!;
     expect(piece.name).toBe(name);

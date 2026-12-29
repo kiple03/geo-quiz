@@ -26,6 +26,22 @@ const BY_WAY_OF: Readonly<Record<string, Piece>> = {
   'POL-RUS': { name: 'Kaliningrad', of: 'RUS', at: [21.3, 54.7], side: 'above', least: 3.5 },
   'BRN-MYS': { ...BORNEO, side: 'below' },
   'IDN-MYS': { ...BORNEO, side: 'above' },
+  'IDN-TLS': {
+    name: 'Timor',
+    shared: true,
+    of: 'IDN',
+    at: [124.3, -9.6],
+    side: 'below',
+    least: 1.5,
+  },
+  'IDN-PNG': {
+    name: 'New Guinea',
+    shared: true,
+    of: 'IDN',
+    at: [138.8, -4.4],
+    side: 'above',
+    least: 1.5,
+  },
   'AZE-TUR': { name: 'Nakhchivan', of: 'AZE', at: [45.4, 39.25], side: 'below', least: 3.5 },
 };
 
