@@ -53,6 +53,7 @@ describe('Overland', () => {
     await field();
     expect(count()).toBe('0countries');
     expect(document.title).toBe('Overland · Short — Paper Globe');
+    expect(document.querySelector('.overland-ends')).toHaveTextContent(/^Start .+Goal /);
     expect(screen.queryByText(/perfect/i)).not.toBeInTheDocument();
   });
 

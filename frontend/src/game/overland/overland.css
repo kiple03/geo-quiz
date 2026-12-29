@@ -50,6 +50,29 @@
   stroke-width: 2;
 }
 
+/* "Start" and "Goal" over the names. */
+.overland-ends--labelled > :is(span, svg) {
+  position: relative;
+  margin-top: 15px;
+}
+
+.overland-ends small {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  color: var(--color-muted);
+  font-family: var(--font-text);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 15px;
+  text-transform: uppercase;
+}
+
+.overland-ends .overland-goal-word {
+  color: var(--color-red);
+}
+
 /* Travelling. */
 .overland-game {
   grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto;
@@ -436,7 +459,7 @@
 
   /* With its bars, outside its box. */
   .overland-game .fill-frame {
-    height: max(200px, 100svh - var(--header-height) - 270px);
+    height: max(200px, 100svh - var(--header-height) - 285px);
     margin: 20px 23px 17px;
   }
 

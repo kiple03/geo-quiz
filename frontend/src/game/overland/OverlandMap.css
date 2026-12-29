@@ -3,6 +3,25 @@
   fill: var(--tint-sand);
 }
 
+/* The goal, a checkered flag. */
+.overland-country--goal {
+  stroke: var(--color-ink);
+  stroke-width: 1.2;
+}
+
+.overland-checks-ground {
+  fill: var(--color-sheet);
+}
+
+.overland-checks-ink {
+  fill: none;
+  stroke: var(--color-ink);
+}
+
+.overland-checks-plain {
+  fill: color-mix(in srgb, var(--color-ink) 60%, var(--color-sheet));
+}
+
 /* The results: a country named that isn't on the player's shortest way. */
 .overland-country--detour {
   fill: color-mix(in srgb, var(--tint-sand) 38%, var(--color-sheet));
@@ -98,7 +117,7 @@
 }
 
 .overland-pennant {
-  fill: var(--color-ink);
+  fill: var(--color-red);
   stroke: var(--color-sheet);
   stroke-width: 1;
 }

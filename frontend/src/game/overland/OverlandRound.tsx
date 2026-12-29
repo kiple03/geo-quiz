@@ -194,7 +194,7 @@ function OverlandRound({ data, borders, journey, onChange }: OverlandRoundProps)
           Leave journey
         </Link>
       </header>
-      <JourneyEnds from={from} to={to} nameOf={nameOf} />
+      <JourneyEnds from={from} to={to} nameOf={nameOf} labelled />
       <div className="fill-score">
         <p className="fill-count figure">
           <span className="fill-count-n">{count}</span>

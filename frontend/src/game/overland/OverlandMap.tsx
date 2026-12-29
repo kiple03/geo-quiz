@@ -21,6 +21,8 @@ import { useMapZoom, type MapView } from '../../map/useMapZoom';
 import { needsSecondCopy, nearestBounds, nearestX, unionBounds } from '../../map/wrap';
 import ZoomButtons from '../../map/ZoomButtons';
 import { bendsOf } from './bends';
+import { checksTransform } from './checksTransform';
+import GoalChecks from './GoalChecks';
 import type { Leg } from './routes';
 import '../fill/FillMap.css';
 import './OverlandMap.css';
@@ -100,9 +102,12 @@ const WRONG_REACH = 25;
 /** The names on the map, px: a letter's width, the height, and how far from their stop. */
 const LETTER = 7.4;
 const LINE = { above: 12, below: 4 };
-const NAME_AT = { country: -8, number: 24, ends: [-30, 20, -48] } as const;
-/** An end's pin, px, which no name covers. */
-const PIN = { side: 9, top: 26, bottom: 6 };
+const NAME_AT = { country: -8, number: 24, ends: [-33, 20, -51] } as const;
+/** The ends' pins, px, which no name covers: the start's ring, and the goal's flag. */
+const PINS = {
+  start: { left: 9, top: 9, right: 9, bottom: 9 },
+  goal: { left: 9, top: 31, right: 21, bottom: 6 },
+};
 /** The zoom buttons, in the corner at the bottom left, px. */
 const BUTTONS = { width: 52, height: 126 };
 
@@ -205,7 +210,8 @@ function OverlandMap({
         const inView = x > left && x < right;
         text.setAttribute('x', String(inView ? (box[0] + box[2]) / 2 - x : 0));
         text.setAttribute('y', String(at));
-        taken.push(box, [x - PIN.side, y - PIN.top, x + PIN.side, y + PIN.bottom]);
+        const pin = end.dataset.at === to ? PINS.goal : PINS.start;
+        taken.push(box, [x - pin.left, y - pin.top, x + pin.right, y + pin.bottom]);
       }
 
       for (const stop of svg.querySelectorAll<SVGGElement>('.overland-stop')) {
@@ -235,7 +241,7 @@ function OverlandMap({
         if (fits) taken.push(box);
       }
     },
-    [stopOf, shapeById, around],
+    [stopOf, shapeById, around, to],
   );
 
   /** On every zoom frame, outside React: culls what is out of view, sizes and places marks. */
@@ -256,9 +262,19 @@ function OverlandMap({
       for (const pattern of svg.querySelectorAll('.fill-map__hatch')) {
         pattern.setAttribute('patternTransform', `rotate(45) scale(${1 / scale})`);
       }
+      const goal = shapeById.get(to);
+      if (goal) {
+        const [[x0, y0], [x1, y1]] = goal.labelBounds;
+        svg
+          .querySelector('.overland-checks')
+          ?.setAttribute(
+            'patternTransform',
+            checksTransform(Math.min(x1 - x0, y1 - y0) * scale, scale),
+          );
+      }
       placeNames(svg, view);
     },
-    [shapeById, around, placeNames],
+    [shapeById, around, placeNames, to],
   );
 
   // Both ends, and the routes in the results, with some room round them.
@@ -381,6 +397,7 @@ function OverlandMap({
   const clipOf = (id: string) => `url(#${defsId}-cells-${id})`;
   const cut = [...detail].filter(([id, finer]) => finer.clip && looks.has(id));
   const hatch = `url(#${defsId}-hatch)`;
+  const checks = `url(#${defsId}-checks)`;
 
   const renderShape = (shape: MapShape) => {
     const { id } = shape;
@@ -391,7 +408,7 @@ function OverlandMap({
     // The new one isn't culled: shown again, its animation would play again. Nor is finer
     // detail, which has islands far outside the shape's bounds, as in WorldMap.
     const culled = isNew || finer ? undefined : id;
-    const className = `fill-map__shape fill-map__shape--found overland-country--${look}${isNew ? ' fill-map__shape--new' : ''}`;
+    const className = `fill-map__shape fill-map__shape--found overland-country--${id === to ? 'goal' : look}${isNew ? ' fill-map__shape--new' : ''}`;
     return [
       ...shapeFills(shape, finer, clipOf(id)).map(({ d, clip, piece }, i) => (
         <path
@@ -401,7 +418,7 @@ function OverlandMap({
           data-cull={culled}
           clipPath={clip}
           className={`${className}${piece ? ' map-detail-piece' : ''}`}
-          style={look === 'wrong' ? { fill: hatch } : undefined}
+          style={id === to ? { fill: checks } : look === 'wrong' ? { fill: hatch } : undefined}
         />
       )),
       ...shapeCoasts(shape, finer, clipOf(id)).map(({ d, clip }, i) => (
@@ -515,6 +532,7 @@ function OverlandMap({
             <rect className="overland-hatch-ground" width={5} height={5} />
             <rect className="overland-hatch-line" width={1.3} height={5} />
           </pattern>
+          <GoalChecks id={`${defsId}-checks`} />
           {cut.map(([id, finer]) => (
             <clipPath key={id} id={`${defsId}-cells-${id}`}>
               <path d={finer.clip!} clipRule="evenodd" />
@@ -569,8 +587,8 @@ function OverlandMap({
           <text className="overland-name">{nameOf(from)}</text>
         </g>
         <g data-at={to} className="overland-end">
-          <path className="overland-pole" d="M0 0V-23" />
-          <path className="overland-pennant" d="M0 -23L16 -17.5L0 -12Z" />
+          <path className="overland-pole" d="M0 0V-29" />
+          <path className="overland-pennant" d="M0 -29L20 -22L0 -15Z" />
           <circle className="overland-foot" r="3" />
           <text className="overland-name">{nameOf(to)}</text>
         </g>

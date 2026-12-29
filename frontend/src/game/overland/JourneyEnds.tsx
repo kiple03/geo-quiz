@@ -4,13 +4,16 @@ interface JourneyEndsProps {
   from: string;
   to: string;
   nameOf: (id: string) => string;
+  /** "Start" and "Goal" over the names, while playing. */
+  labelled?: boolean;
 }
 
 /** The two countries of a journey, with their flags and an arrow between them. */
-function JourneyEnds({ from, to, nameOf }: JourneyEndsProps) {
+function JourneyEnds({ from, to, nameOf, labelled = false }: JourneyEndsProps) {
   return (
-    <p className="overland-ends">
+    <p className={`overland-ends${labelled ? ' overland-ends--labelled' : ''}`}>
       <span>
+        {labelled && <small>Start </small>}
         <FlagImage id={from} />
         <b>{nameOf(from)}</b>
       </span>
@@ -19,6 +22,7 @@ function JourneyEnds({ from, to, nameOf }: JourneyEndsProps) {
         <path d="M26 1.5L32 6L26 10.5" />
       </svg>
       <span>
+        {labelled && <small className="overland-goal-word">Goal </small>}
         <FlagImage id={to} />
         <b>{nameOf(to)}</b>
       </span>
