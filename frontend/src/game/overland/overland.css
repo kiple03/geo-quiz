@@ -646,6 +646,11 @@
     margin: 0 0 4px;
   }
 
+  /* No height for the buttons above the keyboard. */
+  .overland-game.fill-game--typing .fill-actions {
+    display: none;
+  }
+
   /* Room for "12 countries" beside the field. */
   .overland-game .fill-form {
     margin-right: 122px;

@@ -218,7 +218,7 @@ function OverlandResults({
 
   return (
     <section
-      className="results overland-results"
+      className={`results overland-results${onPerfectRoute ? ' overland-results--perfect' : ''}`}
       aria-labelledby="results-heading"
       style={{ '--count': named.length } as CSSProperties}
     >

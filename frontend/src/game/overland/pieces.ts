@@ -1,3 +1,5 @@
+import type { CountryDetail } from '../../map/detail';
+
 /** The parts of countries that lie apart, which a line goes by where neighbours meet only there. Pure. */
 export interface Piece {
   name: string;
@@ -58,17 +60,47 @@ function isInside([x, y]: readonly [number, number], ring: readonly (readonly nu
   return inside;
 }
 
+type Point = readonly [x: number, y: number];
+
+const pointsOf = (ring: string) =>
+  ring
+    .replace(/[MZ]/g, '')
+    .split('L')
+    .map((at) => at.split(',').map(Number));
+
 /** The ring round a point, of a land's path data (`pathFor`: only M, L and Z). */
-export function ringRound(d: string, point: readonly [number, number]): string | undefined {
-  return d.split(/(?=M)/).find((ring) =>
-    isInside(
-      point,
-      ring
-        .replace(/[MZ]/g, '')
-        .split('L')
-        .map((at) => at.split(',').map(Number)),
-    ),
-  );
+export const ringRound = (d: string, point: Point): string | undefined =>
+  d.split(/(?=M)/).find((ring) => isInside(point, pointsOf(ring)));
+
+/** Map units that a coast's detail may lie off the map's own shape. */
+const OFF = 1.5;
+
+/** Whether two rings reach as far on every side. */
+function reachAlike(a: string, b: string): boolean {
+  const [one, other] = [a, b].map((ring) => {
+    const points = pointsOf(ring);
+    return [0, 1].flatMap((i) => {
+      const all = points.map((at) => at[i]);
+      return [Math.min(...all), Math.max(...all)];
+    });
+  });
+  return one.every((side, i) => Math.abs(side - other[i]) < OFF);
+}
+
+/**
+ * The outline of the piece round a point, in the detail that is shown. None where a cell of the
+ * detail cuts through the piece (New Guinea), or the cut would be drawn as a coast.
+ */
+export function outlineRound(
+  d: string,
+  finer: CountryDetail | undefined,
+  point: Point,
+): string | undefined {
+  const own = ringRound(d, point);
+  const ring = finer && ringRound(finer.fill, point);
+  // Without a ring in the detail, its file isn't loaded, and the country's own shape shows.
+  if (!ring) return finer && !finer.clip ? undefined : own;
+  return finer.clip && !(own && reachAlike(own, ring)) ? undefined : ring;
 }
 
 /** The second line of a piece's name: "part of Angola", "Malaysia’s part". */

@@ -23,7 +23,7 @@ import ZoomButtons from '../../map/ZoomButtons';
 import { bendsOf } from './bends';
 import { checksTransform } from './checksTransform';
 import GoalChecks from './GoalChecks';
-import { partOf, pieceBetween, ringRound, type Piece } from './pieces';
+import { outlineRound, partOf, pieceBetween, type Piece } from './pieces';
 import type { Leg } from './routes';
 import '../fill/FillMap.css';
 import './OverlandMap.css';
@@ -453,16 +453,8 @@ function OverlandMap({
     ];
   };
 
-  /** A cut-off piece's own outline, of the detail if that is shown. */
-  const outlineOf = ({ of, at }: Piece) => {
-    const point = map.toPoint([...at]);
-    const finer = detail.get(of);
-    const shape = shapeById.get(of);
-    return (
-      (finer && ringRound(finer.fill, point)) ??
-      (shape && (!finer || finer.clip) ? ringRound(shape.d, point) : undefined)
-    );
-  };
+  const outlineOf = ({ of, at }: Piece) =>
+    outlineRound(shapeById.get(of)?.d ?? '', detail.get(of), map.toPoint([...at]));
 
   /** The paths of a line's legs: straight, but for one that would lie on top of another. */
   const pathsOf = (legs: readonly Leg[]) => {

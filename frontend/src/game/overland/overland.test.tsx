@@ -142,6 +142,10 @@ describe('Overland', () => {
     await name(user, 'France');
     await results();
     expect(screen.getAllByText(/perfect route/i)).toHaveLength(1);
+    // Its line on the map is green.
+    expect(
+      document.querySelector('.overland-results--perfect .overland-line--mine'),
+    ).not.toBeNull();
     expect(screen.queryByRole('button', { name: /^Best route/ })).not.toBeInTheDocument();
   });
 
