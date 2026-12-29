@@ -87,3 +87,4 @@ supersede it with a new one.
 | [0079](0079-log-out-hides-the-round.md)               | Log out hides the player's unfinished round                   | Accepted                                          |
 | [0080](0080-overland.md)                              | Overland: travel by naming neighbouring countries             | Accepted                                          |
 | [0081](0081-the-world-on-a-phone.md)                  | The whole world on a phone; two shapes after a wrong answer   | Accepted                                          |
+| [0082](0082-outlines-names-no-territories.md)         | Outlines names no territories on its start page               | Accepted                                          |

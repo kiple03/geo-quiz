@@ -349,6 +349,7 @@ function LetterPlay(props: LetterPlayProps) {
                 ref={fieldRef}
                 className="letter-field"
                 type="text"
+                placeholder="Type a country"
                 aria-label={`Country starting with ${letter.letter}`}
                 value={text}
                 onChange={(event) => read(clipTyped(event.target.value), false)}
