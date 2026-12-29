@@ -50,6 +50,36 @@
   stroke-width: 2;
 }
 
+/* On one line while playing: `JourneyEnds` makes long names smaller (`--fit`). */
+.overland-ends--labelled {
+  flex-wrap: nowrap;
+  gap: 0.6em;
+  overflow: hidden;
+  font-size: calc(var(--ends-size, 1.15rem) * var(--fit, 1));
+  white-space: nowrap;
+}
+
+.overland-ends--labelled > span {
+  flex: none;
+}
+
+.overland-ends--labelled > svg {
+  flex: none;
+  width: 1.85em;
+  height: 0.65em;
+}
+
+/* Too long even so: each name on two lines of its own. */
+.overland-ends--labelled[data-breaks] > span {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: normal;
+}
+
+.overland-ends--labelled .flag {
+  flex: none;
+}
+
 /* "Start" and "Goal" over the names. */
 .overland-ends--labelled > :is(span, svg) {
   position: relative;
@@ -438,23 +468,7 @@
   }
 
   .overland-game .overland-ends {
-    flex-wrap: nowrap;
-    gap: 0.5rem;
     margin-top: 4px;
-    white-space: nowrap;
-  }
-
-  .overland-game .overland-ends span {
-    min-width: 0;
-  }
-
-  .overland-game .overland-ends b {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .overland-game .overland-ends :is(svg, .flag) {
-    flex: none;
   }
 
   /* With its bars, outside its box. */
@@ -627,8 +641,9 @@
   }
 
   .overland-game .overland-ends {
+    --ends-size: 0.95rem;
+
     margin: 0 0 4px;
-    font-size: 0.95rem;
   }
 
   /* Room for "12 countries" beside the field. */
