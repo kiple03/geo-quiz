@@ -6,6 +6,7 @@ import io.github.kiple03.geoquiz.round.AnswerRequest;
 import io.github.kiple03.geoquiz.round.GameModes;
 import io.github.kiple03.geoquiz.voyage.VoyagePack.Day;
 import io.github.kiple03.geoquiz.voyage.VoyagePack.Dock;
+import io.github.kiple03.geoquiz.voyage.VoyagePack.Pack;
 import io.github.kiple03.geoquiz.voyage.VoyagePack.Picture;
 import io.github.kiple03.geoquiz.voyage.VoyagePack.Question;
 import io.github.kiple03.geoquiz.voyage.VoyagePack.Stop;
@@ -18,6 +19,7 @@ import io.github.kiple03.geoquiz.voyage.VoyageViews.DangerView;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.DayView;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.Entry;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.FinishRequest;
+import io.github.kiple03.geoquiz.voyage.VoyageViews.PackView;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.PictureView;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.RoundView;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.StampView;
@@ -406,44 +408,56 @@ class VoyageService {
   }
 
   private static StopView stop(Stop stop, int at) {
-    return new StopView(stop.ride(), null, stop.at() + at);
+    return new StopView(stop.ride(), craft(stop.craft(), at), stop.at() + at);
   }
 
   private static StretchView stretch(Stretch stretch, int at) {
     return new StretchView(
         stretch.ride(),
-        craft(stretch, at),
+        craft(stretch.craft(), at),
         stretch.from() + at,
         stretch.to() + at,
         moved(stretch.aboard(), at),
         moved(stretch.ashore(), at),
-        stretch.pace());
+        stretch.pace(),
+        stretch.pack() == null
+            ? null
+            : stretch.pack().stream()
+                .map(
+                    pack -> new PackView(craft(pack.craft(), at), pack.from() + at, pack.to() + at))
+                .toList());
   }
 
   private static Integer moved(Integer place, int by) {
     return place == null ? null : place + by;
   }
 
-  private static CraftView craft(Stretch stretch, int at) {
-    VoyagePack.Craft craft = stretch.craft();
+  private static CraftView craft(VoyagePack.Craft craft, int at) {
     if (craft == null) return null;
     Tunnel tunnel = craft.tunnel();
     return new CraftView(
         craft.kind(),
         url(craft.picture()),
         url(craft.crew()),
-        tunnel == null ? null : new Tunnel(tunnel.from() + at, tunnel.to() + at));
+        tunnel == null ? null : new Tunnel(tunnel.from() + at, tunnel.to() + at),
+        craft.reef() == null ? null : picture(craft.reef(), at));
   }
 
   /**
-   * What the crew left on the way of a day: the ride it changed from, and a craft where it stopped.
+   * What the crew left on the way of a day: the ride it changed from, a craft where it stopped, and
+   * its pack. Not the craft it rests on, which it rides on the day after.
    */
   private static List<StopView> left(Day day, int at) {
     List<StopView> left = new ArrayList<>();
     if (day.left() != null) left.add(stop(day.left(), at));
     for (Stretch stretch : day.way()) {
-      if (stretch.craft() != null) {
-        left.add(new StopView(null, craft(stretch, at), stretch.to() + at));
+      boolean rests = day.rest().craft() != null && stretch == day.way().getLast();
+      if (stretch.craft() != null && !rests) {
+        left.add(new StopView(null, craft(stretch.craft(), at), stretch.to() + at));
+      }
+      if (stretch.pack() == null) continue;
+      for (Pack pack : stretch.pack()) {
+        left.add(new StopView(null, craft(pack.craft(), at), pack.to() + at));
       }
     }
     return left;

@@ -17,8 +17,10 @@ import { beforeOf, missedEdges, underInk } from './missedEdges';
 import mistUrl from './mist.webp';
 import { DRAWS, PATIENCE_MS, picturesReady } from './picturesReady';
 import Crew, { LeftBehind } from './rides/Crew';
-import { filmTrip, filmer } from './rides/film';
-import { gently, ridePictures } from './rides/rides';
+import Dive from './rides/Dive';
+import { sunk } from './rides/dive';
+import { filmDive, filmTrip, filmer } from './rides/film';
+import { craftPictures, gently, ridePictures } from './rides/rides';
 import {
   clearBy,
   joinsToday,
@@ -99,6 +101,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
   });
 
   const way = now ? (joins ? lastPart(now.way) : now.way) : joins ? null : restingAt(voyage.rest);
+  const dives = phase === 'sailing' ? way?.find(({ craft }) => craft?.reef)?.craft : undefined;
   const pieces = { view: viewRef, painted, onLoaded: check };
   return (
     <div className="journey">
@@ -177,6 +180,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
               style={px({ '--from': mist })}
             />
           )}
+          {dives?.reef && <Dive craft={dives} reef={dives.reef} />}
           {!now && (
             <p className="visually-hidden">
               {danger ? unknownBehind(danger.kind) : 'Today’s country, still unknown in the mist'}
@@ -325,6 +329,8 @@ function usePainting(
     const pictures = [
       dayRibbonUrl,
       ...ridePictures([voyage.rest, ...voyage.left]),
+      // The crew sits on it.
+      ...craftPictures([voyage.rest]),
       ...(voyage.danger ? dangerPictures(voyage.danger) : [mistUrl]),
     ];
     void picturesReady(pictures).then(() => {
@@ -519,8 +525,13 @@ function useSailing(
         crewAt(t) +
         first * (1 - gently(seconds(t) / FOLLOW_S)) +
         last * gently(1 - (duration / 1000 - seconds(t)) / LOOK_S);
-      film.move(strip, (t) => shift(start - viewAt(t)));
+      const deep = way.findIndex(({ craft }) => craft?.reef);
+      // The view goes down with the submarine.
+      const sinks = (t: number) =>
+        deep < 0 ? 0 : sunk(trip.under(deep, t * trip.length)).view * unit;
+      film.move(strip, (t) => shift(start - viewAt(t), -sinks(t)));
       filmTrip(film, strip, way, trip, unit);
+      filmDive(film, strip, way, trip, unit, view.clientWidth, viewAt);
       if (danger) {
         const by = clearBy(way, trip);
         const gone = (t: number) => viewAt(t) - start;
@@ -556,7 +567,7 @@ function useSailing(
 /** By a stylesheet, not by a script. */
 const isCss = (animation: Animation) => animation instanceof CSSAnimation;
 
-const shift = (x: number) => ({ transform: `translateX(${x}px)` });
+const shift = (x: number, y = 0) => ({ transform: `translate(${x}px, ${y}px)` });
 
 const part = (box: Element | null, name: string) =>
   box?.querySelector<HTMLElement>(`[data-part="${name}"]`) ?? null;

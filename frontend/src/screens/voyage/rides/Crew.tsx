@@ -1,4 +1,4 @@
-import type { CSSProperties, SyntheticEvent } from 'react';
+import { Fragment, type CSSProperties, type ReactNode, type SyntheticEvent } from 'react';
 import type { Craft, Ride, Stop, Stretch } from '../../../data/voyage';
 import {
   BOAT,
@@ -16,7 +16,7 @@ import {
   type Sheet,
 } from './rides';
 import './Crew.css';
-import { PUFFS } from './film';
+import { PUFFS, WAKES } from './film';
 
 /** A picture of a sheet, standing at `x`, `y` in its box (`--px`). */
 function Sprite({
@@ -136,7 +136,77 @@ const hide = ({ currentTarget }: SyntheticEvent<HTMLElement>) => {
   currentTarget.style.visibility = 'hidden';
 };
 
-/** A day's balloon or train. `lazy`: its pictures are only loaded where they are looked at. */
+/** A craft's own pictures. `lazy`: only loaded where they are looked at. */
+export function CraftBody({
+  craft,
+  crew = false,
+  moves,
+  lazy = false,
+  onLoaded,
+}: {
+  craft: Craft;
+  crew?: boolean;
+  /** `filmTrip` moves it. Otherwise it is empty for good. */
+  moves: boolean;
+  lazy?: boolean;
+  onLoaded?: () => void;
+}) {
+  const { box, crewBox, parts, steps } = CRAFTS[craft.kind];
+  const loading = lazy ? 'lazy' : 'eager';
+  const clip = (p: number) => `inset(0 ${100 - parts[p][1]}% 0 ${parts[p][0]}%)`;
+  /** One of the six pictures of it on its way. */
+  const step = (data: object, style: CSSProperties) => (
+    <span
+      className="journey-step"
+      {...data}
+      style={{ ...boxStyle(box), backgroundImage: `url(${craft.crewUrl})`, ...style }}
+    />
+  );
+  return (
+    <span className="journey-craft-body" data-craft="body">
+      <img
+        src={craft.url}
+        alt=""
+        draggable={false}
+        loading={loading}
+        onLoad={onLoaded}
+        onError={hide}
+        data-craft="empty"
+        style={{ ...boxStyle(box), opacity: steps && crew ? 0 : undefined }}
+      />
+      {moves && steps && step({ 'data-craft': 'team' }, { opacity: crew ? undefined : 0 })}
+      {moves &&
+        parts.map((_, p) =>
+          crewBox ? (
+            <img
+              key={p}
+              src={craft.crewUrl}
+              alt=""
+              draggable={false}
+              loading={loading}
+              onError={hide}
+              data-craft={`crew-${p}`}
+              style={{
+                ...boxStyle(crewBox),
+                clipPath: clip(p),
+                opacity: crew ? undefined : 0,
+              }}
+            />
+          ) : (
+            // Seen while only some of them are on it.
+            <Fragment key={p}>
+              {step({ 'data-craft': `crew-${p}` }, { clipPath: clip(p), opacity: 0 })}
+            </Fragment>
+          ),
+        )}
+    </span>
+  );
+}
+
+const several = (count: number, one: (i: number) => ReactNode) =>
+  Array.from({ length: count }, (_, i) => one(i));
+
+/** A day's craft on the painting. */
 function CraftAt({
   craft,
   at,
@@ -152,49 +222,33 @@ function CraftAt({
   part?: string;
   onLoaded?: () => void;
 }) {
-  const { box, crewBox, parts } = CRAFTS[craft.kind];
-  const loading = lazy ? 'lazy' : 'eager';
+  const { chimney, feet = LAND } = CRAFTS[craft.kind];
+  const body = <CraftBody {...{ craft, crew, lazy, onLoaded }} moves={part !== undefined} />;
   return (
     <span
       className={`journey-craft journey-craft--${craft.kind}`}
       data-part={part}
-      style={{ '--at': at } as CSSProperties}
+      style={{ '--at': at, '--low': LAND - feet } as CSSProperties}
     >
       {craft.kind === 'balloon' && <span className="journey-shadow" data-craft="shadow" />}
-      {craft.kind === 'train' &&
-        part &&
-        Array.from({ length: PUFFS }, (_, i) => (
-          <span key={i} className="journey-puff" data-puff={i} />
-        ))}
-      <span className="journey-craft-body" data-craft="body">
-        <img
-          src={craft.url}
-          alt=""
-          draggable={false}
-          loading={loading}
-          onLoad={onLoaded}
-          onError={hide}
-          style={boxStyle(box)}
-        />
-        {/* Left behind it is empty for good. */}
-        {part &&
-          CREW.map((p) => (
-            <img
-              key={p}
-              src={craft.crewUrl}
-              alt=""
-              draggable={false}
-              loading={loading}
-              onError={hide}
-              data-craft={`crew-${p}`}
-              style={{
-                ...boxStyle(crewBox),
-                clipPath: `inset(0 ${100 - parts[p][1]}% 0 ${parts[p][0]}%)`,
-                opacity: crew ? undefined : 0,
-              }}
+      {part &&
+        chimney &&
+        several(PUFFS, (i) => <span key={i} className="journey-puff" data-puff={i} />)}
+      {part &&
+        craft.kind === 'steamer' &&
+        several(WAKES, (i) => <span key={i} className="journey-wake" data-wake={i} />)}
+      {craft.kind === 'submarine' ? <span className="journey-afloat">{body}</span> : body}
+      {craft.kind === 'submarine' && (
+        <span className="journey-foam" data-craft="foam">
+          {several(9, (i) => (
+            <span
+              key={i}
+              className="journey-wake"
+              style={{ '--n': i, '--y': (i % 3) * 5 } as CSSProperties}
             />
           ))}
-      </span>
+        </span>
+      )}
     </span>
   );
 }
@@ -233,15 +287,32 @@ function Crew({
 }) {
   const here = arrived ? way.length - 1 : 0;
   const placeOf = ({ from, to }: Stretch) => (arrived ? to : from);
+  const rides = way.map((stretch, i) => {
+    const { ride, craft, pack = [] } = stretch;
+    const given = { at: placeOf(stretch), crew: i === here, part: `ride-${i}` };
+    return {
+      behind: craft !== undefined && CRAFTS[craft.kind].behind === true,
+      shown: (
+        <Fragment key={i}>
+          {craft && <CraftAt craft={craft} lazy={!setsOff} {...given} />}
+          {ride && <RideAt ride={ride} {...given} />}
+          {/* Which of them is in front doesn't matter: they walk in a row. */}
+          {pack.map((yak, n) => (
+            <CraftAt
+              key={n}
+              craft={yak.craft}
+              at={arrived ? yak.to : yak.from}
+              lazy={!setsOff}
+              part={`pack-${i}-${n}`}
+            />
+          ))}
+        </Fragment>
+      ),
+    };
+  });
   return (
     <>
-      {way.map((stretch, i) => {
-        const given = { at: placeOf(stretch), crew: i === here, part: `ride-${i}` };
-        if (stretch.craft) {
-          return <CraftAt key={i} craft={stretch.craft} lazy={!setsOff} {...given} />;
-        }
-        return stretch.ride && <RideAt key={i} ride={stretch.ride} {...given} />;
-      })}
+      {rides.map(({ behind, shown }) => !behind && shown)}
       {CREW.map((p) => (
         <Sprite
           key={p}
@@ -253,6 +324,8 @@ function Crew({
           data-part={`walker-${p}`}
         />
       ))}
+      {/* On the pier the crew walks behind these. */}
+      {rides.map(({ behind, shown }) => behind && shown)}
     </>
   );
 }

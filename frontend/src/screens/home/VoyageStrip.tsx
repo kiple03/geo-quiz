@@ -8,7 +8,7 @@ import { beforeOf, missedEdges, underInk } from '../voyage/missedEdges';
 import mistUrl from '../voyage/mist.webp';
 import { usePicturesReady } from '../voyage/picturesReady';
 import Crew, { LeftBehind } from '../voyage/rides/Crew';
-import { ridePictures } from '../voyage/rides/rides';
+import { craftPictures, ridePictures } from '../voyage/rides/rides';
 import { joinsToday, restingAt } from '../voyage/rides/trip';
 import { dangerPictures } from '../voyage/storm/dangers';
 import Storm, { Falling } from '../voyage/storm/Storm';
@@ -96,6 +96,7 @@ function Painting({ voyage, shown }: { voyage: Voyage; shown: number }) {
     ...[...pictures, ...veils].map(({ url }) => url),
     ...inks.map(([{ url }]) => url),
     ...ridePictures([...way, ...left]),
+    ...craftPictures(way.slice(-1)),
     ...(danger ? dangerPictures(danger) : [mistUrl]),
   ]);
   const piece = (picture: { url: string; from: number; width: number }, className = '') => (

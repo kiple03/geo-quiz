@@ -1,0 +1,54 @@
+/* As wide as the view, and moved along with it. Its top is the surface of the sea. */
+.journey-below {
+  position: absolute;
+  top: calc(706 * var(--px));
+  left: 0;
+  width: 100cqw;
+  height: 100cqh;
+  opacity: 0;
+}
+
+.journey-water,
+.journey-water-still {
+  position: absolute;
+  inset: 0;
+}
+
+.journey-water {
+  overflow: hidden;
+  background: #8fd8c4;
+}
+
+.journey-reef {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--width) * var(--px));
+  max-width: none;
+  height: 100%;
+}
+
+/* Placed from the painting's top, like the other one. */
+.journey-water .journey-craft {
+  top: calc(-706 * var(--px));
+}
+
+.journey-bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--size) * var(--px));
+  height: calc(var(--size) * var(--px));
+  border: calc(1.8 * var(--px)) solid #e8fbfa;
+  border-radius: 50%;
+}
+
+.journey-waterline {
+  position: absolute;
+  top: calc(-45 * var(--px));
+  left: 0;
+  width: calc(var(--width) * var(--px));
+  max-width: none;
+  height: calc(90 * var(--px));
+  fill: none;
+}

@@ -1,6 +1,6 @@
 import type { Craft, Dock, Stretch } from '../../../data/voyage';
 import { CREW, LAND, SEA, SNOW } from './rides';
-import { clearBy, lastPart, planTrip } from './trip';
+import { clearBy, lastPart, planTrip, restingAt } from './trip';
 
 const balloon: Craft = { kind: 'balloon', url: 'balloon.webp', crewUrl: 'crew.webp' };
 const train: Craft = { ...balloon, kind: 'train' };
@@ -214,5 +214,125 @@ describe('a balloon or a train', () => {
     expect(trip.up(0, 0.1)).toBe(0);
     expect(trip.person(0, 0).on).toBe(0);
     expect(trip.person(0, trip.length)).toMatchObject({ on: null, y: LAND });
+  });
+});
+
+describe('a ride of a day of its own', () => {
+  const craft = (kind: Craft['kind']): Craft => ({ ...balloon, kind });
+  const onFoot = (at: number, more: Partial<Stretch> = {}): Stretch => ({
+    ride: null,
+    from: at,
+    to: at,
+    pace: 270,
+    ...more,
+  });
+  const pier: [number, number][] = [
+    [600, 702],
+    [740, 660],
+    [3200, 660],
+    [3330, 702],
+  ];
+  const steamer: Stretch[] = [
+    { ride: 'horses', from: -600, to: -300 },
+    { ride: null, craft: craft('steamer'), from: 1000, to: 2620, pace: 270 },
+    onFoot(4290),
+  ];
+  const submarine: Stretch[] = [
+    { ride: 'boat', from: -2000, to: 50, ashore: 210 },
+    { ride: null, craft: craft('submarine'), from: 1080, to: 3550, pace: 270 },
+    onFoot(5000),
+  ];
+  const yaks: Stretch[] = [
+    onFoot(-1900),
+    { ride: null, craft: craft('yaks'), from: 420, to: 4180, pace: 330 },
+  ];
+  const reindeer: Stretch[] = [
+    { ride: 'sledge', from: -1900, to: -350 },
+    { ride: null, craft: craft('reindeer'), from: 560, to: 2520, pace: 270 },
+    onFoot(3930),
+  ];
+  const hills: [number, number][] = [
+    [-800, LAND],
+    [-300, 706],
+    [2700, 706],
+    [3200, LAND],
+  ];
+
+  it.each([
+    ['steamer', steamer, pier],
+    ['submarine', submarine, pier],
+    ['yaks', yaks, hills],
+    ['reindeer', reindeer, hills],
+  ])('never makes anyone jump: %s', (_, way, ground) => {
+    const trip = planTrip(way, [], ground);
+    for (const i of CREW) {
+      let before = trip.person(i, 0);
+      for (let t = 0.02; t <= trip.length; t += 0.02) {
+        const now = trip.person(i, t);
+        expect(Math.abs(now.x - before.x), `${i} at ${t}`).toBeLessThan(14);
+        expect(Math.abs(now.y - before.y), `${i} at ${t}`).toBeLessThan(7);
+        before = now;
+      }
+    }
+    expect(trip.rideAt(1, trip.length)).toBe(way[1].to);
+    expect(trip.length).toBeLessThan(35);
+  });
+
+  it('dives only with all of them in it', () => {
+    const trip = planTrip(submarine, [], pier);
+    const times = Array.from({ length: 500 }, (_, i) => (i / 499) * trip.length);
+    const below = times.filter((t) => trip.under(1, t) > 0);
+    expect(Math.max(...below.map((t) => trip.under(1, t)))).toBeCloseTo(1);
+    for (const t of below) expect(CREW.map((p) => trip.person(p, t).on)).toEqual([1, 1, 1]);
+    expect(trip.under(1, trip.length)).toBe(0);
+  });
+
+  it('rides yaks up and down with the ground, and rests on them', () => {
+    const trip = planTrip(yaks, [], hills);
+    expect(trip.low(1, 0)).toBe(0);
+    expect(trip.low(1, trip.length)).toBe(LAND - 706);
+    const { on, y } = trip.person(0, trip.length);
+    expect(on).toBe(1);
+    expect(y).toBe(640 + LAND - 706);
+    expect(Math.abs(trip.eye(trip.length) - 4180)).toBeLessThan(50);
+    // On from there the day after.
+    const [rest] = restingAt({ ride: null, craft: yaks[1].craft, at: 4180 });
+    const next = planTrip(
+      [
+        { ...rest, to: 5000 },
+        { ride: 'horses', from: 5500, to: 6000 },
+      ],
+      [],
+    );
+    expect(next.person(0, 0).on).toBe(0);
+    expect(next.person(0, next.length).on).toBe(1);
+  });
+
+  it('is ridden for the last part of the way if it is the last, unlike one they got off', () => {
+    expect(lastPart(yaks)).toEqual([{ ...yaks[1], from: 3080 }]);
+    expect(lastPart([reindeer[0], reindeer[1], onFoot(3000)])[0].from).toBe(2520);
+  });
+
+  it('has a pack that keeps ahead of the crew and stops where it stays', () => {
+    const pack = [0, 145].map((ahead) => ({
+      craft: craft('pack'),
+      from: 320 + ahead,
+      to: 4685 + ahead,
+    }));
+    const way: Stretch[] = [{ ride: 'horses', from: -400, to: 0 }, onFoot(4500, { pack })];
+    const check = (trip: ReturnType<typeof planTrip>) => {
+      for (let t = 0; t <= trip.length; t += 0.1) {
+        expect(trip.packAt(1, 0, t).x - trip.person(0, t).x).toBeGreaterThan(80);
+      }
+      expect(trip.packAt(1, 0, trip.length)).toMatchObject({ x: 4685, walks: false });
+    };
+    const trip = planTrip(way, []);
+    expect(trip.packAt(1, 1, 0)).toMatchObject({ x: 465, walks: false });
+    expect(trip.packAt(1, 1, trip.length / 2).walks).toBe(true);
+    check(trip);
+    // A storm has passed them before they have come far.
+    expect(trip.packAt(1, 0, clearBy(way, trip) * trip.length).x).toBeLessThan(1500);
+    // Also for a player who wasn't there yesterday.
+    check(planTrip(lastPart(way), []));
   });
 });

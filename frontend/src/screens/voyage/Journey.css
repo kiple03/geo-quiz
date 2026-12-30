@@ -38,6 +38,11 @@
   cursor: default;
 }
 
+/* A submarine goes below it. */
+.journey-view--sailing .journey-strip {
+  overflow-y: visible;
+}
+
 .journey-strip {
   --px: calc(100cqh / 800);
   position: relative;

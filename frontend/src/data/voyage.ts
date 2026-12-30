@@ -57,17 +57,23 @@ export interface VoyageDay {
 export type Ride = 'boat' | 'camels' | 'car' | 'horses' | 'sledge';
 
 /**
- * What carries the crew on a few days only, so its pictures come with the day (ADR 0083). A stop or
+ * What carries the crew on a few days only, so its pictures come with the day (ADRs 0083, 0084). A stop or
  * stretch with one has no `ride`: a page from before there were any lets the crew walk there.
  */
 export interface Craft {
-  kind: 'balloon' | 'train';
-  /** Without the crew. */
+  /** `pack`: a yak with bags that walks in front of the crew, and carries nobody (ADR 0084). */
+  kind: 'balloon' | 'pack' | 'reindeer' | 'steamer' | 'submarine' | 'train' | 'yaks';
+  /** Without the crew, standing still. */
   url: string;
-  /** The crew in it, to lay over that (`CRAFTS`). */
+  /**
+   * For a balloon and a train the crew in it, to lay over that. For the others (`steps` in
+   * `CRAFTS`) six pictures of it on its way, crew and all, below each other.
+   */
   crewUrl: string;
   /** Of a train: its smoke isn't seen in here. */
   tunnel?: { from: number; to: number };
+  /** Of a submarine: what lies under the painting, seen only while it is down there. */
+  reef?: JourneyPicture;
 }
 
 /** A place on the painting with a ride, or with the crew on foot (null). */
@@ -90,6 +96,8 @@ export interface Stretch {
   ashore?: number;
   /** How fast the crew walks to it, in px a second, if not as usual. */
   pace?: number;
+  /** What walks in front of the crew on its way to here, and stays where it ends. */
+  pack?: { craft: Craft; from: number; to: number }[];
 }
 
 /** A dock in the painting, a little higher than the ground, with its shore on one side. */

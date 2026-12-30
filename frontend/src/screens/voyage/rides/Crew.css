@@ -53,10 +53,10 @@
   }
 }
 
-/* A day's balloon or train: its boxes are placed from the painting's top and its own middle. */
+/* A day's balloon, train or other craft: its boxes are placed from the painting's top and its own middle. */
 .journey-craft {
   position: absolute;
-  top: 0;
+  top: calc(var(--low) * var(--px));
   left: calc(var(--at) * var(--px));
 }
 
@@ -66,13 +66,20 @@
   left: 0;
 }
 
-.journey-craft img {
+.journey-craft img,
+.journey-step {
   position: absolute;
   top: calc(var(--top) * var(--px));
   left: calc(var(--left) * var(--px));
   width: calc(var(--width) * var(--px));
   max-width: none;
   height: calc(var(--height) * var(--px));
+}
+
+/* Six pictures below each other. */
+.journey-step {
+  background-repeat: no-repeat;
+  background-size: 100% 600%;
 }
 
 /* It sways round where its ropes begin. */
@@ -101,4 +108,42 @@
   border-radius: 50%;
   background: #fbf4e4;
   opacity: 0;
+}
+
+/* A stroke of white water, moved by `filmTrip`; it lies still in the submarine's foam. */
+.journey-wake {
+  position: absolute;
+  top: calc(700 * var(--px));
+  left: calc(-40 * var(--px));
+  width: calc(80 * var(--px));
+  height: calc(9 * var(--px));
+  border-top: calc(3 * var(--px)) solid #f4fbf6;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+/* What is under water isn't seen from above. */
+.journey-afloat {
+  position: absolute;
+  top: 0;
+  left: calc(-400 * var(--px));
+  width: calc(800 * var(--px));
+  height: calc(706 * var(--px));
+  overflow: hidden;
+}
+
+.journey-afloat .journey-craft-body {
+  left: calc(400 * var(--px));
+}
+
+/* It turns round its middle at the water. */
+.journey-craft--submarine .journey-craft-body {
+  transform-origin: 0 calc(664 * var(--px));
+}
+
+.journey-foam .journey-wake {
+  top: calc((704 + var(--y)) * var(--px));
+  left: calc((-250 + var(--n) * 52) * var(--px));
+  width: calc(46 * var(--px));
+  opacity: 0.85;
 }

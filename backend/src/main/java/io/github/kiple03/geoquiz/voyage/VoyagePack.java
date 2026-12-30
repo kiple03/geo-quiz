@@ -8,7 +8,6 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -40,7 +39,8 @@ record VoyagePack(
   private static final Pattern PICTURE_NAME = Pattern.compile("[a-z0-9][a-z0-9-]*\\.webp");
 
   private static final Set<String> RIDES = Set.of("boat", "camels", "car", "horses", "sledge");
-  private static final Set<String> CRAFTS = Set.of("balloon", "train");
+  private static final Set<String> CRAFTS =
+      Set.of("balloon", "pack", "reindeer", "steamer", "submarine", "train", "yaks");
   private static final Set<String> DANGERS = Set.of("sea", "sand", "snow", "rain");
   private static final Set<String> SCENES =
       Set.of("sea", "desert", "grass", "jungle", "mountains", "city", "snow");
@@ -53,25 +53,50 @@ record VoyagePack(
   record Tunnel(int from, int to) {}
 
   /**
-   * What carries the crew on a few days only, so its pictures are the day's (ADR 0083).
+   * What carries the crew on a few days only, or walks in front of it ({@code pack}), so its
+   * pictures are the day's (ADRs 0083 and 0084).
    *
    * @param picture without the crew; its place and size go by the kind ({@code rides.ts})
-   * @param crew the crew in it, to lay over that
+   * @param crew the crew in it, to lay over that, or six pictures of it on its way
    * @param tunnel where a train's smoke isn't seen; null for none
+   * @param reef what a submarine dives to, under the painting; null for others
    */
-  record Craft(String kind, String picture, String crew, Tunnel tunnel) {}
+  record Craft(String kind, String picture, String crew, Tunnel tunnel, Picture reef) {
+    Stream<String> pictures() {
+      return Stream.concat(
+          Stream.of(picture, crew), Stream.ofNullable(reef).map(under -> under.file()));
+    }
+  }
 
-  /** A place with a ride, or with the crew on foot (null). */
-  record Stop(String ride, int at) {}
+  /** A place with a ride or a craft, or with the crew on foot (neither). */
+  record Stop(String ride, Craft craft, int at) {}
+
+  /** A craft that walks in front of the crew. */
+  record Pack(Craft craft, int from, int to) {}
 
   /**
    * A part of the way.
    *
    * @param ride null on foot and with a craft
    * @param pace how fast the crew walks to it, in px a second; null for as usual
+   * @param pack what walks there in front of the crew; null for nothing
    */
   record Stretch(
-      String ride, Craft craft, int from, int to, Integer aboard, Integer ashore, Integer pace) {}
+      String ride,
+      Craft craft,
+      int from,
+      int to,
+      Integer aboard,
+      Integer ashore,
+      Integer pace,
+      List<Pack> pack) {
+
+    /** All of its crafts. */
+    Stream<Craft> crafts() {
+      return Stream.concat(
+          Stream.ofNullable(craft), Stream.ofNullable(pack).flatMap(List::stream).map(Pack::craft));
+    }
+  }
 
   record Dock(int from, int to, String shore) {}
 
@@ -158,10 +183,9 @@ record VoyagePack(
   /** The pictures of a day, which nobody may have before it. */
   static Stream<String> picturesOf(Day day) {
     Stream<String> crafts =
-        day.way().stream()
-            .map(Stretch::craft)
-            .filter(Objects::nonNull)
-            .flatMap(craft -> Stream.of(craft.picture(), craft.crew()));
+        Stream.concat(
+                day.way().stream().flatMap(Stretch::crafts), Stream.ofNullable(day.rest().craft()))
+            .flatMap(Craft::pictures);
     Stream<String> others =
         Stream.of(
                 Optional.of(day.picture().file()),
@@ -209,6 +233,7 @@ record VoyagePack(
       require(isPicture(day.stamp().file(), hasPicture), which + "'s stamp isn't there");
       require(day.rest() != null, which + " has no rest");
       checkRide(which, day.rest().ride());
+      checkCraft(which, day.rest().craft(), day.rest().ride(), hasPicture);
       if (day.left() != null) checkRide(which, day.left().ride());
       require(day.way() != null && !day.way().isEmpty(), which + " has no way");
       day.way().forEach(stretch -> checkStretch(which, stretch, hasPicture));
@@ -284,10 +309,23 @@ record VoyagePack(
   private static void checkStretch(String which, Stretch stretch, Predicate<String> hasPicture) {
     checkRide(which, stretch.ride());
     require(stretch.pace() == null || stretch.pace() > 0, which + " has a walk without a pace");
-    Craft craft = stretch.craft();
+    checkCraft(which, stretch.craft(), stretch.ride(), hasPicture);
+    if (stretch.pack() == null) return;
+    for (Pack pack : stretch.pack()) {
+      require(pack != null && pack.craft() != null, which + " has a pack without a craft");
+      checkCraft(which, pack.craft(), null, hasPicture);
+    }
+  }
+
+  private static void checkCraft(
+      String which, Craft craft, String ride, Predicate<String> hasPicture) {
     if (craft == null) return;
     require(CRAFTS.contains(String.valueOf(craft.kind())), which + " has an unknown craft");
-    require(stretch.ride() == null, which + " has a ride and a craft at once");
+    require(ride == null, which + " has a ride and a craft at once");
+    require(
+        "submarine".equals(craft.kind()) == (craft.reef() != null),
+        which + " has a submarine without a reef, or a reef without one");
+    if (craft.reef() != null) checkPicture(which + "'s reef", craft.reef(), hasPicture);
     require(
         isPicture(craft.picture(), hasPicture) && isPicture(craft.crew(), hasPicture),
         which + "'s craft isn't there");

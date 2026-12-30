@@ -48,9 +48,11 @@ final class VoyageViews {
       boolean early,
       StampView stamp) {}
 
-  /** A day's balloon or train; the addresses are this API's. */
+  /** A day's balloon, train or other craft; the addresses are this API's. */
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  record CraftView(String kind, String url, String crewUrl, Tunnel tunnel) {}
+  record CraftView(String kind, String url, String crewUrl, Tunnel tunnel, PictureView reef) {}
+
+  record PackView(CraftView craft, int from, int to) {}
 
   /**
    * A place with a ride, or with the crew on foot.
@@ -69,7 +71,8 @@ final class VoyageViews {
       int to,
       @JsonInclude(JsonInclude.Include.NON_NULL) Integer aboard,
       @JsonInclude(JsonInclude.Include.NON_NULL) Integer ashore,
-      @JsonInclude(JsonInclude.Include.NON_NULL) Integer pace) {}
+      @JsonInclude(JsonInclude.Include.NON_NULL) Integer pace,
+      @JsonInclude(JsonInclude.Include.NON_NULL) List<PackView> pack) {}
 
   record DangerView(String kind, int from, PictureView dark, Integer water) {}
 

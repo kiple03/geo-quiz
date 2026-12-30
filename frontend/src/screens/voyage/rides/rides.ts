@@ -1,4 +1,4 @@
-import type { Craft, Ride, Stop, Stretch } from '../../../data/voyage';
+import type { Craft, Ride, Stretch } from '../../../data/voyage';
 import boatBackUrl from './boat-back.webp';
 import boatFrontUrl from './boat-front.webp';
 import camelsUrl from './camels.webp';
@@ -145,18 +145,30 @@ export const gently = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 
 interface CraftInfo {
   seats: RideInfo['seats'];
-  /** On the painting, from its middle: its picture, and the crew's to lay over it. */
+  /** On the painting, from its middle: its picture. */
   box: Box;
-  crewBox: Box;
   /** The part of the crew's picture that each of them is in: from the left, in percent. */
   parts: readonly (readonly [from: number, to: number])[];
-  /** Over all of the way, in px of the painting a second. */
+  /** The crew's picture, to lay over it; left out: it has steps, as big as `box`. */
+  crewBox?: Box;
+  steps?: Steps;
+  /** Over all of the way, in px of the painting a second; the submarine's is in `dive.ts`. */
   speed: number;
-  /** The share of the way after a share of the time. */
-  pace: (t: number) => number;
+  /** As a ride's. */
+  gentle?: number;
+  /** The share of the way after a share of the time, if not `gentle`. */
+  pace?: (t: number) => number;
   /** How high it goes, and how long it rises and sinks. */
-  height: number;
-  rise: number;
+  height?: number;
+  rise?: number;
+  /** The middle of the view, from its own; left out: the crew. */
+  look?: number;
+  /** The crew walks behind it, on the pier. */
+  behind?: true;
+  /** It goes on the ground the crew walks on, and its boxes are for when that is here. */
+  feet?: number;
+  /** The top of its chimney, from its middle and on the painting. */
+  chimney?: readonly [dx: number, y: number];
 }
 interface Box {
   left: number;
@@ -164,6 +176,8 @@ interface Box {
   width: number;
   height: number;
 }
+/** Six pictures of it on its way: a new one after so many px, or for a propeller seconds. */
+type Steps = { px: number } | { seconds: number };
 
 export const CRAFTS: Record<Craft['kind'], CraftInfo> = {
   balloon: {
@@ -199,8 +213,86 @@ export const CRAFTS: Record<Craft['kind'], CraftInfo> = {
     ],
     speed: 233,
     pace: (t) => gently(t) * 0.35 + clamp(t) * 0.65,
-    height: 0,
-    rise: 0,
+    chimney: [118, 542],
+  },
+  steamer: {
+    seats: [
+      [279, 580],
+      [250, 580],
+      [224, 580],
+    ],
+    box: { left: -353, top: 396, width: 707, height: 340 },
+    parts: [
+      [87.1, 92],
+      [83.5, 87.1],
+      [79.2, 83.5],
+    ],
+    steps: { px: 13 },
+    speed: 300,
+    gentle: 1.5,
+    look: 70,
+    behind: true,
+    chimney: [-2, 398],
+  },
+  submarine: {
+    seats: [
+      [70, 690],
+      [20, 690],
+      [-30, 690],
+    ],
+    box: { left: -211, top: 548, width: 420, height: 234 },
+    parts: [
+      [61, 73],
+      [49.1, 61],
+      [38.1, 49.1],
+    ],
+    steps: { seconds: 0.09 },
+    speed: 0,
+    look: 0,
+    behind: true,
+  },
+  yaks: {
+    seats: [
+      [132, 640],
+      [-8, 640],
+      [-149, 640],
+    ],
+    box: { left: -224, top: 561, width: 448, height: 145 },
+    parts: [
+      [65.8, 100],
+      [34.6, 65.8],
+      [0, 34.6],
+    ],
+    steps: { px: 22 },
+    speed: 360,
+    gentle: 1.1,
+    look: 0,
+    feet: 706,
+  },
+  reindeer: {
+    seats: [
+      [-242, 618],
+      [-197, 618],
+      [-148, 618],
+    ],
+    box: { left: -308, top: 493, width: 616, height: 210 },
+    parts: [
+      [6.5, 14.9],
+      [14.9, 22.1],
+      [22.1, 30.8],
+    ],
+    steps: { px: 25 },
+    speed: 400,
+    gentle: 1.1,
+    look: 40,
+  },
+  pack: {
+    seats: [],
+    box: { left: -90, top: 583, width: 180, height: 121 },
+    parts: [],
+    steps: { px: 22 },
+    speed: 0,
+    feet: 703,
   },
 };
 
@@ -225,6 +317,10 @@ export const ridePictures = (way: readonly Pick<Stretch, 'ride'>[]): string[] =>
   ...way.flatMap(({ ride }) => (ride ? (RIDES[ride].sheet?.url ?? BOAT) : [])),
 ];
 
-/** The balloon or train of a day: loaded before it sets off, and later only where it is looked at. */
-export const craftPictures = (stops: readonly Pick<Stop, 'craft'>[]): string[] =>
-  stops.flatMap(({ craft }) => (craft ? [craft.url, craft.crewUrl] : []));
+/** The balloon, train or other craft of a day: loaded before it sets off, and later only where it is looked at. */
+export const craftPictures = (stops: readonly Pick<Stretch, 'craft' | 'pack'>[]): string[] =>
+  stops.flatMap(({ craft, pack = [] }) =>
+    [craft, ...pack.map((yak) => yak.craft)].flatMap((one) =>
+      one ? [one.url, one.crewUrl, ...(one.reef ? [one.reef.url] : [])] : [],
+    ),
+  );

@@ -13,7 +13,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A made-up voyage of twelve days from Friday 1 January 2027, a day 1000 px wide, as its {@code
- * voyage.json}. Its Sundays are the 3rd and the 10th. On the 5th and the 6th there is a balloon.
+ * voyage.json}. Its Sundays are the 3rd and the 10th. On the 5th and the 6th there is a balloon, on
+ * the 7th a submarine and a yak in front of the crew, and the 8th ends on yaks.
  */
 final class TestVoyage {
 
@@ -69,6 +70,10 @@ final class TestVoyage {
     return Map.of("file", name + ".webp", "from", from, "width", 1002);
   }
 
+  private static Map<String, Object> craft(String kind, String day) {
+    return Map.of("kind", kind, "picture", day + "-balloon.webp", "crew", day + "-crew.webp");
+  }
+
   private static Map<String, Object> day(int index) {
     String name = "day-" + (index + 1);
     Map<String, Object> day = new HashMap<>();
@@ -105,6 +110,26 @@ final class TestVoyage {
       day.put("front", picture(name + "-front", -200));
       day.put("ground", List.of(List.of(-300, 700), List.of(100, 667)));
     }
+    if (index == 6) {
+      Map<String, Object> submarine = new HashMap<>(craft("submarine", name));
+      submarine.put("reef", picture(name + "-reef", -250));
+      day.put(
+          "way",
+          List.of(
+              Map.of("craft", submarine, "from", -300, "to", 100),
+              Map.of(
+                  "from",
+                  600,
+                  "to",
+                  600,
+                  "pack",
+                  List.of(Map.of("craft", craft("pack", name), "from", 200, "to", 700)))));
+    }
+    if (index == 7) {
+      Map<String, Object> yaks = craft("yaks", name);
+      day.put("way", List.of(Map.of("craft", yaks, "from", -300, "to", 600)));
+      day.put("rest", Map.of("craft", yaks, "at", 600));
+    }
     day.put("docks", List.of(Map.of("from", 610, "to", 700, "shore", "right")));
     day.put("scene", "sea");
     day.put("places", Map.of("seas", List.of()));
@@ -140,7 +165,7 @@ final class TestVoyage {
     Files.writeString(pictures.resolve("departure-ink.webp"), "departure-ink");
     for (int i = 1; i <= COUNTRIES.size(); i++) {
       for (String kind :
-          List.of("", "-ink", "-veil", "-stamp", "-dark", "-balloon", "-crew", "-front")) {
+          List.of("", "-ink", "-veil", "-stamp", "-dark", "-balloon", "-crew", "-front", "-reef")) {
         String name = "day-" + i + kind;
         Files.writeString(pictures.resolve(name + ".webp"), name);
       }
