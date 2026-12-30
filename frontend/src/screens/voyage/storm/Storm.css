@@ -18,17 +18,22 @@
   inset-block: 0;
   left: calc(var(--storm) * var(--px) - var(--soft) / 2 - var(--storm-edge));
   right: 0;
+  overflow-x: clip;
+  pointer-events: none;
+}
+
+/* Where the danger begins in the painting. It stays there while the storm is cut off. */
+.storm-side {
+  position: absolute;
+  inset: 0;
   box-sizing: border-box;
   border-left: var(--storm-edge) solid transparent;
   overflow-x: clip;
   mask: linear-gradient(90deg, transparent, #000 var(--soft));
-  pointer-events: none;
 }
 
-/* Its left side comes over the view now, under the great cloud: cut off straight. */
-.storm--leaving {
-  --soft: 0px;
-
+/* On its way off with that side out of view (`data-side`): no mask has to move then. */
+.storm--leaving:not([data-side]) > .storm-side {
   mask: none;
 }
 
