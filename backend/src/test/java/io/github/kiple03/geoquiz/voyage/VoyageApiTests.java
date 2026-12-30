@@ -228,6 +228,71 @@ class VoyageApiTests {
   }
 
   @Test
+  void aBalloonComesWithItsDayAndIsLeftWhereItLanded() {
+    noonOn(5);
+    assertThat(player.get("/api/voyage").body()).doesNotContain("balloon", "front", "ground");
+
+    JsonNode arrival = finish(player, 5, 0).at("/arrival");
+    // Its own px, after the departure and four countries.
+    JsonNode flight = arrival.at("/way/1");
+    assertThat(flight.at("/ride").isNull()).isTrue();
+    assertThat(flight.at("/craft/kind").asString()).isEqualTo("balloon");
+    assertThat(flight.at("/craft/url").asString())
+        .isEqualTo("/api/voyage/pictures/day-5-balloon.webp");
+    assertThat(flight.at("/craft/crewUrl").asString())
+        .isEqualTo("/api/voyage/pictures/day-5-crew.webp");
+    assertThat(flight.at("/craft/tunnel/from").asInt()).isEqualTo(4200);
+    assertThat(flight.at("/to").asInt()).isEqualTo(4600);
+    assertThat(arrival.at("/way/2/pace").asInt()).isEqualTo(150);
+    assertThat(arrival.at("/front/from").asInt()).isEqualTo(4300);
+    assertThat(arrival.at("/ground/0/0").asInt()).isEqualTo(4200);
+    assertThat(arrival.at("/ground/0/1").asInt()).isEqualTo(700);
+
+    noonOn(6);
+    JsonNode left = player.get("/api/voyage").json().at("/left");
+    assertThat(left).hasSize(2);
+    assertThat(left.at("/0/craft").isMissingNode()).isTrue();
+    assertThat(left.at("/1/ride").isNull()).isTrue();
+    assertThat(left.at("/1/craft/kind").asString()).isEqualTo("balloon");
+    assertThat(left.at("/1/at").asInt()).isEqualTo(4600);
+  }
+
+  @Test
+  void aSubmarineHasItsReefAndAYakWalksInFront() {
+    noonOn(7);
+    JsonNode way = finish(player, 7, 0).at("/arrival/way");
+    assertThat(way.at("/0/craft/reef/url").asString())
+        .isEqualTo("/api/voyage/pictures/day-7-reef.webp");
+    // Its own px, after the departure and six countries.
+    assertThat(way.at("/0/craft/reef/from").asInt()).isEqualTo(6250);
+    assertThat(way.at("/1/ride").isNull()).isTrue();
+    assertThat(way.at("/1/pack/0/craft/kind").asString()).isEqualTo("pack");
+    assertThat(way.at("/1/pack/0/from").asInt()).isEqualTo(6700);
+    assertThat(way.at("/1/pack/0/to").asInt()).isEqualTo(7200);
+
+    noonOn(8);
+    JsonNode left = player.get("/api/voyage").json().at("/left");
+    assertThat(left).hasSize(3);
+    assertThat(left.at("/1/craft/kind").asString()).isEqualTo("submarine");
+    assertThat(left.at("/2/craft/kind").asString()).isEqualTo("pack");
+    assertThat(left.at("/2/at").asInt()).isEqualTo(7200);
+  }
+
+  @Test
+  void theCrewSitsOnItsYaksTheDayAfterToo() {
+    noonOn(8);
+    finish(player, 8, 0);
+    noonOn(9);
+    JsonNode voyage = player.get("/api/voyage").json();
+    assertThat(voyage.at("/rest/ride").isNull()).isTrue();
+    assertThat(voyage.at("/rest/craft/kind").asString()).isEqualTo("yaks");
+    assertThat(voyage.at("/rest/craft/url").asString())
+        .isEqualTo("/api/voyage/pictures/day-8-balloon.webp");
+    // Not there twice.
+    assertThat(voyage.at("/left").toString()).doesNotContain("yaks");
+  }
+
+  @Test
   void aSundayGivesADayOffThatIsUsedByItself() {
     JsonNode sunday = finish(player, 3, 0);
     assertThat(sunday.at("/danger/kind").asString()).isEqualTo("sea");

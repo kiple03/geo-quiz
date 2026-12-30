@@ -18,6 +18,10 @@ The server reads the folder in `geoquiz.voyage.dir` (`/voyage` in the container 
   - `days`: a country each, with pictures, stamp, rides, scene, the danger on a Sunday, and questions.
     `veil` is the mist the crew rides through on its way into the country, a see-through picture that lies in
     front of the crew and moves 18 px to each side. A day without it has no mist there.
+    A stretch of the `way` with a `craft` (`balloon`, `train`, `steamer`, `submarine`, `yaks` or `reindeer`, with its two
+    pictures, and the submarine's `reef`) has no ride, and `rest` may be on one; `pack` walks in front of the crew
+    ([ADR 0084](decisions/0084-five-more-rides.md)); `front` lies in
+    front of the crew on the way, and `ground` says how high it walks there ([ADR 0086](decisions/0086-balloon-train-and-forest-walk.md)).
     `places` names a landmark and seas on the country's map, and may be left out.
 - `pictures/`: the pictures, `.webp`.
 

@@ -8,7 +8,7 @@ import { beforeOf, missedEdges, underInk } from '../voyage/missedEdges';
 import mistUrl from '../voyage/mist.webp';
 import { usePicturesReady } from '../voyage/picturesReady';
 import Crew, { LeftBehind } from '../voyage/rides/Crew';
-import { ridePictures } from '../voyage/rides/rides';
+import { restPictures, ridePictures } from '../voyage/rides/rides';
 import { joinsToday, restingAt } from '../voyage/rides/trip';
 import { dangerPictures } from '../voyage/storm/dangers';
 import Storm, { Falling } from '../voyage/storm/Storm';
@@ -92,10 +92,19 @@ function Painting({ voyage, shown }: { voyage: Voyage; shown: number }) {
       ? [[day.ink, missedEdges(days, i, inkBefore)] as const]
       : [],
   );
+  // Empty ones the crew left, and what walked in front of it.
+  const standing = [
+    ...left,
+    ...(arrival?.way ?? []).flatMap(({ craft, to, pack = [] }) =>
+      [{ craft, to }, ...pack].map((one) => ({ craft: one.craft, at: one.to })),
+    ),
+  ];
   const ready = usePicturesReady([
     ...[...pictures, ...veils].map(({ url }) => url),
     ...inks.map(([{ url }]) => url),
     ...ridePictures([...way, ...left]),
+    ...way.slice(-1).flatMap(restPictures),
+    ...standing.flatMap(({ craft, at }) => (craft && at > end - shown ? [craft.url] : [])),
     ...(danger ? dangerPictures(danger) : [mistUrl]),
   ]);
   const piece = (picture: { url: string; from: number; width: number }, className = '') => (

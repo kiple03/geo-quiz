@@ -165,6 +165,82 @@ describe('VoyageScreen', () => {
     expect(veils().map((mist) => mist.getAttribute('src'))).toEqual(['mist-6.webp', 'mist-7.webp']);
   });
 
+  it('has a balloon only once its day is reached, and then where it landed', async () => {
+    const trial = createTrialVoyageApi();
+    const week = (await trial.voyage())!;
+    const craft = (name: string) => ({
+      kind: 'balloon' as const,
+      url: `${name}.webp`,
+      crewUrl: `${name}-crew.webp`,
+    });
+    const { container } = renderApp('/voyage', {
+      voyage: {
+        voyage: () =>
+          Promise.resolve({ ...week, left: [{ ride: null, craft: craft('earlier'), at: 5000 }] }),
+        arrive: async () => {
+          const arrival = await trial.arrive!(null);
+          const { from, to } = arrival.way[0];
+          return {
+            ...arrival,
+            way: [
+              { ride: null, from, to },
+              { ride: null, craft: craft('today'), from: 13_000, to: 14_000 },
+              { ride: null, from: 14_900, to: 14_900 },
+            ],
+            front: { url: 'trees.webp', from: 13_000, width: 500 },
+          };
+        },
+      },
+    });
+    const pictures = (name: string) => container.querySelectorAll(`.journey img[src^="${name}"]`);
+
+    await user.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
+    // Of an earlier day: empty, and loaded only where it is looked at.
+    expect(pictures('earlier')).toHaveLength(1);
+    expect(pictures('earlier')[0]).toHaveAttribute('loading', 'lazy');
+    expect(pictures('today')).toHaveLength(0);
+
+    await screen.findByAltText('The Bahamas, 7 Jan', {}, WAIT);
+    const balloon = container.querySelector<HTMLElement>('[data-part="ride-1"]')!;
+    expect(balloon.style.getPropertyValue('--at')).toBe('14000');
+    // The crew has got off, and what it passed behind is in the painting.
+    expect(pictures('today')).toHaveLength(1);
+    expect(pictures('today')[0]).toHaveAttribute('src', 'today.webp');
+    expect(balloon.querySelector('.journey-puff')).toBeNull();
+    expect(pictures('trees')).toHaveLength(0);
+  });
+
+  it('has the crew sit on its yaks the day after, and a pack stand where it stopped', async () => {
+    const week = (await createTrialVoyageApi().voyage())!;
+    const craft = (kind: 'pack' | 'yaks') => ({
+      kind,
+      url: `${kind}.webp`,
+      crewUrl: `${kind}-steps.webp`,
+    });
+    const { container } = renderApp('/voyage', {
+      voyage: {
+        voyage: () =>
+          Promise.resolve({
+            ...week,
+            rest: { ride: null, craft: craft('yaks'), at: 12_470 },
+            left: [{ ride: null, craft: craft('pack'), at: 5000 }],
+          }),
+      },
+    });
+    await screen.findByRole('button', { name: 'Start today’s voyage' });
+
+    const yaks = container.querySelector<HTMLElement>('[data-part="ride-0"]')!;
+    expect(yaks.style.getPropertyValue('--at')).toBe('12470');
+    expect(yaks.querySelector('[data-craft="empty"]')).toHaveStyle({ opacity: '0' });
+    const team = yaks.querySelector<HTMLElement>('[data-craft="team"]')!;
+    expect(team.style.opacity).toBe('');
+    expect(team.style.backgroundImage).toContain('yaks-steps.webp');
+    expect(container.querySelector('[data-part="walker-0"]')).toHaveStyle({ opacity: '0' });
+    // Nobody walks it any more: its steps aren't loaded.
+    expect(container.querySelectorAll('.journey-craft--pack img')).toHaveLength(1);
+    expect(container.innerHTML).not.toContain('pack-steps');
+  });
+
   it('rests at the crew far into the voyage, where the painting isn’t whole px high', async () => {
     const week = (await createTrialVoyageApi().voyage())!;
     const box = { clientHeight: 279, clientWidth: 390, scrollWidth: 100_000 };

@@ -56,9 +56,30 @@ export interface VoyageDay {
 /** What the player travels with. */
 export type Ride = 'boat' | 'camels' | 'car' | 'horses' | 'sledge';
 
+/**
+ * What carries the crew on a few days only, so its pictures come with the day (ADRs 0084, 0086). A stop or
+ * stretch with one has no `ride`: a page from before there were any lets the crew walk there.
+ */
+export interface Craft {
+  /** `pack`: a yak with bags that walks in front of the crew, and carries nobody (ADR 0084). */
+  kind: 'balloon' | 'pack' | 'reindeer' | 'steamer' | 'submarine' | 'train' | 'yaks';
+  /** Without the crew, standing still. */
+  url: string;
+  /**
+   * For a balloon and a train the crew in it, to lay over that. For the others (`steps` in
+   * `CRAFTS`) six pictures of it on its way, crew and all, below each other.
+   */
+  crewUrl: string;
+  /** Of a train: its smoke isn't seen in here. */
+  tunnel?: { from: number; to: number };
+  /** Of a submarine that dives: what lies under the painting, seen only while it is down there. */
+  reef?: JourneyPicture;
+}
+
 /** A place on the painting with a ride, or with the crew on foot (null). */
 export interface Stop {
   ride: Ride | null;
+  craft?: Craft;
   /** Its middle. */
   at: number;
 }
@@ -66,12 +87,17 @@ export interface Stop {
 /** A part of a day's journey with one ride, or on foot (null). */
 export interface Stretch {
   ride: Ride | null;
+  craft?: Craft;
   from: number;
   /** The same as `from` on foot: the crew walks between the rides by itself. */
   to: number;
   /** For a boat: where the crew stands on the dock before it steps aboard, and after. */
   aboard?: number;
   ashore?: number;
+  /** How fast the crew walks to it, in px a second, if not as usual. */
+  pace?: number;
+  /** What walks in front of the crew on its way to here, and stays where it ends. */
+  pack?: { craft: Craft; from: number; to: number }[];
 }
 
 /** A dock in the painting, a little higher than the ground, with its shore on one side. */
@@ -158,6 +184,10 @@ export interface VoyageArrival {
   /** The way there, from where the crew rested. It rests again at the end of the last stretch. */
   way: Stretch[];
   docks: Dock[];
+  /** What the crew passes behind on the way, like trees: only there while it travels. */
+  front?: JourneyPicture;
+  /** Where the crew walks if not at the usual height: points, straight between them. */
+  ground?: [x: number, y: number][];
   /** The mist begins here now. */
   mist: number;
   /** The middle of what the player sees at the end; null: the crew. */

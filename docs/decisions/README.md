@@ -89,4 +89,6 @@ supersede it with a new one.
 | [0081](0081-the-world-on-a-phone.md)                  | The whole world on a phone; two shapes after a wrong answer   | Accepted                                          |
 | [0082](0082-outlines-names-no-territories.md)         | Outlines names no territories on its start page               | Accepted                                          |
 | [0083](0083-no-http-3.md)                             | No HTTP/3 for now                                             | Accepted                                          |
+| [0084](0084-five-more-rides.md)                       | Steamer, submarine, rope bridge, yaks and reindeer sledge     | Accepted                                          |
 | [0085](0085-the-storm-rolls-away.md)                  | A Sunday’s storm rolls away as one great cloud                | Accepted                                          |
+| [0086](0086-balloon-train-and-forest-walk.md)         | A balloon, a train and a walk through the forest              | Accepted                                          |

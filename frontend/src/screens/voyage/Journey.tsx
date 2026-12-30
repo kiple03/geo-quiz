@@ -9,7 +9,7 @@ import {
   type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import type { JourneyPicture, Voyage, VoyageArrival, VoyageDay } from '../../data/voyage';
+import type { JourneyPicture, Stretch, Voyage, VoyageArrival, VoyageDay } from '../../data/voyage';
 import { motionEnabled } from '../../settings/motion';
 import './Journey.css';
 import dayRibbonUrl from './day-ribbon.webp';
@@ -17,12 +17,13 @@ import { beforeOf, missedEdges, underInk } from './missedEdges';
 import mistUrl from './mist.webp';
 import { DRAWS, PATIENCE_MS, picturesReady } from './picturesReady';
 import Crew, { LeftBehind } from './rides/Crew';
-import { filmTrip, filmer } from './rides/film';
-import { ridePictures } from './rides/rides';
+import Dive from './rides/Dive';
+import { sunk } from './rides/divePlan';
+import { filmDive, filmTrip, filmer } from './rides/film';
+import { gently, restPictures, ridePictures } from './rides/rides';
 import {
-  atShore,
-  awaited,
-  gently,
+  awaiting,
+  clearBy,
   joinsToday,
   lastPart,
   middleOf,
@@ -91,7 +92,13 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
   const furthest = now && phase === 'sailing' ? Math.max(middle, now.way.at(-1)!.to) : middle;
 
   useKeptPlace(viewRef, resting, phase === 'arrived');
-  const check = usePainting(viewRef, voyage, painted, onPainted);
+  const check = usePainting(
+    viewRef,
+    voyage,
+    phase === 'arrived' && arrival ? arrival.way.at(-1)! : voyage.rest,
+    painted,
+    onPainted,
+  );
   const shown = useDayInView(viewRef, days, phase, danger ? null : mist);
   const drag = useMouseDrag(viewRef, phase !== 'sailing');
 
@@ -108,6 +115,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
     : joins
       ? null
       : restingAt(voyage.rest);
+  const dives = phase === 'sailing' ? way?.find(({ craft }) => craft?.reef)?.craft : undefined;
   const pieces = { view: viewRef, painted, onLoaded: check };
   const last = (arrival?.day ?? voyage.days.at(-1))?.picture ?? voyage.before.at(-1);
   return (
@@ -164,8 +172,11 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
           {last && (
             <span className="journey-end" style={px({ '--from': last.from + last.width })} />
           )}
-          <LeftBehind stops={voyage.left} />
-          {way && <Crew way={way} arrived={phase === 'arrived'} />}
+          <LeftBehind stops={voyage.left} onLoaded={check} />
+          {way && (
+            <Crew way={way} arrived={phase === 'arrived'} setsOff={now !== null} onLoaded={check} />
+          )}
+          {now?.front && phase === 'sailing' && <Piece {...pieces} picture={now.front} now />}
           {[...voyage.days, ...(arrival ? [arrival.day] : [])].map(
             (day) =>
               day.veil && (
@@ -197,6 +208,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
           {danger && way && <Storm voyage={voyage} danger={danger} way={way} resting={!now} />}
         </div>
       </div>
+      {dives?.reef && <Dive craft={dives} reef={dives.reef} />}
       {danger && painted && (
         <div className="storm-page">
           <Falling kind={danger.kind} on="painting" />
@@ -312,6 +324,8 @@ function Piece({
 function usePainting(
   viewRef: RefObject<HTMLDivElement | null>,
   voyage: Voyage,
+  /** Where the crew is. */
+  rest: Pick<Stretch, 'craft'>,
   painted: boolean,
   onPainted: () => void,
 ): () => void {
@@ -320,7 +334,9 @@ function usePainting(
     const view = viewRef.current;
     if (painted || !view || !others.current) return;
     const { left, right } = view.getBoundingClientRect();
-    const missing = [...view.querySelectorAll<HTMLImageElement>('.journey-piece')].some((piece) => {
+    const missing = [
+      ...view.querySelectorAll<HTMLImageElement>('.journey-piece, .journey-craft img'),
+    ].some((piece) => {
       const box = piece.getBoundingClientRect();
       return box.right > left && box.left < right && !(piece.complete && piece.naturalWidth);
     });
@@ -336,6 +352,7 @@ function usePainting(
     const pictures = [
       dayRibbonUrl,
       ...ridePictures([voyage.rest, ...voyage.left]),
+      ...restPictures(rest),
       ...(voyage.danger ? dangerPictures(voyage.danger) : [mistUrl]),
     ];
     void picturesReady(pictures).then(() => {
@@ -349,7 +366,7 @@ function usePainting(
       current = false;
       clearTimeout(patience);
     };
-  }, [voyage, painted, onPainted, check]);
+  }, [voyage, rest, painted, onPainted, check]);
   return check;
 }
 
@@ -513,7 +530,7 @@ function useSailing(
     } else {
       const { danger } = voyage;
       const way = joinsToday(voyage) ? lastPart(arrival.way, restsAt(voyage)) : arrival.way;
-      const trip = planTrip(way, arrival.docks);
+      const trip = planTrip(way, arrival.docks, arrival.ground);
       const duration = Math.max(danger ? STORM_MS : 0, trip.length * 1000);
       const film = filmer(duration);
       const unit = heightOf(view) / 800;
@@ -527,18 +544,23 @@ function useSailing(
         Math.max(0, trip.eye(t * trip.length) * unit - view.clientWidth / 2);
       const [first, last] = [start - crewAt(0), to - crewAt(1)];
       // On a phone a danger is seen from further on than the crew is: they come to the view then.
-      const waits = danger !== null && first > 1;
+      const wait =
+        danger && first > 1
+          ? awaiting(start, view.clientWidth, (s) => crewAt((s * 1000) / duration))
+          : null;
       const follow = (t: number) =>
-        waits
-          ? start + awaited(crewAt(t) - start, first)
-          : crewAt(t) + first * (1 - gently(seconds(t) / FOLLOW_S));
+        wait?.(seconds(t)) ?? crewAt(t) + first * (1 - gently(seconds(t) / FOLLOW_S));
       const viewAt = (t: number) =>
         follow(t) + last * gently(1 - (duration / 1000 - seconds(t)) / LOOK_S);
-      film.move(strip, (t) => shift(start - viewAt(t)));
+      const deep = way.findIndex(({ craft }) => craft?.reef);
+      // The view goes down with the submarine.
+      const sinks = (t: number) =>
+        deep < 0 ? 0 : sunk(trip.under(deep, t * trip.length)).view * unit;
+      film.move(strip, (t) => shift(start - viewAt(t), -sinks(t)));
       filmTrip(film, strip, way, trip, unit);
+      filmDive(film, view.parentElement!, way, trip, unit, view.clientWidth, viewAt);
       if (danger) {
-        // It hides the shore and the dock: they are to be seen before the crew walks there.
-        const by = atShore(way, trip);
+        const by = clearBy(way, trip, arrival.front?.from);
         const gone = (t: number) => viewAt(t) - start;
         const lit = throughStorm(film, view, strip, voyage, trip, gone, duration, by);
         light = setTimeout(() => callbacks.current.onLight?.(), duration * lit);
@@ -572,7 +594,7 @@ function useSailing(
 /** By a stylesheet, not by a script. */
 const isCss = (animation: Animation) => animation instanceof CSSAnimation;
 
-const shift = (x: number) => ({ transform: `translateX(${x}px)` });
+const shift = (x: number, y = 0) => ({ transform: `translate(${x}px, ${y}px)` });
 
 const part = (box: Element | null, name: string) =>
   box?.querySelector<HTMLElement>(`[data-part="${name}"]`) ?? null;

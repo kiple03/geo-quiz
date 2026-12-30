@@ -1,0 +1,59 @@
+/* Over the view, and below its end until the dive. Not hidden: Safari would paint it only once
+   it is seen, which is too late. */
+.journey-below {
+  --px: calc(100cqh / 800);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.journey-water-still {
+  position: absolute;
+  inset: 0;
+}
+
+/* Its top is the surface of the sea. */
+.journey-water {
+  position: absolute;
+  top: calc(706 * var(--px));
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #8fd8c4;
+}
+
+.journey-reef {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max(100%, var(--width) * var(--px));
+  max-width: none;
+  height: 100%;
+}
+
+/* Placed from the painting's top, like the other one. */
+.journey-water .journey-craft {
+  top: calc(-706 * var(--px));
+}
+
+.journey-bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--size) * var(--px));
+  height: calc(var(--size) * var(--px));
+  border: calc(1.8 * var(--px)) solid #e8fbfa;
+  border-radius: 50%;
+}
+
+.journey-waterline {
+  position: absolute;
+  top: calc((706 - 45) * var(--px));
+  left: 0;
+  width: calc(var(--width) * var(--px));
+  max-width: none;
+  height: calc(90 * var(--px));
+  fill: none;
+}
