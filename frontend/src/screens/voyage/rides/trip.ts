@@ -1,5 +1,6 @@
 import type { Dock, Stop, Stretch, Voyage, VoyageArrival } from '../../../data/voyage';
 import { CREW, DOCK, LAND, ON_FOOT, RIDES, SEA, SNOW, STRIDE, stepAt } from './rides';
+import { USUAL, type Tempo } from './tempo';
 
 /**
  * The timetable of a day's journey: who is where at every moment (in seconds), so that the crew
@@ -132,7 +133,11 @@ export function atShore([first, next]: readonly Stretch[], trip: Trip): number {
 export const middleOf = ({ view, way }: Pick<VoyageArrival, 'view' | 'way'>) =>
   view ?? way[way.length - 1].to;
 
-export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]): Trip {
+export function planTrip(
+  stretches: readonly Stretch[],
+  docks: readonly Dock[],
+  tempo: Tempo = USUAL,
+): Trip {
   const crew: Piece[][] = CREW.map(() => []);
   const rides = new Map<number, { from: number; to: number }>();
   let now = 0;
@@ -140,7 +145,7 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
   const travel = (i: number) => {
     const { ride, from, to } = stretches[i];
     if (!ride || from === to) return;
-    const end = now + Math.abs(to - from) / RIDES[ride].speed + RIDES[ride].gentle;
+    const end = now + Math.abs(to - from) / (RIDES[ride].speed * tempo.ride) + RIDES[ride].gentle;
     rides.set(i, { from: now, to: end });
     for (const pieces of crew) pieces.push({ kind: 'riding', on: i, from: now, to: end });
     now = end;
@@ -167,17 +172,21 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
         const { seats, herd } = RIDES[before.ride];
         const [dx, y] = seats[p];
         const seat = before.to + dx;
-        add(0.25 + p * APART_S, (span) => ({ ...span, kind: 'riding', on: i - 1 }));
+        add((0.25 + p * APART_S) / tempo.change, (span) => ({
+          ...span,
+          kind: 'riding',
+          on: i - 1,
+        }));
         x = before.ashore ?? seat + (herd ? DOWN_BESIDE : 0);
         if (before.ride === 'boat') {
-          add((BOW - dx) / ABOARD_SPEED, (span) => ({
+          add((BOW - dx) / (ABOARD_SPEED * tempo.change), (span) => ({
             ...span,
             kind: 'aboard',
             on: i - 1,
             x: [dx, BOW],
             y: [y, FLOOR],
           }));
-          add(STEP_S, (span) => ({
+          add(STEP_S / tempo.change, (span) => ({
             ...span,
             kind: 'hop',
             x: [before.to + BOW, x],
@@ -185,7 +194,7 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
             height: 14,
           }));
         } else {
-          add(MOUNT_S, (span) => ({
+          add(MOUNT_S / tempo.change, (span) => ({
             ...span,
             kind: 'hop',
             x: [seat, x],
@@ -194,31 +203,31 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
           }));
         }
       } else {
-        stand(x, 0.25 + p * 0.12);
+        stand(x, (0.25 + p * 0.12) / tempo.change);
       }
 
       const info = after.ride && RIDES[after.ride];
       const [dx, y] = info ? info.seats[p] : [ON_FOOT[p], LAND];
       const goal = after.aboard ?? after.from + dx - (info?.herd ? UP_BESIDE : 0);
       const start = x;
-      add(Math.abs(goal - start) / WALK_SPEED + 0.35, (span) => ({
+      add(Math.abs(goal - start) / (WALK_SPEED * tempo.walk) + 0.35, (span) => ({
         ...span,
         kind: 'walking',
         x: [start, goal],
         ground,
       }));
       if (info) {
-        stand(goal, lastOn + ON_APART_S - t);
+        stand(goal, lastOn + ON_APART_S / tempo.change - t);
         lastOn = t;
         if (after.ride === 'boat') {
-          add(STEP_S, (span) => ({
+          add(STEP_S / tempo.change, (span) => ({
             ...span,
             kind: 'hop',
             x: [goal, after.from - BOW],
             y: [ground(goal), FLOOR],
             height: 14,
           }));
-          add((BOW + dx) / ABOARD_SPEED, (span) => ({
+          add((BOW + dx) / (ABOARD_SPEED * tempo.change), (span) => ({
             ...span,
             kind: 'aboard',
             on: i,
@@ -226,7 +235,7 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
             y: [FLOOR, y],
           }));
         } else {
-          add(MOUNT_S, (span) => ({
+          add(MOUNT_S / tempo.change, (span) => ({
             ...span,
             kind: 'hop',
             x: [goal, after.from + dx],
@@ -237,7 +246,7 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
       }
       ends.push(t);
     });
-    now = Math.max(...ends) + 0.25;
+    now = Math.max(...ends) + 0.25 / tempo.change;
     crew.forEach((pieces, p) => {
       const rest = { from: ends[p], to: now };
       const x = after.from + ON_FOOT[p];

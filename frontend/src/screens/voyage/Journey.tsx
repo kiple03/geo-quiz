@@ -19,6 +19,7 @@ import { DRAWS, PATIENCE_MS, picturesReady } from './picturesReady';
 import Crew, { LeftBehind } from './rides/Crew';
 import { filmTrip, filmer } from './rides/film';
 import { ridePictures } from './rides/rides';
+import { USUAL, tempoFor } from './rides/tempo';
 import {
   atShore,
   awaited,
@@ -513,7 +514,8 @@ function useSailing(
     } else {
       const { danger } = voyage;
       const way = joinsToday(voyage) ? lastPart(arrival.way, restsAt(voyage)) : arrival.way;
-      const trip = planTrip(way, arrival.docks);
+      const tempo = import.meta.env.DEV ? tempoFor(window.location.search) : USUAL;
+      const trip = planTrip(way, arrival.docks, tempo);
       const duration = Math.max(danger ? STORM_MS : 0, trip.length * 1000);
       const film = filmer(duration);
       const unit = heightOf(view) / 800;

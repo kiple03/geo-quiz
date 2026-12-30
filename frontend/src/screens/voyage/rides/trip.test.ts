@@ -1,5 +1,6 @@
 import type { Dock, Stretch } from '../../../data/voyage';
 import { CREW, SEA } from './rides';
+import { tempoFor } from './tempo';
 import { atShore, awaited, lastPart, planTrip } from './trip';
 
 const dock: Dock = { from: 790, to: 1278, shore: 'left' };
@@ -138,5 +139,18 @@ it('lets the view wait for the crew, and go along without a jolt or a way back',
       last = now;
     }
     expect(last).toBe(300);
+  }
+});
+
+it.each(['2', '3', '4'])('goes the same way in less time at speed %s', (speed) => {
+  for (const [, way, docks] of trips) {
+    const [usual, quick] = [
+      planTrip(way, docks),
+      planTrip(way, docks, tempoFor(`?speed=${speed}`)),
+    ];
+    expect(quick.length).toBeLessThan(usual.length * 0.95);
+    for (const i of CREW) {
+      expect(quick.person(i, quick.length)).toEqual(usual.person(i, usual.length));
+    }
   }
 });
