@@ -63,6 +63,8 @@
   inset-block: 0;
   right: 0;
   width: calc(var(--width) * var(--px));
+  /* The first day's is shorter than a phone's frame: more mist then, as on the voyage's page. */
+  min-width: 100%;
   overflow: clip;
 }
 
