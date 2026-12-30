@@ -162,6 +162,37 @@ describe('VoyageScreen', () => {
     expect(pictures('trees')).toHaveLength(0);
   });
 
+  it('has the crew sit on its yaks the day after, and a pack stand where it stopped', async () => {
+    const week = (await createTrialVoyageApi().voyage())!;
+    const craft = (kind: 'pack' | 'yaks') => ({
+      kind,
+      url: `${kind}.webp`,
+      crewUrl: `${kind}-steps.webp`,
+    });
+    const { container } = renderApp('/voyage', {
+      voyage: {
+        voyage: () =>
+          Promise.resolve({
+            ...week,
+            rest: { ride: null, craft: craft('yaks'), at: 12_470 },
+            left: [{ ride: null, craft: craft('pack'), at: 5000 }],
+          }),
+      },
+    });
+    await screen.findByRole('button', { name: 'Start today’s voyage' });
+
+    const yaks = container.querySelector<HTMLElement>('[data-part="ride-0"]')!;
+    expect(yaks.style.getPropertyValue('--at')).toBe('12470');
+    expect(yaks.querySelector('[data-craft="empty"]')).toHaveStyle({ opacity: '0' });
+    const team = yaks.querySelector<HTMLElement>('[data-craft="team"]')!;
+    expect(team.style.opacity).toBe('');
+    expect(team.style.backgroundImage).toContain('yaks-steps.webp');
+    expect(container.querySelector('[data-part="walker-0"]')).toHaveStyle({ opacity: '0' });
+    // Nobody walks it any more: its steps aren't loaded.
+    expect(container.querySelectorAll('.journey-craft--pack img')).toHaveLength(1);
+    expect(container.innerHTML).not.toContain('pack-steps');
+  });
+
   it('rests at the crew far into the voyage, where the painting isn’t whole px high', async () => {
     const week = (await createTrialVoyageApi().voyage())!;
     const box = { clientHeight: 279, clientWidth: 390, scrollWidth: 100_000 };
