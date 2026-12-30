@@ -44,73 +44,85 @@ function Storm({
       style={px({ '--storm': from })}
       aria-hidden="true"
     >
-      <span className="storm-content">
-        <img
-          className="journey-piece"
-          src={dark.url}
-          alt=""
-          draggable={false}
-          style={px({ '--from': dark.from, '--width': dark.width })}
-        />
-        <img
-          className="storm-haze"
-          src={haze}
-          alt=""
-          draggable={false}
-          style={px({ '--from': edge - 560 })}
-        />
-        {wall && (
+      <span className="storm-side">
+        <span className="storm-content">
           <img
-            className="storm-wall"
-            src={wall}
+            className="journey-piece"
+            src={dark.url}
             alt=""
             draggable={false}
-            style={px({ '--from': edge - 520 })}
+            style={px({ '--from': dark.from, '--width': dark.width })}
           />
-        )}
-        <span className="storm-band storm-clouds-back" style={picture(back)} />
-        {thunders(kind) && (
-          <>
-            <img className="storm-bolt" src={boltUrl} alt="" style={px({ '--from': edge - 210 })} />
-            <img className="storm-bolt" src={boltUrl} alt="" style={px({ '--from': edge + 170 })} />
-          </>
-        )}
-        <span className="storm-band storm-clouds-front" style={picture(front)} />
-        {kind === 'sea' && (
-          <span className="storm-sea" style={px({ '--water': water ?? from })}>
-            <span className="storm-band storm-waves-back" style={picture(waveBackUrl)} />
-            <span className="storm-swell">
-              <Crew way={way} />
-            </span>
-            <span
-              className="storm-band storm-waves-front"
-              data-part="waves"
-              style={picture(waveFrontUrl)}
+          <img
+            className="storm-haze"
+            src={haze}
+            alt=""
+            draggable={false}
+            style={px({ '--from': edge - 560 })}
+          />
+          {wall && (
+            <img
+              className="storm-wall"
+              src={wall}
+              alt=""
+              draggable={false}
+              style={px({ '--from': edge - 520 })}
             />
-          </span>
-        )}
-        {drift && (
-          <>
-            <span className="storm-band storm-drift-back" style={picture(drift)} />
-            <Crew way={way} />
-            <span className="storm-band storm-drift-front" style={picture(drift)} />
-          </>
-        )}
-        {kind === 'rain' && (
-          <>
-            <span className="storm-band storm-splash" style={picture(splashUrl)} />
-            <span className="storm-band storm-splash" style={picture(splashUrl)} />
-            {[0, 1, 2, 3].map((n) => (
+          )}
+          <span className="storm-band storm-clouds-back" style={picture(back)} />
+          {thunders(kind) && (
+            <>
               <img
-                key={n}
-                className="storm-leaf"
-                src={leafUrl}
+                className="storm-bolt"
+                src={boltUrl}
                 alt=""
-                style={px({ '--from': edge - 700 + n * 260, '--n': n })}
+                style={px({ '--from': edge - 210 })}
               />
-            ))}
-          </>
-        )}
+              <img
+                className="storm-bolt"
+                src={boltUrl}
+                alt=""
+                style={px({ '--from': edge + 170 })}
+              />
+            </>
+          )}
+          <span className="storm-band storm-clouds-front" style={picture(front)} />
+          {kind === 'sea' && (
+            <span className="storm-sea" style={px({ '--water': water ?? from })}>
+              <span className="storm-band storm-waves-back" style={picture(waveBackUrl)} />
+              <span className="storm-swell">
+                <Crew way={way} />
+              </span>
+              <span
+                className="storm-band storm-waves-front"
+                data-part="waves"
+                style={picture(waveFrontUrl)}
+              />
+            </span>
+          )}
+          {drift && (
+            <>
+              <span className="storm-band storm-drift-back" style={picture(drift)} />
+              <Crew way={way} />
+              <span className="storm-band storm-drift-front" style={picture(drift)} />
+            </>
+          )}
+          {kind === 'rain' && (
+            <>
+              <span className="storm-band storm-splash" style={picture(splashUrl)} />
+              <span className="storm-band storm-splash" style={picture(splashUrl)} />
+              {[0, 1, 2, 3].map((n) => (
+                <img
+                  key={n}
+                  className="storm-leaf"
+                  src={leafUrl}
+                  alt=""
+                  style={px({ '--from': edge - 700 + n * 260, '--n': n })}
+                />
+              ))}
+            </>
+          )}
+        </span>
       </span>
     </span>
   );

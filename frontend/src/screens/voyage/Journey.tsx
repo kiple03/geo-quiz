@@ -601,7 +601,7 @@ const part = (box: Element | null, name: string) =>
 
 /** Through a Sunday's danger takes at least this long. */
 const STORM_MS = 9000;
-/** How wide the soft side of its shadow on the paper is (`.storm-clearing--soft`). */
+/** How wide its soft side is, on the painting and of its shadow on the paper (`--soft` in Storm.css). */
 const SOFT = 400;
 /** The empty edge of the storm on the painting (`--storm-edge` in Storm.css). */
 const EDGE = 4;
@@ -678,9 +678,11 @@ function throughStorm(
     film.move(box, (t) => shift(by(t)));
     film.move(box?.firstElementChild ?? null, (t) => shift(-by(t)));
   };
-  // From where it began, off the view, it comes to the view's left side first.
-  const left = danger.from * unit - EDGE - start;
-  clear(part(strip, 'storm'), (t) => Math.max(0, cut(t) - beside + gone(t) - left));
+  // From where it begins it comes to the view's left side first. In a low, wide view that is in sight.
+  const left = danger.from * unit - SOFT / 2 - EDGE - start;
+  const storm = part(strip, 'storm');
+  storm?.toggleAttribute('data-side', left + SOFT + EDGE > 0);
+  clear(storm, (t) => Math.max(0, cut(t) - beside + gone(t) - left));
   for (const box of page.querySelectorAll('[data-part="clearing"]')) {
     const off = box.closest('.journey') ? beside : 0;
     // The middle of a soft side is where the cut is.
