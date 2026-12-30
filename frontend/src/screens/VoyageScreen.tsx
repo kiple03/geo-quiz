@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/authContext';
-import type { Voyage, VoyageArrival } from '../data/voyage';
+import type { Voyage, VoyageArrival, VoyageDanger } from '../data/voyage';
 import { useVoyageApi } from '../data/voyageContext';
 import { playingVoyage, clearArriving, isArriving } from '../game/voyage/keptVoyage';
 import { useVoyage } from '../game/voyage/useVoyage';
@@ -24,6 +24,7 @@ import smallBookUrl from './voyage/journal/small-book.webp';
 import { picturesReady } from './voyage/picturesReady';
 import { craftPictures, ridePictures } from './voyage/rides/rides';
 import { middleOf } from './voyage/rides/trip';
+import { leavingPictures } from './voyage/storm/dangers';
 import { StormOnPage, StormySky } from './voyage/storm/Storm';
 import VoyageBoard from './voyage/VoyageBoard';
 import { paintingUrl } from './voyage/scenes';
@@ -131,8 +132,8 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   }, []);
 
   /** Off to the day's country, once its pictures are there. */
-  const sail = useCallback(async (to: VoyageArrival) => {
-    await wayReady(to);
+  const sail = useCallback(async (to: VoyageArrival, danger: VoyageDanger | null) => {
+    await Promise.all([wayReady(to), danger && picturesReady(leavingPictures(danger))]);
     if (!mounted.current) return;
     window.scrollTo?.({ top: 0 });
     setArrival(to);
@@ -148,7 +149,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
       if (!setsOff || !painted) return;
       clearArriving();
       void todaysPageReady(voyage);
-      void sail(voyage.arrival);
+      void sail(voyage.arrival, voyage.danger);
     } else if (voyage.dayOffUsed && missed) {
       // Once the page has been seen.
       const later = setTimeout(() => {
@@ -177,7 +178,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
     if (voyage) void todaysPageReady(voyage);
     try {
       const [to] = await Promise.all([arrive(username ?? null), wait(ROUND_MS)]);
-      await sail(to);
+      await sail(to, voyage?.danger ?? null);
     } catch {
       if (mounted.current) setFailed(true);
     }

@@ -31,7 +31,8 @@ import {
   type Trip,
 } from './rides/trip';
 import { dangerPictures, unknownBehind } from './storm/dangers';
-import Storm, { Falling } from './storm/Storm';
+import { CUT, TOWER, passing } from './storm/passing';
+import Storm, { Falling, StormBack } from './storm/Storm';
 import { WAVE_MS, onWaves, wavesNow } from './storm/swell';
 
 /** `waiting` before the round, `sailing` to today's country, `arrived` after. */
@@ -202,6 +203,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
       {danger && painted && (
         <div className="storm-page">
           <Falling kind={danger.kind} on="painting" />
+          <StormBack kind={danger.kind} heap />
         </div>
       )}
       <p
@@ -545,8 +547,8 @@ function useSailing(
       if (danger) {
         const by = clearBy(way, trip, arrival.front?.from);
         const gone = (t: number) => viewAt(t) - start;
-        const pace = throughStorm(film, view, strip, voyage, trip, gone, duration, by);
-        light = setTimeout(() => callbacks.current.onLight?.(), duration * LIGHT_AT * pace);
+        const lit = throughStorm(film, view, strip, voyage, trip, gone, duration, by);
+        light = setTimeout(() => callbacks.current.onLight?.(), duration * lit);
       } else {
         // It rolls away in view, and at the end lies where today's country ends.
         const width = view.clientWidth;
@@ -584,15 +586,12 @@ const part = (box: Element | null, name: string) =>
 
 /** Through a Sunday's danger takes at least this long. */
 const STORM_MS = 9000;
-/** When it begins to leave, and when the title is in the light, as shares of the time. */
-const LEAVES_AT = 0.36;
-const LIGHT_AT = 0.6;
-/** It never takes less than this share of its time. */
-const FASTEST = 0.3;
-/** How wide its soft left side is (`--soft` in Storm.css). */
+/** How wide the soft side of its shadow on the paper is (`.storm-clearing--soft`). */
 const SOFT = 400;
-/** So thin the storm is when the boat begins to rise from its waves to the calm sea. */
-const HALF_GONE = 0.55;
+/** The empty edge of the storm on the painting (`--storm-edge` in Storm.css). */
+const EDGE = 4;
+/** Into the page's title: it goes dark again (0.6 s) when the great cloud is here. */
+const TITLE = 60;
 
 /** Where the view rests in it: the end of `.journey-strip--danger`, worked out as there. */
 function dangerRest(view: HTMLElement, { mist, rest }: Voyage): number {
@@ -604,9 +603,9 @@ function dangerRest(view: HTMLElement, { mist, rest }: Voyage): number {
 }
 
 /**
- * Into the danger, then it leaves: its left side goes over the view, and today's country is
- * there. On the page around the painting it leaves in step (`[data-part="clearing"]`). Gives
- * the share of its usual time it took.
+ * Into the danger, then its back rolls over the page and takes it along (`passing.ts`), and
+ * today's country is there. On the page around the painting it leaves in step
+ * (`[data-part="clearing"]`). Gives when the title is in the light, as a share of the time.
  */
 function throughStorm(
   film: ReturnType<typeof filmer>,
@@ -623,26 +622,26 @@ function throughStorm(
   const unit = heightOf(view) / 800;
   const start = view.scrollLeft;
   const { danger, rest } = voyage;
+  const page = view.closest('.voyage') ?? view;
   if (!danger) return 1;
   // The page's width is crossed, of which the painting may be a part.
-  const page = view.closest('.voyage') ?? view;
   const beside = view.getBoundingClientRect().x - page.getBoundingClientRect().x;
-  const across = page.clientWidth + SOFT;
-  // The crew is in the middle of the view.
-  const passed = ((beside + view.clientWidth / 2 + SOFT) / across) ** (1 / 1.25);
-  const pace = Math.max(FASTEST, Math.min(1, by / (LEAVES_AT + (1 - LEAVES_AT) * passed)));
-  const leaves = LEAVES_AT * pace;
-  const leaving = (t: number) =>
-    t < leaves ? 0 : across * Math.min(1, (t - leaves) / (pace - leaves)) ** 1.25;
+  const cloud = TOWER.width * unit;
+  const { cut, rolled, reaches } = passing({
+    page: page.clientWidth,
+    cloud,
+    // The crew is in the middle of the view.
+    crew: beside + view.clientWidth / 2,
+    by: (by * duration) / 1000,
+    duration: duration / 1000,
+  });
   if (danger.kind === 'sea' && rest.ride === 'boat') {
     const phase = wavesNow();
     const shore = danger.water ?? danger.from;
-    // The boat rides the waves for as long as they are seen well.
-    const stormy = (t: number) => {
-      const boat = trip.rideAt(0, t * trip.length) * unit - start - gone(t);
-      return t < leaves ? 1 : gently((boat + beside + SOFT - leaving(t)) / (SOFT * HALF_GONE));
-    };
-    // It is there twice, on the waves and on the calm sea under them: as one, or it shows double.
+    // The boat rides the waves until the cut has come to it, behind the great cloud.
+    const stormy = (t: number) =>
+      beside + trip.rideAt(0, t * trip.length) * unit - start - gone(t) > cut(t) ? 1 : 0;
+    // It is there twice, on the waves and on the calm sea under them: in step.
     const inStorm = strip.querySelector('.storm-swell .journey-boat');
     const bob = inStorm?.getAnimations().find(isCss);
     for (const boat of strip.querySelectorAll('[data-part="ride-0"] .journey-boat')) {
@@ -665,15 +664,32 @@ function throughStorm(
     film.move(box?.firstElementChild ?? null, (t) => shift(-by(t)));
   };
   // From where it began, off the view, it comes to the view's left side first.
-  const left = danger.from * unit - SOFT / 2 - start;
-  clear(part(strip, 'storm'), (t) =>
-    t < leaves ? 0 : leaving(t) - beside - SOFT + gone(t) - left,
-  );
+  const left = danger.from * unit - EDGE - start;
+  clear(part(strip, 'storm'), (t) => Math.max(0, cut(t) - beside + gone(t) - left));
   for (const box of page.querySelectorAll('[data-part="clearing"]')) {
     const off = box.closest('.journey') ? beside : 0;
-    clear(box, (t) => Math.max(0, leaving(t) - off));
+    // The middle of a soft side is where the cut is.
+    const soft = box.matches('.storm-clearing--soft') ? SOFT / 2 : 0;
+    clear(box, (t) => Math.max(0, cut(t) - off + soft));
   }
-  return pace;
+  for (const tower of page.querySelectorAll('[data-part="tower"]')) {
+    const box = tower.parentElement!;
+    const off = box.closest('.journey') ? beside : 0;
+    const width = (tower.getBoundingClientRect().height * TOWER.width) / TOWER.height;
+    film.move(tower, (t) => shift(cut(t) - off - CUT * width));
+    // The lower cloud is nearer by, so it goes faster.
+    const middle = page.clientWidth / 2;
+    film.move(part(box, 'heap'), (t) =>
+      shift((cut(t) - middle) * 1.22 + middle - off - 0.3 * cloud),
+    );
+    const sunlight = part(box, 'sunlight');
+    const bright = sunlight?.offsetWidth ?? 0;
+    film.move(sunlight, (t) => ({
+      ...shift(cut(t) - off - 0.34 * width - 0.6 * bright),
+      opacity: 0.95 * gently(rolled(t) / 0.35) * (1 - gently((rolled(t) - 0.62) / 0.38)),
+    }));
+  }
+  return reaches(TITLE + beside);
 }
 
 export default Journey;

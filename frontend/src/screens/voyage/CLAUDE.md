@@ -33,8 +33,9 @@
   animations.
 - A balloon, train, steamer or other `craft` (ADRs 0083, 0084) has its pictures from the server; `CRAFTS` has the boxes they are cut to, so
   one that isn't cut like that sits wrong. A submarine's way is 2470 px: four seconds along the reef (`divePlan.ts`). It is loaded with its own day only, never by `ridePictures`.
-- Sundays' dangers (`storm/`) are CSS that moves whole pictures; what clears after the round has
-  `data-part="clearing"`, moved in step by `throughStorm`.
+- Sundays' dangers (`storm/`) are CSS that moves whole pictures. After the round one great cloud rolls over them
+  (ADR 0085): what clears has `data-part="clearing"`, cut off under it by `throughStorm`, so the tower's picture must
+  stay solid where the cut is (`CUT` in `storm/passing.ts`).
 - At night only the painting stays as it is. Paper things are `day-colours`, dimmed by the variables at the top of
   `VoyageScreen.css`.
 - From 900px the page has its wide layout (`WIDE`).
