@@ -23,7 +23,8 @@ itself; these have large pictures, are seen on one day each, and what they look 
   the crew walks to the camp and goes on from where the balloon lands. With a new name of a ride it would break.
 - The balloon or train stays where it stopped, empty, like the other rides.
 - A Sunday's danger leaves while the balloon rises out of it, or before the train sets off.
-- Who wasn't there yesterday sees the last part of the way: they get off where the balloon or train has stopped.
+- Who wasn't there yesterday sees all of it too, from where the view rests in the mist. Other days they see the last
+  1,100 px of the way: with a balloon the view would rush past all of the flight to get there.
 
 Rejected: the pictures in this repository (it is public, and every visitor would load them); smoke, sway and
 shadow as a film (large, and it can't be stopped at any place).
