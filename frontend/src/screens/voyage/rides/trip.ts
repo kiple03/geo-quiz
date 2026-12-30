@@ -84,12 +84,15 @@ export const restingAt = ({ ride, at }: Stop): Stretch[] => [{ ride, from: at, t
 export const joinsToday = ({ days, danger }: Pick<Voyage, 'days' | 'danger'>) =>
   !danger && days.at(-1)?.missed === true;
 
-/** So much of the way (px) a player sees who wasn't there yesterday. */
+/** So much of the way (px) a player sees at least who wasn't there yesterday. */
 const LAST_PART = 1100;
 
-/** The last part of the way there: the crew is already at sea or on the road. */
-export function lastPart(way: readonly Stretch[]): Stretch[] {
-  const from = way[way.length - 1].to - LAST_PART;
+/**
+ * The last part of the way there: the crew is already at sea or on the road. It is all of the way
+ * from `seen` on, where the view rests: from further on, the view would rush past the rest.
+ */
+export function lastPart(way: readonly Stretch[], seen: number): Stretch[] {
+  const from = Math.min(seen, way[way.length - 1].to - LAST_PART);
   const next = way.findIndex((stretch) => stretch.to > from);
   const rest = way.slice(next);
   // Between two rides they walk.

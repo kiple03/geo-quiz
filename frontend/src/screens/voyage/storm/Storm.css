@@ -2,13 +2,25 @@
  * A Sunday's danger (issue #109): over the painting (`--px`, as in Journey.css), and over the
  * page. It is gone once the round is done.
  */
+.storm,
+.storm-clearing {
+  /*
+   * An empty edge on the side that moves over the view: Safari shows what is under a mask's own
+   * edge while it moves, as a thin dark line down the whole page.
+   */
+  --storm-edge: 4px;
+}
+
 .storm {
   --soft: 400px;
 
   position: absolute;
   inset-block: 0;
-  left: calc(var(--storm) * var(--px) - var(--soft) / 2);
+  left: calc(var(--storm) * var(--px) - var(--soft) / 2 - var(--storm-edge));
   right: 0;
+  box-sizing: border-box;
+  border-left: var(--storm-edge) solid transparent;
+  overflow-x: clip;
   mask: linear-gradient(90deg, transparent, #000 var(--soft));
   pointer-events: none;
 }
@@ -157,17 +169,6 @@
   visibility: hidden;
 }
 
-.storm-unknown {
-  position: absolute;
-  top: calc(260 * var(--px));
-  left: calc(var(--from) * var(--px) + max(112 * var(--px), 15cqw));
-  color: #f3ecd9;
-  font: 800 calc(210 * var(--px)) / 1 var(--font-letter);
-  -webkit-text-stroke: calc(18 * var(--px)) #1c262b;
-  paint-order: stroke fill;
-  translate: -50% 0;
-}
-
 /* Lightning: two flashes a round, 7 and 10 s apart, the first with one bolt, the next with the other. */
 .storm-bolt {
   position: absolute;
@@ -274,7 +275,10 @@
 
 .storm-clearing {
   position: absolute;
-  inset: 0 0 0 -400px;
+  inset: 0 0 0 calc(-400px - var(--storm-edge));
+  box-sizing: border-box;
+  border-left: var(--storm-edge) solid transparent;
+  overflow-x: clip;
   mask: linear-gradient(90deg, transparent, #000 400px);
   pointer-events: none;
 }

@@ -75,9 +75,6 @@ function Storm({
             <img className="storm-bolt" src={boltUrl} alt="" style={px({ '--from': edge + 170 })} />
           </>
         )}
-        <span className="storm-unknown" data-part="unknown" style={px({ '--from': edge })}>
-          ?
-        </span>
         <span className="storm-band storm-clouds-front" style={picture(front)} />
         {kind === 'sea' && (
           <span className="storm-sea" style={px({ '--water': water ?? from })}>
