@@ -53,6 +53,19 @@ const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const mix = ([a, b]: Way, t: number) => a + (b - a) * t;
 export const gently = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 
+/** Over so many px the view sets off with the crew. */
+const SETS_OFF = 60;
+
+/**
+ * How far the view has gone when it is `ahead` of the crew at first: it waits until the crew,
+ * now `far` past where the view waits (or not there yet), comes to its middle, and goes along.
+ */
+export function awaited(far: number, ahead: number): number {
+  const soft = Math.min(SETS_OFF, ahead);
+  if (far <= -soft) return 0;
+  return far >= soft ? far : (far + soft) ** 2 / (4 * soft);
+}
+
 /** The share of the way after `t` of `length` seconds, speeding up and slowing down for `gentle`. */
 function ramp(t: number, length: number, gentle: number): number {
   if (t <= 0) return 0;

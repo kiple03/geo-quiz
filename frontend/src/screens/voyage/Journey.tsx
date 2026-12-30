@@ -21,6 +21,7 @@ import { filmTrip, filmer } from './rides/film';
 import { ridePictures } from './rides/rides';
 import {
   atShore,
+  awaited,
   gently,
   joinsToday,
   lastPart,
@@ -525,10 +526,14 @@ function useSailing(
       const crewAt = (t: number) =>
         Math.max(0, trip.eye(t * trip.length) * unit - view.clientWidth / 2);
       const [first, last] = [start - crewAt(0), to - crewAt(1)];
+      // On a phone a danger is seen from further on than the crew is: they come to the view then.
+      const waits = danger !== null && first > 1;
+      const follow = (t: number) =>
+        waits
+          ? start + awaited(crewAt(t) - start, first)
+          : crewAt(t) + first * (1 - gently(seconds(t) / FOLLOW_S));
       const viewAt = (t: number) =>
-        crewAt(t) +
-        first * (1 - gently(seconds(t) / FOLLOW_S)) +
-        last * gently(1 - (duration / 1000 - seconds(t)) / LOOK_S);
+        follow(t) + last * gently(1 - (duration / 1000 - seconds(t)) / LOOK_S);
       film.move(strip, (t) => shift(start - viewAt(t)));
       filmTrip(film, strip, way, trip, unit);
       if (danger) {
