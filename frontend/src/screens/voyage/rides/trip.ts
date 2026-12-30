@@ -27,16 +27,18 @@ export interface Person {
 }
 
 /** Getting on or off an animal or the sledge, and the short step between a boat and a dock. */
-const MOUNT_S = 0.7;
-const STEP_S = 0.42;
+const MOUNT_S = 0.47;
+const STEP_S = 0.28;
 /** They go to the end of the boat first, this far from its middle, so that step is short. */
 const BOW = 70;
 const FLOOR = SEA - 38;
-const WALK_SPEED = 250;
-const ABOARD_SPEED = 170;
+const WALK_SPEED = 350;
+const ABOARD_SPEED = 255;
 /** One after the other. */
-const APART_S = 0.42;
-const ON_APART_S = 0.38;
+const APART_S = 0.28;
+const ON_APART_S = 0.25;
+/** They stand still so long before and after they change. */
+const STANDS_S = 0.17;
 /** Beside an animal, not in it. */
 const DOWN_BESIDE = 56;
 const UP_BESIDE = 40;
@@ -66,8 +68,12 @@ export function awaited(far: number, ahead: number): number {
   return far >= soft ? far : (far + soft) ** 2 / (4 * soft);
 }
 
-/** The share of the way after `t` of `length` seconds, speeding up and slowing down for `gentle`. */
-function ramp(t: number, length: number, gentle: number): number {
+/**
+ * The share of the way after `t` of `length` seconds, speeding up and slowing down for `gentle`, or
+ * for half of a short way each.
+ */
+function ramp(t: number, length: number, longest: number): number {
+  const gentle = Math.min(longest, length / 2);
   if (t <= 0) return 0;
   if (t >= length) return 1;
   const speed = 1 / (length - gentle);
@@ -167,7 +173,7 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
         const { seats, herd } = RIDES[before.ride];
         const [dx, y] = seats[p];
         const seat = before.to + dx;
-        add(0.25 + p * APART_S, (span) => ({ ...span, kind: 'riding', on: i - 1 }));
+        add(STANDS_S + p * APART_S, (span) => ({ ...span, kind: 'riding', on: i - 1 }));
         x = before.ashore ?? seat + (herd ? DOWN_BESIDE : 0);
         if (before.ride === 'boat') {
           add((BOW - dx) / ABOARD_SPEED, (span) => ({
@@ -194,7 +200,7 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
           }));
         }
       } else {
-        stand(x, 0.25 + p * 0.12);
+        stand(x, STANDS_S + p * 0.08);
       }
 
       const info = after.ride && RIDES[after.ride];
@@ -237,7 +243,7 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
       }
       ends.push(t);
     });
-    now = Math.max(...ends) + 0.25;
+    now = Math.max(...ends) + STANDS_S;
     crew.forEach((pieces, p) => {
       const rest = { from: ends[p], to: now };
       const x = after.from + ON_FOOT[p];

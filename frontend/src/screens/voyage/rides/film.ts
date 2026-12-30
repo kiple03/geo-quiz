@@ -5,7 +5,7 @@ import type { Trip } from './trip';
 /** Moves are worked out for so many moments a second, and straight between them. */
 const MOMENTS = 25;
 /** A picture may change more often: a car's wheels would seem to turn backwards. */
-const PICTURES = 50;
+const PICTURES = 60;
 
 /** Without the moments in the middle of a rest: Safari is slow to start with thousands of them. */
 function withoutRests(frames: Keyframe[]): Keyframe[] {
