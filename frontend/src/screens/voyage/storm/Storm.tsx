@@ -17,7 +17,7 @@ const picture = (url: string) => ({ backgroundImage: `url("${url}")` });
 /**
  * The danger on the painting, on the strip the painting is on: everything is placed in the
  * painting's own px. Whole pictures moved by CSS, so a phone keeps it smooth. As it passes
- * (`useSailing`), its left side moves over the view with what is in it held still.
+ * (`passing.ts`), its left side moves over the view with what is in it held still.
  */
 function Storm({
   voyage,
@@ -39,7 +39,7 @@ function Storm({
   return (
     <span
       ref={ref}
-      className={`storm storm--${kind}`}
+      className={`storm storm--${kind}${resting ? '' : ' storm--leaving'}`}
       data-part="storm"
       style={px({ '--storm': from })}
       aria-hidden="true"
@@ -150,7 +150,7 @@ const WAVES_SHARE = 25;
 /** What falls, in front of a box that stays where it is on the screen. */
 export function Falling({ kind, on }: { kind: DangerKind; on: 'painting' | 'paper' }) {
   return (
-    <Clearing>
+    <Clearing soft={on === 'paper'}>
       {PICTURES[kind][on === 'painting' ? 'light' : 'dark'].map((url) => (
         <span
           key={url}
@@ -167,7 +167,7 @@ export function Falling({ kind, on }: { kind: DangerKind; on: 'painting' | 'pape
 export function StormOnPage({ kind }: { kind: DangerKind }) {
   return (
     <div className="storm-page" aria-hidden="true">
-      <Clearing>
+      <Clearing soft>
         <span className={`storm-dim storm-dim--${kind}`} />
       </Clearing>
       <Falling kind={kind} on="paper" />
@@ -186,13 +186,40 @@ export function StormySky({ kind }: { kind: DangerKind }) {
           <span className="storm-sky-front" style={picture(front)} />
         </span>
       </Clearing>
+      <StormBack kind={kind} />
     </div>
   );
 }
 
-/** Its left side moves over the box as the danger passes, in step on the whole page. */
-const Clearing = ({ children }: { children: ReactNode }) => (
-  <span className="storm-clearing" data-part="clearing">
+/**
+ * The danger's back, which rolls over the box and takes the danger with it: sunlight, the great
+ * cloud, and over the painting (`heap`) a lower one nearer by. Just outside the box until then.
+ */
+export function StormBack({ kind, heap = false }: { kind: DangerKind; heap?: boolean }) {
+  const cloud = (part: 'tower' | 'heap') => (
+    <img
+      className={`storm-back storm-back--${part}`}
+      data-part={part}
+      src={PICTURES[kind][part]}
+      alt=""
+      draggable={false}
+    />
+  );
+  return (
+    <>
+      <span className="storm-sunlight" data-part="sunlight" />
+      {cloud('tower')}
+      {heap && cloud('heap')}
+    </>
+  );
+}
+
+/**
+ * Its left side moves over the box as the danger passes, in step on the whole page: `soft` as the
+ * edge of a shadow, or cut off straight, under the great cloud.
+ */
+const Clearing = ({ soft = false, children }: { soft?: boolean; children: ReactNode }) => (
+  <span className={`storm-clearing${soft ? ' storm-clearing--soft' : ''}`} data-part="clearing">
     <span>{children}</span>
   </span>
 );

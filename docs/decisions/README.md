@@ -88,3 +88,4 @@ supersede it with a new one.
 | [0080](0080-overland.md)                              | Overland: travel by naming neighbouring countries             | Accepted                                          |
 | [0081](0081-the-world-on-a-phone.md)                  | The whole world on a phone; two shapes after a wrong answer   | Accepted                                          |
 | [0082](0082-outlines-names-no-territories.md)         | Outlines names no territories on its start page               | Accepted                                          |
+| [0085](0085-the-storm-rolls-away.md)                  | A Sunday’s storm rolls away as one great cloud                | Accepted                                          |

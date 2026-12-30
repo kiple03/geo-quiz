@@ -3,7 +3,7 @@
  * page. It is gone once the round is done.
  */
 .storm,
-.storm-clearing {
+.storm-clearing--soft {
   /*
    * An empty edge on the side that moves over the view: Safari shows what is under a mask's own
    * edge while it moves, as a thin dark line down the whole page.
@@ -23,6 +23,13 @@
   overflow-x: clip;
   mask: linear-gradient(90deg, transparent, #000 var(--soft));
   pointer-events: none;
+}
+
+/* Its left side comes over the view now, under the great cloud: cut off straight. */
+.storm--leaving {
+  --soft: 0px;
+
+  mask: none;
 }
 
 /* Placed as the painting is, whatever the storm's own left side. */
@@ -273,19 +280,57 @@
   pointer-events: none;
 }
 
-.storm-clearing {
+.storm-clearing,
+.storm-clearing > span {
   position: absolute;
-  inset: 0 0 0 calc(-400px - var(--storm-edge));
-  box-sizing: border-box;
-  border-left: var(--storm-edge) solid transparent;
-  overflow-x: clip;
-  mask: linear-gradient(90deg, transparent, #000 400px);
+  inset: 0;
   pointer-events: none;
 }
 
-.storm-clearing > span {
+.storm-clearing {
+  overflow-x: clip;
+}
+
+.storm-clearing--soft {
+  left: calc(-400px - var(--storm-edge));
+  box-sizing: border-box;
+  border-left: var(--storm-edge) solid transparent;
+  mask: linear-gradient(90deg, transparent, #000 400px);
+}
+
+.storm-clearing--soft > span {
+  left: 400px;
+}
+
+/* The back of it as it leaves (`StormBack`), waiting just outside the box: Safari paints it in time there. */
+.storm-back {
   position: absolute;
-  inset: 0 0 0 400px;
+  bottom: 0;
+  left: 0;
+  width: auto;
+  max-width: none;
+  height: 112.5%;
+  transform: translateX(-100%);
+}
+
+.storm-back--heap {
+  height: 88%;
+}
+
+.storm-sunlight {
+  position: absolute;
+  top: -20%;
+  left: 0;
+  height: 140%;
+  aspect-ratio: 1.15;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 246 214 / 95%),
+    rgb(255 238 188 / 45%) 45%,
+    transparent
+  );
+  opacity: 0;
+  transform: translateX(-100%);
 }
 
 /* A tile that repeats along the way it moves (`--x`, `--y`), without a jump. */
