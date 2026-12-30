@@ -21,6 +21,7 @@ import Dive from './rides/Dive';
 import { sunk } from './rides/divePlan';
 import { filmDive, filmTrip, filmer } from './rides/film';
 import { craftPictures, gently, ridePictures } from './rides/rides';
+import { USUAL, tempoFor } from './rides/tempo';
 import {
   awaiting,
   clearBy,
@@ -521,7 +522,8 @@ function useSailing(
     } else {
       const { danger } = voyage;
       const way = joinsToday(voyage) ? lastPart(arrival.way, restsAt(voyage)) : arrival.way;
-      const trip = planTrip(way, arrival.docks, arrival.ground);
+      const tempo = import.meta.env.DEV ? tempoFor(window.location.search) : USUAL;
+      const trip = planTrip(way, arrival.docks, arrival.ground, tempo);
       const duration = Math.max(danger ? STORM_MS : 0, trip.length * 1000);
       const film = filmer(duration);
       const unit = heightOf(view) / 800;

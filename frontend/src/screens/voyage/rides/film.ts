@@ -17,7 +17,7 @@ import type { Trip } from './trip';
 /** Moves are worked out for so many moments a second, and straight between them. */
 const MOMENTS = 25;
 /** A picture may change more often: a car's wheels would seem to turn backwards. */
-const PICTURES = 50;
+const PICTURES = 60;
 
 /** One round of the waves on the line between air and water, in px of the painting (`Dive`). */
 export const WAVE = 600;

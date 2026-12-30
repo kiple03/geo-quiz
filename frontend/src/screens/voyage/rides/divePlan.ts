@@ -23,16 +23,17 @@ function eased(t: number, from: number, to: number): number {
 }
 
 /** How long it takes for so many px, and when it is where. Times are from when it sets off. */
-export function planDive(length: number) {
+export function planDive(length: number, tempo = 1) {
+  const underWater = UNDER_WATER * tempo;
   const down = SAILS_S + DIVES_S;
   /** All but what is added under water. */
   const always = SAILING * (down + DIVES_S + STOPS_S - (0.7 + STOPS_S) / 2);
-  const reef = Math.max(1, (length - always) / UNDER_WATER);
+  const reef = Math.max(1, (length - always) / underWater);
   const up = down + reef;
   const seconds = up + DIVES_S + STOPS_S;
   const way = (t: number) =>
     SAILING * (eased(t, 0, 0.7) - eased(t, up + DIVES_S, seconds)) +
-    (UNDER_WATER - SAILING) * (eased(t, down - 0.5, down + 0.5) - eased(t, up - 0.5, up + 0.5));
+    (underWater - SAILING) * (eased(t, down - 0.5, down + 0.5) - eased(t, up - 0.5, up + 0.5));
   const whole = way(seconds);
   return {
     seconds,

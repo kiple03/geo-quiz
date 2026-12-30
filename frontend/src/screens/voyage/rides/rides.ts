@@ -154,6 +154,8 @@ interface CraftInfo {
   steps?: Steps;
   /** Over all of the way, in px of the painting a second; the submarine's is in `divePlan.ts`. */
   speed: number;
+  /** So slow that it may go faster than the rest (`Tempo.craft`). */
+  slow?: true;
   /** As a ride's. */
   gentle?: number;
   /** The share of the way after a share of the time, if not `gentle`. */
@@ -194,6 +196,7 @@ export const CRAFTS: Record<Craft['kind'], CraftInfo> = {
       [0, 37],
     ],
     speed: 189,
+    slow: true,
     pace: (t) => (gently(t) + clamp((t - 0.055) / 0.89)) / 2,
     height: 150,
     rise: 3.8,
@@ -212,6 +215,7 @@ export const CRAFTS: Record<Craft['kind'], CraftInfo> = {
       [0, 35],
     ],
     speed: 233,
+    slow: true,
     pace: (t) => gently(t) * 0.35 + clamp(t) * 0.65,
     chimney: [118, 542],
   },
@@ -229,6 +233,7 @@ export const CRAFTS: Record<Craft['kind'], CraftInfo> = {
     ],
     steps: { px: 13 },
     speed: 300,
+    slow: true,
     gentle: 1.5,
     look: 70,
     behind: true,

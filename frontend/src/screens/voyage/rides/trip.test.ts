@@ -1,6 +1,7 @@
 import type { Craft, Dock, Stretch } from '../../../data/voyage';
 import { CREW, LAND, RIDES, SEA, SNOW } from './rides';
 import { awaiting, clearBy, lastPart, planTrip, restingAt } from './trip';
+import { tempoFor } from './tempo';
 
 const balloon: Craft = { kind: 'balloon', url: 'balloon.webp', crewUrl: 'crew.webp' };
 const train: Craft = { ...balloon, kind: 'train' };
@@ -397,4 +398,17 @@ describe('the view, ahead of the crew on a phone', () => {
     expect(crewAt(2.2) + width / 2).toBeCloseTo(view(2.2));
     for (const step of steps(view)) expect(Math.abs(step)).toBeLessThan(120 / 40);
   });
+});
+
+it.each(['2', '3', '4'])('goes the same way in less time at speed %s', (speed) => {
+  for (const [, way, docks] of trips) {
+    const [usual, quick] = [
+      planTrip(way, docks),
+      planTrip(way, docks, undefined, tempoFor(`?speed=${speed}`)),
+    ];
+    expect(quick.length).toBeLessThan(usual.length * 0.95);
+    for (const i of CREW) {
+      expect(quick.person(i, quick.length)).toEqual(usual.person(i, usual.length));
+    }
+  }
 });
