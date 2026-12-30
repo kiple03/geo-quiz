@@ -3,7 +3,7 @@
 # compose.yaml, at https://localhost, with a certificate of Caddy's own and the made-up voyage.
 #   deploy/check/start.sh TAG FOLDER
 # TAG is that of ghcr.io/kiple03/geo-quiz-backend and -web, built here; FOLDER, a new one, becomes
-# the server's /opt/paper-globe. Needs Linux with Docker, and ports 80, 443 and 8080 free.
+# the server's /opt/paper-globe. Needs Linux with Docker, and ports 80, 443 and 8080 free on 127.0.0.1.
 # Afterwards, in FOLDER: docker compose down --volumes
 set -euo pipefail
 
@@ -21,6 +21,12 @@ cat >>"$folder/.env" <<SETTINGS
 COMPOSE_FILE=compose.yaml:$repo/deploy/check/override.yaml${CHECK_OVERRIDE:+:$CHECK_OVERRIDE}
 REPO=$repo
 SETTINGS
+
+# The web image's own settings, but on 127.0.0.1 alone: some of GitHub's machines have a program of
+# their own on 127.0.0.2:443, and all addresses can't be had then (actions/runner-images#15496).
+docker run --rm --entrypoint cat "ghcr.io/kiple03/geo-quiz-web:$tag" /etc/caddy/Caddyfile |
+  sed '0,/^{$/s//{\n\tdefault_bind 127.0.0.1/' >"$folder/Caddyfile"
+grep -q default_bind "$folder/Caddyfile"
 
 # deploy.sh asks for the page with curl, which can't know this certificate.
 echo insecure >"$folder/.curlrc"
