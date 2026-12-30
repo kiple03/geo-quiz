@@ -1,0 +1,58 @@
+/* A sheet of old paper over the voyage's page. */
+.paper-page {
+  --paper-line: light-dark(#2e2218, #8d8063);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: var(--color-ink);
+}
+
+.paper-page::backdrop {
+  background: #1d150ed9;
+}
+
+.paper-page-close {
+  position: absolute;
+  z-index: 1;
+  top: -16px;
+  right: -8px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-sheet);
+  color: inherit;
+  font: 700 1.35rem/1 var(--font-text);
+  cursor: pointer;
+}
+
+.paper-page-sheet {
+  box-sizing: border-box;
+  width: min(430px, 94vw);
+  max-height: 90svh;
+  padding: 16px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 1.5px solid var(--paper-line);
+  outline: 1.5px solid var(--paper-line);
+  outline-offset: -7px;
+  background: var(--color-sheet) url('../../app/paper/old-paper-day.webp') 0 0 / 500px;
+}
+
+[data-theme='night'] .paper-page-sheet {
+  background-image: url('../../app/paper/old-paper-night.webp');
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='device'] .paper-page-sheet {
+    background-image: url('../../app/paper/old-paper-night.webp');
+  }
+}
+
+.paper-page-sheet:focus-visible {
+  outline: 3px solid var(--color-red);
+}

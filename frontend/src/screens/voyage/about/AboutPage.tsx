@@ -6,6 +6,7 @@ import { useGameData } from '../../../data/gameDataContext';
 import { requireDataset, type GameData } from '../../../data/load';
 import type { CountryPlaces, VoyageDay } from '../../../data/voyage';
 import { FlagImage } from '../../../flags/CountryFlag';
+import PaperPage from '../PaperPage';
 import AboutMap from './AboutMap';
 import './AboutPage.css';
 import { sizeOver, worldLands } from './countryView';
@@ -47,55 +48,31 @@ function AboutPage({ ref, day, places, middle, visits }: AboutPageProps) {
   const capital = data?.countriesById.get(countryId)?.capitals[0];
   const across = Math.round(((middle - picture.from) / picture.width) * 100);
   return (
-    <dialog
-      ref={ref}
-      className="about-page"
-      aria-labelledby="about-page-title"
-      // Outside the page, on the shade.
-      onClick={(event) => {
-        if (event.target === event.currentTarget) event.currentTarget.close();
-      }}
-    >
-      <button
-        type="button"
-        className="about-page-close"
-        aria-label="Close"
-        onClick={() => ref.current?.close()}
-      >
-        ×
-      </button>
-      {/* Can be focused, so that the keyboard scrolls it. */}
+    <PaperPage ref={ref} titleId="about-page-title" className="about-page">
       <div
-        className="about-page-sheet"
-        tabIndex={0}
-        role="group"
-        aria-labelledby="about-page-title"
-      >
-        <div
-          className="about-page-frame about-page-painting"
-          style={{
-            backgroundImage: `url("${picture.url}")`,
-            backgroundPosition: `${across}% 85%`,
-          }}
-        />
-        <div className="about-page-head">
-          <FlagImage id={countryId} />
-          <div>
-            <h2 id="about-page-title">{name}</h2>
-            <p>{capital ? `Capital: ${capital}` : '\u00a0'}</p>
-          </div>
+        className="about-page-frame about-page-painting"
+        style={{
+          backgroundImage: `url("${picture.url}")`,
+          backgroundPosition: `${across}% 85%`,
+        }}
+      />
+      <div className="about-page-head">
+        <FlagImage id={countryId} />
+        <div>
+          <h2 id="about-page-title">{name}</h2>
+          <p>{capital ? `Capital: ${capital}` : '\u00a0'}</p>
         </div>
-        <div className="about-page-frame about-page-map">
-          {data && <AboutMap data={data} countryId={countryId} places={places} />}
-        </div>
-        {(facts === 'failed' || game.status === 'error') && (
-          <p role="alert">The facts can’t be shown right now. Try again in a moment.</p>
-        )}
-        {data && facts && facts !== 'failed' && (
-          <Facts data={data} day={day} capital={capital} facts={facts} />
-        )}
       </div>
-    </dialog>
+      <div className="about-page-frame about-page-map">
+        {data && <AboutMap data={data} countryId={countryId} places={places} />}
+      </div>
+      {(facts === 'failed' || game.status === 'error') && (
+        <p role="alert">The facts can’t be shown right now. Try again in a moment.</p>
+      )}
+      {data && facts && facts !== 'failed' && (
+        <Facts data={data} day={day} capital={capital} facts={facts} />
+      )}
+    </PaperPage>
   );
 }
 

@@ -15,6 +15,7 @@ import AboutTag from './voyage/AboutTag';
 import AnswerSign from './voyage/AnswerSign';
 import AboutPage from './voyage/about/AboutPage';
 import Countdown from './voyage/Countdown';
+import HowTo from './voyage/howto/HowTo';
 import Journey, { type JourneyPhase } from './voyage/Journey';
 import LoginNote from './voyage/LoginNote';
 import Journal from './voyage/journal/Journal';
@@ -253,6 +254,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
             </>
           )}
         </p>
+        <HowTo disabled={phase === 'sailing'} />
         <button
           ref={bookRef}
           type="button"

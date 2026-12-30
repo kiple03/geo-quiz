@@ -61,6 +61,20 @@ describe('VoyageScreen', () => {
     expect(container.innerHTML).not.toMatch(/bahamas|scenes\/sea|--at: 13804/i);
   });
 
+  it('tells how the voyage works, its pictures loaded only once it is opened', async () => {
+    const { container } = renderApp('/voyage');
+    const seal = await screen.findByRole('button', { name: 'How the voyage works' });
+    expect(container.querySelector('.howto img')).toBeNull();
+
+    await user.click(seal);
+    const page = screen.getByRole('dialog', { name: 'How the voyage works' });
+    expect(within(page).getByText('Ten questions, one try')).toBeInTheDocument();
+    expect(within(page).getByText(/from midnight CES?T\./)).toBeInTheDocument();
+
+    await user.click(within(page).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('starts a player’s voyage on day 1', async () => {
     const week = (await createTrialVoyageApi().voyage())!;
     const days = week.days.map((day) => ({ ...day, missed: true, early: true }));

@@ -1,69 +1,11 @@
-.about-page {
-  --about-line: light-dark(#2e2218, #8d8063);
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  border: 0;
-  overflow: visible;
-  background: none;
-  color: var(--color-ink);
-}
-
-.about-page::backdrop {
-  background: #1d150ed9;
-}
-
-.about-page-close {
-  position: absolute;
-  z-index: 1;
-  top: -16px;
-  right: -8px;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1.5px solid var(--color-ink);
-  border-radius: 50%;
-  background: var(--color-sheet);
-  color: inherit;
-  font: 700 1.35rem/1 var(--font-text);
-  cursor: pointer;
-}
-
-.about-page-sheet {
-  box-sizing: border-box;
-  width: min(430px, 94vw);
-  max-height: 90svh;
-  padding: 16px;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  border: 1.5px solid var(--about-line);
-  outline: 1.5px solid var(--about-line);
-  outline-offset: -7px;
-  background: var(--color-sheet) url('../../../app/paper/old-paper-day.webp') 0 0 / 500px;
-}
-
-[data-theme='night'] .about-page-sheet {
-  background-image: url('../../../app/paper/old-paper-night.webp');
-}
-
-@media (prefers-color-scheme: dark) {
-  [data-theme='device'] .about-page-sheet {
-    background-image: url('../../../app/paper/old-paper-night.webp');
-  }
-}
-
-.about-page-sheet:focus-visible {
-  outline: 3px solid var(--color-red);
-}
-
 .about-page-frame {
   margin: 6px;
   overflow: hidden;
-  border: 1.5px solid var(--about-line);
+  border: 1.5px solid var(--paper-line);
   background-color: light-dark(#cfd9c8, var(--color-water));
   box-shadow:
     0 0 0 4px var(--color-sheet),
-    0 0 0 5.5px var(--about-line);
+    0 0 0 5.5px var(--paper-line);
 }
 
 .about-page-painting {
@@ -184,7 +126,7 @@
   font-weight: 700;
 }
 
-.about-page-sheet p {
+.about-page p {
   margin: 0;
 }
 
@@ -194,7 +136,7 @@
 
 .about-page-facts section {
   padding: 18px 6px;
-  border-top: 1.5px solid var(--about-line);
+  border-top: 1.5px solid var(--paper-line);
 }
 
 .about-page-facts h3 {
@@ -356,7 +298,7 @@
 }
 
 @media (min-width: 900px) {
-  .about-page-sheet {
+  .about-page.paper-page-sheet {
     width: 860px;
     padding: 24px;
   }
