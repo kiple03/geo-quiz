@@ -67,7 +67,7 @@
   z-index: 1;
 }
 
-.voyage-top :is(h1, .voyage-streak, .voyage-journal) {
+.voyage-top :is(h1, .voyage-streak, .howto-seal, .voyage-journal) {
   position: relative;
 }
 

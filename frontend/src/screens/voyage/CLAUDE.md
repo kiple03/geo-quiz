@@ -15,6 +15,7 @@
   `loadVoyage` sends a finished one before it reads the voyage.
 - A guest's round is saved if they log in the same day.
 - Everyone's journal starts on the voyage's first day, missed days included.
+- `howto/HowTo` tells players the rules: change it with them.
 
 ## Trying it
 
