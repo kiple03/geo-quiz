@@ -1,20 +1,25 @@
-/* As wide as the view, and moved along with it. Its top is the surface of the sea. */
+/* Over the view, and below its end until the dive. Not hidden: Safari would paint it only once
+   it is seen, which is too late. */
 .journey-below {
+  --px: calc(100cqh / 800);
   position: absolute;
-  top: calc(706 * var(--px));
-  left: 0;
-  width: 100cqw;
-  height: 100cqh;
-  opacity: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-.journey-water,
 .journey-water-still {
   position: absolute;
   inset: 0;
 }
 
+/* Its top is the surface of the sea. */
 .journey-water {
+  position: absolute;
+  top: calc(706 * var(--px));
+  left: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: #8fd8c4;
 }
@@ -45,7 +50,7 @@
 
 .journey-waterline {
   position: absolute;
-  top: calc(-45 * var(--px));
+  top: calc((706 - 45) * var(--px));
   left: 0;
   width: calc(var(--width) * var(--px));
   max-width: none;

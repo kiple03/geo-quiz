@@ -48,6 +48,28 @@ export function filmer(duration: number) {
         ),
       );
     },
+    /**
+     * Something that does the same again and again, straight from its start to its end, and is so
+     * far (`share` of a round) at first. For what there is much of: worked out moment by moment,
+     * the steamer's water alone kept Safari from drawing for seconds.
+     */
+    loop(
+      element: Element | null,
+      seconds: number,
+      share: number,
+      frame: (age: number) => Keyframe,
+    ) {
+      if (!element) return;
+      const round = seconds * 1000;
+      animations.push(
+        element.animate([frame(0), frame(1)], {
+          duration: round,
+          delay: -share * round,
+          iterations: duration / round + share,
+          fill: 'both',
+        }),
+      );
+    },
     /** Something that stays for a while, like a picture: at once from one to the next. */
     switch(
       element: Element | null,
@@ -81,9 +103,11 @@ export const PUFFS = 9;
 const PUFF_S = 0.9;
 /** The strokes of white water behind the steamer, the last ones before its bow. */
 export const WAKES = 18;
+const WAKE_S = 1 / 1.3;
 const BOW_WAKES = 4;
 /** The submarine's bubbles. */
 export const BUBBLES = 12;
+const BUBBLE_S = 1 / 0.7;
 
 /** Who is in a craft, and the pictures of it on its way. */
 function filmCrew(film: Filmer, element: HTMLElement, { kind }: Craft, i: number, trip: Trip) {
@@ -180,23 +204,30 @@ function filmCraft(
     }));
     const pace = (t: number) =>
       Math.min(1, (trip.rideAt(i, seconds(t) + 0.1) - trip.rideAt(i, seconds(t))) / (speed / 10));
+    film.move(part('wakes'), (t) => ({ opacity: pace(t) }));
     element.querySelectorAll('[data-wake]').forEach((wake, n) => {
       const bow = n >= WAKES - BOW_WAKES;
       const size = bow ? 0.5 : 1;
       const share = bow ? (n - WAKES + BOW_WAKES) / BOW_WAKES : n / (WAKES - BOW_WAKES);
-      film.move(wake, (t) => {
-        const age = (seconds(t) * 1.3 + share) % 1;
-        const x = (bow ? 345 : -60) - age * 330 * size;
-        return {
-          transform: `translate(${x * unit}px, ${((n % 4) * 7 + age * 9) * unit}px) scaleX(${(0.45 + age * 0.55) * size})`,
-          opacity: (1 - age) * (bow ? 0.3 : 0.7) * pace(t),
-        };
-      });
+      film.loop(wake, WAKE_S, share, (age) => ({
+        transform: `translate(${((bow ? 345 : -60) - age * 330 * size) * unit}px, ${((n % 4) * 7 + age * 9) * unit}px) scaleX(${(0.45 + age * 0.55) * size})`,
+        opacity: (1 - age) * (bow ? 0.3 : 0.7),
+      }));
     });
+    // Its smoke rises where it lies still, and trails behind it on its way.
+    film.move(part('smoke-still'), (t) => ({ opacity: 1 - pace(t) }));
+    film.move(part('smoke-trails'), (t) => ({ opacity: pace(t) }));
+    element.querySelectorAll('[data-puff]').forEach((puff, n) => {
+      const drift = n < PUFFS ? 40 : 230;
+      film.loop(puff, PUFF_S, (n % PUFFS) / PUFFS, (age) => ({
+        transform: `translate(${(chimney![0] - age * drift + Math.sin((n % PUFFS) * 5) * 7) * unit}px, ${(chimney![1] - age * 95) * unit}px) scale(${(8 + age * 26) / 34})`,
+        opacity: (1 - age) * 0.75,
+      }));
+    });
+    return;
   }
   if (!chimney) return;
-  const smokes = (t: number) =>
-    kind === 'steamer' || CREW.every((p) => trip.person(p, seconds(t)).on === i);
+  const smokes = (t: number) => CREW.every((p) => trip.person(p, seconds(t)).on === i);
   element.querySelectorAll('[data-puff]').forEach((puff, n) => {
     film.move(puff, (t) => {
       const age = (seconds(t) / PUFF_S + n / PUFFS) % 1;
@@ -234,7 +265,7 @@ function filmPack(
 /** Under water (`Dive`), in step with the view, whose left end is at `viewAt` (screen px). */
 export function filmDive(
   film: Filmer,
-  strip: HTMLElement,
+  journey: HTMLElement,
   stretches: readonly Stretch[],
   trip: Trip,
   unit: number,
@@ -242,23 +273,23 @@ export function filmDive(
   viewAt: (t: number) => number,
 ) {
   const i = stretches.findIndex(({ craft }) => craft?.reef);
-  const below = strip.querySelector<HTMLElement>('[data-part="below"]');
+  const below = journey.querySelector<HTMLElement>('[data-part="below"]');
   if (i < 0 || !below) return;
   const craft = stretches[i].craft!;
   const reef = craft.reef!;
   const part = (name: string) => below.querySelector<HTMLElement>(`[data-dive="${name}"]`);
   const under = (t: number) => trip.under(i, t * trip.length);
   const water = (t: number) => sunk(under(t)).water * unit;
-  film.move(below, (t) => ({ transform: `translateX(${viewAt(t)}px)` }));
-  film.switch(below, 'opacity', (t) => (under(t) > 0 ? 1 : 0));
-  film.move(part('water'), (t) => ({ transform: `translateY(${water(t)}px)` }));
+  /** The surface on the screen: the view sinks. */
+  const surface = (t: number) => water(t) - sunk(under(t)).view * unit;
+  film.move(part('water'), (t) => ({ transform: `translateY(${surface(t)}px)` }));
   film.move(part('still'), (t) => ({ transform: `translateY(${-water(t)}px)` }));
   // It fills the view, however wide that is.
   film.move(part('reef'), (t) => ({
     transform: `translateX(${Math.min(0, Math.max(width - reef.width * unit, reef.from * unit - viewAt(t)))}px)`,
   }));
   film.move(part('line'), (t) => ({
-    transform: `translate(${-under(t) * 0.88 * WAVE * unit}px, ${water(t)}px)`,
+    transform: `translate(${-under(t) * 0.88 * WAVE * unit}px, ${surface(t)}px)`,
     opacity: 1 - gently(under(t) * 8 - 7),
   }));
   const submarine = part('submarine');
@@ -272,14 +303,13 @@ export function filmDive(
     return { transform: `translateY(${y}px) rotate(${turned}rad)` };
   });
   filmCrew(film, submarine, craft, i, trip);
+  film.move(part('bubbles'), (t) => ({ transform: `translateY(${swim(t).y}px)` }));
+  film.switch(part('bubbles'), 'opacity', (t) => (under(t) > 0.45 ? 1 : 0));
   submarine.querySelectorAll('[data-bubble]').forEach((bubble, n) => {
-    film.move(bubble, (t) => {
-      const age = (t * trip.length * 0.7 + n / BUBBLES) % 1;
-      return {
-        transform: `translate(${(-225 - age * 90 + Math.sin(n * 3) * 7) * unit}px, ${swim(t).y + (674 - age * 190) * unit}px)`,
-        opacity: under(t) > 0.45 ? (1 - age) * 0.8 : 0,
-      };
-    });
+    film.loop(bubble, BUBBLE_S, n / BUBBLES, (age) => ({
+      transform: `translate(${(-225 - age * 90 + Math.sin(n * 3) * 7) * unit}px, ${(674 - age * 190) * unit}px)`,
+      opacity: (1 - age) * 0.8,
+    }));
   });
 }
 

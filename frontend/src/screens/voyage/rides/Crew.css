@@ -147,3 +147,11 @@
   width: calc(46 * var(--px));
   opacity: 0.85;
 }
+
+/* Faded together. A place of its own, or the fading does nothing. */
+.journey-craft [data-craft^='smoke'],
+.journey-craft [data-craft='wakes'] {
+  position: absolute;
+  top: 0;
+  left: 0;
+}

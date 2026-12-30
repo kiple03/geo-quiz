@@ -180,7 +180,6 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
               style={px({ '--from': mist })}
             />
           )}
-          {dives?.reef && <Dive craft={dives} reef={dives.reef} />}
           {!now && (
             <p className="visually-hidden">
               {danger ? unknownBehind(danger.kind) : 'Today’s country, still unknown in the mist'}
@@ -189,6 +188,7 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
           {danger && way && <Storm voyage={voyage} danger={danger} way={way} resting={!now} />}
         </div>
       </div>
+      {dives?.reef && <Dive craft={dives} reef={dives.reef} />}
       {danger && painted && (
         <div className="storm-page">
           <Falling kind={danger.kind} on="painting" />
@@ -531,7 +531,7 @@ function useSailing(
         deep < 0 ? 0 : sunk(trip.under(deep, t * trip.length)).view * unit;
       film.move(strip, (t) => shift(start - viewAt(t), -sinks(t)));
       filmTrip(film, strip, way, trip, unit);
-      filmDive(film, strip, way, trip, unit, view.clientWidth, viewAt);
+      filmDive(film, view.parentElement!, way, trip, unit, view.clientWidth, viewAt);
       if (danger) {
         const by = clearBy(way, trip);
         const gone = (t: number) => viewAt(t) - start;

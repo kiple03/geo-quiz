@@ -18,7 +18,8 @@ const [LINE, UNDER, DEEPER] = [0, 17, 33].map(wave);
 
 /**
  * The water the submarine goes down into (`dive.ts`): a view of its own that comes up over the
- * painting from below, with the reef and the submarine again. `filmDive` moves it.
+ * painting from below, with the reef and the submarine again. `filmDive` moves it. It lies over the
+ * strip, not in it: Safari paints too late what is carried along against the strip's movement.
  */
 function Dive({ craft, reef }: { craft: Craft; reef: JourneyPicture }) {
   return (
@@ -39,14 +40,16 @@ function Dive({ craft, reef }: { craft: Craft; reef: JourneyPicture }) {
             style={{ '--at': 0, '--low': 0 } as CSSProperties}
           >
             <CraftBody craft={craft} moves />
-            {Array.from({ length: BUBBLES }, (_, i) => (
-              <span
-                key={i}
-                className="journey-bubble"
-                data-bubble={i}
-                style={{ '--size': 5 + (i % 4) * 3.4 } as CSSProperties}
-              />
-            ))}
+            <span data-dive="bubbles" className="journey-craft-body">
+              {Array.from({ length: BUBBLES }, (_, i) => (
+                <span
+                  key={i}
+                  className="journey-bubble"
+                  data-bubble={i}
+                  style={{ '--size': 5 + (i % 4) * 3.4 } as CSSProperties}
+                />
+              ))}
+            </span>
           </span>
         </span>
       </span>

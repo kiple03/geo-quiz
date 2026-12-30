@@ -206,6 +206,9 @@ export function CraftBody({
 const several = (count: number, one: (i: number) => ReactNode) =>
   Array.from({ length: count }, (_, i) => one(i));
 
+const puffs = (first: number) =>
+  several(PUFFS, (i) => <span key={i} className="journey-puff" data-puff={first + i} />);
+
 /** A day's craft on the painting. */
 function CraftAt({
   craft,
@@ -231,12 +234,18 @@ function CraftAt({
       style={{ '--at': at, '--low': LAND - feet } as CSSProperties}
     >
       {craft.kind === 'balloon' && <span className="journey-shadow" data-craft="shadow" />}
-      {part &&
-        chimney &&
-        several(PUFFS, (i) => <span key={i} className="journey-puff" data-puff={i} />)}
-      {part &&
-        craft.kind === 'steamer' &&
-        several(WAKES, (i) => <span key={i} className="journey-wake" data-wake={i} />)}
+      {part && chimney && craft.kind !== 'steamer' && puffs(0)}
+      {part && craft.kind === 'steamer' && (
+        <>
+          <span data-craft="smoke-still">{puffs(0)}</span>
+          <span data-craft="smoke-trails">{puffs(PUFFS)}</span>
+          <span data-craft="wakes">
+            {several(WAKES, (i) => (
+              <span key={i} className="journey-wake" data-wake={i} />
+            ))}
+          </span>
+        </>
+      )}
       {craft.kind === 'submarine' ? <span className="journey-afloat">{body}</span> : body}
       {craft.kind === 'submarine' && (
         <span className="journey-foam" data-craft="foam">
