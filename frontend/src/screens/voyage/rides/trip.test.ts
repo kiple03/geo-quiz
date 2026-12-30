@@ -1,6 +1,6 @@
 import type { Dock, Stretch } from '../../../data/voyage';
 import { CREW, SEA } from './rides';
-import { atShore, lastPart, planTrip } from './trip';
+import { atShore, awaited, lastPart, planTrip } from './trip';
 
 const dock: Dock = { from: 790, to: 1278, shore: 'left' };
 const trips: [string, Stretch[], Dock[]][] = [
@@ -125,4 +125,18 @@ it('knows when the crew comes to the first dock', () => {
   expect(share('car to horses').at).toBe(1);
   const atSea: Stretch[] = [{ ride: 'boat', from: 0, to: 900 }];
   expect(atShore(atSea, planTrip(atSea, []))).toBe(1);
+});
+
+it('lets the view wait for the crew, and go along without a jolt or a way back', () => {
+  for (const ahead of [2, 40, 400]) {
+    let last = awaited(-ahead, ahead);
+    expect(last).toBe(0);
+    for (let far = -ahead + 1; far <= 300; far++) {
+      const now = awaited(far, ahead);
+      expect(now - last).toBeGreaterThanOrEqual(0);
+      expect(now - last).toBeLessThanOrEqual(1.0001);
+      last = now;
+    }
+    expect(last).toBe(300);
+  }
 });
