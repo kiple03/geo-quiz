@@ -61,6 +61,44 @@ describe('VoyageScreen', () => {
     expect(container.innerHTML).not.toMatch(/bahamas|scenes\/sea|--at: 13804/i);
   });
 
+  it('tells how the voyage works, its pictures loaded only once it is opened', async () => {
+    const { container } = renderApp('/voyage');
+    const seal = await screen.findByRole('button', { name: 'How the voyage works' });
+    expect(container.querySelector('.howto img')).toBeNull();
+
+    await waitFor(() => expect(seal).toBeEnabled());
+    await user.click(seal);
+    const page = screen.getByRole('dialog', { name: 'How the voyage works' });
+    expect(within(page).getByText('Ten questions, one try')).toBeInTheDocument();
+    expect(within(page).getByText(/from midnight CES?T\./)).toBeInTheDocument();
+
+    await user.click(within(page).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('can’t tell how it works while the page may still change under it', async () => {
+    renderApp('/voyage', { voyage: { voyage: () => new Promise(() => {}) } });
+    expect(await screen.findByRole('button', { name: 'How the voyage works' })).toBeDisabled();
+  });
+
+  it('opens the journal for a used day off only after how it works has been read', async () => {
+    const week = (await createTrialVoyageApi().voyage())!;
+    renderApp('/voyage', {
+      voyage: { voyage: () => Promise.resolve({ ...week, dayOffUsed: true }) },
+    });
+    const seal = await screen.findByRole('button', { name: 'How the voyage works' });
+    await waitFor(() => expect(seal).toBeEnabled());
+    await user.click(seal);
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    const page = screen.getByRole('dialog');
+    expect(page).toHaveAccessibleName('How the voyage works');
+
+    // jsdom's dialog doesn't say so by itself.
+    await user.click(within(page).getByRole('button', { name: 'Close' }));
+    fireEvent(page, new Event('close'));
+    expect(await screen.findByRole('dialog', undefined, WAIT)).toHaveAccessibleName(/journal/i);
+  });
+
   it('starts a player’s voyage on day 1', async () => {
     const week = (await createTrialVoyageApi().voyage())!;
     const days = week.days.map((day) => ({ ...day, missed: true, early: true }));
