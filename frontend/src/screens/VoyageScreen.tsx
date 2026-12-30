@@ -98,6 +98,8 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   /** The storms in the journal have been seen. */
   const [stormsOver, setStormsOver] = useState(false);
   const [inRound, setInRound] = useState(false);
+  /** The page that tells how the voyage works is open: the journal doesn't open over it. */
+  const [readsHowTo, setReadsHowTo] = useState(false);
   /** A Sunday's danger is leaving: the title is in the light again. */
   const [light, setLight] = useState(false);
   /** The painting is there: what comes after it on the page may follow. */
@@ -148,7 +150,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
       clearArriving();
       void todaysPageReady(voyage);
       void sail(voyage.arrival);
-    } else if (voyage.dayOffUsed && missed) {
+    } else if (voyage.dayOffUsed && missed && !readsHowTo) {
       // Once the page has been seen.
       const later = setTimeout(() => {
         setJournal((now) => (now === 'shut' ? 'dayOff' : now));
@@ -156,7 +158,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
       }, 900);
       return () => clearTimeout(later);
     }
-  }, [api, voyage, setsOff, painted, sail]);
+  }, [api, voyage, setsOff, painted, sail, readsHowTo]);
 
   // The page comes on screen with the way there: "Skip" is what there is to press.
   useEffect(() => {
@@ -265,7 +267,12 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
             </>
           )}
         </p>
-        <HowTo disabled={phase === 'sailing'} />
+        <HowTo
+          // Another player's page would take its place, or the way there play behind it.
+          disabled={loaded.status === 'loading' || inRound || setsOff || phase === 'sailing'}
+          onOpen={() => setReadsHowTo(true)}
+          onClose={() => setReadsHowTo(false)}
+        />
         <button
           ref={bookRef}
           type="button"

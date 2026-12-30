@@ -6,8 +6,14 @@ import PaperPage from '../PaperPage';
 import './HowTo.css';
 import { midnightZone } from './midnight';
 
+interface HowToProps {
+  disabled: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+}
+
 /** The red seal beside the journal, and what it opens: how the Daily voyage works. */
-function HowTo({ disabled }: { disabled: boolean }) {
+function HowTo({ disabled, onOpen, onClose }: HowToProps) {
   const pageRef = useRef<HTMLDialogElement>(null);
   /** Its pictures are loaded only for who opens it. */
   const [opened, setOpened] = useState(false);
@@ -20,12 +26,18 @@ function HowTo({ disabled }: { disabled: boolean }) {
         disabled={disabled}
         onClick={() => {
           setOpened(true);
+          onOpen();
           pageRef.current?.showModal();
         }}
       >
         ?
       </button>
-      <PaperPage ref={pageRef} titleId="howto-title" className="howto day-colours">
+      <PaperPage
+        ref={pageRef}
+        titleId="howto-title"
+        className="howto day-colours"
+        onClose={onClose}
+      >
         <h2 id="howto-title">
           <span>How the</span> voyage works
         </h2>

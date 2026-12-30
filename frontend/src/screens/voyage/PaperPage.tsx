@@ -6,16 +6,18 @@ interface PaperPageProps {
   /** The id of the heading in it. */
   titleId: string;
   className: string;
+  onClose?: () => void;
   children: ReactNode;
 }
 
 /** A long sheet of old paper over the voyage's page: `ref.current.showModal()` opens it. */
-function PaperPage({ ref, titleId, className, children }: PaperPageProps) {
+function PaperPage({ ref, titleId, className, onClose, children }: PaperPageProps) {
   return (
     <dialog
       ref={ref}
       className="paper-page"
       aria-labelledby={titleId}
+      onClose={onClose}
       // Outside the page, on the shade.
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();
