@@ -107,24 +107,22 @@ export const restingAt = ({ ride, at }: Stop): Stretch[] => [{ ride, from: at, t
 export const joinsToday = ({ days, danger }: Pick<Voyage, 'days' | 'danger'>) =>
   !danger && days.at(-1)?.missed === true;
 
-/** So much of the way (px) a player sees who wasn't there yesterday. */
+/** So much of the way (px) a player sees at least who wasn't there yesterday. */
 const LAST_PART = 1100;
 /** At least this far (px) before a balloon or train, so that the crew is seen getting on. */
 const BEFORE_CRAFT = 300;
 
 /**
- * The last part of the way there: the crew is already at sea or on the road. With a balloon, a
- * train or a walk through the forest it is all of that, from `seen` on, where the view rests: a
- * start further on, and the view would rush past it to get to the crew.
+ * The last part of the way there: the crew is already at sea or on the road. It is all of the way
+ * from `seen` on, where the view rests: from further on, the view would rush past the rest.
  */
-export function lastPart(
-  { way, front }: Pick<VoyageArrival, 'way' | 'front'>,
-  seen: number,
-): Stretch[] {
-  const last = way[way.length - 1].to - LAST_PART;
+export function lastPart(way: readonly Stretch[], seen: number): Stretch[] {
   const craft = way.find((stretch) => stretch.craft);
-  const from =
-    craft || front ? Math.min(last, seen, craft ? craft.from - BEFORE_CRAFT : seen) : last;
+  const from = Math.min(
+    seen,
+    way[way.length - 1].to - LAST_PART,
+    craft ? craft.from - BEFORE_CRAFT : Infinity,
+  );
   const next = way.findIndex((stretch) => stretch.to > from);
   const rest = way.slice(next);
   // Between two rides they walk.

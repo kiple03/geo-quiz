@@ -100,12 +100,13 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
 
   const way = now
     ? joins
-      ? lastPart(now, restsAt(voyage))
+      ? lastPart(now.way, restsAt(voyage))
       : now.way
     : joins
       ? null
       : restingAt(voyage.rest);
   const pieces = { view: viewRef, painted, onLoaded: check };
+  const last = (arrival?.day ?? voyage.days.at(-1))?.picture ?? voyage.before.at(-1);
   return (
     <div className="journey">
       <div
@@ -156,6 +157,9 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
                   className={missedEdges(voyage.days, i, inkBefore)}
                 />
               ),
+          )}
+          {last && (
+            <span className="journey-end" style={px({ '--from': last.from + last.width })} />
           )}
           <LeftBehind stops={voyage.left} onLoaded={check} />
           {way && <Crew way={way} arrived={phase === 'arrived'} setsOff={now !== null} />}
@@ -507,7 +511,7 @@ function useSailing(
       queueMicrotask(finish);
     } else {
       const { danger } = voyage;
-      const way = joinsToday(voyage) ? lastPart(arrival, restsAt(voyage)) : arrival.way;
+      const way = joinsToday(voyage) ? lastPart(arrival.way, restsAt(voyage)) : arrival.way;
       const trip = planTrip(way, arrival.docks, arrival.ground);
       const duration = Math.max(danger ? STORM_MS : 0, trip.length * 1000);
       const film = filmer(duration);
@@ -645,7 +649,6 @@ function throughStorm(
       );
     }
   }
-  film.move(part(strip, 'unknown'), (t) => ({ opacity: gently((leaves - t) / 0.08) }));
   const clear = (box: Element | null, by: (t: number) => number) => {
     film.move(box, (t) => shift(by(t)));
     film.move(box?.firstElementChild ?? null, (t) => shift(-by(t)));
