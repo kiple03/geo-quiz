@@ -130,8 +130,8 @@ const BEFORE_CRAFT = 300;
  * balloon, a train or another ride of the day's own is seen from before they get on.
  */
 export function lastPart(way: readonly Stretch[], seen: number): Stretch[] {
-  // Not one that they only get off, where the day before ended.
-  const craft = way.find((stretch) => stretch.craft && stretch.to > stretch.from);
+  // Not the one they were on already the day before.
+  const craft = way.slice(1).find((stretch) => stretch.craft);
   const begins = craft?.from ?? way.find((stretch) => stretch.pack)?.pack![0].from ?? Infinity;
   const from = Math.min(seen, way[way.length - 1].to - LAST_PART, begins - BEFORE_CRAFT);
   const next = way.findIndex((stretch) => stretch.to > from);
@@ -150,7 +150,7 @@ const CLEAR_PART = 0.2;
  * when they first change between a boat and land, the first of them gets off, or, if they set off on
  * foot, aboard. A balloon rises out of it, and another craft leaves it behind. 1: none of these.
  */
-export function clearBy(way: readonly Stretch[], trip: Trip): number {
+export function clearBy(way: readonly Stretch[], trip: Trip, front?: number): number {
   const [first, next] = way;
   const steps = Math.ceil(trip.length * 25);
   const craft = way.findIndex((stretch) => stretch.craft);
@@ -168,6 +168,12 @@ export function clearBy(way: readonly Stretch[], trip: Trip): number {
     for (let i = 0; i <= steps; i++) {
       const { x } = trip.packAt(packed, 0, (i / steps) * trip.length);
       if (x - from > (to - from) * CLEAR_PART) return i / steps;
+    }
+  }
+  // The forest they walk through begins at `front`.
+  if (front !== undefined) {
+    for (let i = 0; i <= steps; i++) {
+      if (trip.eye((i / steps) * trip.length) > front) return i / steps;
     }
   }
   if (!next || (first.ride !== 'boat' && next.ride !== 'boat')) return 1;

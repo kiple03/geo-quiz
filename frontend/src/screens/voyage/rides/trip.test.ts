@@ -223,6 +223,9 @@ describe('a balloon or a train', () => {
       { ride: null, from: 5000, to: 5000, pace: 150 },
     ];
     expect(lastPart(way, 1900)).toEqual([{ ride: null, from: 1900, to: 1900 }, way[1]]);
+    // A storm has passed them where it begins.
+    const trip = planTrip(way, []);
+    expect(trip.person(0, clearBy(way, trip, 1500) * trip.length).x).toBeLessThan(1700);
   });
 });
 
@@ -331,12 +334,18 @@ describe('a ride of a day of its own', () => {
     }
   });
 
-  it('begins where the view rests the day after, when they only get off it', () => {
+  it('begins where the view rests the day after, not where that ride began', () => {
     const way: Stretch[] = [
       { ride: null, craft: craft('yaks'), from: 0, to: 0 },
       { ride: 'horses', from: 700, to: 4000 },
     ];
     expect(lastPart(way, 600)).toEqual([{ ride: null, from: 600, to: 600 }, way[1]]);
+    // Or still on it, further on.
+    const on = [
+      { ...way[0], to: 2000 },
+      { ...way[1], from: 2500 },
+    ];
+    expect(lastPart(on, 600)).toEqual([{ ...on[0], from: 600 }, on[1]]);
   });
 
   it('has a pack that keeps ahead of the crew and stops where it stays', () => {

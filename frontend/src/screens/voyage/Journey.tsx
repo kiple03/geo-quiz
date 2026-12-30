@@ -543,7 +543,7 @@ function useSailing(
       filmTrip(film, strip, way, trip, unit);
       filmDive(film, view.parentElement!, way, trip, unit, view.clientWidth, viewAt);
       if (danger) {
-        const by = clearBy(way, trip);
+        const by = clearBy(way, trip, arrival.front?.from);
         const gone = (t: number) => viewAt(t) - start;
         const pace = throughStorm(film, view, strip, voyage, trip, gone, duration, by);
         light = setTimeout(() => callbacks.current.onLight?.(), duration * LIGHT_AT * pace);
