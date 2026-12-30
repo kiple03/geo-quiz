@@ -154,6 +154,17 @@
   height: 100%;
 }
 
+/* The painting's last picture fades into the strip's paper: on a wide, low view the mist over it is
+   drawn out so far that its straight end would show. */
+.journey-end {
+  position: absolute;
+  top: 0;
+  left: calc((var(--from) - 300) * var(--px));
+  width: calc(301 * var(--px));
+  height: 100%;
+  background: linear-gradient(90deg, #e6d9ba00, #e6d9ba calc(100% - 2px));
+}
+
 /* The country in view: a worn paper ribbon out of the painting's left edge (nine parts, at 3x). */
 .journey-day {
   position: absolute;
