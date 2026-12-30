@@ -1,5 +1,5 @@
 import type { Craft, Stretch } from '../../../data/voyage';
-import { sunk } from './dive';
+import { sunk } from './divePlan';
 import {
   CRAFTS,
   CREW,

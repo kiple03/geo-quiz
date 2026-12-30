@@ -1,4 +1,4 @@
-import { planDive, sunk } from './dive';
+import { planDive, sunk } from './divePlan';
 
 describe('a dive', () => {
   const dive = planDive(2470);

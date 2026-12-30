@@ -18,7 +18,7 @@ import mistUrl from './mist.webp';
 import { DRAWS, PATIENCE_MS, picturesReady } from './picturesReady';
 import Crew, { LeftBehind } from './rides/Crew';
 import Dive from './rides/Dive';
-import { sunk } from './rides/dive';
+import { sunk } from './rides/divePlan';
 import { filmDive, filmTrip, filmer } from './rides/film';
 import { craftPictures, gently, ridePictures } from './rides/rides';
 import {

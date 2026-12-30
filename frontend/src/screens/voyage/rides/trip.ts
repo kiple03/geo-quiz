@@ -1,5 +1,5 @@
 import type { Dock, Stop, Stretch, Voyage, VoyageArrival } from '../../../data/voyage';
-import { planDive } from './dive';
+import { planDive } from './divePlan';
 import {
   CRAFTS,
   CREW,

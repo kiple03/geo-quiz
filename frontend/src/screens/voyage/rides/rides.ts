@@ -152,7 +152,7 @@ interface CraftInfo {
   /** The crew's picture, to lay over it; left out: it has steps, as big as `box`. */
   crewBox?: Box;
   steps?: Steps;
-  /** Over all of the way, in px of the painting a second; the submarine's is in `dive.ts`. */
+  /** Over all of the way, in px of the painting a second; the submarine's is in `divePlan.ts`. */
   speed: number;
   /** As a ride's. */
   gentle?: number;

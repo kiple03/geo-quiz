@@ -32,7 +32,7 @@
 - A new ride goes in `rides/rides.ts` (sheet, seats, speed). `trip.ts` (pure) makes the timetable, `film.ts` the
   animations.
 - A balloon, train, steamer or other `craft` (ADRs 0083, 0084) has its pictures from the server; `CRAFTS` has the boxes they are cut to, so
-  one that isn't cut like that sits wrong. A submarine's way is 2470 px: four seconds along the reef (`dive.ts`). It is loaded with its own day only, never by `ridePictures`.
+  one that isn't cut like that sits wrong. A submarine's way is 2470 px: four seconds along the reef (`divePlan.ts`). It is loaded with its own day only, never by `ridePictures`.
 - Sundays' dangers (`storm/`) are CSS that moves whole pictures; what clears after the round has
   `data-part="clearing"`, moved in step by `throughStorm`.
 - At night only the painting stays as it is. Paper things are `day-colours`, dimmed by the variables at the top of
