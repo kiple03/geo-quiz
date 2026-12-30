@@ -67,18 +67,13 @@ class Borders {
 
   /** How many countries a shortest route has between its ends; empty if there is no way by land. */
   OptionalInt between(String from, String to) {
-    return between(from, to, byId.keySet());
-  }
-
-  /** The same, going only through {@code allowed}. */
-  OptionalInt between(String from, String to, Set<String> allowed) {
     Map<String, Integer> steps = new HashMap<>(Map.of(from, 0));
     Deque<String> queue = new ArrayDeque<>(Set.of(from));
     while (!queue.isEmpty()) {
       String at = queue.remove();
       if (at.equals(to)) return OptionalInt.of(steps.get(at) - 1);
       for (String next : byId.get(at)) {
-        if (!allowed.contains(next) || steps.containsKey(next)) continue;
+        if (steps.containsKey(next)) continue;
         steps.put(next, steps.get(at) + 1);
         queue.add(next);
       }

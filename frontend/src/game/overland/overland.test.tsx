@@ -40,7 +40,6 @@ const count = () => document.querySelector('.fill-count')!.textContent;
 const name = async (user: UserEvent, country: string) =>
   user.type(await field(), `${country}{Enter}`);
 const results = () => screen.findByRole('heading', { name: /^Overland, / });
-const feedback = () => document.querySelector('.overland-feedback')!.textContent.trim();
 
 async function arrive(user: UserEvent) {
   await name(user, 'Spain');
@@ -54,6 +53,7 @@ describe('Overland', () => {
     await field();
     expect(count()).toBe('0countries');
     expect(document.title).toBe('Overland · Short — Paper Globe');
+    expect(document.querySelector('.overland-ends')).toHaveTextContent(/^Start .+Goal /);
     expect(screen.queryByText(/perfect/i)).not.toBeInTheDocument();
   });
 
@@ -74,6 +74,7 @@ describe('Overland', () => {
     for (const [typed, answer] of [
       ['Spain', 'You already have Spain'],
       ['Germany', 'You already have Germany'],
+      ['Morocco', 'Ceuta and Melilla don’t count as a border'],
       ['Greenland', 'Greenland is a territory'],
       ['Atlantis', 'No country with that name'],
       ['Slovena', 'Close! It’s spelled Slovenia'],
@@ -108,22 +109,44 @@ describe('Overland', () => {
     const countGame = vi.fn(() => Promise.resolve());
     keepBegun();
     render(PLAY, { overlandResults: { countGame } });
-    await name(user, 'Belgium');
-    await arrive(user);
+    await name(user, 'Spain');
+    await name(user, 'Andorra');
+    await name(user, 'France');
+    await results();
     expect(screen.getByRole('heading', { name: /^Overland, / })).toHaveAccessibleName(
-      /you arrived: 4 countries, a perfect route has 2, in \d+:\d\d/,
+      /you arrived: 4 countries, the best possible is 2, in \d+:\d\d/,
     );
-    expect(feedback()).toBe(
-      'Your route was 1 country longer than a perfect one. Peru didn’t border your route, and Belgium was a detour.',
+    // Two bars: four blocks over two, and nothing calls it perfect.
+    const blocks = [...document.querySelectorAll('.overland-blocks')].map(
+      (bar) => bar.children.length,
     );
+    expect(blocks).toEqual([4, 2]);
+    expect(screen.queryByText('Perfect route')).not.toBeInTheDocument();
     const log = screen.getByRole('list', { name: 'Your countries' });
     const rows = within(log).getAllByRole('listitem');
     expect(rows).toHaveLength(4);
     expect(rows[0]).toHaveTextContent('Didn’t border your route');
-    expect(rows[1]).toHaveTextContent('A detour');
+    expect(rows[2]).toHaveTextContent('A detour');
     // With the detour theirs isn't a perfect one, so that is shown beside it.
-    expect(screen.getByRole('button', { name: 'Perfect route', pressed: false })).toBeVisible();
+    expect(screen.queryByRole('list', { name: 'Best route' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Best route', pressed: false }));
+    expect(screen.getByRole('list', { name: 'Best route' })).toBeVisible();
+    expect(screen.queryByRole('list', { name: 'Your countries' })).not.toBeInTheDocument();
     expect(countGame).toHaveBeenCalledOnce();
+  });
+
+  it('stamps a perfect route once, and shows no other if there is only one', async () => {
+    const user = userEvent.setup();
+    journeySlot.keep(portugalToGermany([{ id: 'ESP', ok: true }]), undefined, 'old');
+    render(PLAY);
+    await name(user, 'France');
+    await results();
+    expect(screen.getAllByText(/perfect route/i)).toHaveLength(1);
+    // Its line on the map is green.
+    expect(
+      document.querySelector('.overland-results--perfect .overland-line--mine'),
+    ).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /^Best route/ })).not.toBeInTheDocument();
   });
 
   it('selects the last time a country was named when its number on the map is clicked', async () => {
@@ -169,7 +192,7 @@ describe('Overland', () => {
     await user.click(screen.getByRole('button', { name: 'Yes' }));
     await results();
     // One list for all 18: what can be chosen at each step, with one route marked.
-    const list = screen.getByRole('list', { name: 'Perfect routes' });
+    const list = screen.getByRole('list', { name: 'Best routes' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(6);
     const route = () =>
       within(list)
@@ -198,13 +221,13 @@ describe('Overland', () => {
     expect(await field()).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Give up' }));
     await user.click(screen.getByRole('button', { name: 'Yes' }));
-    expect(await results()).toHaveAccessibleName(/given up/);
-    expect(feedback()).toBe('You had 2 countries left. Peru didn’t border your route.');
+    expect(await results()).toHaveAccessibleName(/given up: 2 countries left, in/);
+    expect(document.querySelector('.results-figures')).toHaveTextContent('2countries left');
     expect(document.querySelector('.results-save')).toBeNull();
     expect(save).not.toHaveBeenCalled();
   });
 
-  it('saves a journey with every country named, and says when it is a new best', async () => {
+  it('saves a journey with every country named, and no banner for a new best', async () => {
     const user = userEvent.setup();
     const save = vi.fn((made: JourneyToSave) =>
       Promise.resolve([
@@ -216,15 +239,36 @@ describe('Overland', () => {
     keepBegun('Ann');
     render(PLAY, { auth: loggedIn, overlandResults: { save, bests } });
     await arrive(user);
-    expect(await screen.findByText('New best')).toBeInTheDocument();
-    expect(screen.getByText('Your best was 3 extra, 0:09')).toBeInTheDocument();
+    expect(await screen.findByText('Saved.')).toBeVisible();
+    expect(screen.queryByText('New best')).not.toBeInTheDocument();
     expect(save).toHaveBeenCalledOnce();
     expect(save.mock.calls[0][0]).toMatchObject({
       length: 'short',
       from: 'PRT',
       to: 'DEU',
       named: ['PER', 'ESP', 'FRA'],
+      shown: 0,
     });
+  });
+
+  it('shows a country for one extra, once for a double click, and tells the server', async () => {
+    const user = userEvent.setup();
+    const save = vi.fn<(made: JourneyToSave) => Promise<never[]>>(() => Promise.resolve([]));
+    keepBegun('Ann');
+    render(PLAY, { auth: loggedIn, overlandResults: { save } });
+    await field();
+    await user.dblClick(screen.getByRole('button', { name: 'Show a country +1' }));
+    expect(message()).toHaveTextContent('Spain, shown for 1 extra');
+    expect(count()).toBe('3countries');
+    expect(screen.getByRole('img', { name: 'Spain, shown for 1 extra' })).toBeVisible();
+    expect(await field()).toHaveFocus();
+    await name(user, 'France');
+    expect(await results()).toHaveAccessibleName(
+      /you arrived: 4 countries, the best possible is 2/,
+    );
+    expect(screen.getAllByRole('listitem')[1]).toHaveTextContent('Shown to you, 1 extra');
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(save.mock.calls[0][0]).toMatchObject({ named: ['PER', 'ESP', 'FRA'], shown: 1 });
   });
 
   it('says what the best still is, and can be tried again when saving fails', async () => {
@@ -275,9 +319,8 @@ describe('Overland', () => {
     await screen.findByRole('heading', { name: 'Settings' });
     await user.click(screen.getByText('Browser back'));
     await results();
-    await user.click(screen.getByRole('radio', { name: 'Long' }));
     await user.click(screen.getByRole('button', { name: 'Play again' }));
-    expect(await screen.findByText('Long journey')).toBeInTheDocument();
+    expect(await screen.findByText('Short journey')).toBeInTheDocument();
     expect(count()).toBe('0countries');
   });
 });

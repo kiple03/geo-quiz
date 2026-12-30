@@ -17,7 +17,7 @@ interface OwnSaveNoteProps<Round> {
   send: () => Promise<ReactNode>;
   /** False to hold the save back, until the player's best before is read. */
   ready: boolean;
-  onSaved: () => void;
+  onSaved?: () => void;
   /** Results shown again that were saved before: not saved twice. */
   saved?: true;
   /** Whose round it is, if known: kept for them only. */
@@ -58,7 +58,7 @@ function OwnSaveNote<Round>({
         slot.dropOf(roundId);
         markShownSaved(roundId, true);
         setSave({ status: 'saved', note });
-        onSaved();
+        onSaved?.();
       },
       (error: unknown) => {
         const failed = saveFailure(error, what);
