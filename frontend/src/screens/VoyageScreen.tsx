@@ -96,6 +96,8 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   /** The journal: shut, open to look through, for today's stamp, or for a day off that was used. */
   const [journal, setJournal] = useState<'shut' | 'reading' | 'pressing' | 'dayOff'>('shut');
   const [stamped, setStamped] = useState(false);
+  /** The journal has shown the day off that was used: once is enough. */
+  const dayOffShown = useRef(false);
   /** The storms in the journal have been seen. */
   const [stormsOver, setStormsOver] = useState(false);
   const [inRound, setInRound] = useState(false);
@@ -151,9 +153,10 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
       clearArriving();
       void todaysPageReady(voyage);
       void sail(voyage.arrival, voyage.danger);
-    } else if (voyage.dayOffUsed && missed && !readsHowTo) {
+    } else if (voyage.dayOffUsed && missed && !readsHowTo && !dayOffShown.current) {
       // Once the page has been seen.
       const later = setTimeout(() => {
+        dayOffShown.current = true;
         setJournal((now) => (now === 'shut' ? 'dayOff' : now));
         api.dayOffSeen(missed.date);
       }, 900);
