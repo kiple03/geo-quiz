@@ -169,17 +169,6 @@
   visibility: hidden;
 }
 
-.storm-unknown {
-  position: absolute;
-  top: calc(260 * var(--px));
-  left: calc(var(--from) * var(--px) + max(112 * var(--px), 15cqw));
-  color: #f3ecd9;
-  font: 800 calc(210 * var(--px)) / 1 var(--font-letter);
-  -webkit-text-stroke: calc(18 * var(--px)) #1c262b;
-  paint-order: stroke fill;
-  translate: -50% 0;
-}
-
 /* Lightning: two flashes a round, 7 and 10 s apart, the first with one bolt, the next with the other. */
 .storm-bolt {
   position: absolute;
