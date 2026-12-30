@@ -199,7 +199,7 @@ async function tryPages() {
   }
 }
 
-/** The answer's status and body. `from` is an address of this machine: each has its own limits. */
+/** The answer's status, headers and body. `from` is an address of this machine: each has its own limits. */
 function ask(path, from, cookie) {
   return new Promise((resolve, reject) => {
     request(
@@ -208,7 +208,9 @@ function ask(path, from, cookie) {
       (response) => {
         let body = '';
         response.on('data', (part) => (body += part));
-        response.on('end', () => resolve({ status: response.statusCode, body }));
+        response.on('end', () =>
+          resolve({ status: response.statusCode, headers: response.headers, body }),
+        );
       },
     )
       .on('error', reject)
@@ -224,6 +226,12 @@ function addressesInTheCode() {
       ...readFileSync(new URL(file, source), 'utf8').matchAll(/@GetMapping\("([^"]+)"/g),
     ])
     .map(([, address]) => address);
+}
+
+/** HTTP/3 stays off, and browsers are told to forget it (ADR 0083). */
+async function tryProtocol() {
+  const { headers } = await ask('/', '127.0.1.1', '');
+  if (headers['alt-svc'] !== 'clear') problems.push(`/ has Alt-Svc "${headers['alt-svc']}"`);
 }
 
 async function tryAddresses(cookie) {
@@ -257,6 +265,7 @@ async function tryAddresses(cookie) {
 }
 
 try {
+  await tryProtocol();
   await tryAddresses(await tryPages());
 } catch (error) {
   // Got stuck: what went wrong before it is often the reason.

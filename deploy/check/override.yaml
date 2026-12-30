@@ -2,6 +2,8 @@
 services:
   web:
     pull_policy: never # built here
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro # on 127.0.0.1 alone (start.sh)
   backend:
     pull_policy: never
     environment:
