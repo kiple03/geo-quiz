@@ -1,0 +1,220 @@
+.howto-seal {
+  grid-area: 1 / 2 / 3 / 3;
+  justify-self: end;
+  width: 44px;
+  height: 44px;
+  /* Narrow phones have hardly room for it. */
+  margin-right: clamp(2px, 20vw - 62px, 14px);
+  padding: 0;
+  border: 0;
+  background: url('../board-seal.webp') 50% / 40px no-repeat;
+  color: #fff3dc;
+  font: 800 1.3rem/1 var(--font-letter);
+  filter: brightness(var(--dimmed, 1)) drop-shadow(0 2px 1px #0004);
+  cursor: pointer;
+}
+
+.howto-seal:disabled {
+  cursor: default;
+}
+
+/* Paper also at night, a little dimmed, as the journal: its drawings are in dark ink. */
+.paper-page-sheet.howto {
+  --paper-line: #2e2218;
+
+  padding: 24px 18px 20px;
+  background-image: url('../../../app/paper/old-paper-day.webp');
+  color: var(--color-ink);
+  filter: brightness(var(--dimmed, 1));
+}
+
+.howto h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.howto h2 span {
+  display: block;
+  color: var(--color-red);
+  font: italic 600 1.05rem/1.1 var(--font-letter);
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.howto h3 {
+  margin: 0;
+  font: 800 1.1rem/1.15 var(--font-letter);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.howto p {
+  margin: 4px 0 0;
+  line-height: 1.35;
+}
+
+.howto-route {
+  display: grid;
+  gap: 40px;
+  margin: 18px 0 26px;
+  padding: 0;
+  list-style: none;
+}
+
+/* The pictures take turns: right, left. */
+.howto-route li {
+  --picture: min(150px, 44%);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--picture);
+  gap: 16px;
+  align-items: center;
+  text-align: right;
+}
+
+.howto-route li:nth-child(even) {
+  grid-template-columns: var(--picture) minmax(0, 1fr);
+  text-align: left;
+}
+
+.howto-route li:nth-child(odd) .howto-picture {
+  order: 1;
+}
+
+/* The red line, from the middle of a picture to the middle of the next. */
+.howto-route li > svg {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: calc(var(--picture) / 2);
+  width: calc(100% - var(--picture));
+  height: 28px;
+  overflow: visible;
+}
+
+.howto-route li:nth-child(odd) > svg {
+  scale: -1 1;
+}
+
+.howto-route li:last-child > svg {
+  display: none;
+}
+
+.howto-route path {
+  fill: none;
+  stroke: var(--color-red);
+  stroke-width: 2.5;
+  stroke-dasharray: 8 6;
+  vector-effect: non-scaling-stroke;
+}
+
+.howto-picture {
+  position: relative;
+}
+
+.howto-picture > div {
+  position: relative;
+  height: 100px;
+}
+
+.howto-frame {
+  overflow: hidden;
+  border: 1.5px solid var(--color-ink);
+  outline: 1.5px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+.howto-new {
+  background: url('../mist.webp') 30% 50% / auto 130% #f3e3c0;
+}
+
+.howto-new img {
+  display: block;
+  height: 84%;
+  margin: 8% auto 0;
+}
+
+.howto-picture > .howto-ten {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  height: auto;
+}
+
+.howto-ten b {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 2px;
+  background: #fbf5e4;
+  box-shadow: 0 1.5px 0 var(--color-ink);
+  font: 800 0.95rem/1 var(--font-letter);
+}
+
+.howto-ten b:last-child {
+  background: var(--seal-red);
+  color: #fff3dc;
+}
+
+.howto-picture > .howto-stamp {
+  width: 128px;
+  max-width: 100%;
+  margin: auto;
+}
+
+.howto-stamp img {
+  position: absolute;
+  bottom: 4px;
+  left: -6px;
+  width: 70%;
+}
+
+.howto-stamp img:last-child {
+  right: -4px;
+  bottom: 0;
+  left: auto;
+  width: 74%;
+  filter: drop-shadow(0 5px 4px #0004);
+}
+
+.howto-race {
+  background: url('../scenes/foot.webp') 50% 50% / 178% no-repeat;
+  mask: linear-gradient(90deg, transparent, #000 9% 91%, transparent);
+}
+
+.howto-missed {
+  background: url('../journal/storm.webp') 50% / contain no-repeat;
+}
+
+.howto-sunday {
+  background:
+    url('../storm/rain-light.svg') 0 0 / 130px,
+    url('../storm/cloud-front.webp') 20% 0 / auto 38% repeat-x,
+    url('../storm/cloud-back.webp') 60% 0 / auto 62% repeat-x,
+    linear-gradient(#41535c, #8b9a98);
+}
+
+.howto-sunday::after {
+  content: '';
+  position: absolute;
+  inset: 66% 0 0;
+  background: url('../storm/wave-front.webp') 30% 0 / auto 150% repeat-x;
+}
+
+.howto-ticket {
+  position: absolute;
+  right: -6px;
+  bottom: -14px;
+  width: 88px;
+  rotate: -5deg;
+  filter: drop-shadow(0 2px 2px #0005);
+}
+
+.howto .howto-guest {
+  padding-top: 14px;
+  border-top: 1.5px solid var(--color-ink);
+  text-align: center;
+}

@@ -53,6 +53,19 @@ const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const mix = ([a, b]: Way, t: number) => a + (b - a) * t;
 export const gently = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 
+/** Over so many px the view sets off with the crew. */
+const SETS_OFF = 60;
+
+/**
+ * How far the view has gone when it is `ahead` of the crew at first: it waits until the crew,
+ * now `far` past where the view waits (or not there yet), comes to its middle, and goes along.
+ */
+export function awaited(far: number, ahead: number): number {
+  const soft = Math.min(SETS_OFF, ahead);
+  if (far <= -soft) return 0;
+  return far >= soft ? far : (far + soft) ** 2 / (4 * soft);
+}
+
 /** The share of the way after `t` of `length` seconds, speeding up and slowing down for `gentle`. */
 function ramp(t: number, length: number, gentle: number): number {
   if (t <= 0) return 0;
@@ -84,12 +97,15 @@ export const restingAt = ({ ride, at }: Stop): Stretch[] => [{ ride, from: at, t
 export const joinsToday = ({ days, danger }: Pick<Voyage, 'days' | 'danger'>) =>
   !danger && days.at(-1)?.missed === true;
 
-/** So much of the way (px) a player sees who wasn't there yesterday. */
+/** So much of the way (px) a player sees at least who wasn't there yesterday. */
 const LAST_PART = 1100;
 
-/** The last part of the way there: the crew is already at sea or on the road. */
-export function lastPart(way: readonly Stretch[]): Stretch[] {
-  const from = way[way.length - 1].to - LAST_PART;
+/**
+ * The last part of the way there: the crew is already at sea or on the road. It is all of the way
+ * from `seen` on, where the view rests: from further on, the view would rush past the rest.
+ */
+export function lastPart(way: readonly Stretch[], seen: number): Stretch[] {
+  const from = Math.min(seen, way[way.length - 1].to - LAST_PART);
   const next = way.findIndex((stretch) => stretch.to > from);
   const rest = way.slice(next);
   // Between two rides they walk.

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/authContext';
-import type { Voyage, VoyageArrival } from '../data/voyage';
+import type { Voyage, VoyageArrival, VoyageDanger } from '../data/voyage';
 import { useVoyageApi } from '../data/voyageContext';
 import { playingVoyage, clearArriving, isArriving } from '../game/voyage/keptVoyage';
 import { useVoyage } from '../game/voyage/useVoyage';
@@ -15,6 +15,7 @@ import AboutTag from './voyage/AboutTag';
 import AnswerSign from './voyage/AnswerSign';
 import AboutPage from './voyage/about/AboutPage';
 import Countdown from './voyage/Countdown';
+import HowTo from './voyage/howto/HowTo';
 import Journey, { type JourneyPhase } from './voyage/Journey';
 import LoginNote from './voyage/LoginNote';
 import Journal from './voyage/journal/Journal';
@@ -24,9 +25,13 @@ import smallBookUrl from './voyage/journal/small-book.webp';
 import { picturesReady } from './voyage/picturesReady';
 import { ridePictures } from './voyage/rides/rides';
 import { middleOf } from './voyage/rides/trip';
+import { leavingPictures } from './voyage/storm/dangers';
 import { StormOnPage, StormySky } from './voyage/storm/Storm';
 import VoyageBoard from './voyage/VoyageBoard';
 import { paintingUrl } from './voyage/scenes';
+import signBrokenUrl from './voyage/sign-broken.webp';
+import signUrl from './voyage/sign.webp';
+import tagUrl from './voyage/tag-leather.webp';
 import { NOT_WIDE } from './voyage/wide';
 import './VoyageScreen.css';
 
@@ -45,6 +50,10 @@ const wayReady = ({ day, scene, way, board }: VoyageArrival) =>
       ...ridePictures(way),
     ].filter((url) => url !== undefined),
   );
+
+/** What only the results' CSS asks for, or it comes after the words on it. The sign is on a wide page. */
+const resultsReady = (wide: boolean) =>
+  picturesReady(wide ? [tagUrl, signUrl, signBrokenUrl] : [tagUrl]);
 
 /** The journal opens on it for today's stamp. */
 const todaysPageReady = (voyage: Voyage) =>
@@ -87,9 +96,13 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   /** The journal: shut, open to look through, for today's stamp, or for a day off that was used. */
   const [journal, setJournal] = useState<'shut' | 'reading' | 'pressing' | 'dayOff'>('shut');
   const [stamped, setStamped] = useState(false);
+  /** The journal has shown the day off that was used: once is enough. */
+  const dayOffShown = useRef(false);
   /** The storms in the journal have been seen. */
   const [stormsOver, setStormsOver] = useState(false);
   const [inRound, setInRound] = useState(false);
+  /** The page that tells how the voyage works is open: the journal doesn't open over it. */
+  const [readsHowTo, setReadsHowTo] = useState(false);
   /** A Sunday's danger is leaving: the title is in the light again. */
   const [light, setLight] = useState(false);
   /** The painting is there: what comes after it on the page may follow. */
@@ -122,8 +135,8 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   }, []);
 
   /** Off to the day's country, once its pictures are there. */
-  const sail = useCallback(async (to: VoyageArrival) => {
-    await wayReady(to);
+  const sail = useCallback(async (to: VoyageArrival, danger: VoyageDanger | null) => {
+    await Promise.all([wayReady(to), danger && picturesReady(leavingPictures(danger))]);
     if (!mounted.current) return;
     window.scrollTo?.({ top: 0 });
     setArrival(to);
@@ -139,16 +152,17 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
       if (!setsOff || !painted) return;
       clearArriving();
       void todaysPageReady(voyage);
-      void sail(voyage.arrival);
-    } else if (voyage.dayOffUsed && missed) {
+      void sail(voyage.arrival, voyage.danger);
+    } else if (voyage.dayOffUsed && missed && !readsHowTo && !dayOffShown.current) {
       // Once the page has been seen.
       const later = setTimeout(() => {
+        dayOffShown.current = true;
         setJournal((now) => (now === 'shut' ? 'dayOff' : now));
         api.dayOffSeen(missed.date);
       }, 900);
       return () => clearTimeout(later);
     }
-  }, [api, voyage, setsOff, painted, sail]);
+  }, [api, voyage, setsOff, painted, sail, readsHowTo]);
 
   // The page comes on screen with the way there: "Skip" is what there is to press.
   useEffect(() => {
@@ -157,6 +171,10 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
     }
   }, [phase]);
 
+  useEffect(() => {
+    if (phase === 'sailing') void resultsReady(!narrow);
+  }, [phase, narrow]);
+
   /** The made-up weeks have no round: they arrive by themselves. */
   const pretend = async (arrive: NonNullable<typeof api.arrive>) => {
     setFailed(false);
@@ -164,7 +182,7 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
     if (voyage) void todaysPageReady(voyage);
     try {
       const [to] = await Promise.all([arrive(username ?? null), wait(ROUND_MS)]);
-      await sail(to);
+      await sail(to, voyage?.danger ?? null);
     } catch {
       if (mounted.current) setFailed(true);
     }
@@ -253,6 +271,12 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
             </>
           )}
         </p>
+        <HowTo
+          // Another player's page would take its place, or the way there play behind it.
+          disabled={loaded.status === 'loading' || inRound || setsOff || phase === 'sailing'}
+          onOpen={() => setReadsHowTo(true)}
+          onClose={() => setReadsHowTo(false)}
+        />
         <button
           ref={bookRef}
           type="button"

@@ -15,6 +15,7 @@
   `loadVoyage` sends a finished one before it reads the voyage.
 - A guest's round is saved if they log in the same day.
 - Everyone's journal starts on the voyage's first day, missed days included.
+- `howto/HowTo` tells players the rules: change it with them.
 
 ## Trying it
 
@@ -31,8 +32,9 @@
   goes in that list (`picturesReady`, `Journey`'s `painted`).
 - A new ride goes in `rides/rides.ts` (sheet, seats, speed). `trip.ts` (pure) makes the timetable, `film.ts` the
   animations.
-- Sundays' dangers (`storm/`) are CSS that moves whole pictures; what clears after the round has
-  `data-part="clearing"`, moved in step by `throughStorm`.
+- Sundays' dangers (`storm/`) are CSS that moves whole pictures. After the round one great cloud rolls over them
+  (ADR 0085): what clears has `data-part="clearing"`, cut off under it by `throughStorm`, so the tower's picture must
+  stay solid where the cut is (`CUT` in `storm/passing.ts`).
 - At night only the painting stays as it is. Paper things are `day-colours`, dimmed by the variables at the top of
   `VoyageScreen.css`.
 - From 900px the page has its wide layout (`WIDE`).
