@@ -29,5 +29,5 @@ make every day's painting taller.
 ## Consequences
 
 - **Positive:** More days with any of these need no release.
-- **Negative:** Such a day's pictures are 0.3 to 1.1 MB more, on that day only. The way takes 20 to 35 seconds. A page that was open since before this
+- **Negative:** Such a day's pictures are 0.3 to 1.1 MB more, on that day only. The way takes 15 to 27 seconds. A page that was open since before this
   lets the crew walk, also over the water, until it is loaded again.

@@ -15,7 +15,6 @@ import {
   gently,
   stepAt,
 } from './rides';
-import { USUAL, type Tempo } from './tempo';
 
 /**
  * The timetable of a day's journey: who is where at every moment (in seconds), so that the crew
@@ -51,19 +50,23 @@ export interface Person {
 }
 
 /** Getting on or off an animal or the sledge, and the short step between a boat and a dock. */
-const MOUNT_S = 0.7;
-const STEP_S = 0.42;
+const MOUNT_S = 0.47;
+const STEP_S = 0.28;
 /** They go to the end of the boat first, this far from its middle, so that step is short. */
 const BOW = 70;
 const FLOOR = SEA - 38;
-const WALK_SPEED = 250;
+const WALK_SPEED = 350;
+/** So much faster than the pace that a day itself says: those were made for slower journeys. */
+const PACE_UP = 1.4;
 const WALK_GENTLE = 0.35;
 /** So much further on the view is (px) while they walk behind a pack. */
 const PACK_AHEAD = 130;
-const ABOARD_SPEED = 170;
+const ABOARD_SPEED = 255;
 /** One after the other. */
-const APART_S = 0.42;
-const ON_APART_S = 0.38;
+const APART_S = 0.28;
+const ON_APART_S = 0.25;
+/** They stand still so long before and after they change. */
+const STANDS_S = 0.17;
 /** Beside an animal, not in it. */
 const DOWN_BESIDE = 56;
 const UP_BESIDE = 40;
@@ -109,8 +112,12 @@ export function awaiting(start: number, width: number, crewAt: (seconds: number)
   };
 }
 
-/** The share of the way after `t` of `length` seconds, speeding up and slowing down for `gentle`. */
-function ramp(t: number, length: number, gentle: number): number {
+/**
+ * The share of the way after `t` of `length` seconds, speeding up and slowing down for `gentle`, or
+ * for half of a short way each.
+ */
+function ramp(t: number, length: number, longest: number): number {
+  const gentle = Math.min(longest, length / 2);
   if (t <= 0) return 0;
   if (t >= length) return 1;
   const speed = 1 / (length - gentle);
@@ -224,7 +231,6 @@ export function planTrip(
   stretches: readonly Stretch[],
   docks: readonly Dock[],
   points?: VoyageArrival['ground'],
-  tempo: Tempo = USUAL,
 ): Trip {
   const crew: Piece[][] = CREW.map(() => []);
   const rides = new Map<number, { from: number; to: number }>();
@@ -248,12 +254,8 @@ export function planTrip(
     const carrier = carrierOf(stretches[i]);
     if (!carrier || from === to) return;
     const distance = Math.abs(to - from);
-    if (craft?.kind === 'submarine') dives.set(i, planDive(distance, tempo.craft));
-    const end =
-      now +
-      (dives.get(i)?.seconds ??
-        distance / (carrier.speed * (craft && CRAFTS[craft.kind].slow ? tempo.craft : tempo.ride)) +
-          (carrier.gentle ?? 0));
+    if (craft?.kind === 'submarine') dives.set(i, planDive(distance));
+    const end = now + (dives.get(i)?.seconds ?? distance / carrier.speed + (carrier.gentle ?? 0));
     rides.set(i, { from: now, to: end });
     for (const pieces of crew) pieces.push({ kind: 'riding', on: i, from: now, to: end });
     now = end;
@@ -281,21 +283,17 @@ export function planTrip(
         const herd = before.ride && RIDES[before.ride].herd;
         const [dx, y] = seatOf(i - 1, p, before.to);
         const seat = before.to + dx;
-        add((0.25 + p * APART_S) / tempo.change, (span) => ({
-          ...span,
-          kind: 'riding',
-          on: i - 1,
-        }));
+        add(STANDS_S + p * APART_S, (span) => ({ ...span, kind: 'riding', on: i - 1 }));
         x = before.ashore ?? seat + (herd ? DOWN_BESIDE : 0);
         if (before.ride === 'boat') {
-          add((BOW - dx) / (ABOARD_SPEED * tempo.change), (span) => ({
+          add((BOW - dx) / ABOARD_SPEED, (span) => ({
             ...span,
             kind: 'aboard',
             on: i - 1,
             x: [dx, BOW],
             y: [y, FLOOR],
           }));
-          add(STEP_S / tempo.change, (span) => ({
+          add(STEP_S, (span) => ({
             ...span,
             kind: 'hop',
             x: [before.to + BOW, x],
@@ -303,7 +301,7 @@ export function planTrip(
             height: 14,
           }));
         } else {
-          add(MOUNT_S / tempo.change, (span) => ({
+          add(MOUNT_S, (span) => ({
             ...span,
             kind: 'hop',
             x: [seat, x],
@@ -312,7 +310,7 @@ export function planTrip(
           }));
         }
       } else {
-        stand(x, (0.25 + p * 0.12) / tempo.change);
+        stand(x, STANDS_S + p * 0.08);
       }
 
       const info = carrierOf(after);
@@ -320,7 +318,8 @@ export function planTrip(
       const [dx, y] = info ? seatOf(i, p, after.from) : [ON_FOOT[p], LAND];
       const goal = after.aboard ?? after.from + dx - (herd ? UP_BESIDE : 0);
       const start = x;
-      const walk = Math.abs(goal - start) / ((after.pace ?? WALK_SPEED) * tempo.walk) + WALK_GENTLE;
+      const walk =
+        Math.abs(goal - start) / (after.pace ? after.pace * PACE_UP : WALK_SPEED) + WALK_GENTLE;
       if (p === 0) walks.set(i, { from: t, to: t + walk, x: [start, goal] });
       add(walk, (span) => ({
         ...span,
@@ -329,17 +328,17 @@ export function planTrip(
         ground,
       }));
       if (info) {
-        stand(goal, lastOn + ON_APART_S / tempo.change - t);
+        stand(goal, lastOn + ON_APART_S - t);
         lastOn = t;
         if (after.ride === 'boat') {
-          add(STEP_S / tempo.change, (span) => ({
+          add(STEP_S, (span) => ({
             ...span,
             kind: 'hop',
             x: [goal, after.from - BOW],
             y: [ground(goal), FLOOR],
             height: 14,
           }));
-          add((BOW + dx) / (ABOARD_SPEED * tempo.change), (span) => ({
+          add((BOW + dx) / ABOARD_SPEED, (span) => ({
             ...span,
             kind: 'aboard',
             on: i,
@@ -347,7 +346,7 @@ export function planTrip(
             y: [FLOOR, y],
           }));
         } else {
-          add(MOUNT_S / tempo.change, (span) => ({
+          add(MOUNT_S, (span) => ({
             ...span,
             kind: 'hop',
             x: [goal, after.from + dx],
@@ -358,7 +357,7 @@ export function planTrip(
       }
       ends.push(t);
     });
-    now = Math.max(...ends) + 0.25 / tempo.change;
+    now = Math.max(...ends) + STANDS_S;
     crew.forEach((pieces, p) => {
       const rest = { from: ends[p], to: now };
       const x = after.from + ON_FOOT[p];
@@ -402,8 +401,7 @@ export function planTrip(
     const time = rides.get(i);
     const { craft } = stretches[i];
     if (!time || !craft) return 0;
-    const { height } = CRAFTS[craft.kind];
-    const rise = (CRAFTS[craft.kind].rise ?? 1) / tempo.craft;
+    const { height, rise = 1 } = CRAFTS[craft.kind];
     return !height ? 0 : gently((t - time.from) / rise) * gently((time.to - t) / rise);
   };
   const moving = (i: number, t: number) => {

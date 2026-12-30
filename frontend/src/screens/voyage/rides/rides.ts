@@ -86,7 +86,7 @@ export const RIDES: Record<Ride, RideInfo> = {
       [-48, SEA - 16],
     ],
     ground: SEA,
-    speed: 410,
+    speed: 575,
     gentle: 1.6,
     sheet: null,
     herd: false,
@@ -99,7 +99,7 @@ export const RIDES: Record<Ride, RideInfo> = {
       [-162, SNOW - 6],
     ],
     ground: SNOW,
-    speed: 230,
+    speed: 320,
     gentle: 0.9,
     sheet: { url: sledgeUrl, width: 346, height: 92, columns: 1, rows: 7, middle: 178, foot: 84 },
     herd: false,
@@ -108,7 +108,7 @@ export const RIDES: Record<Ride, RideInfo> = {
   camels: {
     seats: HERD.map((dx) => [dx, LAND - 66] as const),
     ground: LAND,
-    speed: 230,
+    speed: 320,
     gentle: 1.1,
     sheet: { url: camelsUrl, width: 170, height: 169, columns: 3, rows: 7, middle: 85, foot: 161 },
     herd: true,
@@ -121,7 +121,7 @@ export const RIDES: Record<Ride, RideInfo> = {
       [-82, LAND - 60],
     ],
     ground: LAND,
-    speed: 400,
+    speed: 560,
     gentle: 1.5,
     sheet: { url: carUrl, width: 232, height: 154, columns: 1, rows: 14, middle: 124, foot: 140 },
     herd: false,
@@ -132,7 +132,7 @@ export const RIDES: Record<Ride, RideInfo> = {
   horses: {
     seats: HERD.map((dx) => [dx, LAND - 42] as const),
     ground: LAND,
-    speed: 320,
+    speed: 450,
     gentle: 1.1,
     sheet: { url: horsesUrl, width: 170, height: 139, columns: 3, rows: 7, middle: 85, foot: 131 },
     herd: true,
@@ -154,8 +154,6 @@ interface CraftInfo {
   steps?: Steps;
   /** Over all of the way, in px of the painting a second; the submarine's is in `divePlan.ts`. */
   speed: number;
-  /** So slow that it may go faster than the rest (`Tempo.craft`). */
-  slow?: true;
   /** As a ride's. */
   gentle?: number;
   /** The share of the way after a share of the time, if not `gentle`. */
@@ -195,11 +193,10 @@ export const CRAFTS: Record<Craft['kind'], CraftInfo> = {
       [37, 64],
       [0, 37],
     ],
-    speed: 189,
-    slow: true,
+    speed: 320,
     pace: (t) => (gently(t) + clamp((t - 0.055) / 0.89)) / 2,
     height: 150,
-    rise: 3.8,
+    rise: 2.25,
   },
   train: {
     seats: [
@@ -214,8 +211,7 @@ export const CRAFTS: Record<Craft['kind'], CraftInfo> = {
       [35, 68],
       [0, 35],
     ],
-    speed: 233,
-    slow: true,
+    speed: 395,
     pace: (t) => gently(t) * 0.35 + clamp(t) * 0.65,
     chimney: [118, 542],
   },
@@ -232,8 +228,7 @@ export const CRAFTS: Record<Craft['kind'], CraftInfo> = {
       [79.2, 83.5],
     ],
     steps: { px: 13 },
-    speed: 300,
-    slow: true,
+    speed: 510,
     gentle: 1.5,
     look: 70,
     behind: true,
@@ -269,7 +264,7 @@ export const CRAFTS: Record<Craft['kind'], CraftInfo> = {
       [0, 34.6],
     ],
     steps: { px: 22 },
-    speed: 360,
+    speed: 505,
     gentle: 1.1,
     look: 0,
     feet: 706,
@@ -287,7 +282,7 @@ export const CRAFTS: Record<Craft['kind'], CraftInfo> = {
       [22.1, 30.8],
     ],
     steps: { px: 25 },
-    speed: 400,
+    speed: 560,
     gentle: 1.1,
     look: 40,
   },

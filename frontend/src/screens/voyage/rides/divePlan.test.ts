@@ -4,10 +4,10 @@ describe('a dive', () => {
   const dive = planDive(2470);
 
   it('sails, dives, goes along the reef and comes up again', () => {
-    expect(dive.seconds).toBeCloseTo(11.03, 1);
+    expect(dive.seconds).toBeCloseTo(9.377, 1);
     expect(dive.under(1)).toBe(0);
     expect(dive.under(3.41)).toBeCloseTo(1);
-    expect(dive.under(6)).toBeCloseTo(1);
+    expect(dive.under(5.5)).toBeCloseTo(1);
     expect(dive.under(dive.seconds - 1.2)).toBeCloseTo(0);
   });
 
@@ -17,7 +17,7 @@ describe('a dive', () => {
     const speedAt = (t: number) => ((dive.share(t + 0.01) - dive.share(t)) * 2470) / 0.01;
     expect(speedAt(0)).toBeLessThan(10);
     expect(speedAt(2)).toBeCloseTo(170, 0);
-    expect(speedAt(5)).toBeCloseTo(360, 0);
+    expect(speedAt(5)).toBeCloseTo(610, 0);
     expect(speedAt(dive.seconds - 0.05)).toBeLessThan(10);
   });
 });

@@ -31,5 +31,5 @@ shadow as a film (large, and it can't be stopped at any place).
 ## Consequences
 
 - **Positive:** New balloons need no release. Days without a craft are as before.
-- **Negative:** The way there takes up to 40 seconds with a balloon, against 10 to 25 with the mist; "Skip" is there
+- **Negative:** The way there takes up to 32 seconds with a balloon, against 6 to 20 with the mist; "Skip" is there
   as always. A third kind of craft needs a release before the first day that has it.
