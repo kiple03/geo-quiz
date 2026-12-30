@@ -14,11 +14,15 @@ got no answer, for up to a minute or until a reload. Everything the server is wa
   new TCP connections. For ten minutes one HTTP/3 connection was stuck: 15 requests got no answer in over 75
   seconds. In those minutes the other HTTP/3 connection answered 378 of 378, TCP 96 of 96, and other sites
   all of theirs. A new HTTP/3 connection then worked again.
+- On 30 December it happened again, and the packets were counted on the server. On the stuck connection small
+  packets went both ways, while the server's large ones (over 1,400 bytes) got no answer through. Two other
+  connections from the same laptop got packets of the same size. Dropping only one connection's large packets
+  on a copy gives the same hang: the browser takes the connection for alive and never leaves it.
 
 So single HTTP/3 connections get stuck, and a browser keeps using one while it does. Caddy offers HTTP/3
 (over UDP) by itself, and browsers change to it after the first visit. A copy of the web server answered
-3,900 of 3,900 requests over HTTP/3 without a network in between, so packets probably go missing on the way:
-where is not known.
+3,900 of 3,900 requests over HTTP/3 without a network in between, so the large packets probably go missing on
+the way: where is not known. Caddy has no setting for the size of its HTTP/3 packets.
 
 ## Decision
 
