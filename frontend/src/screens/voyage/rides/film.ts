@@ -141,12 +141,19 @@ function filmCrew(film: Filmer, element: HTMLElement, { kind }: Craft, i: number
 /** One of the six pictures of a craft on its way. */
 const stepPlace = (step: number) => `0 ${step * 20}%`;
 
+/** 0 where the way begins and ends, and 1 between: what the crew rests on lies still there, without smoke. */
+const underWay = (seconds: number, trip: Trip) =>
+  gently(seconds / CALM_S) * gently((trip.length - seconds) / CALM_S);
+const CALM_S = 0.8;
+
 /** How the submarine floats, dives and turns, from where it lies at a pier. */
 function swims(i: number, trip: Trip, unit: number) {
   return (t: number) => {
     const seconds = t * trip.length;
     const under = trip.under(i, seconds);
-    const floats = Math.sin(seconds * 2) * 3 + Math.sin(seconds * 1.7) * 13 * gently(under * 2 - 1);
+    const floats =
+      Math.sin(seconds * 2) * 3 * underWay(seconds, trip) +
+      Math.sin(seconds * 1.7) * 13 * gently(under * 2 - 1);
     // Its nose points down on its way down, and up again.
     const down = trip.under(i, seconds + 0.02) >= under ? 1 : -1;
     const turned = down * 0.17 * Math.sin(Math.PI * under);
@@ -206,7 +213,7 @@ function filmCraft(
   }
   if (kind === 'steamer') {
     film.move(part('body'), (t) => ({
-      transform: `translateY(${Math.sin(seconds(t) * 1.9) * 1.6 * unit}px)`,
+      transform: `translateY(${Math.sin(seconds(t) * 1.9) * 1.6 * underWay(seconds(t), trip) * unit}px)`,
     }));
     const pace = (t: number) =>
       Math.min(1, (trip.rideAt(i, seconds(t) + 0.1) - trip.rideAt(i, seconds(t))) / (speed / 10));
@@ -221,8 +228,12 @@ function filmCraft(
       }));
     });
     // Its smoke rises where it lies still, and trails behind it on its way.
-    film.move(part('smoke-still'), (t) => ({ opacity: 1 - pace(t) }));
-    film.move(part('smoke-trails'), (t) => ({ opacity: pace(t) }));
+    film.move(part('smoke-still'), (t) => ({
+      opacity: (1 - pace(t)) * underWay(seconds(t), trip),
+    }));
+    film.move(part('smoke-trails'), (t) => ({
+      opacity: pace(t) * underWay(seconds(t), trip),
+    }));
     element.querySelectorAll('[data-puff]').forEach((puff, n) => {
       const drift = n < PUFFS ? 40 : 230;
       film.loop(puff, PUFF_S, (n % PUFFS) / PUFFS, (age) => ({

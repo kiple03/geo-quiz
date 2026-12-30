@@ -253,6 +253,10 @@ describe('a balloon or a train', () => {
 
 describe('a ride of a day of its own', () => {
   const craft = (kind: Craft['kind']): Craft => ({ ...balloon, kind });
+  const diver: Craft = {
+    ...craft('submarine'),
+    reef: { url: 'reef.webp', from: 500, width: 3600 },
+  };
   const onFoot = (at: number, more: Partial<Stretch> = {}): Stretch => ({
     ride: null,
     from: at,
@@ -273,7 +277,7 @@ describe('a ride of a day of its own', () => {
   ];
   const submarine: Stretch[] = [
     { ride: 'boat', from: -2000, to: 50, ashore: 210 },
-    { ride: null, craft: craft('submarine'), from: 1080, to: 3550, pace: 270 },
+    { ride: null, craft: diver, from: 1080, to: 3550, pace: 270 },
     onFoot(5000),
   ];
   const yaks: Stretch[] = [
@@ -292,7 +296,67 @@ describe('a ride of a day of its own', () => {
     [3200, LAND],
   ];
 
+  // The crew stays on board in the evening, and goes on from there the day after.
+  const inSubmarine = submarine.slice(0, 2);
+  const fromSubmarine: Stretch[] = [
+    { ride: null, craft: craft('submarine'), from: -1450, to: 700, ashore: 760 },
+    { ride: 'boat', from: 2100, to: 4000, aboard: 1960, pace: 270 },
+  ];
+  const onSteamer = steamer.slice(0, 2);
+  const fromSteamer: Stretch[] = [
+    { ride: null, craft: craft('steamer'), from: -1450, to: 700 },
+    { ride: 'boat', from: 2300, to: 4000, aboard: 2160, pace: 270 },
+  ];
+  const toCar: Stretch[] = [
+    { ride: 'boat', from: -1900, to: -300, ashore: -160 },
+    { ride: null, craft: balloon, from: 500, to: 3200, pace: 180 },
+    { ride: 'car', from: 4200, to: 5200, pace: 180 },
+  ];
+  const walkToCar: Stretch[] = [onFoot(-1700), { ride: 'car', from: 3400, to: 4600, pace: 150 }];
+
   it.each([
+    ['submarine', inSubmarine, fromSubmarine],
+    ['steamer', onSteamer, fromSteamer],
+  ])('leaves the crew on board in the evening, and goes on with it: %s', (_, evening, next) => {
+    const trip = planTrip(evening, []);
+    expect(CREW.map((p) => trip.person(p, trip.length).on)).toEqual([1, 1, 1]);
+    expect(trip.rideAt(1, trip.length)).toBe(evening[1].to);
+    expect(trip.under(1, trip.length)).toBe(0);
+
+    for (const way of [next, lastPart(next, -45)]) {
+      const on = planTrip(way, []);
+      expect(CREW.map((p) => on.person(p, 0).on)).toEqual([0, 0, 0]);
+      expect(on.moving(0, 1)).toBe(true);
+      expect(on.rideAt(0, on.length)).toBe(700);
+      expect(CREW.map((p) => on.person(p, on.length).on)).toEqual([1, 1, 1]);
+    }
+  });
+
+  it('sails on the water without a reef to dive to', () => {
+    const trip = planTrip(fromSubmarine, []);
+    for (let t = 0; t <= trip.length; t += 0.1) expect(trip.under(0, t)).toBe(0);
+  });
+
+  it.each([
+    ['balloon', toCar],
+    ['walk', walkToCar],
+  ])('goes on in a car that waits after a %s', (_, way) => {
+    for (const seen of [way, lastPart(way, -45)]) {
+      const trip = planTrip(seen, []);
+      const last = seen.length - 1;
+      expect(trip.moving(last, trip.length - 0.5)).toBe(true);
+      expect(trip.rideAt(last, 0)).toBe(way.at(-1)!.from);
+      expect(CREW.map((p) => trip.person(p, trip.length).on)).toEqual([last, last, last]);
+    }
+  });
+
+  it.each([
+    ['in the submarine', inSubmarine, pier],
+    ['from the submarine', fromSubmarine, []],
+    ['on the steamer', onSteamer, pier],
+    ['from the steamer', fromSteamer, []],
+    ['balloon to car', toCar, []],
+    ['walk to car', walkToCar, []],
     ['steamer', steamer, pier],
     ['submarine', submarine, pier],
     ['yaks', yaks, hills],
@@ -308,7 +372,8 @@ describe('a ride of a day of its own', () => {
         before = now;
       }
     }
-    expect(trip.rideAt(1, trip.length)).toBe(way[1].to);
+    const last = way.length - 1;
+    expect(trip.rideAt(last, trip.length)).toBe(way[last].to);
     expect(trip.length).toBeLessThan(35);
   });
 

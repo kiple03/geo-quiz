@@ -62,7 +62,8 @@ record VoyagePack(
    * @param picture without the crew; its place and size go by the kind ({@code rides.ts})
    * @param crew the crew in it, to lay over that, or six pictures of it on its way
    * @param tunnel where a train's smoke isn't seen; null for none
-   * @param reef what a submarine dives to, under the painting; null for others
+   * @param reef what a submarine dives to, under the painting; null if it stays on the water, and
+   *     for others
    */
   record Craft(String kind, String picture, String crew, Tunnel tunnel, Picture reef) {
     Stream<String> pictures() {
@@ -332,8 +333,8 @@ record VoyagePack(
 
   private static void checkPicturesOf(String which, Craft craft, Predicate<String> hasPicture) {
     require(
-        "submarine".equals(craft.kind()) == (craft.reef() != null),
-        which + " has a submarine without a reef, or a reef without one");
+        craft.reef() == null || "submarine".equals(craft.kind()),
+        which + " has a reef without a submarine");
     if (craft.reef() != null) checkPicture(which + "'s reef", craft.reef(), hasPicture);
     require(
         isPicture(craft.picture(), hasPicture) && isPicture(craft.crew(), hasPicture),

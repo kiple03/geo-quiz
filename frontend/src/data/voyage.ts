@@ -72,7 +72,7 @@ export interface Craft {
   crewUrl: string;
   /** Of a train: its smoke isn't seen in here. */
   tunnel?: { from: number; to: number };
-  /** Of a submarine: what lies under the painting, seen only while it is down there. */
+  /** Of a submarine that dives: what lies under the painting, seen only while it is down there. */
   reef?: JourneyPicture;
 }
 

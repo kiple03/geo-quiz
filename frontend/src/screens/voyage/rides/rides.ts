@@ -152,7 +152,7 @@ interface CraftInfo {
   /** The crew's picture, to lay over it; left out: it has steps, as big as `box`. */
   crewBox?: Box;
   steps?: Steps;
-  /** Over all of the way, in px of the painting a second; the submarine's is in `divePlan.ts`. */
+  /** Over all of the way, in px of the painting a second; of a dive it is in `divePlan.ts`. */
   speed: number;
   /** As a ride's. */
   gentle?: number;
@@ -247,7 +247,9 @@ export const CRAFTS: Record<Craft['kind'], CraftInfo> = {
       [38.1, 49.1],
     ],
     steps: { seconds: 0.09 },
-    speed: 0,
+    // On the water, without a reef to dive to.
+    speed: 510,
+    gentle: 1.5,
     look: 0,
     behind: true,
   },

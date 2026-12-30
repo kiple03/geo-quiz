@@ -219,7 +219,7 @@ export function clearBy(way: readonly Stretch[], trip: Trip, front?: number): nu
   if (!next || (first.ride !== 'boat' && next.ride !== 'boat')) return 1;
   for (let i = 0; i <= steps; i++) {
     const on = CREW.map((p) => trip.person(p, (i / steps) * trip.length).on);
-    if (first.ride ? on.some((stretch) => stretch !== 0) : on.includes(1)) return i / steps;
+    if (carrierOf(first) ? on.some((stretch) => stretch !== 0) : on.includes(1)) return i / steps;
   }
   return 1;
 }
@@ -255,7 +255,7 @@ export function planTrip(
     const carrier = carrierOf(stretches[i]);
     if (!carrier || from === to) return;
     const distance = Math.abs(to - from);
-    if (craft?.kind === 'submarine') dives.set(i, planDive(distance));
+    if (craft?.reef) dives.set(i, planDive(distance));
     const end = now + (dives.get(i)?.seconds ?? distance / carrier.speed + (carrier.gentle ?? 0));
     rides.set(i, { from: now, to: end });
     for (const pieces of crew) pieces.push({ kind: 'riding', on: i, from: now, to: end });

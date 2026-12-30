@@ -20,6 +20,8 @@ yaks; and after one the crew is still on its yaks when the day ends.
   where one country's sea goes over into the other's.
 - **A pack** (`Stretch.pack`) is a craft that nobody rides: it keeps its distance in front of the crew, and stays where it stops.
 - **The crew may rest on a craft** (`rest.craft`): it sits there the evening after, and the next day begins with the same craft.
+  It lies or stands still then, a steamer without smoke.
+- **A submarine dives if it has a `reef`**. Without one it sails on the water, as from where the crew rested in it.
 - **What goes on the ground follows it** (`feet`, with the day's `ground`), so that yaks can cross a hanging bridge.
 - The crew walks behind a steamer or submarine, on the pier.
 

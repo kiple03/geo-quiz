@@ -175,7 +175,26 @@ class VoyagePacksTests {
     refuses(day -> day.put("rest", Map.of("ride", "rocket", "at", 1)));
     refuses(day -> day.put("way", List.of(balloon("rocket", "day-2.webp"))));
     refuses(day -> day.put("way", List.of(balloon("balloon", "none.webp"))));
-    refuses(day -> day.put("way", List.of(balloon("submarine", "day-2.webp"))));
+    // Only a submarine dives.
+    refuses(day ->
+        day.put(
+            "way",
+            List.of(
+                Map.of(
+                    "from",
+                    1,
+                    "to",
+                    2,
+                    "craft",
+                    Map.of(
+                        "kind",
+                        "yaks",
+                        "picture",
+                        "day-2.webp",
+                        "crew",
+                        "day-2.webp",
+                        "reef",
+                        day.get("picture"))))));
     refuses(day ->
         day.put("rest", Map.of("ride", "boat", "at", 1, "craft", balloon("yaks").get("craft"))));
     refuses(day ->
