@@ -58,7 +58,7 @@ final class VoyageViews {
    * A place with a ride, or with the crew on foot.
    *
    * @param ride null on foot, and sent as null: the page tells the two apart by it. Also null with
-   *     a craft, so that a page from before there were any lets the crew walk (ADR 0083).
+   *     a craft, so that a page from before there were any lets the crew walk (ADR 0086).
    */
   record StopView(
       String ride, @JsonInclude(JsonInclude.Include.NON_NULL) CraftView craft, int at) {}

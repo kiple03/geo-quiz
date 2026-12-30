@@ -57,7 +57,7 @@ export interface VoyageDay {
 export type Ride = 'boat' | 'camels' | 'car' | 'horses' | 'sledge';
 
 /**
- * What carries the crew on a few days only, so its pictures come with the day (ADRs 0083, 0084). A stop or
+ * What carries the crew on a few days only, so its pictures come with the day (ADRs 0084, 0086). A stop or
  * stretch with one has no `ride`: a page from before there were any lets the crew walk there.
  */
 export interface Craft {

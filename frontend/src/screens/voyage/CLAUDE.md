@@ -1,4 +1,4 @@
-# The Daily voyage (ADRs 0067, 0068, 0083, 0084)
+# The Daily voyage (ADRs 0067, 0068, 0084, 0086)
 
 `VoyageScreen` at `/voyage` with what is here, `home/VoyageStrip` on the home page, the round at `/play/voyage` in
 `game/voyage/`, types and API in `data/voyage.ts`. The days and their pictures come from the server (`docs/voyage.md`).
@@ -31,7 +31,7 @@
   goes in that list (`picturesReady`, `Journey`'s `painted`).
 - A new ride goes in `rides/rides.ts` (sheet, seats, speed). `trip.ts` (pure) makes the timetable, `film.ts` the
   animations.
-- A balloon, train, steamer or other `craft` (ADRs 0083, 0084) has its pictures from the server; `CRAFTS` has the boxes they are cut to, so
+- A balloon, train, steamer or other `craft` (ADRs 0084, 0086) has its pictures from the server; `CRAFTS` has the boxes they are cut to, so
   one that isn't cut like that sits wrong. A submarine's way is 2470 px: four seconds along the reef (`divePlan.ts`). It is loaded with its own day only, never by `ridePictures`.
 - Sundays' dangers (`storm/`) are CSS that moves whole pictures. After the round one great cloud rolls over them
   (ADR 0085): what clears has `data-part="clearing"`, cut off under it by `throughStorm`, so the tower's picture must

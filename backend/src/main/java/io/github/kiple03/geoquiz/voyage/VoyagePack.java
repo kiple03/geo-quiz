@@ -54,7 +54,7 @@ record VoyagePack(
 
   /**
    * What carries the crew on a few days only, or walks in front of it ({@code pack}), so its
-   * pictures are the day's (ADRs 0083 and 0084).
+   * pictures are the day's (ADRs 0084 and 0086).
    *
    * @param picture without the crew; its place and size go by the kind ({@code rides.ts})
    * @param crew the crew in it, to lay over that, or six pictures of it on its way

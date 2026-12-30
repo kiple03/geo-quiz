@@ -1,6 +1,6 @@
 # 0084. A paddle steamer, a submarine, a rope bridge, yaks and a reindeer sledge
 
-- **Status:** Accepted. Adds to [ADR 0083](0083-balloon-train-and-forest-walk.md).
+- **Status:** Accepted. Adds to [ADR 0086](0086-balloon-train-and-forest-walk.md).
 - **Date:** 2026-12-30
 - **Issue:** #109
 
@@ -12,7 +12,7 @@ yaks; and after one the crew is still on its yaks when the day ends.
 
 ## Decision
 
-- **They are crafts as in ADR 0083**, with their pictures from the day. `crewUrl` of these is a sheet of six pictures of it on its way
+- **They are crafts as in ADR 0086**, with their pictures from the day. `crewUrl` of these is a sheet of six pictures of it on its way
   with the crew aboard. While only some of them are on, cuts of its first picture lie over the empty one.
 - **Under water is a view of its own** (`Dive`), as wide as the player's, that comes up over the painting while the painting slides up.
   The submarine is there twice, above and below the line, each cut at the water, so the whole reads as one. It is only in the page during

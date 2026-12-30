@@ -1,4 +1,4 @@
-# 0083. A balloon, a train and a walk through the forest between two countries
+# 0086. A balloon, a train and a walk through the forest between two countries
 
 - **Status:** Accepted. Adds to [ADR 0068](0068-the-daily-voyage.md) (mist between two countries).
 - **Date:** 2026-12-30
