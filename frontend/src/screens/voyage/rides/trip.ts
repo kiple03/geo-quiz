@@ -84,10 +84,28 @@ const SETS_OFF = 60;
  * How far the view has gone when it is `ahead` of the crew at first: it waits until the crew,
  * now `far` past where the view waits (or not there yet), comes to its middle, and goes along.
  */
-export function awaited(far: number, ahead: number): number {
+function awaited(far: number, ahead: number): number {
   const soft = Math.min(SETS_OFF, ahead);
   if (far <= -soft) return 0;
   return far >= soft ? far : (far + soft) ** 2 / (4 * soft);
+}
+
+/** The crew's middle is to be in view after so many seconds, or the view glides back to them for so long. */
+const SEEN_BY_S = 2.2;
+const GLIDE_S = 3.5;
+
+/**
+ * Where the view is after some seconds, in px, if it is ahead of the crew at first. `crewAt` is
+ * where the view has them in its middle.
+ */
+export function awaiting(start: number, width: number, crewAt: (seconds: number) => number) {
+  const ahead = start - crewAt(0);
+  const late = start - crewAt(SEEN_BY_S) - width / 2;
+  const back = Math.max(0, late) / gently(SEEN_BY_S / GLIDE_S);
+  return (seconds: number) => {
+    const waits = start - back * gently(seconds / GLIDE_S);
+    return waits + awaited(crewAt(seconds) - waits, ahead);
+  };
 }
 
 /** The share of the way after `t` of `length` seconds, speeding up and slowing down for `gentle`. */

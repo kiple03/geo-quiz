@@ -22,7 +22,7 @@ import { sunk } from './rides/divePlan';
 import { filmDive, filmTrip, filmer } from './rides/film';
 import { craftPictures, gently, ridePictures } from './rides/rides';
 import {
-  awaited,
+  awaiting,
   clearBy,
   joinsToday,
   lastPart,
@@ -535,11 +535,12 @@ function useSailing(
         Math.max(0, trip.eye(t * trip.length) * unit - view.clientWidth / 2);
       const [first, last] = [start - crewAt(0), to - crewAt(1)];
       // On a phone a danger is seen from further on than the crew is: they come to the view then.
-      const waits = danger !== null && first > 1;
+      const wait =
+        danger && first > 1
+          ? awaiting(start, view.clientWidth, (s) => crewAt((s * 1000) / duration))
+          : null;
       const follow = (t: number) =>
-        waits
-          ? start + awaited(crewAt(t) - start, first)
-          : crewAt(t) + first * (1 - gently(seconds(t) / FOLLOW_S));
+        wait?.(seconds(t)) ?? crewAt(t) + first * (1 - gently(seconds(t) / FOLLOW_S));
       const viewAt = (t: number) =>
         follow(t) + last * gently(1 - (duration / 1000 - seconds(t)) / LOOK_S);
       const deep = way.findIndex(({ craft }) => craft?.reef);

@@ -1,6 +1,6 @@
 import type { Craft, Dock, Stretch } from '../../../data/voyage';
 import { CREW, LAND, RIDES, SEA, SNOW } from './rides';
-import { awaited, clearBy, lastPart, planTrip, restingAt } from './trip';
+import { awaiting, clearBy, lastPart, planTrip, restingAt } from './trip';
 
 const balloon: Craft = { kind: 'balloon', url: 'balloon.webp', crewUrl: 'crew.webp' };
 const train: Craft = { ...balloon, kind: 'train' };
@@ -372,16 +372,29 @@ describe('a ride of a day of its own', () => {
   });
 });
 
-it('lets the view wait for the crew, and go along without a jolt or a way back', () => {
-  for (const ahead of [2, 40, 400]) {
-    let last = awaited(-ahead, ahead);
-    expect(last).toBe(0);
-    for (let far = -ahead + 1; far <= 300; far++) {
-      const now = awaited(far, ahead);
-      expect(now - last).toBeGreaterThanOrEqual(0);
-      expect(now - last).toBeLessThanOrEqual(1.0001);
-      last = now;
+describe('the view, ahead of the crew on a phone', () => {
+  const width = 390;
+  const moments = Array.from({ length: 400 }, (_, i) => i / 40);
+  const steps = (at: (s: number) => number) => moments.slice(1).map((s) => at(s) - at(s - 1 / 40));
+
+  it('stands still until the crew has come to its middle, and goes along without a jolt', () => {
+    const crewAt = (s: number) => 1000 + 120 * s;
+    const view = awaiting(1390, width, crewAt);
+    expect(view(0)).toBe(1390);
+    expect(view(2.2)).toBe(1390);
+    expect(view(9)).toBeCloseTo(crewAt(9));
+    for (const step of steps(view)) {
+      expect(step).toBeGreaterThanOrEqual(0);
+      expect(step).toBeLessThanOrEqual(120 / 40 + 0.001);
     }
-    expect(last).toBe(300);
-  }
+  });
+
+  it('glides back calmly to a crew that would be long in coming', () => {
+    const crewAt = (s: number) => 1000 + 25 * s;
+    const view = awaiting(1390, width, crewAt);
+    expect(view(0)).toBe(1390);
+    // The middle of the crew is at its left side by then, so the first of them are in view.
+    expect(crewAt(2.2) + width / 2).toBeCloseTo(view(2.2));
+    for (const step of steps(view)) expect(Math.abs(step)).toBeLessThan(120 / 40);
+  });
 });
