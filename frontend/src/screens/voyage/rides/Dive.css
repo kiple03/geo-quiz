@@ -28,7 +28,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: calc(var(--width) * var(--px));
+  width: max(100%, var(--width) * var(--px));
   max-width: none;
   height: 100%;
 }

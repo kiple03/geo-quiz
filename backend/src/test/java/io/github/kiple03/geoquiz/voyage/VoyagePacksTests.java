@@ -180,6 +180,11 @@ class VoyagePacksTests {
         day.put("rest", Map.of("ride", "boat", "at", 1, "craft", balloon("yaks").get("craft"))));
     refuses(day ->
         day.put("way", List.of(Map.of("from", 1, "to", 1, "pack", List.of(balloon("rocket"))))));
+    // It carries nobody, and only it walks in front of them.
+    refuses(day -> day.put("way", List.of(balloon("pack"))));
+    refuses(day ->
+        day.put("way", List.of(Map.of("from", 1, "to", 1, "pack", List.of(balloon("yaks"))))));
+    refuses(day -> day.put("way", List.of(Map.of("from", 1, "to", 1, "pack", List.of()))));
     refuses(day -> day.put("front", Map.of("file", "none.webp", "from", 0, "width", 5)));
     refuses(day -> day.put("ground", List.of(List.of(5, 700), List.of(1, 700))));
     refuses(day -> day.put("places", Map.of("landmark", Map.of("name", "Tower"))));

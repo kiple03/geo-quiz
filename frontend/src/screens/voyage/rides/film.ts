@@ -290,9 +290,10 @@ export function filmDive(
   const surface = (t: number) => water(t) - sunk(under(t)).view * unit;
   film.move(part('water'), (t) => ({ transform: `translateY(${surface(t)}px)` }));
   film.move(part('still'), (t) => ({ transform: `translateY(${-water(t)}px)` }));
-  // It fills the view, however wide that is.
+  // It fills the view: a wide, low one draws it out (`Dive.css`).
+  const spare = Math.min(0, width - reef.width * unit);
   film.move(part('reef'), (t) => ({
-    transform: `translateX(${Math.min(0, Math.max(width - reef.width * unit, reef.from * unit - viewAt(t)))}px)`,
+    transform: `translateX(${Math.min(0, Math.max(spare, reef.from * unit - viewAt(t)))}px)`,
   }));
   film.move(part('line'), (t) => ({
     transform: `translate(${-under(t) * 0.88 * WAVE * unit}px, ${surface(t)}px)`,

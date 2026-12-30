@@ -9,7 +9,7 @@ import {
   type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import type { JourneyPicture, Voyage, VoyageArrival, VoyageDay } from '../../data/voyage';
+import type { JourneyPicture, Stretch, Voyage, VoyageArrival, VoyageDay } from '../../data/voyage';
 import { motionEnabled } from '../../settings/motion';
 import './Journey.css';
 import dayRibbonUrl from './day-ribbon.webp';
@@ -20,7 +20,7 @@ import Crew, { LeftBehind } from './rides/Crew';
 import Dive from './rides/Dive';
 import { sunk } from './rides/divePlan';
 import { filmDive, filmTrip, filmer } from './rides/film';
-import { craftPictures, gently, ridePictures } from './rides/rides';
+import { gently, restPictures, ridePictures } from './rides/rides';
 import {
   awaiting,
   clearBy,
@@ -92,7 +92,13 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
   const furthest = now && phase === 'sailing' ? Math.max(middle, now.way.at(-1)!.to) : middle;
 
   useKeptPlace(viewRef, resting, phase === 'arrived');
-  const check = usePainting(viewRef, voyage, painted, onPainted);
+  const check = usePainting(
+    viewRef,
+    voyage,
+    phase === 'arrived' && arrival ? arrival.way.at(-1)! : voyage.rest,
+    painted,
+    onPainted,
+  );
   const shown = useDayInView(viewRef, days, phase, danger ? null : mist);
   const drag = useMouseDrag(viewRef, phase !== 'sailing');
 
@@ -167,7 +173,9 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
             <span className="journey-end" style={px({ '--from': last.from + last.width })} />
           )}
           <LeftBehind stops={voyage.left} onLoaded={check} />
-          {way && <Crew way={way} arrived={phase === 'arrived'} setsOff={now !== null} />}
+          {way && (
+            <Crew way={way} arrived={phase === 'arrived'} setsOff={now !== null} onLoaded={check} />
+          )}
           {now?.front && phase === 'sailing' && <Piece {...pieces} picture={now.front} now />}
           {[...voyage.days, ...(arrival ? [arrival.day] : [])].map(
             (day) =>
@@ -316,6 +324,8 @@ function Piece({
 function usePainting(
   viewRef: RefObject<HTMLDivElement | null>,
   voyage: Voyage,
+  /** Where the crew is. */
+  rest: Pick<Stretch, 'craft'>,
   painted: boolean,
   onPainted: () => void,
 ): () => void {
@@ -342,8 +352,7 @@ function usePainting(
     const pictures = [
       dayRibbonUrl,
       ...ridePictures([voyage.rest, ...voyage.left]),
-      // The crew sits on it.
-      ...craftPictures([voyage.rest]),
+      ...restPictures(rest),
       ...(voyage.danger ? dangerPictures(voyage.danger) : [mistUrl]),
     ];
     void picturesReady(pictures).then(() => {
@@ -357,7 +366,7 @@ function usePainting(
       current = false;
       clearTimeout(patience);
     };
-  }, [voyage, painted, onPainted, check]);
+  }, [voyage, rest, painted, onPainted, check]);
   return check;
 }
 

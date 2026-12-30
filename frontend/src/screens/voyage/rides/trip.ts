@@ -192,7 +192,8 @@ const CLEAR_PART = 0.2;
 export function clearBy(way: readonly Stretch[], trip: Trip, front?: number): number {
   const [first, next] = way;
   const steps = Math.ceil(trip.length * 25);
-  const craft = way.findIndex((stretch) => stretch.craft);
+  // Not what they are on already the day after: they set off on it at once.
+  const craft = way.findIndex((stretch, i) => i > 0 && stretch.craft);
   if (craft >= 0) {
     const { height } = CRAFTS[way[craft].craft!.kind];
     for (let i = 0; i <= steps; i++) {
@@ -393,9 +394,11 @@ export function planTrip(
     const walk = walks.get(i);
     // Nobody walks: the crew is there already.
     if (!walk) return { x: to, low: lowAt(craft, to), walks: false };
-    const gone = ramp(t - walk.from, walk.to - walk.from, WALK_GENTLE) * (walk.x[1] - walk.x[0]);
-    const x = Math.min(to, from + gone);
-    return { x, low: lowAt(craft, x), walks: x < to && t > walk.from && t < walk.to };
+    // From its end: after a missed day the crew's way is a little shorter, and it would jump there.
+    const left =
+      (1 - ramp(t - walk.from, walk.to - walk.from, WALK_GENTLE)) * (walk.x[1] - walk.x[0]);
+    const x = Math.min(to, Math.max(from, to - left));
+    return { x, low: lowAt(craft, x), walks: x > from && t > walk.from && t < walk.to };
   };
   const up = (i: number, t: number) => {
     const time = rides.get(i);

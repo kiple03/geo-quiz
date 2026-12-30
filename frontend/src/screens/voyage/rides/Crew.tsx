@@ -146,7 +146,7 @@ export function CraftBody({
 }: {
   craft: Craft;
   crew?: boolean;
-  /** `filmTrip` moves it. Otherwise it is empty for good. */
+  /** `filmTrip` moves it, or is about to. Otherwise nobody gets on or off, and it needs fewer pictures. */
   moves: boolean;
   lazy?: boolean;
   onLoaded?: () => void;
@@ -174,8 +174,10 @@ export function CraftBody({
         data-craft="empty"
         style={{ ...boxStyle(box), opacity: steps && crew ? 0 : undefined }}
       />
-      {moves && steps && step({ 'data-craft': 'team' }, { opacity: crew ? undefined : 0 })}
-      {moves &&
+      {(moves || crew) &&
+        steps &&
+        step({ 'data-craft': 'team' }, { opacity: crew ? undefined : 0 })}
+      {(moves || (crew && crewBox)) &&
         parts.map((_, p) =>
           crewBox ? (
             <img
@@ -215,6 +217,7 @@ function CraftAt({
   at,
   crew = false,
   lazy = true,
+  moves = false,
   part,
   onLoaded,
 }: {
@@ -222,11 +225,12 @@ function CraftAt({
   at: number;
   crew?: boolean;
   lazy?: boolean;
+  moves?: boolean;
   part?: string;
   onLoaded?: () => void;
 }) {
   const { chimney, feet = LAND } = CRAFTS[craft.kind];
-  const body = <CraftBody {...{ craft, crew, lazy, onLoaded }} moves={part !== undefined} />;
+  const body = <CraftBody {...{ craft, crew, lazy, moves, onLoaded }} />;
   return (
     <span
       className={`journey-craft journey-craft--${craft.kind}`}
@@ -234,8 +238,8 @@ function CraftAt({
       style={{ '--at': at, '--low': LAND - feet } as CSSProperties}
     >
       {craft.kind === 'balloon' && <span className="journey-shadow" data-craft="shadow" />}
-      {part && chimney && craft.kind !== 'steamer' && puffs(0)}
-      {part && craft.kind === 'steamer' && (
+      {moves && chimney && craft.kind !== 'steamer' && puffs(0)}
+      {moves && craft.kind === 'steamer' && (
         <>
           <span data-craft="smoke-still">{puffs(0)}</span>
           <span data-craft="smoke-trails">{puffs(PUFFS)}</span>
@@ -288,22 +292,26 @@ function Crew({
   way,
   arrived = false,
   setsOff = false,
+  onLoaded,
 }: {
   way: readonly Stretch[];
   arrived?: boolean;
   /** All of the way is about to be seen. */
   setsOff?: boolean;
+  /** As in `LeftBehind`. */
+  onLoaded?: () => void;
 }) {
   const here = arrived ? way.length - 1 : 0;
   const placeOf = ({ from, to }: Stretch) => (arrived ? to : from);
   const rides = way.map((stretch, i) => {
     const { ride, craft, pack = [] } = stretch;
     const given = { at: placeOf(stretch), crew: i === here, part: `ride-${i}` };
+    const drawn = { lazy: !setsOff, moves: !arrived, onLoaded };
     return {
       behind: craft !== undefined && CRAFTS[craft.kind].behind === true,
       shown: (
         <Fragment key={i}>
-          {craft && <CraftAt craft={craft} lazy={!setsOff} {...given} />}
+          {craft && <CraftAt craft={craft} {...drawn} {...given} />}
           {ride && <RideAt ride={ride} {...given} />}
           {/* Which of them is in front doesn't matter: they walk in a row. */}
           {pack.map((yak, n) => (
@@ -311,7 +319,7 @@ function Crew({
               key={n}
               craft={yak.craft}
               at={arrived ? yak.to : yak.from}
-              lazy={!setsOff}
+              {...drawn}
               part={`pack-${i}-${n}`}
             />
           ))}

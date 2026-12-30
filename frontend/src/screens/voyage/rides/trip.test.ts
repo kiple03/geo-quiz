@@ -392,6 +392,31 @@ describe('a ride of a day of its own', () => {
     // Also for a player who wasn't there yesterday.
     check(planTrip(lastPart(way, 900), []));
   });
+
+  it('has a pack that is where it stays by the end, also after a shorter walk', () => {
+    const pack = [{ craft: craft('pack'), from: -430, to: 4765 }];
+    const way: Stretch[] = [{ ride: 'horses', from: -1285, to: -895 }, onFoot(4435, { pack })];
+    for (const seen of [way, lastPart(way, -45)]) {
+      const trip = planTrip(seen, []);
+      let before = trip.packAt(1, 0, 0).x;
+      expect(before).toBeGreaterThanOrEqual(-430);
+      for (let t = 0; t <= trip.length; t += 0.02) {
+        const { x } = trip.packAt(1, 0, t);
+        expect(x - before, `at ${t}`).toBeGreaterThanOrEqual(0);
+        expect(x - before, `at ${t}`).toBeLessThan(14);
+        before = x;
+      }
+      expect(before).toBeCloseTo(4765);
+    }
+  });
+
+  it('does not chase a danger away when the crew is on its yaks already', () => {
+    const way: Stretch[] = [
+      { ride: null, craft: craft('yaks'), from: 0, to: 2000 },
+      { ride: 'horses', from: 2500, to: 4000 },
+    ];
+    expect(clearBy(way, planTrip(way, []))).toBe(1);
+  });
 });
 
 describe('the view, ahead of the crew on a phone', () => {

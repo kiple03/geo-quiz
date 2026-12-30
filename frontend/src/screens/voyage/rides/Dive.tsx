@@ -4,7 +4,8 @@ import { CraftBody } from './Crew';
 import './Dive.css';
 import { BUBBLES, WAVE } from './film';
 
-const ROUNDS = 6;
+/** So many that it is long enough for the widest, lowest view: 4400 px, and it moves on 528. */
+const ROUNDS = 9;
 /** Low enough for the line to cover where the two paintings meet. */
 const HEIGHT = 8;
 

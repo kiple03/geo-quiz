@@ -317,6 +317,10 @@ export const ridePictures = (way: readonly Pick<Stretch, 'ride'>[]): string[] =>
   ...way.flatMap(({ ride }) => (ride ? (RIDES[ride].sheet?.url ?? BOAT) : [])),
 ];
 
+/** The craft the crew sits on, standing. */
+export const restPictures = ({ craft }: Pick<Stretch, 'craft'>): string[] =>
+  craft ? [craft.url, craft.crewUrl] : [];
+
 /** The balloon, train or other craft of a day: loaded before it sets off, and later only where it is looked at. */
 export const craftPictures = (stops: readonly Pick<Stretch, 'craft' | 'pack'>[]): string[] =>
   stops.flatMap(({ craft, pack = [] }) =>

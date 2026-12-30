@@ -204,9 +204,9 @@ describe('VoyageScreen', () => {
     const balloon = container.querySelector<HTMLElement>('[data-part="ride-1"]')!;
     expect(balloon.style.getPropertyValue('--at')).toBe('14000');
     // The crew has got off, and what it passed behind is in the painting.
-    for (const p of [0, 1, 2]) {
-      expect(balloon.querySelector(`[data-craft="crew-${p}"]`)).toHaveStyle({ opacity: '0' });
-    }
+    expect(pictures('today')).toHaveLength(1);
+    expect(pictures('today')[0]).toHaveAttribute('src', 'today.webp');
+    expect(balloon.querySelector('.journey-puff')).toBeNull();
     expect(pictures('trees')).toHaveLength(0);
   });
 

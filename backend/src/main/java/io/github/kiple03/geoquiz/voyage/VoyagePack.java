@@ -39,8 +39,11 @@ record VoyagePack(
   private static final Pattern PICTURE_NAME = Pattern.compile("[a-z0-9][a-z0-9-]*\\.webp");
 
   private static final Set<String> RIDES = Set.of("boat", "camels", "car", "horses", "sledge");
+
+  /** The ones that carry the crew. */
   private static final Set<String> CRAFTS =
-      Set.of("balloon", "pack", "reindeer", "steamer", "submarine", "train", "yaks");
+      Set.of("balloon", "reindeer", "steamer", "submarine", "train", "yaks");
+
   private static final Set<String> DANGERS = Set.of("sea", "sand", "snow", "rain");
   private static final Set<String> SCENES =
       Set.of("sea", "desert", "grass", "jungle", "mountains", "city", "snow");
@@ -311,9 +314,11 @@ record VoyagePack(
     require(stretch.pace() == null || stretch.pace() > 0, which + " has a walk without a pace");
     checkCraft(which, stretch.craft(), stretch.ride(), hasPicture);
     if (stretch.pack() == null) return;
+    require(!stretch.pack().isEmpty(), which + " has a pack with nothing in it");
     for (Pack pack : stretch.pack()) {
       require(pack != null && pack.craft() != null, which + " has a pack without a craft");
-      checkCraft(which, pack.craft(), null, hasPicture);
+      require("pack".equals(pack.craft().kind()), which + " has a pack that isn't one");
+      checkPicturesOf(which, pack.craft(), hasPicture);
     }
   }
 
@@ -322,6 +327,10 @@ record VoyagePack(
     if (craft == null) return;
     require(CRAFTS.contains(String.valueOf(craft.kind())), which + " has an unknown craft");
     require(ride == null, which + " has a ride and a craft at once");
+    checkPicturesOf(which, craft, hasPicture);
+  }
+
+  private static void checkPicturesOf(String which, Craft craft, Predicate<String> hasPicture) {
     require(
         "submarine".equals(craft.kind()) == (craft.reef() != null),
         which + " has a submarine without a reef, or a reef without one");
