@@ -7,6 +7,12 @@ const MOMENTS = 25;
 /** A picture may change more often: a car's wheels would seem to turn backwards. */
 const PICTURES = 50;
 
+/** Without the moments in the middle of a rest: Safari is slow to start with thousands of them. */
+function withoutRests(frames: Keyframe[]): Keyframe[] {
+  const looks = frames.map((frame) => JSON.stringify({ ...frame, offset: 0 }));
+  return frames.filter((_, i) => looks[i] !== looks[i - 1] || looks[i] !== looks[i + 1]);
+}
+
 /** Makes animations of functions of the time (0 to 1), all for the same `duration` (ms). */
 export function filmer(duration: number) {
   const momentsAt = (rate: number) => {
@@ -27,10 +33,10 @@ export function filmer(duration: number) {
     ) {
       if (!element) return;
       animations.push(
-        element.animate(
-          moments.map((t) => ({ ...frame(t), offset: t })),
-          { ...timing, composite },
-        ),
+        element.animate(withoutRests(moments.map((t) => ({ ...frame(t), offset: t }))), {
+          ...timing,
+          composite,
+        }),
       );
     },
     /** Something that stays for a while, like a picture: at once from one to the next. */
