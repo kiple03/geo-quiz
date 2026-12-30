@@ -1,5 +1,5 @@
-import type { Stretch } from '../../../data/voyage';
-import { CREW, CREW_SHEET, RIDES, STILL, pictureAt, stepAt, teamPicture } from './rides';
+import type { Craft, Stretch } from '../../../data/voyage';
+import { CRAFTS, CREW, CREW_SHEET, RIDES, STILL, pictureAt, stepAt, teamPicture } from './rides';
 import type { Trip } from './trip';
 
 /** Moves are worked out for so many moments a second, and straight between them. */
@@ -61,6 +61,63 @@ const APPEARS_S = 0.5;
 /** The car on the grass, up and down. */
 const rock = (x: number) => Math.sin(x / 23) * 1.2 + Math.sin(x / 61) * 0.8;
 
+/** The puffs of the train's smoke at one time, and how long each is seen. */
+export const PUFFS = 9;
+const PUFF_S = 0.9;
+/** The top of the chimney, from the train's middle and its picture's top. */
+const CHIMNEY = [118, 4] as const;
+
+/** A balloon rises, sways, comes down and has a shadow; a train shakes and smokes. */
+function filmCraft(
+  film: Filmer,
+  element: HTMLElement,
+  { kind, tunnel }: Craft,
+  i: number,
+  trip: Trip,
+  from: number,
+  unit: number,
+) {
+  const { height, box } = CRAFTS[kind];
+  const seconds = (t: number) => t * trip.length;
+  const up = (t: number) => trip.up(i, seconds(t));
+  const part = (name: string) => element.querySelector(`[data-craft="${name}"]`);
+  film.move(element, (t) => ({
+    transform: `translateX(${(trip.rideAt(i, seconds(t)) - from) * unit}px)`,
+    opacity: i === 0 ? 1 : Math.min(1, seconds(t) / APPEARS_S),
+  }));
+  for (const p of CREW) {
+    film.switch(part(`crew-${p}`), 'opacity', (t) => (trip.person(p, seconds(t)).on === i ? 1 : 0));
+  }
+  if (height) {
+    const lift = (t: number) => up(t) * (height + Math.sin(seconds(t) * 1.5) * 6);
+    film.move(part('body'), (t) => ({
+      transform: `translateY(${-lift(t) * unit}px) rotate(${Math.sin(seconds(t) * 1.1) * 0.018 * up(t)}rad)`,
+    }));
+    film.move(part('shadow'), (t) => ({
+      transform: `translateX(${lift(t) * 0.4 * unit}px) scaleX(${1 + lift(t) / 310})`,
+      opacity: 1 - up(t),
+    }));
+    return;
+  }
+  const runs = (t: number) => trip.moving(i, seconds(t));
+  film.move(part('body'), (t) => ({
+    transform: `translateY(${runs(t) ? Math.sin(seconds(t) * 22) * 0.7 * unit : 0}px)`,
+  }));
+  const smokes = (t: number) => CREW.every((p) => trip.person(p, seconds(t)).on === i);
+  element.querySelectorAll('[data-puff]').forEach((puff, n) => {
+    film.move(puff, (t) => {
+      const age = (seconds(t) / PUFF_S + n / PUFFS) % 1;
+      const x = CHIMNEY[0] - age * (runs(t) ? 230 : 40) + Math.sin(n * 5) * 7;
+      const at = trip.rideAt(i, seconds(t)) + x;
+      const hidden = tunnel && at > tunnel.from && at < tunnel.to;
+      return {
+        transform: `translate(${x * unit}px, ${(box.top + CHIMNEY[1] - age * 95) * unit}px) scale(${(8 + age * 26) / 34})`,
+        opacity: smokes(t) && !hidden ? (1 - age) * 0.75 : 0,
+      };
+    });
+  });
+}
+
 /** The rides of a day's journey and its crew (`Crew`), in step with the trip. */
 export function filmTrip(
   film: Filmer,
@@ -74,7 +131,10 @@ export function filmTrip(
   const shift = (x: number, y = 0) => ({ transform: `translate(${x * unit}px, ${y * unit}px)` });
   const all = (part: string) => strip.querySelectorAll<HTMLElement>(`[data-part="${part}"]`);
 
-  stretches.forEach(({ ride, from }, i) => {
+  stretches.forEach(({ ride, craft, from }, i) => {
+    if (craft) {
+      for (const element of all(`ride-${i}`)) filmCraft(film, element, craft, i, trip, from, unit);
+    }
     if (!ride) return;
     const { sheet, herd, car, seats, ground, stride } = RIDES[ride];
     const personAt = (p: number, t: number) => trip.person(p, seconds(t));

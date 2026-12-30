@@ -18,10 +18,9 @@ import mistUrl from './mist.webp';
 import { DRAWS, PATIENCE_MS, picturesReady } from './picturesReady';
 import Crew, { LeftBehind } from './rides/Crew';
 import { filmTrip, filmer } from './rides/film';
-import { ridePictures } from './rides/rides';
+import { gently, ridePictures } from './rides/rides';
 import {
-  atShore,
-  gently,
+  clearBy,
   joinsToday,
   lastPart,
   middleOf,
@@ -152,8 +151,9 @@ function Journey({ voyage, arrival, phase, painted, onPainted, onArrived, onLigh
                 />
               ),
           )}
-          <LeftBehind stops={voyage.left} />
-          {way && <Crew way={way} arrived={phase === 'arrived'} />}
+          <LeftBehind stops={voyage.left} onLoaded={check} />
+          {way && <Crew way={way} arrived={phase === 'arrived'} setsOff={now !== null} />}
+          {now?.front && phase === 'sailing' && <Piece {...pieces} picture={now.front} now />}
           {[...voyage.days, ...(arrival ? [arrival.day] : [])].map(
             (day) =>
               day.veil && (
@@ -307,7 +307,9 @@ function usePainting(
     const view = viewRef.current;
     if (painted || !view || !others.current) return;
     const { left, right } = view.getBoundingClientRect();
-    const missing = [...view.querySelectorAll<HTMLImageElement>('.journey-piece')].some((piece) => {
+    const missing = [
+      ...view.querySelectorAll<HTMLImageElement>('.journey-piece, .journey-craft img'),
+    ].some((piece) => {
       const box = piece.getBoundingClientRect();
       return box.right > left && box.left < right && !(piece.complete && piece.naturalWidth);
     });
@@ -500,7 +502,7 @@ function useSailing(
     } else {
       const { danger } = voyage;
       const way = joinsToday(voyage) ? lastPart(arrival.way) : arrival.way;
-      const trip = planTrip(way, arrival.docks);
+      const trip = planTrip(way, arrival.docks, arrival.ground);
       const duration = Math.max(danger ? STORM_MS : 0, trip.length * 1000);
       const film = filmer(duration);
       const unit = heightOf(view) / 800;
@@ -520,8 +522,7 @@ function useSailing(
       film.move(strip, (t) => shift(start - viewAt(t)));
       filmTrip(film, strip, way, trip, unit);
       if (danger) {
-        // It hides the shore and the dock: they are to be seen before the crew walks there.
-        const by = atShore(way, trip);
+        const by = clearBy(way, trip);
         const gone = (t: number) => viewAt(t) - start;
         const pace = throughStorm(film, view, strip, voyage, trip, gone, duration, by);
         light = setTimeout(() => callbacks.current.onLight?.(), duration * LIGHT_AT * pace);

@@ -5,8 +5,7 @@ import io.github.kiple03.geoquiz.round.AnswerRequest;
 import io.github.kiple03.geoquiz.voyage.VoyagePack.Dock;
 import io.github.kiple03.geoquiz.voyage.VoyagePack.Places;
 import io.github.kiple03.geoquiz.voyage.VoyagePack.Question;
-import io.github.kiple03.geoquiz.voyage.VoyagePack.Stop;
-import io.github.kiple03.geoquiz.voyage.VoyagePack.Stretch;
+import io.github.kiple03.geoquiz.voyage.VoyagePack.Tunnel;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -49,6 +48,29 @@ final class VoyageViews {
       boolean early,
       StampView stamp) {}
 
+  /** A day's balloon or train; the addresses are this API's. */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  record CraftView(String kind, String url, String crewUrl, Tunnel tunnel) {}
+
+  /**
+   * A place with a ride, or with the crew on foot.
+   *
+   * @param ride null on foot, and sent as null: the page tells the two apart by it. Also null with
+   *     a craft, so that a page from before there were any lets the crew walk (ADR 0083).
+   */
+  record StopView(
+      String ride, @JsonInclude(JsonInclude.Include.NON_NULL) CraftView craft, int at) {}
+
+  /** A part of the way; {@code ride} as in {@link StopView}. */
+  record StretchView(
+      String ride,
+      @JsonInclude(JsonInclude.Include.NON_NULL) CraftView craft,
+      int from,
+      int to,
+      @JsonInclude(JsonInclude.Include.NON_NULL) Integer aboard,
+      @JsonInclude(JsonInclude.Include.NON_NULL) Integer ashore,
+      @JsonInclude(JsonInclude.Include.NON_NULL) Integer pace) {}
+
   record DangerView(String kind, int from, PictureView dark, Integer water) {}
 
   /**
@@ -63,8 +85,10 @@ final class VoyageViews {
   /** What finishing the round gives; until then nothing tells the day's country. */
   record ArrivalView(
       DayView day,
-      List<Stretch> way,
+      List<StretchView> way,
       List<Dock> docks,
+      @JsonInclude(JsonInclude.Include.NON_NULL) PictureView front,
+      @JsonInclude(JsonInclude.Include.NON_NULL) List<List<Integer>> ground,
       int mist,
       Integer view,
       int daysOff,
@@ -96,8 +120,8 @@ final class VoyageViews {
       PictureView beforeInk,
       List<DayView> days,
       int streak,
-      Stop rest,
-      List<Stop> left,
+      StopView rest,
+      List<StopView> left,
       int mist,
       DangerView danger,
       int daysOff,

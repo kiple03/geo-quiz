@@ -1,4 +1,4 @@
-import type { Ride, Stretch } from '../../../data/voyage';
+import type { Craft, Ride, Stop, Stretch } from '../../../data/voyage';
 import boatBackUrl from './boat-back.webp';
 import boatFrontUrl from './boat-front.webp';
 import camelsUrl from './camels.webp';
@@ -140,6 +140,74 @@ export const RIDES: Record<Ride, RideInfo> = {
   },
 };
 
+export const clamp = (t: number) => Math.min(1, Math.max(0, t));
+export const gently = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
+
+interface CraftInfo {
+  seats: RideInfo['seats'];
+  /** On the painting, from its middle: its picture, and the crew's to lay over it. */
+  box: Box;
+  crewBox: Box;
+  /** The part of the crew's picture that each of them is in: from the left, in percent. */
+  parts: readonly (readonly [from: number, to: number])[];
+  /** Over all of the way, in px of the painting a second. */
+  speed: number;
+  /** The share of the way after a share of the time. */
+  pace: (t: number) => number;
+  /** How high it goes, and how long it rises and sinks. */
+  height: number;
+  rise: number;
+}
+interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export const CRAFTS: Record<Craft['kind'], CraftInfo> = {
+  balloon: {
+    seats: [
+      [38, LAND - 27],
+      [0, LAND - 27],
+      [-38, LAND - 27],
+    ],
+    box: { left: -146, top: 223.5, width: 290, height: 455 },
+    crewBox: { left: -66, top: 555.5, width: 126, height: 72 },
+    parts: [
+      [64, 100],
+      [37, 64],
+      [0, 37],
+    ],
+    speed: 189,
+    pace: (t) => (gently(t) + clamp((t - 0.055) / 0.89)) / 2,
+    height: 150,
+    rise: 3.8,
+  },
+  train: {
+    seats: [
+      [-85, 640],
+      [-136, 640],
+      [-188, 640],
+    ],
+    box: { left: -240, top: 538, width: 389, height: 136 },
+    crewBox: { left: -204, top: 556, width: 148, height: 120 },
+    parts: [
+      [68, 100],
+      [35, 68],
+      [0, 35],
+    ],
+    speed: 233,
+    pace: (t) => gently(t) * 0.35 + clamp(t) * 0.65,
+    height: 0,
+    rise: 0,
+  },
+};
+
+/** Where they sit and how fast it goes, for what they travel with; null on foot. */
+export const carrierOf = ({ ride, craft }: Pick<Stretch, 'ride' | 'craft'>) =>
+  craft ? CRAFTS[craft.kind] : ride && RIDES[ride];
+
 /** The picture of the sledge or the car: `aboard` is who is on it, `step` null while it stands. */
 export function teamPicture(ride: Ride, aboard: readonly boolean[], step: number | null): number {
   const all = aboard.every(Boolean);
@@ -156,3 +224,7 @@ export const ridePictures = (way: readonly Pick<Stretch, 'ride'>[]): string[] =>
   crewUrl,
   ...way.flatMap(({ ride }) => (ride ? (RIDES[ride].sheet?.url ?? BOAT) : [])),
 ];
+
+/** The balloon or train of a day: loaded before it sets off, and later only where it is looked at. */
+export const craftPictures = (stops: readonly Pick<Stop, 'craft'>[]): string[] =>
+  stops.flatMap(({ craft }) => (craft ? [craft.url, craft.crewUrl] : []));

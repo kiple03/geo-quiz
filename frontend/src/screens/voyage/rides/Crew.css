@@ -52,3 +52,53 @@
     transform: translateY(-1.2%) rotate(1.6deg);
   }
 }
+
+/* A day's balloon or train: its boxes are placed from the painting's top and its own middle. */
+.journey-craft {
+  position: absolute;
+  top: 0;
+  left: calc(var(--at) * var(--px));
+}
+
+.journey-craft-body {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.journey-craft img {
+  position: absolute;
+  top: calc(var(--top) * var(--px));
+  left: calc(var(--left) * var(--px));
+  width: calc(var(--width) * var(--px));
+  max-width: none;
+  height: calc(var(--height) * var(--px));
+}
+
+/* It sways round where its ropes begin. */
+.journey-craft--balloon .journey-craft-body {
+  transform-origin: 0 calc(322 * var(--px));
+}
+
+.journey-shadow {
+  position: absolute;
+  top: calc(670 * var(--px));
+  left: calc(-54 * var(--px));
+  width: calc(124 * var(--px));
+  height: calc(18 * var(--px));
+  border-radius: 50%;
+  background: rgb(34 48 28 / 30%);
+}
+
+/* As big as it gets, and moved by `filmTrip` from its middle. */
+.journey-puff {
+  position: absolute;
+  top: calc(-34 * var(--px));
+  left: calc(-34 * var(--px));
+  width: calc(68 * var(--px));
+  height: calc(68 * var(--px));
+  border: calc(1.6 * var(--px)) solid rgb(90 75 72 / 47%);
+  border-radius: 50%;
+  background: #fbf4e4;
+  opacity: 0;
+}

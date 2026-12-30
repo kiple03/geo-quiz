@@ -9,8 +9,11 @@ import io.github.kiple03.geoquiz.voyage.VoyagePack.Dock;
 import io.github.kiple03.geoquiz.voyage.VoyagePack.Picture;
 import io.github.kiple03.geoquiz.voyage.VoyagePack.Question;
 import io.github.kiple03.geoquiz.voyage.VoyagePack.Stop;
+import io.github.kiple03.geoquiz.voyage.VoyagePack.Stretch;
+import io.github.kiple03.geoquiz.voyage.VoyagePack.Tunnel;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.AnswerView;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.ArrivalView;
+import io.github.kiple03.geoquiz.voyage.VoyageViews.CraftView;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.DangerView;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.DayView;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.Entry;
@@ -18,6 +21,8 @@ import io.github.kiple03.geoquiz.voyage.VoyageViews.FinishRequest;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.PictureView;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.RoundView;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.StampView;
+import io.github.kiple03.geoquiz.voyage.VoyageViews.StopView;
+import io.github.kiple03.geoquiz.voyage.VoyageViews.StretchView;
 import io.github.kiple03.geoquiz.voyage.VoyageViews.VoyageView;
 import io.github.kiple03.geoquiz.web.InvalidFieldsException;
 import java.time.Clock;
@@ -295,7 +300,7 @@ class VoyageService {
             ? List.of()
             : List.of(picture(pack.departure().picture(), 0));
     List<DayView> days = new ArrayList<>();
-    List<Stop> left = new ArrayList<>();
+    List<StopView> left = new ArrayList<>();
     for (int i = 0; i < todayIndex; i++) {
       Day day = pack.days().get(i);
       LocalDate on = pack.start().plusDays(i);
@@ -303,19 +308,19 @@ class VoyageService {
       boolean dayOff = streaks.saved().contains(on);
       days.add(day(on, day, at, missed, dayOff, on.isBefore(joined)));
       // Nothing of the player's is in the countries they missed.
-      if (day.left() != null && (!missed || dayOff)) left.add(moved(day.left(), at));
+      if (!missed || dayOff) left.addAll(left(day, at));
       at += day.width();
     }
 
     int yesterdayFrom = todayIndex == 0 ? 0 : at - pack.days().get(todayIndex - 1).width();
-    Stop rest;
+    StopView rest;
     int mist;
     if (todayIndex == 0) {
-      rest = pack.departure().rest();
+      rest = stop(pack.departure().rest(), 0);
       mist = pack.departure().mist();
     } else {
       Day yesterday = pack.days().get(todayIndex - 1);
-      rest = moved(yesterday.rest(), yesterdayFrom);
+      rest = stop(yesterday.rest(), yesterdayFrom);
       mist = yesterday.mist() + yesterdayFrom;
     }
 
@@ -350,10 +355,14 @@ class VoyageService {
     Streaks after = Streaks.before(date.plusDays(1), finished, pack::isStormy);
     return new ArrivalView(
         day(date, day, at, false, false, false),
-        day.way().stream().map(stretch -> stretch.movedBy(at)).toList(),
+        day.way().stream().map(stretch -> stretch(stretch, at)).toList(),
         day.docks().stream()
             .map(dock -> new Dock(dock.from() + at, dock.to() + at, dock.shore()))
             .toList(),
+        day.front() == null ? null : picture(day.front(), at),
+        day.ground() == null
+            ? null
+            : day.ground().stream().map(p -> List.of(p.getFirst() + at, p.getLast())).toList(),
         day.mist() + at,
         day.view() == null ? null : day.view() + at,
         after.daysOff(),
@@ -396,8 +405,48 @@ class VoyageService {
     return new PictureView(url(picture.file()), picture.from() + at, picture.width());
   }
 
-  private static Stop moved(Stop stop, int by) {
-    return new Stop(stop.ride(), stop.at() + by);
+  private static StopView stop(Stop stop, int at) {
+    return new StopView(stop.ride(), null, stop.at() + at);
+  }
+
+  private static StretchView stretch(Stretch stretch, int at) {
+    return new StretchView(
+        stretch.ride(),
+        craft(stretch, at),
+        stretch.from() + at,
+        stretch.to() + at,
+        moved(stretch.aboard(), at),
+        moved(stretch.ashore(), at),
+        stretch.pace());
+  }
+
+  private static Integer moved(Integer place, int by) {
+    return place == null ? null : place + by;
+  }
+
+  private static CraftView craft(Stretch stretch, int at) {
+    VoyagePack.Craft craft = stretch.craft();
+    if (craft == null) return null;
+    Tunnel tunnel = craft.tunnel();
+    return new CraftView(
+        craft.kind(),
+        url(craft.picture()),
+        url(craft.crew()),
+        tunnel == null ? null : new Tunnel(tunnel.from() + at, tunnel.to() + at));
+  }
+
+  /**
+   * What the crew left on the way of a day: the ride it changed from, and a craft where it stopped.
+   */
+  private static List<StopView> left(Day day, int at) {
+    List<StopView> left = new ArrayList<>();
+    if (day.left() != null) left.add(stop(day.left(), at));
+    for (Stretch stretch : day.way()) {
+      if (stretch.craft() != null) {
+        left.add(new StopView(null, craft(stretch, at), stretch.to() + at));
+      }
+    }
+    return left;
   }
 
   private static String url(String file) {

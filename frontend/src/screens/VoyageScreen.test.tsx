@@ -117,6 +117,51 @@ describe('VoyageScreen', () => {
     expect(veils().map((mist) => mist.getAttribute('src'))).toEqual(['mist-6.webp', 'mist-7.webp']);
   });
 
+  it('has a balloon only once its day is reached, and then where it landed', async () => {
+    const trial = createTrialVoyageApi();
+    const week = (await trial.voyage())!;
+    const craft = (name: string) => ({
+      kind: 'balloon' as const,
+      url: `${name}.webp`,
+      crewUrl: `${name}-crew.webp`,
+    });
+    const { container } = renderApp('/voyage', {
+      voyage: {
+        voyage: () =>
+          Promise.resolve({ ...week, left: [{ ride: null, craft: craft('earlier'), at: 5000 }] }),
+        arrive: async () => {
+          const arrival = await trial.arrive!(null);
+          const { from, to } = arrival.way[0];
+          return {
+            ...arrival,
+            way: [
+              { ride: null, from, to },
+              { ride: null, craft: craft('today'), from: 13_000, to: 14_000 },
+              { ride: null, from: 14_900, to: 14_900 },
+            ],
+            front: { url: 'trees.webp', from: 13_000, width: 500 },
+          };
+        },
+      },
+    });
+    const pictures = (name: string) => container.querySelectorAll(`.journey img[src^="${name}"]`);
+
+    await user.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
+    // Of an earlier day: empty, and loaded only where it is looked at.
+    expect(pictures('earlier')).toHaveLength(1);
+    expect(pictures('earlier')[0]).toHaveAttribute('loading', 'lazy');
+    expect(pictures('today')).toHaveLength(0);
+
+    await screen.findByAltText('The Bahamas, 7 Jan', {}, WAIT);
+    const balloon = container.querySelector<HTMLElement>('[data-part="ride-1"]')!;
+    expect(balloon.style.getPropertyValue('--at')).toBe('14000');
+    // The crew has got off, and what it passed behind is in the painting.
+    for (const p of [0, 1, 2]) {
+      expect(balloon.querySelector(`[data-craft="crew-${p}"]`)).toHaveStyle({ opacity: '0' });
+    }
+    expect(pictures('trees')).toHaveLength(0);
+  });
+
   it('rests at the crew far into the voyage, where the painting isn’t whole px high', async () => {
     const week = (await createTrialVoyageApi().voyage())!;
     const box = { clientHeight: 279, clientWidth: 390, scrollWidth: 100_000 };

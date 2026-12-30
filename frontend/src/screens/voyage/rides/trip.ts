@@ -1,5 +1,19 @@
 import type { Dock, Stop, Stretch, Voyage, VoyageArrival } from '../../../data/voyage';
-import { CREW, DOCK, LAND, ON_FOOT, RIDES, SEA, SNOW, STRIDE, stepAt } from './rides';
+import {
+  CRAFTS,
+  CREW,
+  DOCK,
+  LAND,
+  ON_FOOT,
+  RIDES,
+  SEA,
+  SNOW,
+  STRIDE,
+  carrierOf,
+  clamp,
+  gently,
+  stepAt,
+} from './rides';
 
 /**
  * The timetable of a day's journey: who is where at every moment (in seconds), so that the crew
@@ -11,6 +25,8 @@ export interface Trip {
   /** The middle of a stretch's ride. */
   rideAt(stretch: number, t: number): number;
   moving(stretch: number, t: number): boolean;
+  /** How much of a balloon's height it is at: 0 on the ground, 1 up in the air. */
+  up(stretch: number, t: number): number;
   person(i: number, t: number): Person;
   /** What the view follows: the middle of the crew, softened. */
   eye(t: number): number;
@@ -49,9 +65,7 @@ type Piece = { from: number; to: number } & (
 );
 type Way = readonly [number, number];
 
-const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const mix = ([a, b]: Way, t: number) => a + (b - a) * t;
-export const gently = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 
 /** The share of the way after `t` of `length` seconds, speeding up and slowing down for `gentle`. */
 function ramp(t: number, length: number, gentle: number): number {
@@ -64,8 +78,17 @@ function ramp(t: number, length: number, gentle: number): number {
 }
 
 /** A dock is a little higher than the ground: one goes up at its shore. */
-function groundWith(docks: readonly Dock[], base: number) {
+function groundWith(docks: readonly Dock[], usual: number, points: VoyageArrival['ground'] = []) {
   return (x: number) => {
+    const after = points.findIndex(([at]) => at > x);
+    const [next, before] = [points[after], points[after - 1]];
+    const base =
+      after < 0
+        ? (points.at(-1)?.[1] ?? usual)
+        : mix(
+            [before?.[1] ?? next[1], next[1]],
+            before ? (x - before[0]) / (next[0] - before[0]) : 1,
+          );
     const dock = docks.find(({ from, to }) => x > from - 26 && x < to + 26);
     if (!dock) return base;
     return dock.shore === 'left'
@@ -92,6 +115,8 @@ export function lastPart(way: readonly Stretch[]): Stretch[] {
   const from = way[way.length - 1].to - LAST_PART;
   const next = way.findIndex((stretch) => stretch.to > from);
   const rest = way.slice(next);
+  // Not up in the air: they get off where it stops.
+  if (rest[0].craft) return [{ ...rest[0], from: rest[0].to }, ...rest.slice(1)];
   // Between two rides they walk.
   return rest[0].from > from && next > 0
     ? [{ ride: null, from, to: from }, ...rest]
@@ -99,12 +124,22 @@ export function lastPart(way: readonly Stretch[]): Stretch[] {
 }
 
 /**
- * When the crew changes between a boat and land first, as a share of the trip: then the first of
- * them gets off, or, if they set off on foot, aboard. 1: they don't.
+ * When a danger has to have left the crew, as a share of the trip. It hides the shore and the dock:
+ * when they first change between a boat and land, the first of them gets off, or, if they set off on
+ * foot, aboard. A balloon rises out of it, and a train leaves it behind. 1: none of these.
  */
-export function atShore([first, next]: readonly Stretch[], trip: Trip): number {
-  if (!next || (first.ride !== 'boat' && next.ride !== 'boat')) return 1;
+export function clearBy(way: readonly Stretch[], trip: Trip): number {
+  const [first, next] = way;
   const steps = Math.ceil(trip.length * 25);
+  const craft = way.findIndex((stretch) => stretch.craft);
+  if (craft >= 0) {
+    const { height } = CRAFTS[way[craft].craft!.kind];
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * trip.length;
+      if (height ? trip.up(craft, t) > 0.9 : trip.moving(craft, t)) return i / steps;
+    }
+  }
+  if (!next || (first.ride !== 'boat' && next.ride !== 'boat')) return 1;
   for (let i = 0; i <= steps; i++) {
     const on = CREW.map((p) => trip.person(p, (i / steps) * trip.length).on);
     if (first.ride ? on.some((stretch) => stretch !== 0) : on.includes(1)) return i / steps;
@@ -116,15 +151,20 @@ export function atShore([first, next]: readonly Stretch[], trip: Trip): number {
 export const middleOf = ({ view, way }: Pick<VoyageArrival, 'view' | 'way'>) =>
   view ?? way[way.length - 1].to;
 
-export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]): Trip {
+export function planTrip(
+  stretches: readonly Stretch[],
+  docks: readonly Dock[],
+  points?: VoyageArrival['ground'],
+): Trip {
   const crew: Piece[][] = CREW.map(() => []);
   const rides = new Map<number, { from: number; to: number }>();
   let now = 0;
 
   const travel = (i: number) => {
     const { ride, from, to } = stretches[i];
-    if (!ride || from === to) return;
-    const end = now + Math.abs(to - from) / RIDES[ride].speed + RIDES[ride].gentle;
+    const carrier = carrierOf(stretches[i]);
+    if (!carrier || from === to) return;
+    const end = now + Math.abs(to - from) / carrier.speed + (ride ? RIDES[ride].gentle : 0);
     rides.set(i, { from: now, to: end });
     for (const pieces of crew) pieces.push({ kind: 'riding', on: i, from: now, to: end });
     now = end;
@@ -133,7 +173,7 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
   const change = (i: number) => {
     const [before, after] = [stretches[i - 1], stretches[i]];
     const snow = before.ride === 'sledge' || after.ride === 'sledge';
-    const ground = groundWith(docks, snow ? SNOW : LAND);
+    const ground = groundWith(docks, snow ? SNOW : LAND, points);
     const ends: number[] = [];
     let lastOn = -Infinity;
     crew.forEach((pieces, p) => {
@@ -147,9 +187,10 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
         add(length, (span) => ({ ...span, kind: 'walking', x: [x, x], ground }));
 
       let x = before.to + ON_FOOT[p];
-      if (before.ride) {
-        const { seats, herd } = RIDES[before.ride];
-        const [dx, y] = seats[p];
+      const off = carrierOf(before);
+      if (off) {
+        const herd = before.ride && RIDES[before.ride].herd;
+        const [dx, y] = off.seats[p];
         const seat = before.to + dx;
         add(0.25 + p * APART_S, (span) => ({ ...span, kind: 'riding', on: i - 1 }));
         x = before.ashore ?? seat + (herd ? DOWN_BESIDE : 0);
@@ -181,11 +222,12 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
         stand(x, 0.25 + p * 0.12);
       }
 
-      const info = after.ride && RIDES[after.ride];
+      const info = carrierOf(after);
+      const herd = after.ride && RIDES[after.ride].herd;
       const [dx, y] = info ? info.seats[p] : [ON_FOOT[p], LAND];
-      const goal = after.aboard ?? after.from + dx - (info?.herd ? UP_BESIDE : 0);
+      const goal = after.aboard ?? after.from + dx - (herd ? UP_BESIDE : 0);
       const start = x;
-      add(Math.abs(goal - start) / WALK_SPEED + 0.35, (span) => ({
+      add(Math.abs(goal - start) / (after.pace ?? WALK_SPEED) + 0.35, (span) => ({
         ...span,
         kind: 'walking',
         x: [start, goal],
@@ -226,7 +268,7 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
       const rest = { from: ends[p], to: now };
       const x = after.from + ON_FOOT[p];
       pieces.push(
-        after.ride
+        carrierOf(after)
           ? { ...rest, kind: 'riding', on: i }
           : { ...rest, kind: 'walking', x: [x, x], ground },
       );
@@ -240,10 +282,21 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
   const length = now;
 
   const rideAt = (i: number, t: number) => {
-    const { ride, from, to } = stretches[i];
+    const { ride, craft, from, to } = stretches[i];
     const time = rides.get(i);
-    if (!ride || !time) return from;
-    return mix([from, to], ramp(t - time.from, time.to - time.from, RIDES[ride].gentle));
+    if (!time) return from;
+    const length = time.to - time.from;
+    const share = craft
+      ? CRAFTS[craft.kind].pace((t - time.from) / length)
+      : ramp(t - time.from, length, RIDES[ride!].gentle);
+    return mix([from, to], share);
+  };
+  const up = (i: number, t: number) => {
+    const time = rides.get(i);
+    const { craft } = stretches[i];
+    if (!time || !craft) return 0;
+    const { height, rise } = CRAFTS[craft.kind];
+    return height === 0 ? 0 : gently((t - time.from) / rise) * gently((time.to - t) / rise);
   };
   const moving = (i: number, t: number) => {
     const time = rides.get(i);
@@ -255,7 +308,7 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
     const part = clamp((t - piece.from) / (piece.to - piece.from));
     switch (piece.kind) {
       case 'riding': {
-        const [dx, y] = RIDES[stretches[piece.on].ride ?? 'boat'].seats[i];
+        const [dx, y] = carrierOf(stretches[piece.on])!.seats[i];
         return { x: rideAt(piece.on, t) + dx, y, on: piece.on, step: null };
       }
       case 'aboard': {
@@ -290,5 +343,5 @@ export function planTrip(stretches: readonly Stretch[], docks: readonly Dock[]):
     for (let i = -5; i <= 5; i++) sum += middle(Math.min(length, Math.max(0, t + i / 5)));
     return sum / 11;
   };
-  return { length, rideAt, moving, person, eye };
+  return { length, rideAt, moving, up, person, eye };
 }

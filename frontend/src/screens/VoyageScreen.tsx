@@ -22,7 +22,7 @@ import { weekOf, weeksOf } from './voyage/journal/layout';
 import { journalReady } from './voyage/journal/pictures';
 import smallBookUrl from './voyage/journal/small-book.webp';
 import { picturesReady } from './voyage/picturesReady';
-import { ridePictures } from './voyage/rides/rides';
+import { craftPictures, ridePictures } from './voyage/rides/rides';
 import { middleOf } from './voyage/rides/trip';
 import { StormOnPage, StormySky } from './voyage/storm/Storm';
 import VoyageBoard from './voyage/VoyageBoard';
@@ -35,14 +35,16 @@ const ROUND_MS = 1900;
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** What the way there shows: ready before it starts. */
-const wayReady = ({ day, scene, way, board }: VoyageArrival) =>
+const wayReady = ({ day, scene, way, front, board }: VoyageArrival) =>
   picturesReady(
     [
       day.picture.url,
       day.veil?.url,
+      front?.url,
       day.stamp?.url,
       paintingUrl(scene, board.length),
       ...ridePictures(way),
+      ...craftPictures(way),
     ].filter((url) => url !== undefined),
   );
 

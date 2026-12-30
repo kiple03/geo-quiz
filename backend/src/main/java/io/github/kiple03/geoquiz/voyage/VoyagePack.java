@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -39,6 +40,7 @@ record VoyagePack(
   private static final Pattern PICTURE_NAME = Pattern.compile("[a-z0-9][a-z0-9-]*\\.webp");
 
   private static final Set<String> RIDES = Set.of("boat", "camels", "car", "horses", "sledge");
+  private static final Set<String> CRAFTS = Set.of("balloon", "train");
   private static final Set<String> DANGERS = Set.of("sea", "sand", "snow", "rain");
   private static final Set<String> SCENES =
       Set.of("sea", "desert", "grass", "jungle", "mountains", "city", "snow");
@@ -48,28 +50,28 @@ record VoyagePack(
 
   record Stamp(String file, double width, List<List<Double>> outline) {}
 
+  record Tunnel(int from, int to) {}
+
+  /**
+   * What carries the crew on a few days only, so its pictures are the day's (ADR 0083).
+   *
+   * @param picture without the crew; its place and size go by the kind ({@code rides.ts})
+   * @param crew the crew in it, to lay over that
+   * @param tunnel where a train's smoke isn't seen; null for none
+   */
+  record Craft(String kind, String picture, String crew, Tunnel tunnel) {}
+
   /** A place with a ride, or with the crew on foot (null). */
   record Stop(String ride, int at) {}
 
   /**
    * A part of the way.
    *
-   * @param ride null on foot, and sent as null: the page tells the two apart by it
+   * @param ride null on foot and with a craft
+   * @param pace how fast the crew walks to it, in px a second; null for as usual
    */
   record Stretch(
-      String ride,
-      int from,
-      int to,
-      @JsonInclude(JsonInclude.Include.NON_NULL) Integer aboard,
-      @JsonInclude(JsonInclude.Include.NON_NULL) Integer ashore) {
-    Stretch movedBy(int by) {
-      return new Stretch(ride, from + by, to + by, moved(aboard, by), moved(ashore, by));
-    }
-
-    private static Integer moved(Integer at, int by) {
-      return at == null ? null : at + by;
-    }
-  }
+      String ride, Craft craft, int from, int to, Integer aboard, Integer ashore, Integer pace) {}
 
   record Dock(int from, int to, String shore) {}
 
@@ -105,6 +107,9 @@ record VoyagePack(
    * @param mist where the mist begins then
    * @param left the ride it left behind on the way; null for none
    * @param way how it came here, from where it rested the day before
+   * @param front what the crew passes behind on the way, see-through; null for nothing
+   * @param ground where the crew walks if not at the usual height: points (x, y), straight between
+   *     them; null for the usual
    * @param view the middle of what the player sees on arrival; null: the crew
    * @param scene the leaderboard's painting
    * @param places a landmark and seas for the country's map; may be left out
@@ -123,6 +128,8 @@ record VoyagePack(
       Stop left,
       List<Stretch> way,
       List<Dock> docks,
+      Picture front,
+      List<List<Integer>> ground,
       Integer view,
       String scene,
       Places places,
@@ -150,13 +157,21 @@ record VoyagePack(
 
   /** The pictures of a day, which nobody may have before it. */
   static Stream<String> picturesOf(Day day) {
-    return Stream.of(
-            Optional.of(day.picture().file()),
-            Optional.ofNullable(day.ink()).map(Picture::file),
-            Optional.ofNullable(day.veil()).map(Picture::file),
-            Optional.of(day.stamp().file()),
-            Optional.ofNullable(day.danger()).map(danger -> danger.dark().file()))
-        .flatMap(Optional::stream);
+    Stream<String> crafts =
+        day.way().stream()
+            .map(Stretch::craft)
+            .filter(Objects::nonNull)
+            .flatMap(craft -> Stream.of(craft.picture(), craft.crew()));
+    Stream<String> others =
+        Stream.of(
+                Optional.of(day.picture().file()),
+                Optional.ofNullable(day.ink()).map(Picture::file),
+                Optional.ofNullable(day.veil()).map(Picture::file),
+                Optional.of(day.stamp().file()),
+                Optional.ofNullable(day.danger()).map(danger -> danger.dark().file()),
+                Optional.ofNullable(day.front()).map(Picture::file))
+            .flatMap(Optional::stream);
+    return Stream.concat(others, crafts);
   }
 
   /**
@@ -196,8 +211,10 @@ record VoyagePack(
       checkRide(which, day.rest().ride());
       if (day.left() != null) checkRide(which, day.left().ride());
       require(day.way() != null && !day.way().isEmpty(), which + " has no way");
-      day.way().forEach(stretch -> checkRide(which, stretch.ride()));
+      day.way().forEach(stretch -> checkStretch(which, stretch, hasPicture));
       require(day.docks() != null, which + " has no list of docks");
+      if (day.front() != null) checkPicture(which + "'s front", day.front(), hasPicture);
+      if (day.ground() != null) checkGround(which, day.ground());
       require(SCENES.contains(String.valueOf(day.scene())), which + " has no known scene");
       checkPlaces(which, day.places());
       if (day.danger() != null) {
@@ -262,6 +279,30 @@ record VoyagePack(
 
   private static void checkRide(String which, String ride) {
     require(ride == null || RIDES.contains(ride), which + " has an unknown ride");
+  }
+
+  private static void checkStretch(String which, Stretch stretch, Predicate<String> hasPicture) {
+    checkRide(which, stretch.ride());
+    require(stretch.pace() == null || stretch.pace() > 0, which + " has a walk without a pace");
+    Craft craft = stretch.craft();
+    if (craft == null) return;
+    require(CRAFTS.contains(String.valueOf(craft.kind())), which + " has an unknown craft");
+    require(stretch.ride() == null, which + " has a ride and a craft at once");
+    require(
+        isPicture(craft.picture(), hasPicture) && isPicture(craft.crew(), hasPicture),
+        which + "'s craft isn't there");
+  }
+
+  private static void checkGround(String which, List<List<Integer>> ground) {
+    for (int i = 0; i < ground.size(); i++) {
+      List<Integer> point = ground.get(i);
+      require(
+          point != null && point.size() == 2 && !point.contains(null),
+          which + "'s ground has a point without a place");
+      require(
+          i == 0 || ground.get(i - 1).getFirst() < point.getFirst(),
+          which + "'s ground doesn't go from left to right");
+    }
   }
 
   private static void checkPlaces(String which, Places places) {

@@ -1,6 +1,9 @@
-import type { Dock, Stretch } from '../../../data/voyage';
-import { CREW, SEA } from './rides';
-import { atShore, lastPart, planTrip } from './trip';
+import type { Craft, Dock, Stretch } from '../../../data/voyage';
+import { CREW, LAND, SEA, SNOW } from './rides';
+import { clearBy, lastPart, planTrip } from './trip';
+
+const balloon: Craft = { kind: 'balloon', url: 'balloon.webp', crewUrl: 'crew.webp' };
+const train: Craft = { ...balloon, kind: 'train' };
 
 const dock: Dock = { from: 790, to: 1278, shore: 'left' };
 const trips: [string, Stretch[], Dock[]][] = [
@@ -107,7 +110,7 @@ it('knows when the crew comes to the first dock', () => {
   const share = (name: string) => {
     const [, way, docks] = trips.find(([title]) => title === name)!;
     const trip = planTrip(way, docks);
-    const at = atShore(way, trip);
+    const at = clearBy(way, trip);
     const onAt = (t: number) => CREW.map((p) => trip.person(p, t * trip.length).on);
     return { at, before: onAt(at - 0.02), then: onAt(at) };
   };
@@ -126,5 +129,90 @@ it('knows when the crew comes to the first dock', () => {
   // On land all the way, or at sea to the end.
   expect(share('car to horses').at).toBe(1);
   const atSea: Stretch[] = [{ ride: 'boat', from: 0, to: 900 }];
-  expect(atShore(atSea, planTrip(atSea, []))).toBe(1);
+  expect(clearBy(atSea, planTrip(atSea, []))).toBe(1);
+});
+
+describe('a balloon or a train', () => {
+  const flight: Stretch[] = [
+    { ride: 'horses', from: 0, to: 1500 },
+    { ride: null, craft: balloon, from: 2000, to: 4700, pace: 180 },
+    { ride: 'boat', from: 5800, to: 7000, aboard: 5660 },
+  ];
+  const docks: Dock[] = [{ from: 5190, to: 5680, shore: 'left' }];
+  const journey: Stretch[] = [
+    { ride: null, from: 0, to: 0 },
+    { ride: null, craft: train, from: 1700, to: 3900, pace: 180 },
+    { ride: null, from: 5000, to: 5000, pace: 180 },
+  ];
+  const ground: [number, number][] = [
+    [800, LAND],
+    [1100, 702],
+    [4300, 702],
+    [4700, SNOW],
+  ];
+
+  it('flies up, on and down again, with all of them in it', () => {
+    const trip = planTrip(flight, docks);
+    const times = Array.from({ length: 400 }, (_, i) => (i / 399) * trip.length);
+    const inAir = times.filter((t) => trip.up(1, t) > 0);
+    expect(Math.max(...inAir.map((t) => trip.up(1, t)))).toBe(1);
+    for (const t of inAir) {
+      expect(CREW.map((p) => trip.person(p, t).on)).toEqual([1, 1, 1]);
+      expect(trip.moving(0, t) || trip.moving(2, t)).toBe(false);
+    }
+    expect(trip.up(1, 0)).toBe(0);
+    expect(trip.up(1, trip.length)).toBe(0);
+    expect(trip.rideAt(1, trip.length)).toBe(4700);
+    expect(trip.person(0, trip.length).on).toBe(2);
+  });
+
+  it.each([
+    ['balloon', flight, docks, undefined],
+    ['train', journey, [], ground],
+  ] as const)('never makes anyone jump: %s', (_, way, docks, points) => {
+    const trip = planTrip(way, docks, points && [...points]);
+    for (const i of CREW) {
+      let before = trip.person(i, 0);
+      for (let t = 0.02; t <= trip.length; t += 0.02) {
+        const now = trip.person(i, t);
+        expect(Math.abs(now.x - before.x), `${i} at ${t}`).toBeLessThan(14);
+        expect(Math.abs(now.y - before.y), `${i} at ${t}`).toBeLessThan(6);
+        before = now;
+      }
+    }
+  });
+
+  it('walks where the ground is said to be, and as usual without', () => {
+    const trip = planTrip(journey, [], ground);
+    const walk = Array.from({ length: 2000 }, (_, i) => trip.person(1, (i / 1999) * trip.length));
+    const yNear = (x: number) => walk.find((p) => p.step !== null && Math.abs(p.x - x) < 6)?.y;
+    expect(yNear(500)).toBe(LAND);
+    expect(yNear(950)).toBeCloseTo((LAND + 702) / 2, -0.5);
+    expect(yNear(1300)).toBe(702);
+    expect(yNear(4850)).toBe(SNOW);
+    expect(planTrip(journey, []).person(1, 1).y).toBe(LAND);
+  });
+
+  it('is out of a danger once it is up in the air, or on its way', () => {
+    for (const [way, i] of [
+      [flight, 1],
+      [journey, 1],
+    ] as const) {
+      const trip = planTrip(way, []);
+      const at = clearBy(way, trip) * trip.length;
+      expect(at).toBeLessThan(trip.length / 2);
+      expect(trip.moving(i, at)).toBe(true);
+    }
+    const trip = planTrip(flight, docks);
+    expect(trip.up(1, clearBy(flight, trip) * trip.length)).toBeGreaterThan(0.9);
+  });
+
+  it('has landed for a player who was not there yesterday', () => {
+    const way = lastPart([flight[0], flight[1], { ride: null, from: 5300, to: 5300 }]);
+    expect(way[0]).toEqual({ ...flight[1], from: 4700 });
+    const trip = planTrip(way, []);
+    expect(trip.up(0, 0.1)).toBe(0);
+    expect(trip.person(0, 0).on).toBe(0);
+    expect(trip.person(0, trip.length)).toMatchObject({ on: null, y: LAND });
+  });
 });
