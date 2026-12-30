@@ -81,7 +81,7 @@ describe('VoyageScreen', () => {
     expect(await screen.findByRole('button', { name: 'How the voyage works' })).toBeDisabled();
   });
 
-  it('opens the journal for a used day off only after how it works has been read', async () => {
+  it('opens the journal for a used day off once, after how it works has been read', async () => {
     const week = (await createTrialVoyageApi().voyage())!;
     renderApp('/voyage', {
       voyage: { voyage: () => Promise.resolve({ ...week, dayOffUsed: true }) },
@@ -96,7 +96,17 @@ describe('VoyageScreen', () => {
     // jsdom's dialog doesn't say so by itself.
     await user.click(within(page).getByRole('button', { name: 'Close' }));
     fireEvent(page, new Event('close'));
-    expect(await screen.findByRole('dialog', undefined, WAIT)).toHaveAccessibleName(/journal/i);
+    const journal = await screen.findByRole('dialog', undefined, WAIT);
+    expect(journal).toHaveAccessibleName(/journal/i);
+
+    await press(journal, 'Close the journal');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
+    await user.click(seal);
+    const again = screen.getByRole('dialog');
+    await user.click(within(again).getByRole('button', { name: 'Close' }));
+    fireEvent(again, new Event('close'));
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('starts a player’s voyage on day 1', async () => {
