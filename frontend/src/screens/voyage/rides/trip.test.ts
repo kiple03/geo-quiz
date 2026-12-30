@@ -1,6 +1,6 @@
 import type { Craft, Dock, Stretch } from '../../../data/voyage';
 import { CREW, LAND, RIDES, SEA, SNOW } from './rides';
-import { clearBy, lastPart, planTrip, restingAt } from './trip';
+import { awaited, clearBy, lastPart, planTrip, restingAt } from './trip';
 
 const balloon: Craft = { kind: 'balloon', url: 'balloon.webp', crewUrl: 'crew.webp' };
 const train: Craft = { ...balloon, kind: 'train' };
@@ -370,4 +370,18 @@ describe('a ride of a day of its own', () => {
     // Also for a player who wasn't there yesterday.
     check(planTrip(lastPart(way, 900), []));
   });
+});
+
+it('lets the view wait for the crew, and go along without a jolt or a way back', () => {
+  for (const ahead of [2, 40, 400]) {
+    let last = awaited(-ahead, ahead);
+    expect(last).toBe(0);
+    for (let far = -ahead + 1; far <= 300; far++) {
+      const now = awaited(far, ahead);
+      expect(now - last).toBeGreaterThanOrEqual(0);
+      expect(now - last).toBeLessThanOrEqual(1.0001);
+      last = now;
+    }
+    expect(last).toBe(300);
+  }
 });
