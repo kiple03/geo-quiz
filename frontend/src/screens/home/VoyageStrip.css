@@ -157,8 +157,3 @@
     font-size: 0.86rem;
   }
 }
-
-/* It ends in the danger, with its question mark. */
-.voyage-strip .storm-unknown {
-  left: calc((var(--from) + 300) * var(--px));
-}

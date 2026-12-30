@@ -83,36 +83,24 @@ describe.each(trips)('the trip %s', (_, way, docks) => {
 });
 
 describe('the last part of a trip, for a player who was not there yesterday', () => {
-  it('begins at sea when the ride there is long', () => {
-    const way = lastPart(
-      {
-        way: [
-          { ride: null, from: 12_470, to: 12_470 },
-          { ride: 'boat', from: 13_804, to: 14_990, aboard: 13_664 },
-        ],
-      },
-      13_000,
-    );
-    expect(way).toEqual([{ ride: 'boat', from: 13_890, to: 14_990, aboard: 13_664 }]);
+  const sail: Stretch[] = [
+    { ride: null, from: 12_470, to: 12_470 },
+    { ride: 'boat', from: 13_804, to: 14_990, aboard: 13_664 },
+  ];
+
+  it('begins where the view rests, so that nothing rushes past', () => {
+    expect(lastPart(sail, 13_100)).toEqual([{ ride: null, from: 13_100, to: 13_100 }, sail[1]]);
+    const ride: Stretch[] = [{ ride: 'camels', from: 400, to: 4900 }];
+    expect(lastPart(ride, 1900)).toEqual([{ ride: 'camels', from: 1900, to: 4900 }]);
   });
 
-  it('begins on foot between two rides', () => {
-    const way = lastPart(
-      {
-        way: [
-          { ride: 'sledge', from: 430, to: 590 },
-          { ride: 'boat', from: 2000, to: 2600, aboard: 1860 },
-        ],
-      },
-      900,
-    );
-    expect(way[0]).toEqual({ ride: null, from: 1500, to: 1500 });
-    expect(way[1].ride).toBe('boat');
+  it('is never shorter than a short ride', () => {
+    expect(lastPart(sail, 14_900)).toEqual([{ ...sail[1], from: 13_890 }]);
   });
 
   it('is all of a short trip', () => {
     const way: Stretch[] = [{ ride: 'camels', from: 400, to: 900 }];
-    expect(lastPart({ way }, 600)).toEqual(way);
+    expect(lastPart(way, 600)).toEqual(way);
   });
 });
 
@@ -218,15 +206,15 @@ describe('a balloon or a train', () => {
   });
 
   it('is seen from its start by a player who was not there yesterday', () => {
-    const way = lastPart({ way: flight }, 700);
+    const way = lastPart(flight, 700);
     expect(way).toEqual([{ ...flight[0], from: 700 }, ...flight.slice(1)]);
     const trip = planTrip(way, docks);
     expect(trip.person(0, 0).x).toBeCloseTo(700 + RIDES.horses.seats[0][0]);
     expect(trip.up(1, clearBy(way, trip) * trip.length)).toBeGreaterThan(0.9);
 
     // On foot, and never too late to be seen getting on.
-    expect(lastPart({ way: journey }, 600)[0]).toEqual({ ride: null, from: 600, to: 600 });
-    expect(lastPart({ way: journey }, 1690)[0]).toEqual({ ride: null, from: 1400, to: 1400 });
+    expect(lastPart(journey, 600)[0]).toEqual({ ride: null, from: 600, to: 600 });
+    expect(lastPart(journey, 1690)[0]).toEqual({ ride: null, from: 1400, to: 1400 });
   });
 
   it('goes for a forest that is walked through too', () => {
@@ -234,9 +222,7 @@ describe('a balloon or a train', () => {
       { ride: null, from: 0, to: 0 },
       { ride: null, from: 5000, to: 5000, pace: 150 },
     ];
-    const front = { url: 'trees.webp', from: 1500, width: 1300 };
-    expect(lastPart({ way, front }, 1900)).toEqual([{ ride: null, from: 1900, to: 1900 }, way[1]]);
-    expect(lastPart({ way }, 1900)[0].from).toBe(3900);
+    expect(lastPart(way, 1900)).toEqual([{ ride: null, from: 1900, to: 1900 }, way[1]]);
   });
 });
 
@@ -339,18 +325,18 @@ describe('a ride of a day of its own', () => {
   ])('shows all of the ride after a missed day: %s', (_, way) => {
     // Where the view rests, on either side of where they get on.
     for (const seen of [-1000, 900]) {
-      const seenWay = lastPart({ way }, seen);
+      const seenWay = lastPart(way, seen);
       expect(seenWay.slice(-(way.length - 1))).toEqual(way.slice(1));
       expect(planTrip(seenWay, []).person(0, 0).x).toBeLessThan(way[1].from);
     }
   });
 
-  it('has its usual last part the day after, when they only get off it', () => {
+  it('begins where the view rests the day after, when they only get off it', () => {
     const way: Stretch[] = [
       { ride: null, craft: craft('yaks'), from: 0, to: 0 },
       { ride: 'horses', from: 700, to: 4000 },
     ];
-    expect(lastPart({ way }, 600)).toEqual([{ ...way[1], from: 2900 }]);
+    expect(lastPart(way, 600)).toEqual([{ ride: null, from: 600, to: 600 }, way[1]]);
   });
 
   it('has a pack that keeps ahead of the crew and stops where it stays', () => {
@@ -373,6 +359,6 @@ describe('a ride of a day of its own', () => {
     // A storm has passed them before they have come far.
     expect(trip.packAt(1, 0, clearBy(way, trip) * trip.length).x).toBeLessThan(1500);
     // Also for a player who wasn't there yesterday.
-    check(planTrip(lastPart({ way }, 900), []));
+    check(planTrip(lastPart(way, 900), []));
   });
 });

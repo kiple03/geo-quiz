@@ -119,30 +119,21 @@ export const restingAt = ({ ride, craft, at }: Stop): Stretch[] => [
 export const joinsToday = ({ days, danger }: Pick<Voyage, 'days' | 'danger'>) =>
   !danger && days.at(-1)?.missed === true;
 
-/** So much of the way (px) a player sees who wasn't there yesterday. */
+/** So much of the way (px) a player sees at least who wasn't there yesterday. */
 const LAST_PART = 1100;
 /** At least this far (px) before a balloon, a train or the like, so that the crew is seen getting on. */
 const BEFORE_CRAFT = 300;
 
 /**
- * The last part of the way there: the crew is already at sea or on the road. With a balloon, a
- * train or another ride of the day's own, or a walk through the forest, it is all of that, from `seen` on, where the view rests: a
- * start further on, and the view would rush past it to get to the crew.
+ * The last part of the way there: the crew is already at sea or on the road. It is all of the way
+ * from `seen` on, where the view rests: from further on, the view would rush past the rest. A
+ * balloon, a train or another ride of the day's own is seen from before they get on.
  */
-export function lastPart(
-  { way, front }: Pick<VoyageArrival, 'way' | 'front'>,
-  seen: number,
-): Stretch[] {
-  const last = way[way.length - 1].to - LAST_PART;
+export function lastPart(way: readonly Stretch[], seen: number): Stretch[] {
   // Not one that they only get off, where the day before ended.
   const craft = way.find((stretch) => stretch.craft && stretch.to > stretch.from);
-  const begins = craft?.from ?? way.find((stretch) => stretch.pack)?.pack![0].from;
-  const from =
-    begins !== undefined
-      ? Math.min(last, seen, begins - BEFORE_CRAFT)
-      : front
-        ? Math.min(last, seen)
-        : last;
+  const begins = craft?.from ?? way.find((stretch) => stretch.pack)?.pack![0].from ?? Infinity;
+  const from = Math.min(seen, way[way.length - 1].to - LAST_PART, begins - BEFORE_CRAFT);
   const next = way.findIndex((stretch) => stretch.to > from);
   const rest = way.slice(next);
   // Between two rides they walk.
