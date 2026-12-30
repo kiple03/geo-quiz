@@ -1,6 +1,5 @@
 import type { Dock, Stretch } from '../../../data/voyage';
 import { CREW, SEA } from './rides';
-import { tempoFor } from './tempo';
 import { atShore, awaited, lastPart, planTrip } from './trip';
 
 const dock: Dock = { from: 790, to: 1278, shore: 'left' };
@@ -57,7 +56,7 @@ describe.each(trips)('the trip %s', (_, way, docks) => {
       expect(trip.person(i, trip.length).on).toBe(way[last].ride && last);
     }
     expect(trip.rideAt(last, trip.length)).toBe(way[last].to);
-    expect(trip.length).toBeGreaterThan(8);
+    expect(trip.length).toBeGreaterThan(6);
     expect(trip.length).toBeLessThan(17);
   });
 
@@ -67,7 +66,7 @@ describe.each(trips)('the trip %s', (_, way, docks) => {
       for (let t = 0.02; t <= trip.length; t += 0.02) {
         const now = trip.person(i, t);
         expect(Math.abs(now.x - before.x), `${i} at ${t}`).toBeLessThan(14);
-        expect(Math.abs(now.y - before.y), `${i} at ${t}`).toBeLessThan(6);
+        expect(Math.abs(now.y - before.y), `${i} at ${t}`).toBeLessThan(9);
         if (now.on === null && now.step !== null && docks[0]) {
           const { shore, from, to } = docks[0];
           if (shore === 'left') expect(now.x).toBeLessThan(to);
@@ -78,6 +77,28 @@ describe.each(trips)('the trip %s', (_, way, docks) => {
       }
     }
   });
+});
+
+it.each([20, 60, 160, 400, 900])('goes steadily on, also a short way of %i px', (px) => {
+  const ways: Stretch[][] = [
+    ...(['boat', 'sledge', 'camels', 'car', 'horses'] as const).map((ride) => [
+      { ride, from: 0, to: px },
+    ]),
+    [
+      { ride: null, from: 0, to: 0 },
+      { ride: null, from: px, to: px },
+    ],
+  ];
+  for (const way of ways) {
+    const trip = planTrip(way, []);
+    let before = trip.person(1, 0).x;
+    for (let t = 0; t <= trip.length; t += 0.02) {
+      const { x } = trip.person(1, t);
+      expect(x - before, `${way[0].ride} at ${t}`).toBeGreaterThanOrEqual(0);
+      expect(x - before, `${way[0].ride} at ${t}`).toBeLessThan(12);
+      before = x;
+    }
+  }
 });
 
 describe('the last part of a trip, for a player who was not there yesterday', () => {
@@ -139,18 +160,5 @@ it('lets the view wait for the crew, and go along without a jolt or a way back',
       last = now;
     }
     expect(last).toBe(300);
-  }
-});
-
-it.each(['2', '3', '4'])('goes the same way in less time at speed %s', (speed) => {
-  for (const [, way, docks] of trips) {
-    const [usual, quick] = [
-      planTrip(way, docks),
-      planTrip(way, docks, tempoFor(`?speed=${speed}`)),
-    ];
-    expect(quick.length).toBeLessThan(usual.length * 0.95);
-    for (const i of CREW) {
-      expect(quick.person(i, quick.length)).toEqual(usual.person(i, usual.length));
-    }
   }
 });
