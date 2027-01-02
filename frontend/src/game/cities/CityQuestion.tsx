@@ -3,7 +3,7 @@ import type { City, LonLat } from '../../data/cities';
 import { countryName, requireDataset, type GameData } from '../../data/load';
 import CountryFlag from '../../flags/CountryFlag';
 import { compassDirection } from '../../map/distance';
-import { PHONE_WORLD_STYLE, usePhoneWorld } from '../../map/phoneWorld';
+import { usePhoneStart } from '../../map/phoneWorld';
 import DegreeFrame from '../../ui/DegreeFrame';
 import { focusInPlace } from '../../ui/focusInPlace';
 import ScaleBar from '../../ui/ScaleBar';
@@ -46,7 +46,7 @@ function CityQuestion({ data, round, city, onGuess, onHint, onNext }: CityQuesti
   const last = guesses.at(-1);
   const [marker, setMarker] = useState<LonLat | null>(null);
   const { frame, inPlay } = useRegionOnMap(data, round.region);
-  const phoneWorld = usePhoneWorld(!frame);
+  const phoneStart = usePhoneStart(!frame);
 
   const guess = () => {
     if (!marker || answered) return;
@@ -128,11 +128,8 @@ function CityQuestion({ data, round, city, onGuess, onHint, onNext }: CityQuesti
           City {index + 1} of {cities.length}
         </p>
       </div>
-      <div
-        className={`map-click${phoneWorld ? ' map-click--world' : ''}`}
-        style={phoneWorld && PHONE_WORLD_STYLE}
-      >
-        <div className="game-prompt map-click-prompt">
+      <div className="map-click">
+        <div className="game-prompt map-click-prompt" data-over-map="top">
           <span className="map-click-verb">
             Find
             <span
@@ -172,7 +169,7 @@ function CityQuestion({ data, round, city, onGuess, onHint, onNext }: CityQuesti
         <DegreeFrame className="map-click-frame">
           <CityMap
             world={requireDataset(data, 'world')}
-            homeArea={frame ?? phoneWorld}
+            homeArea={frame ?? phoneStart}
             question={index}
             inPlay={inPlay}
             shownCountry={answered ? { id: city.country, found } : undefined}
@@ -193,12 +190,13 @@ function CityQuestion({ data, round, city, onGuess, onHint, onNext }: CityQuesti
         <p
           className="game-feedback map-click-feedback"
           role="status"
+          data-over-map="bottom"
           data-correct={last ? found : undefined}
         >
           {message}
         </p>
       </div>
-      <div className="round-next city-buttons">
+      <div className="round-next city-buttons" data-over-map="bottom">
         {rules.hint && !showCountry && guesses.length > 0 && (
           <button
             type="button"

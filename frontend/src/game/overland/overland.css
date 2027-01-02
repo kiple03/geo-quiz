@@ -473,8 +473,8 @@
 
   /* With its bars, outside its box. */
   .overland-game .fill-frame {
-    height: max(200px, 100svh - var(--header-height) - 285px);
-    margin: 20px 23px 17px;
+    height: max(200px, 100svh - var(--header-height) - 236px);
+    margin: 20px 11px 13px;
   }
 
   .overland-game .fill-frame .degree-frame-bars {

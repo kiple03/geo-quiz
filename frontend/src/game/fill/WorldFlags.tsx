@@ -12,8 +12,10 @@ export interface RegionFound {
 
 interface WorldFlagsProps extends FlagBoardProps {
   regions: readonly RegionFound[];
-  /** Typing on a phone: one slim row, where nothing is open. */
+  /** A phone: one slim row under the map, and the open region's flags under it. */
   slim?: boolean;
+  /** Typing on a phone: nothing is open, as the map needs the room. */
+  closed?: boolean;
 }
 
 /** Flags on a closed region's row, at most: CSS shows as many as fit. */
@@ -25,16 +27,21 @@ const NEWEST = 12;
  * unknown land for each country still hidden. Typing never opens or closes one, so nothing
  * moves.
  */
-function WorldFlags({ regions, slim = false, nameOf, onPoint }: WorldFlagsProps) {
+function WorldFlags({ regions, slim = false, closed = false, nameOf, onPoint }: WorldFlagsProps) {
   const id = useId();
   const [opened, setOpened] = useState<string | undefined>();
   // What was pressed with: not every browser says it on the click (Safari).
   const pressedWith = useRef('');
   return (
-    <FlagBoard className="fill-flags--world" nameOnTop={slim} nameOf={nameOf} onPoint={onPoint}>
+    <FlagBoard
+      className={`fill-flags--world${slim ? ' fill-flags--slim' : ''}`}
+      nameOnTop={slim}
+      nameOf={nameOf}
+      onPoint={onPoint}
+    >
       <ul className="fill-parts" aria-label="Found by region">
         {regions.map(({ name, label, found, total }) => {
-          const open = !slim && name === opened;
+          const open = !closed && name === opened;
           const newest = found.toReversed();
           return (
             <li key={name} className="fill-part">

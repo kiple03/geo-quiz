@@ -16,6 +16,7 @@ import { regionsFrame, regionsLabel } from './regions';
 import { centreFor } from './start/globeDrawing';
 import { typedCapitalIndex } from './typing/names';
 import { clipTyped } from './typing/typedKey';
+import { useTypingRoom } from './useTypingRoom';
 
 interface RoundQuestionProps {
   state: RoundState;
@@ -55,6 +56,7 @@ function RoundQuestion({
   // focused "Next" button, or is still inside the round:
   // focus the player moved elsewhere (e.g. to the header) is left alone.
   const roundRef = useRef<HTMLDivElement>(null);
+  const keyboard = useTypingRoom(roundRef);
   const questionIndex = state.current;
   useEffect(() => {
     const round = roundRef.current;
@@ -112,7 +114,11 @@ function RoundQuestion({
   };
 
   return (
-    <div className={mode.inset ? 'round round--inset' : 'round'} ref={roundRef} tabIndex={-1}>
+    <div
+      className={`round${mode.inset ? ' round--inset' : ''}${keyboard ? ' round--keyboard' : ''}`}
+      ref={roundRef}
+      tabIndex={-1}
+    >
       <div className="round-progress">
         <div className="round-scale">
           {/* One segment per question: answered ones show right/wrong, the current one
@@ -150,7 +156,7 @@ function RoundQuestion({
         onWaited={(from) => dispatch({ type: 'resume', leftAt: from, now: Date.now() })}
       />
       {/* Under the question, beside the map's feedback (game.css). */}
-      <div className="round-next">
+      <div className="round-next" data-over-map="bottom">
         {feedback && (
           <NextButton onClick={() => dispatch({ type: 'next', now: Date.now() })}>
             {isLast ? finishLabel : 'Next question'}

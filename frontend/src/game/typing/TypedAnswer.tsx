@@ -51,6 +51,7 @@ function TypedAnswer({ label, feedback, rightAnswer, onAnswer }: TypedAnswerProp
     <div className={`typed-answer typed-answer--${state}`}>
       <form
         className="typed-answer-form"
+        data-over-map="top"
         onSubmit={(event) => {
           event.preventDefault();
           answer();
@@ -88,7 +89,7 @@ function TypedAnswer({ label, feedback, rightAnswer, onAnswer }: TypedAnswerProp
           Answer
         </button>
       </form>
-      <div className="typed-answer-below">
+      <div className="typed-answer-below" data-over-map="top">
         {state === 'wrong' ? (
           // The feedback sentence says it for screen readers.
           <p className="typed-answer-fix" aria-hidden="true">

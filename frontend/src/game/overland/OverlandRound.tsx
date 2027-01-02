@@ -16,7 +16,7 @@ import { FlagImage } from '../../flags/CountryFlag';
 import DegreeFrame from '../../ui/DegreeFrame';
 import { nameIndex, newFillGame, playingMs, readClose, readTyped } from '../fill/fillGame';
 import { formatFillClock } from '../fill/fillSettings';
-import { useTypingRoom } from '../fill/useTypingRoom';
+import { useTypingRoom } from '../useTypingRoom';
 import { clipTyped, TYPED_MAX_LENGTH } from '../typing/typedKey';
 import { ignoreHeldEnter } from '../heldEnter';
 import { countOf, endJourney, reachedOf, type Journey } from './journey';

@@ -3,7 +3,14 @@ import countriesRaw from '../../public/data/countries.json?raw';
 import worldRaw from '../../public/data/world.topo.json?raw';
 import { parseCountries, parseWorld } from '../data/validate';
 import { getMapGeometry, projectBox } from './geometry';
-import { boundsToShow, PHONE_WORLD, resetLabelOf, usePhoneWorld } from './phoneWorld';
+import {
+  boundsToShow,
+  PHONE_START,
+  PHONE_WORLD,
+  resetLabelOf,
+  usePhoneStart,
+  usePhoneWorld,
+} from './phoneWorld';
 import { isSmallCountry } from './smallCountries';
 import { nearestX } from './wrap';
 
@@ -55,10 +62,13 @@ describe('The whole world on a phone', () => {
     }));
     expect(view(true)).toBe(PHONE_WORLD);
     expect(view(false)).toBeUndefined();
+    expect(renderHook(() => usePhoneStart(true)).result.current).toBe(PHONE_START);
+    expect(renderHook(() => usePhoneStart(false)).result.current).toBeUndefined();
   });
 
   it('still calls it the whole map', () => {
     expect(resetLabelOf(PHONE_WORLD)).toBe('Show the whole map');
+    expect(resetLabelOf(PHONE_START)).toBe('Back to where the map started');
     expect(resetLabelOf(undefined)).toBe('Show the whole map');
     expect(
       resetLabelOf([

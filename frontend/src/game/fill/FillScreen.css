@@ -647,13 +647,6 @@
     margin: 0;
   }
 
-  /* As high as what it starts on (map/phoneWorld.ts, which has the same width). */
-  @media (max-width: 560px) {
-    .fill-game--world.fill-game--playing:not(.fill-game--typing) .fill-frame {
-      height: calc(100vw / var(--world-ratio));
-    }
-  }
-
   /* The map edge to edge, no bars. */
   .fill-frame .degree-frame-bars {
     display: none;
@@ -975,7 +968,8 @@
 
 /*
  * Typing on a phone, upright or sideways: a slim row with each region's newest flag and count.
- * The map is small: fingers zoom it, the buttons would cover it.
+ * The map is small: fingers zoom it, the buttons would cover it. A narrow phone keeps that row
+ * with the keyboard closed, and a region opens under it.
  */
 @media (max-width: 760px), (max-height: 500px) {
   :root:has(.fill-game--typing) .app-header,
@@ -998,39 +992,54 @@
     overflow: visible;
   }
 
-  .fill-game--typing .fill-parts {
+  .fill-flags--slim .fill-parts {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 6px;
   }
 
-  .fill-game--typing .fill-part {
-    border: 0;
+  .fill-flags--slim .fill-part {
+    display: contents;
   }
 
-  .fill-game--typing .fill-part-row {
+  .fill-flags--slim .fill-flags-row {
+    grid-column: 1 / -1;
+    order: 1;
+    max-height: 5.5rem;
+    overflow-y: auto;
+  }
+
+  .fill-flags--slim .fill-part-name[aria-expanded='true'] {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  .fill-flags--slim .fill-part-row {
     height: auto;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template: auto 15px / auto minmax(0, 1fr);
     gap: 2px 5px;
     font-size: 0.66rem;
     line-height: 1.1;
   }
 
-  .fill-game--typing .fill-part-name {
+  .fill-flags--slim .fill-part-name {
     grid-column: 1 / -1;
+  }
+
+  .fill-game--typing .fill-part-name {
     pointer-events: none;
   }
 
-  .fill-game--typing .fill-part-arrow,
-  .fill-game--typing .fill-part-newest > :nth-child(n + 2) {
+  .fill-flags--slim .fill-part-arrow,
+  .fill-flags--slim .fill-part-newest > :nth-child(n + 2) {
     display: none;
   }
 
-  .fill-game--typing .fill-part-count {
+  .fill-flags--slim .fill-part-count {
     grid-column: 2;
   }
 
-  .fill-game--typing .fill-part-row .fill-count-wide {
+  .fill-flags--slim .fill-part-row .fill-count-wide {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1039,7 +1048,7 @@
     white-space: nowrap;
   }
 
-  .fill-game--typing .fill-part-row .fill-count-narrow {
+  .fill-flags--slim .fill-part-row .fill-count-narrow {
     display: inline;
   }
 }
@@ -1049,13 +1058,13 @@
     padding-inline: 4px;
   }
 
-  .fill-game--typing .fill-part-newest {
+  .fill-flags--slim .fill-part-newest {
     --flag-width: 16px;
     --flag-height: 12px;
     height: 12px;
   }
 
-  .fill-game--typing .fill-part-row {
+  .fill-flags--slim .fill-part-row {
     gap: 2px 3px;
     font-size: 0.62rem;
   }
@@ -1090,4 +1099,137 @@
 
 .fill-save:empty {
   display: none;
+}
+
+/*
+ * Playing on a phone with the keyboard closed (ADR 0087): one line with the field, the count and
+ * the clock, and the map takes all the height that is left. Overland has rows of its own.
+ */
+@media (max-width: 560px) {
+  :root:has(.fill-game--playing) {
+    --header-height: 0px;
+  }
+
+  :root:has(.fill-game--playing) .app-header {
+    display: none;
+  }
+
+  .fill-game--playing:not(.fill-game--typing, .overland-game) {
+    box-sizing: border-box;
+    min-height: calc(100svh - var(--header-height));
+    grid-template-rows: auto auto auto minmax(12rem, 1fr) auto auto;
+    grid-template-areas:
+      'head head'
+      'field score'
+      'message message'
+      'map map'
+      'regions regions'
+      'actions actions';
+    padding-bottom: var(--space-2, 8px);
+
+    .fill-head {
+      margin-top: 6px;
+    }
+
+    /* The map shows it. */
+    .fill-area {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .fill-form {
+      margin: 6px 0 0 12px;
+    }
+
+    .fill-field {
+      height: 44px;
+    }
+
+    .fill-score {
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      margin: 6px 12px 0 0.6rem;
+    }
+
+    .fill-count-n {
+      font-size: 1.3rem;
+    }
+
+    .fill-count-of {
+      margin: 0;
+      font-size: 0.7rem;
+    }
+
+    .fill-clock {
+      font-size: 1rem;
+    }
+
+    .fill-message {
+      min-height: 24px;
+      margin-block: 0;
+      line-height: 24px;
+    }
+
+    .fill-frame {
+      height: auto;
+    }
+
+    .fill-flags {
+      margin-block: 6px;
+    }
+
+    /* The row is a tap target of its own. */
+    .fill-flags--slim .fill-part-row {
+      font-size: 0.7rem;
+      padding-block: 4px;
+    }
+
+    /* A region's: one line of what was found, which a finger drags on. The rest is the count. */
+    .fill-flags--region {
+      .fill-flags-head {
+        margin: 0 0 6px;
+      }
+
+      :is(.fill-flags-row, .fill-found-names) {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        height: 22px;
+        overflow: auto hidden;
+        white-space: nowrap;
+      }
+
+      .fill-flag,
+      .fill-found-names li {
+        flex: none;
+      }
+
+      .fill-flags-none + :is(.fill-flags-row, .fill-found-names),
+      .fill-flags-head ~ .fill-flags-head,
+      .fill-flags-head ~ .fill-flags-head + .fill-flags-row {
+        display: none;
+      }
+
+      .fill-flags-none {
+        height: 22px;
+      }
+    }
+
+    .fill-actions {
+      min-height: 0;
+      margin-block: 0;
+      padding-top: 0;
+    }
+
+    .zoom-buttons {
+      flex-direction: row;
+      right: var(--space-2);
+      left: auto;
+      transform: none;
+    }
+  }
 }

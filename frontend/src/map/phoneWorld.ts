@@ -7,7 +7,7 @@ import { nearestBounds } from './wrap';
 const PHONE = '(max-width: 560px)';
 
 /**
- * What a round of the whole world starts on on a phone (ADR 0081): all 197 countries, from the
+ * The whole world on a phone (ADR 0081), for Fill the map: all 197 countries, from the
  * west coast of the US to the dot of Kiribati, with hardly any of Antarctica, so the land is
  * larger. Most of Alaska and some territories are beside it.
  */
@@ -18,12 +18,26 @@ export const PHONE_WORLD: GeoBox = [
 
 const [[left, top], [right, bottom]] = projectBox(PHONE_WORLD);
 
+/**
+ * Where a round of questions about the whole world starts on a phone (ADR 0087), whose map is as
+ * high as the screen: Europe, Africa and the near half of Asia, with the land some three times as
+ * wide as on `PHONE_WORLD`. The rest is a drag away. The height decides how close it is.
+ */
+export const PHONE_START: GeoBox = [
+  [-12, -50],
+  [52, 76],
+];
+
 /** For the map's frame: as high as that view is. */
 export const PHONE_WORLD_STYLE = {
   '--world-ratio': ((right - left) / (bottom - top)).toFixed(3),
 } as CSSProperties;
 
-/** That view, on a phone and for a round of the whole world's countries; else undefined. */
+/** `PHONE_START`, on a phone and for a round of the whole world; else undefined. */
+export const usePhoneStart = (wholeWorld: boolean): GeoBox | undefined =>
+  useNarrow(PHONE) && wholeWorld ? PHONE_START : undefined;
+
+/** `PHONE_WORLD`, on a phone and for a round of the whole world's countries; else undefined. */
 export const usePhoneWorld = (wholeWorld: boolean): GeoBox | undefined =>
   useNarrow(PHONE) && wholeWorld ? PHONE_WORLD : undefined;
 
@@ -41,5 +55,7 @@ export function boundsToShow(bounds: MapBounds, homeArea: GeoBox | undefined): M
 }
 
 /** The label of the button back to what a map starts on. */
-export const resetLabelOf = (homeArea: GeoBox | undefined) =>
-  homeArea && homeArea !== PHONE_WORLD ? 'Show the whole region' : 'Show the whole map';
+export function resetLabelOf(homeArea: GeoBox | undefined): string {
+  if (homeArea === PHONE_START) return 'Back to where the map started';
+  return homeArea && homeArea !== PHONE_WORLD ? 'Show the whole region' : 'Show the whole map';
+}

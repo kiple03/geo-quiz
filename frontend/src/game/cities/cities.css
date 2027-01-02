@@ -167,9 +167,13 @@
   height: 0.9em;
 }
 
-/* The whole world on a phone (MapClickPlay.css): two short lines at most. */
-.city-round {
-  --feedback-room: 1.6rem;
+/* On a phone's card over the map (MapClickPlay.css) the line comes with the country. */
+@media (max-width: 560px) {
+  .city-country-line:not(:has(.city-where)) {
+    min-height: 0;
+    height: 0;
+    overflow: hidden;
+  }
 }
 
 .city-buttons {

@@ -2,6 +2,7 @@ import { select } from 'd3-selection';
 import 'd3-transition'; // adds selection.transition(), used for animated zooms
 import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import { cardsOverMap, coveredBy, NOTHING_COVERED, type Covered } from './covered';
 import { MAP_WIDTH, type MapBounds, type MapGeometry } from './geometry';
 import { nearestBounds, nearestX, shiftToFirstCopy, shiftTowards } from './wrap';
 import { motionEnabled } from '../settings/motion';
@@ -134,6 +135,8 @@ export interface MapZoomOptions {
    * zoom out to the whole world.
    */
   home: MapBounds;
+  /** The home view is only a part of what is asked about: see `nextQuestionView`. */
+  roams?: boolean;
   /** Called on every change (including each animation frame) and on resize. */
   onZoom?: (view: MapView) => void;
   /** Called when a gesture or an animation starts (a wheel turn counts as one gesture). */
@@ -180,6 +183,23 @@ function padded([[x0, y0], [x1, y1]]: MapBounds): MapBounds {
   ];
 }
 
+/** What of the visible extent is clear of the cards over the map (ADR 0087). */
+function freeExtent(
+  extent: RefObject<MapBounds>,
+  covered: RefObject<Covered>,
+  pixelsPerUnit: RefObject<number>,
+): MapBounds {
+  const [[left, top], [right, bottom]] = extent.current;
+  const px = pixelsPerUnit.current || 1;
+  // Cards over nearly all of it (very large text on a small screen): nothing to keep clear of.
+  if ((covered.current.top + covered.current.bottom) / px > (bottom - top) * 0.8)
+    return extent.current;
+  return [
+    [left, top + covered.current.top / px],
+    [right, bottom - covered.current.bottom / px],
+  ];
+}
+
 /** Room kept round bounds brought into view by `nudge`, as a share of the view. */
 const NUDGE_MARGIN = 0.08;
 
@@ -195,31 +215,30 @@ export function nudgeBy(from: number, to: number, low: number, high: number): nu
   return 0;
 }
 
-/** The view at zoom `k`, with map point `[x, y]` in the middle of the viewBox. */
-function centeredOn([x, y]: [number, number], k: number, width: number, height: number) {
-  return zoomIdentity
-    .translate(width / 2, height / 2)
+const middleOf = ([[left, top], [right, bottom]]: MapBounds): [number, number] => [
+  (left + right) / 2,
+  (top + bottom) / 2,
+];
+
+/** The view at zoom `k`, with map point `[x, y]` in the middle of `extent`. */
+const centeredOn = ([x, y]: [number, number], k: number, extent: MapBounds) =>
+  zoomIdentity
+    .translate(...middleOf(extent))
     .scale(k)
     .translate(-x, -y);
-}
 
 /**
  * The view that fits `bounds` into the visible `extent` (as large as they fit, centered).
  * Not yet clamped to the zoom and pan limits.
  */
-function viewOf(
-  bounds: MapBounds,
-  extent: MapBounds,
-  width: number,
-  height: number,
-): ZoomTransform {
+function viewOf(bounds: MapBounds, extent: MapBounds): ZoomTransform {
   const [[x0, y0], [x1, y1]] = bounds;
   const [[left, top], [right, bottom]] = extent;
   const k = Math.min(
     (right - left) / Math.max(x1 - x0, 1e-9),
     (bottom - top) / Math.max(y1 - y0, 1e-9),
   );
-  return centeredOn([(x0 + x1) / 2, (y0 + y1) / 2], k, width, height);
+  return centeredOn(middleOf(bounds), k, extent);
 }
 
 /**
@@ -260,57 +279,47 @@ export function keepWheel(svg: SVGSVGElement, enabled: () => boolean = () => tru
  * `view` within the zoom and pan limits. zoom.transform() skips the limits that
  * gestures get, so views set from code go through this.
  */
-function clampView(
-  behavior: Behavior,
-  view: ZoomTransform,
-  extent: MapBounds,
-  width: number,
-  height: number,
-): ZoomTransform {
+function clampView(behavior: Behavior, view: ZoomTransform, extent: MapBounds): ZoomTransform {
   const [min, max] = behavior.scaleExtent();
   const k = Math.min(max, Math.max(min, view.k));
   // Keeps the middle of the view in the middle when the zoom is clamped.
-  const middle = view.invert([width / 2, height / 2]);
-  return behavior.constrain()(
-    centeredOn(middle, k, width, height),
-    extent,
-    behavior.translateExtent(),
-  );
+  const middle = view.invert(middleOf(extent));
+  return behavior.constrain()(centeredOn(middle, k, extent), extent, behavior.translateExtent());
 }
 
 /**
  * The view for the next question, from the one the last question ended on (ADR 0062): zoomed
  * out to at most `NEXT_QUESTION_ZOOM` times the home view, round the same place. It depends
  * only on where the player was looking, so it never tells where the next country is.
+ * `roams`: the home view is only a part of the world that is asked about (ADR 0087), so the
+ * map stays where the player had dragged it to.
  */
 export function nextQuestionView(
   last: ZoomTransform,
   home: ZoomTransform,
   extent: MapBounds,
-  width: number,
-  height: number,
   around = MAP_WIDTH,
+  roams = false,
 ): ZoomTransform {
-  if (last.k <= home.k) return home;
-  const k = Math.min(last.k, home.k * NEXT_QUESTION_ZOOM);
+  if (last.k <= home.k && !roams) return home;
+  const k = Math.max(home.k, Math.min(last.k, home.k * NEXT_QUESTION_ZOOM));
   const [topLeft, bottomRight] = extent;
   const [left, top] = home.invert(topLeft);
   const [right, bottom] = home.invert(bottomRight);
-  const [lastX, lastY] = last.invert([width / 2, height / 2]);
+  const [lastX, lastY] = last.invert(middleOf(extent));
   const x = nearestX(lastX, (left + right) / 2, around);
   // Within what the home view shows, so a region stays in view. The whole world has no sides.
   const halfWidth = (right - left) * (home.k / k) * 0.5;
   const halfHeight = (bottom - top) * (home.k / k) * 0.5;
   const within = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
-  const goesRound = right - left >= around - 1;
+  const goesRound = roams || right - left >= around - 1;
   return centeredOn(
     [
       goesRound ? x : within(x, left + halfWidth, right - halfWidth),
       within(lastY, top + halfHeight, bottom - halfHeight),
     ],
     k,
-    width,
-    height,
+    extent,
   );
 }
 
@@ -345,6 +354,7 @@ export function useMapZoom(
     fixed = false,
     initialView,
     home,
+    roams = false,
     onZoom,
     onZoomStart,
     onZoomEnd,
@@ -367,6 +377,12 @@ export function useMapZoom(
     [width, height],
   ]);
   const homeViewRef = useRef<ZoomTransform>(zoomIdentity);
+  const coveredRef = useRef(NOTHING_COVERED);
+  // What was last brought into view, until the map is moved again: a frame of a new shape (a
+  // phone's keyboard opens) keeps it in view.
+  const revealedRef = useRef<MapBounds | null>(null);
+  const revealAgainRef = useRef<() => void>(undefined);
+  const measureNowRef = useRef<() => void>(undefined);
   // A ref, so a new array with the same bounds does not set up the zoom again.
   const homeRef = useRef(home);
   // Declared before the setup effect below, so it runs first.
@@ -384,13 +400,19 @@ export function useMapZoom(
     const layer = layerRef.current;
     if (!svg || !layer) return;
 
-    const behavior = zoom<SVGSVGElement, unknown>()
+    const behavior = zoom<SVGSVGElement, unknown>();
+    const within = behavior.constrain();
+    behavior
       .extent(() => extentRef.current)
       // No end sideways: the map goes round (ADR 0043).
       .translateExtent([
         [-Infinity, 0],
         [Infinity, height],
       ])
+      // Its ends may be dragged as far as the cards over the map, never to stay under them.
+      .constrain((view, _, ends) =>
+        within(view, freeExtent(extentRef, coveredRef, pixelsPerUnitRef), ends),
+      )
       .scaleExtent([1, MAX_ZOOM])
       .clickDistance(CLICK_DISTANCE)
       .tapDistance(TAP_DISTANCE)
@@ -417,7 +439,10 @@ export function useMapZoom(
           report(shown);
         },
       )
-      .on('start.report', () => onZoomStartRef.current?.())
+      .on('start.report', ({ sourceEvent }: { sourceEvent: Event | null }) => {
+        if (sourceEvent) revealedRef.current = null;
+        onZoomStartRef.current?.();
+      })
       .on('end.cursor', () => svg.removeAttribute(PANNING_ATTRIBUTE))
       .on('end.report', () => onZoomEndRef.current?.());
 
@@ -436,12 +461,23 @@ export function useMapZoom(
         deepest: transform.k >= behavior.scaleExtent()[1] * 0.999,
       });
 
+    // Alaska in its box is under no card.
+    const cards = fixed ? [] : cardsOverMap();
+    const measureCards = () => {
+      if (cards.length === 0) return;
+      coveredRef.current = coveredBy(cards, svg.getBoundingClientRect());
+      // The zoom buttons stand above the card at the map's foot (WorldMap.css).
+      svg.parentElement?.style.setProperty('--covered', `${coveredRef.current.bottom}px`);
+    };
     // The SVG keeps its aspect ratio ("meet"), so the smaller of the two scales applies.
+    let size = { width: 0, height: 0 };
     const measure = () => {
       const { width: w, height: h } = svg.getBoundingClientRect();
+      size = { width: w, height: h };
       const pixelsPerUnit = Math.min(w / width, h / height) || 0;
       pixelsPerUnitRef.current = pixelsPerUnit;
       extentRef.current = visibleExtent({ width: w, height: h }, width, height);
+      measureCards();
       const [[left], [right]] = extentRef.current;
       if (around === Infinity) {
         // It has edges: no further than what shows zoomed all the way out.
@@ -451,15 +487,15 @@ export function useMapZoom(
         // Never more than one world across: no country is in view twice (ADR 0043).
         behavior.scaleExtent([(right - left) / width, maxZoomFor(pixelsPerUnit)]);
       }
-      homeViewRef.current = clampView(
-        behavior,
-        viewOf(homeRef.current, extentRef.current, width, height),
-        extentRef.current,
-        width,
-        height,
-      );
+      const free = freeExtent(extentRef, coveredRef, pixelsPerUnitRef);
+      homeViewRef.current = clampView(behavior, viewOf(homeRef.current, free), free);
     };
     measure();
+    measureNowRef.current = () => {
+      const { width: w, height: h } = svg.getBoundingClientRect();
+      if (w === size.width && h === size.height) measureCards();
+      else measure();
+    };
 
     const selection = select(svg);
     // No double-click zoom: its first click would already have answered the question.
@@ -472,7 +508,11 @@ export function useMapZoom(
     behavior.transform(
       selection,
       returnFromRef.current
-        ? clampView(behavior, returnFromRef.current, extentRef.current, width, height)
+        ? clampView(
+            behavior,
+            returnFromRef.current,
+            freeExtent(extentRef, coveredRef, pixelsPerUnitRef),
+          )
         : homeViewRef.current,
     );
     behaviorRef.current = behavior;
@@ -486,21 +526,29 @@ export function useMapZoom(
             // A frame of a new shape (the window, a phone turned round): the home view is
             // fitted to it again; a view the player chose only stays within its limits.
             const view = pendingRef.current ?? zoomTransform(svg);
-            const next = sameView(view, oldHome, around)
-              ? homeViewRef.current
-              : clampView(behavior, view, extentRef.current, width, height);
+            const next =
+              // With a country to keep in view, as close as it was: the keyboard goes again.
+              !revealedRef.current && sameView(view, oldHome, around)
+                ? homeViewRef.current
+                : clampView(behavior, view, freeExtent(extentRef, coveredRef, pixelsPerUnitRef));
             if (!sameView(view, next, around)) {
               selection.interrupt();
               pendingRef.current = null;
               behavior.transform(selection, next);
             }
             report(onFirstCopy(zoomTransform(svg)));
+            revealAgainRef.current?.();
           })
         : null;
     observer?.observe(svg);
+    // A card that comes or goes moves nothing by itself; the next move keeps clear of it.
+    const cardObserver =
+      observer && cards.length > 0 ? new ResizeObserver(() => measureCards()) : null;
+    for (const card of cards) cardObserver?.observe(card);
 
     return () => {
       observer?.disconnect();
+      cardObserver?.disconnect();
       letWheelGo();
       selection.interrupt().on('.zoom', null);
       behaviorRef.current = null;
@@ -508,6 +556,7 @@ export function useMapZoom(
   }, [svgRef, layerRef, mapKey, width, height, around, fixed]);
 
   const controls = useMemo((): MapZoomControls => {
+    const free = () => freeExtent(extentRef, coveredRef, pixelsPerUnitRef);
     /** Moves to the view `next` computes from the current one, animated if allowed. */
     const moveTo = (
       next: (current: ZoomTransform) => ZoomTransform | null,
@@ -516,12 +565,15 @@ export function useMapZoom(
       const svg = svgRef.current;
       const behavior = behaviorRef.current;
       if (!svg || !behavior || fixed) return;
+      revealedRef.current = null;
+      // A card, or another size, may have come with what is to be brought into view.
+      measureNowRef.current?.();
       // Start from where a running animation is going, so pressing + three times
       // quickly zooms 2 × 2 × 2, not by whatever the animation had reached.
       const target = next(pendingRef.current ?? zoomTransform(svg));
       if (!target) return;
       const constrained = nearestView(
-        clampView(behavior, target, extentRef.current, width, height),
+        clampView(behavior, target, free()),
         zoomTransform(svg),
         around,
       );
@@ -550,7 +602,24 @@ export function useMapZoom(
 
     /** Zooms by `factor`, keeping the middle of the map where it is (moveTo clamps). */
     const zoomBy = (factor: number) =>
-      moveTo((t) => centeredOn(t.invert([width / 2, height / 2]), t.k * factor, width, height));
+      moveTo((t) => centeredOn(t.invert(middleOf(free())), t.k * factor, free()));
+
+    const reveal = (bounds: MapBounds) => {
+      moveTo((t) => {
+        const [middle] = t.invert(middleOf(free()));
+        const [[x0, y0], [x1, y1]] = nearestBounds(bounds, middle, around);
+        const [topLeft, bottomRight] = free();
+        const [left, top] = t.invert(topLeft);
+        const [right, bottom] = t.invert(bottomRight);
+        if (x0 >= left && y0 >= top && x1 <= right && y1 <= bottom) return null;
+
+        const fitted = viewOf(padded(bounds), free());
+        // Never zoom in: keep the current zoom if the bounds fit at it.
+        if (fitted.k <= t.k) return fitted;
+        return centeredOn([(x0 + x1) / 2, (y0 + y1) / 2], t.k, free());
+      });
+      revealedRef.current = bounds;
+    };
 
     return {
       zoomIn: () => zoomBy(BUTTON_ZOOM_STEP),
@@ -560,54 +629,44 @@ export function useMapZoom(
           // The home may have changed since it was measured.
           homeViewRef.current = clampView(
             behaviorRef.current!,
-            viewOf(homeRef.current, extentRef.current, width, height),
-            extentRef.current,
-            width,
-            height,
+            viewOf(homeRef.current, free()),
+            free(),
           );
           return homeViewRef.current;
         }),
       nextQuestion: () =>
         moveTo(
-          (t) => nextQuestionView(t, homeViewRef.current, extentRef.current, width, height, around),
+          (t) => nextQuestionView(t, homeViewRef.current, free(), around, roams),
           NEXT_QUESTION_MS,
         ),
-      reveal: (bounds) =>
-        moveTo((t) => {
-          const [middle] = t.invert([width / 2, height / 2]);
-          const [[x0, y0], [x1, y1]] = nearestBounds(bounds, middle, around);
-          const [topLeft, bottomRight] = extentRef.current;
-          const [left, top] = t.invert(topLeft);
-          const [right, bottom] = t.invert(bottomRight);
-          if (x0 >= left && y0 >= top && x1 <= right && y1 <= bottom) return null;
-
-          const fitted = viewOf(padded(bounds), extentRef.current, width, height);
-          // Never zoom in: keep the current zoom if the bounds fit at it.
-          if (fitted.k <= t.k) return fitted;
-          return centeredOn([(x0 + x1) / 2, (y0 + y1) / 2], t.k, width, height);
-        }),
+      reveal,
       nudge: (bounds) =>
         moveTo((t) => {
-          const [middleX, middleY] = t.invert([width / 2, height / 2]);
+          const [middleX, middleY] = t.invert(middleOf(free()));
           const [[x0, y0], [x1, y1]] = nearestBounds(bounds, middleX, around);
-          const [topLeft, bottomRight] = extentRef.current;
+          const [topLeft, bottomRight] = free();
           const [left, top] = t.invert(topLeft);
           const [right, bottom] = t.invert(bottomRight);
           const dx = nudgeBy(x0, x1, left, right);
           const dy = nudgeBy(y0, y1, top, bottom);
           if (dx === 0 && dy === 0) return null;
-          return centeredOn([middleX + dx, middleY + dy], t.k, width, height);
+          return centeredOn([middleX + dx, middleY + dy], t.k, free());
         }),
       zoomTo: (bounds, pxPerUnit) =>
         moveTo((t) => {
-          const [[x0, y0], [x1, y1]] = bounds;
-          const fitted = viewOf(padded(bounds), extentRef.current, width, height);
+          const fitted = viewOf(padded(bounds), free());
           const wanted = Math.min(fitted.k, pxPerUnit / (pixelsPerUnitRef.current || 1));
           const k = Math.max(t.k * MIN_CLOSER_LOOK, wanted);
-          return centeredOn([(x0 + x1) / 2, (y0 + y1) / 2], k, width, height);
+          return centeredOn(middleOf(bounds), k, free());
         }),
     };
-  }, [svgRef, mapKey, width, height, around, fixed]);
+  }, [svgRef, mapKey, around, fixed, roams]);
+
+  useLayoutEffect(() => {
+    revealAgainRef.current = () => {
+      if (revealedRef.current) controls.reveal(revealedRef.current);
+    };
+  }, [controls]);
 
   // After the map has been drawn where the last question left it: zoom out (ADR 0062).
   useEffect(() => {

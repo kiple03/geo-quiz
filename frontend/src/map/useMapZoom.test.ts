@@ -41,8 +41,8 @@ describe('the view for the next question (ADR 0062)', () => {
   ];
   const at = (x: number, y: number, k: number) =>
     zoomIdentity.translate(500, 250).scale(k).translate(-x, -y);
-  const next = (last: typeof zoomIdentity, home: typeof zoomIdentity) => {
-    const view = nextQuestionView(last, home, FRAME, 1000, 500);
+  const next = (last: typeof zoomIdentity, home: typeof zoomIdentity, roams = false) => {
+    const view = nextQuestionView(last, home, FRAME, 1000, roams);
     const [x, y] = view.invert([500, 250]);
     return { x, y, k: view.k };
   };
@@ -67,6 +67,14 @@ describe('the view for the next question (ADR 0062)', () => {
     expect(y).toBeCloseTo(137.5 + 250 / 6);
   });
 
+  it('stays where the player dragged a map that starts on a part of the world', () => {
+    const home = at(300, 200, 4);
+    expect(next(at(700, 260, 4), home, true)).toEqual({ x: 700, y: 200, k: 4 });
+    expect(next(at(700, 200, 20), home, true)).toEqual({ x: 700, y: 200, k: 6 });
+    // Zoomed out to look round: as close as at the start, but there.
+    expect(next(at(700, 200, 1), home, true)).toEqual({ x: 700, y: 200, k: 4 });
+  });
+
   it("finds the region on whichever copy of the map it's on", () => {
     expect(next(at(1310, 200, 20), at(300, 200, 4)).x).toBeCloseTo(310);
   });
@@ -84,7 +92,7 @@ describe('a map whose frame changes shape', () => {
 
   /** A map of 1000 by 500 units on the region, in a frame the test can reshape. */
   function renderMap() {
-    let box = { width: 1000, height: 500 };
+    let box = new DOMRect(0, 0, 1000, 500);
     let resized = () => {};
     vi.stubGlobal(
       'ResizeObserver',
@@ -98,7 +106,7 @@ describe('a map whose frame changes shape', () => {
     );
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const layer = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'g'));
-    svg.getBoundingClientRect = () => box as DOMRect;
+    svg.getBoundingClientRect = () => box;
     const { result } = renderHook(() =>
       useMapZoom({ current: svg }, { current: layer }, MAP_OPTIONS),
     );
@@ -110,8 +118,12 @@ describe('a map whose frame changes shape', () => {
       /** The x of the drawn layer's transform. */
       drawnAt: () => Number(/translate\((-?[\d.]+)/.exec(layer.getAttribute('transform')!)![1]),
       reshape: (width: number, height: number) => {
-        box = { width, height };
+        box = new DOMRect(0, 0, width, height);
         resized();
+      },
+      /** Another size that the observer hasn't told about yet. */
+      resizeUnseen: (width: number, height: number) => {
+        box = new DOMRect(0, 0, width, height);
       },
     };
   }
@@ -136,6 +148,50 @@ describe('a map whose frame changes shape', () => {
     expect(map.view().k).toBeCloseTo(20);
     map.controls.reset();
     expect(map.view().k).toBeCloseTo(10);
+  });
+
+  it('keeps what was brought into view there, as close as it was', () => {
+    const map = renderMap();
+    map.controls.reveal([
+      [480, 285],
+      [490, 295],
+    ]);
+    // Lower, as over a phone's keyboard, and wide enough for the same scale.
+    map.reshape(1000, 250);
+    map.reshape(1000, 500);
+    expect(map.view().k).toBeCloseTo(5);
+    map.controls.reset();
+    map.reshape(500, 500);
+    expect(map.view().k).toBeCloseTo(10);
+  });
+
+  it('brings something into view at the size the frame has by then', () => {
+    const map = renderMap();
+    map.reshape(1000, 200);
+    map.resizeUnseen(500, 500);
+    // 200 units wide, 300 with the space around it, of the 1000 that the frame shows at zoom 1.
+    map.controls.reveal([
+      [500, 250],
+      [700, 270],
+    ]);
+    expect(map.view().k).toBeCloseTo(1000 / 300);
+  });
+
+  it('keeps clear of the cards over it', () => {
+    const card = document.body.appendChild(document.createElement('p'));
+    card.dataset.overMap = 'top';
+    card.getBoundingClientRect = () => new DOMRect(10, 0, 980, 100);
+    const map = renderMap();
+    // 100 by 100 units in the 400 px that are left, its middle at 300 px.
+    expect(map.view().k).toBeCloseTo(4);
+    expect(map.view().apply([450, 250])[1]).toBeCloseTo(300);
+    // In the frame, but under the card.
+    map.controls.reveal([
+      [445, 180],
+      [455, 190],
+    ]);
+    expect(map.view().applyY(180)).toBeGreaterThan(100);
+    card.remove();
   });
 
   it('never shows more than one world across', () => {

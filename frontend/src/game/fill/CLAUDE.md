@@ -11,4 +11,5 @@ A game of its own, not a mode (`OwnGame` in `game/games.ts`): no `RoundView`, an
 - `FillMap` is built from `WorldMap`'s parts on purpose, and stays a component of its own.
 - The game is kept in the tab in a slot of its own (`keptGame.ts`), not `pendingRound`.
 - There is a leaderboard per region and map, but none for counties and states; link to one with `fillBoardLink`.
-- `FillScreen.css` has layouts for phones upright and sideways: check both.
+- `FillScreen.css` has layouts for phones upright and sideways, each with the keyboard open and closed: check all.
+  Overland shares its classes.

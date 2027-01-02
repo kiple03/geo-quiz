@@ -65,6 +65,9 @@
 
 ## Layout
 
+- On a phone (up to 560 px wide) a map round is the map, with the question and the answer on cards over it and no site
+  header (ADR 0087, `MapClickPlay.css`; Find the city and the voyage's map questions too). Go by width, never
+  `orientation`: an open keyboard may leave the page wider than high. What is left above it: `useTypingRoom`.
 - A round fits on one screen (ADR 0036): the map has the `1fr` row, everything else has reserved heights, so nothing
   moves while answering. Check a change at 375×640 and 1280×650 (a phone's and a laptop's screen with the
   browser's bars).

@@ -23,8 +23,12 @@ change in a browser, dragging and zooming, at a phone's size too.
 - `useMapZoom` fits views to all of the frame, and the map fills its container.
 - The first question starts on the region's view, and the next ones zoom out from where the last ended to at most 1.5
   times it (`nextQuestionView`, ADR 0062): a view must never depend on what is asked.
-- A round of the whole world's countries starts on `PHONE_WORLD` on a phone (`phoneWorld.ts`, ADR 0081), whose frame is
-  just as high. It stays the same for every question, and has all 197 countries in it.
+- On a phone a round about the whole world starts on `PHONE_START` (`phoneWorld.ts`, ADR 0087), a part of it: the next
+  question stays where the player dragged the map to (`roams`), never where the asked place is. Fill the map has
+  `PHONE_WORLD` (ADR 0081), with all 197 countries in it.
+- What lies over the map has `data-over-map="top"` or `"bottom"` (`covered.ts`), and every view keeps clear of it. It must
+  be on the page when the map mounts, also while it is empty.
+- What `reveal` brought into view stays there, as close as it was, when the frame changes shape (a phone's keyboard).
 - Marks outside the zoomed layer are in screen px; hatch patterns inside it are scaled by the zoom.
 
 ## Small countries (ADR 0037)

@@ -32,7 +32,7 @@ import { ARROW_KEYS } from '../../map/keyboardNav';
 import { landOf } from '../../map/paper/land';
 import { inPixels } from '../../map/paper/sheet';
 import { usePaper } from '../../map/paper/usePaper';
-import { resetLabelOf } from '../../map/phoneWorld';
+import { PHONE_START, resetLabelOf } from '../../map/phoneWorld';
 import { useMapDetail } from '../../map/useMapDetail';
 import { useMapZoom, type MapView } from '../../map/useMapZoom';
 import { needsSecondCopy, nearestX, onFirstCopy, shortWay, unionBounds } from '../../map/wrap';
@@ -219,6 +219,7 @@ function CityMap({
     around,
     initialView: 'home',
     home,
+    roams: homeArea === PHONE_START,
     onZoom: (view) => {
       update(view);
       const { view: inPx, size } = inPixels(view);

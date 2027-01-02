@@ -5,7 +5,7 @@ import CountryFlag from '../../../flags/CountryFlag';
 import { countryDetail } from '../../../map/detail';
 import { formatKm, missDistance } from '../../../map/distance';
 import { getMapGeometry } from '../../../map/geometry';
-import { PHONE_WORLD_STYLE, usePhoneWorld } from '../../../map/phoneWorld';
+import { usePhoneStart } from '../../../map/phoneWorld';
 import WorldMap, { type AnswerMark, type MapHighlight, type MapPoint } from '../../../map/WorldMap';
 import type { WorldTopology } from '../../../data/types';
 import DegreeFrame from '../../../ui/DegreeFrame';
@@ -44,8 +44,7 @@ function MapClickPlay({
   const clickableIds = useMemo(() => countryIdsInRound(data, config), [data, config]);
   const homeArea = useMemo(() => regionsFrame(config.regions), [config.regions]);
   const { areas } = data;
-  // Not with the territories, as some are outside that view.
-  const phoneWorld = usePhoneWorld(!homeArea && !areas && !config.territories);
+  const phoneStart = usePhoneStart(!homeArea && !areas);
   /** The map a place is on: the game's, but for Alaska and Hawaii. */
   const mapOf = (id: string) =>
     areas?.maps.find((map) => getMapGeometry(map).shapes.some((s) => s.id === id)) ?? world;
@@ -218,11 +217,8 @@ function MapClickPlay({
   }
 
   return (
-    <div
-      className={`map-click${phoneWorld ? ' map-click--world' : ''}`}
-      style={phoneWorld && PHONE_WORLD_STYLE}
-    >
-      <p className="game-prompt map-click-prompt">
+    <div className="map-click">
+      <p className="game-prompt map-click-prompt" data-over-map="top">
         {typing ? (
           // No name to show: one short line, so the field above the map stays in view.
           <span className="map-click-verb">Name the marked country</span>
@@ -263,7 +259,7 @@ function MapClickPlay({
               // zoom out from where the last one ended (ADR 0062), but not when the round has just
               // come on screen (ADR 0029).
               initialView={firstShown || boxed ? 'home' : 'return'}
-              homeArea={homeArea ?? phoneWorld}
+              homeArea={homeArea ?? phoneStart}
               // Keyboard and screen-reader play (ADR 0005). Typing needs the field instead.
               description={typing ? 'Name the marked country' : `Find ${targetName}`}
               nameOf={(id) => countryName(data, id)}
@@ -276,6 +272,7 @@ function MapClickPlay({
       <p
         className="game-feedback map-click-feedback"
         role="status"
+        data-over-map="bottom"
         data-correct={feedback?.correct}
       >
         {message}

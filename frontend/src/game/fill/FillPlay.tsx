@@ -59,7 +59,7 @@ import FlagPanel from './FlagPanel';
 import FoundNames from './FoundNames';
 import { useFillBests } from './useFillBests';
 import { useKeptOnLeaving } from './useKeptOnLeaving';
-import { useTypingRoom } from './useTypingRoom';
+import { useTypingRoom } from '../useTypingRoom';
 import WorldFlags, { type RegionFound } from './WorldFlags';
 
 interface FillPlayProps {
@@ -371,7 +371,13 @@ function FillPlay({ data, settings, player, resumeFor, onNotTheirs, onPlayAgain 
 
   const typing = focused && keyboard && !ended;
   const worldFlags = (
-    <WorldFlags regions={regions} slim={typing} nameOf={nameToShow} onPoint={pointOnMap} />
+    <WorldFlags
+      regions={regions}
+      slim={typing || (phoneWorld !== undefined && !ended)}
+      closed={typing}
+      nameOf={nameToShow}
+      onPoint={pointOnMap}
+    />
   );
 
   const classes = [

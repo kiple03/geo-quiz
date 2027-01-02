@@ -95,6 +95,21 @@ describe('Fill the map', () => {
     expect(newest('Europe')).toEqual(['Alphaland']);
   });
 
+  it('opens a region on a phone too, whose row is slim (ADR 0087)', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width'),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const { user, field } = await startGame();
+    await user.type(field, 'betaland');
+    expect(document.querySelector('.fill-flags--slim')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Africa' }));
+    const flags = within(screen.getByRole('list', { name: 'Found in Africa' }));
+    expect(flags.getByRole('img', { name: 'Betaland' })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it('opens a region by a mouse click on its flags, also when the click doesn’t say what with', async () => {
     const { user, field } = await startGame();
     await user.type(field, 'betaland');

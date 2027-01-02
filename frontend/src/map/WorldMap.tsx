@@ -23,7 +23,7 @@ import {
 } from './geometry';
 import { cull, culledPaths, playAgain, showSecondCopy } from './cull';
 import { ARROW_KEYS, nearestTo, nextInDirection } from './keyboardNav';
-import { boundsToShow, resetLabelOf } from './phoneWorld';
+import { boundsToShow, PHONE_START, resetLabelOf } from './phoneWorld';
 import PointedPicture from './PointedPicture';
 import {
   DOT_RADIUS,
@@ -441,6 +441,7 @@ function WorldMap({
     fixed,
     initialView,
     home,
+    roams: homeArea === PHONE_START,
     onZoom: (view) => {
       updateOverlays(view);
       const { view: inPx, size } = inPixels(view);

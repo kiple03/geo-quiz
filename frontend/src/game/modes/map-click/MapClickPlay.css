@@ -379,36 +379,231 @@
 }
 
 /*
- * The whole world on a phone (ADR 0081): the map from edge to edge, as high as the view it starts
- * on (`map/phoneWorld.ts` sets the class and `--world-ratio`), and the feedback right under it.
+ * A phone (ADR 0087): the map is the whole screen, in its bars, and the question, the answer and
+ * the buttons lie on it as cards (`data-over-map`, which the map's views keep clear of). By width
+ * only: an open keyboard may leave the page wider than it is high.
  */
-.app-main:has(.round .map-click--world) {
-  padding-inline: 0;
-}
+@media (max-width: 560px) {
+  :root:has(.game-screen .round .map-click) {
+    --header-height: 0px;
+  }
 
-.game-screen:has(.round .map-click--world) .game-title-line {
-  margin-inline: var(--space-3);
-}
+  :root:has(.game-screen .round .map-click) :is(.app-header, .app-footer) {
+    display: none;
+  }
 
-.round-card:has(.map-click--world) {
-  margin-inline: 0;
-  border: 0;
-  outline: 0;
-}
+  .app-main:has(.round .map-click) {
+    padding: 0;
+  }
 
-.game-screen .round-card:has(.map-click--world) .round-card-body {
-  padding: var(--space-1) var(--space-3) var(--space-3);
-}
+  .game-screen:has(.round .map-click) {
+    position: relative;
+  }
 
-/* Stronger than Find the city's own rows (cities.css). */
-.round.round.round:has(.map-click--world) {
-  grid-template-rows: auto auto auto auto minmax(var(--feedback-room, 5.1rem), 1fr) auto;
-}
+  /* On the question's card: only the way out, as the game is known. */
+  .game-screen:has(.round .map-click) .game-title-line {
+    position: absolute;
+    z-index: 4;
+    top: 40px;
+    right: 32px;
+    margin: 0;
+  }
 
-.round .map-click--world .map-click-frame {
-  /* Lower on a low screen, where the rest takes 24rem, so Next is never below it. The frame's own
-     bars reach the edges (DegreeFrame's margin). */
-  height: min((100vw - 22px) / var(--world-ratio), max(11rem, 100svh - 24rem));
-  min-height: 0;
-  margin-inline: calc(11px - var(--space-3));
+  .game-screen:has(.round .map-click) h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .game-screen:has(.round .map-click) .leave-round {
+    font-size: 0.8125rem;
+    line-height: 1.2;
+  }
+
+  /* Room for a finger. */
+  .game-screen:has(.round .map-click) .leave-round::after {
+    content: '';
+    position: absolute;
+    inset: -8px -12px -14px;
+  }
+
+  .round-card:has(.map-click) {
+    max-height: none;
+    margin: 0;
+    border: 0;
+    outline: 0;
+  }
+
+  .game-screen .round-card:has(.map-click) .round-card-body {
+    padding: 0;
+  }
+
+  /* Stronger than Find the city's own rows (cities.css). The first and last are the bars. */
+  .round.round.round:has(.map-click) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 17px auto auto auto minmax(0, 1fr) auto auto 17px;
+    gap: 0;
+  }
+
+  .round.round:has(.map-click) .round-progress {
+    display: contents;
+  }
+
+  /* The bar says how far the round is. */
+  .round.round:has(.map-click) .round-count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .round.round .map-click .map-click-frame {
+    grid-row: 1 / -1;
+    min-height: 11rem;
+    margin: 11px;
+  }
+
+  /* The cards, each of several parts under one another. */
+  .round:has(.map-click)
+    :is(
+      .round-scale,
+      .game-prompt,
+      .typed-answer-form,
+      .typed-answer-below,
+      .map-click-feedback,
+      .round-next
+    ) {
+    z-index: 3;
+    grid-column: 1;
+    margin: 0 19px;
+    padding: 0 12px;
+  }
+
+  .round:has(.map-click)
+    :is(.round-scale, .game-prompt, .typed-answer-form, .typed-answer-below, .map-click-feedback) {
+    border: solid var(--color-frame);
+    border-width: 0 1.5px;
+    background: var(--color-paper);
+  }
+
+  .round.round:has(.map-click) .round-scale {
+    grid-row: 2;
+    border-top-width: 1.5px;
+    padding-block: 7px 4px;
+  }
+
+  .round:has(.map-click) .scale-bar-segment {
+    height: 7px;
+  }
+
+  .round:has(.map-click) .round-scale-labels {
+    display: none;
+  }
+
+  /* Beside "Leave round". */
+  .map-click:has(.typed-answer) .map-click-verb {
+    padding-right: 5.5rem;
+  }
+
+  .round.round .map-click .game-prompt {
+    grid-row: 3;
+    border-bottom-width: 1.5px;
+    padding-block: 2px 8px;
+    box-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+  }
+
+  .round.round .map-click:has(.typed-answer) .game-prompt {
+    border-bottom-width: 0;
+    box-shadow: none;
+  }
+
+  .round.round .map-click .typed-answer-form {
+    grid-row: 4;
+    border-bottom-width: 1.5px;
+    padding-bottom: 8px;
+    box-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+  }
+
+  .round.round .map-click .typed-answer--open .typed-answer-below {
+    grid-row: 5;
+    border-bottom-width: 1.5px;
+    padding-block: 4px 6px;
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  /* Empty while asking, but there, so that screen readers announce it. */
+  .round.round .map-click .map-click-feedback {
+    grid-row: 6;
+    align-self: stretch;
+    min-height: 0;
+    border-width: 0;
+  }
+
+  .round.round .map-click .map-click-feedback:not(:empty) {
+    border-width: 1.5px 1.5px 0;
+    padding-block: 10px 6px;
+  }
+
+  .round.round:has(.map-click) .round-next {
+    grid-row: 7;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .round.round:has(.map-click-feedback:not(:empty)) .round-next {
+    border: solid var(--color-frame);
+    border-width: 0 1.5px 1.5px;
+    background: var(--color-paper);
+    padding: 0 12px 10px;
+    box-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+  }
+
+  .round.round:has(.map-click) .round-next .button {
+    flex: 1;
+    min-height: 2.75rem;
+  }
+
+  .map-click .world-map .zoom-buttons.zoom-buttons {
+    flex-direction: row;
+    right: var(--space-2);
+    bottom: calc(var(--space-2) + var(--covered, 0px));
+    left: auto;
+  }
+
+  /* While the answer is read, its marks need the room more; fingers zoom too. */
+  .round:not(.city-round):has(.map-click-feedback:not(:empty)) .zoom-buttons {
+    display: none;
+  }
+
+  /* Alaska and Hawaii are a low strip at the foot, and the answer stands above it. */
+  .map-click .map-panels-sheet:has(.map-panels-box) {
+    grid-template-rows: minmax(0, 1fr) 124px;
+  }
+
+  .round.round:has(.map-panels-box) .round-next {
+    margin-bottom: 124px;
+  }
+
+  /* The keyboard is open: what is left above it (useTypingRoom). */
+  .round.round.round--keyboard:has(.map-click .typed-answer--open) {
+    position: fixed;
+    z-index: 10;
+    top: var(--fill-top, 0);
+    left: 0;
+    width: 100%;
+    height: var(--fill-room, 320px);
+    background: var(--color-paper);
+  }
+
+  .round--keyboard .map-click .typed-answer--open .typed-answer-below,
+  .round--keyboard .map-click .zoom-buttons,
+  .game-screen:has(.round--keyboard .map-click .typed-answer--open) .game-title-line {
+    display: none;
+  }
 }
