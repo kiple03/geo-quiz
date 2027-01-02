@@ -398,7 +398,9 @@ describe('the Daily voyage’s round (ADR 0068)', () => {
 
     getSession.mockResolvedValue(null);
     fireEvent.focus(window);
-    expect(await screen.findByText('Log in today to keep your stamp')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Log in today to keep your stamp and streak'),
+    ).toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(100));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByAltText('Stamp: The Bahamas')).toBeInTheDocument();

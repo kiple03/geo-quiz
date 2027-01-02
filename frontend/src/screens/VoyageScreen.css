@@ -14,6 +14,7 @@
   --stamp-light: brightness(1.9) saturate(0.75);
   --sign-light: drop-shadow(0 0 7px #d9b06a88);
   --lantern: visible;
+  --lantern-edge: block;
   --leaders-mask: none;
   --leaders-overflow: visible;
   --figures-mask: radial-gradient(56% 64% at 50% 54%, #000 60%, transparent 99%);
@@ -26,6 +27,7 @@
     --stamp-light: brightness(1.9) saturate(0.75);
     --sign-light: drop-shadow(0 0 7px #d9b06a88);
     --lantern: visible;
+    --lantern-edge: block;
     --leaders-mask: none;
     --leaders-overflow: visible;
     --figures-mask: radial-gradient(56% 64% at 50% 54%, #000 60%, transparent 99%);
@@ -105,39 +107,36 @@
   text-transform: none;
 }
 
-/* The day of the streak, between two lines as wide as the title, as on an old map. */
+/* The days in a row, with the lantern that burns for them (ADR 0088). */
 .voyage-streak {
+  --lantern-height: 46px;
+
   display: flex;
   grid-area: 2 / 1;
-  gap: 0.4em;
+  gap: 8px;
   align-items: center;
   min-height: 1.7rem;
   margin: 5px 0 0;
-  padding: 0 0 10px var(--voyage-side);
-  font: italic 650 1.35rem/1 var(--font-letter);
+  padding: 0 0 10px calc(var(--voyage-side) - 3px);
+  font: italic 650 1.25rem/1 var(--font-letter);
+  white-space: nowrap;
 }
 
-.voyage-streak:not(:empty)::before,
-.voyage-streak:not(:empty)::after {
-  content: '';
-  flex: 1;
-  min-width: 20px;
-  border-top: 2px solid;
-}
-
-.voyage-streak::before {
-  margin-right: 0.15em;
-}
-
-.voyage-streak::after {
-  margin-left: 0.15em;
+/* It stands on the painting's frame, and is higher than the line. */
+.voyage-streak .lantern {
+  margin-block: -11px -9px;
+  translate: 0 1px;
 }
 
 .voyage-streak strong {
   color: var(--color-red);
-  font-size: 1.7rem;
+  font-size: 1.75rem;
   font-weight: 850;
   line-height: 1;
+}
+
+.voyage--stormy {
+  --lantern-edge: block;
 }
 
 .voyage-journal {

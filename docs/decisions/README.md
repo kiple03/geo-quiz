@@ -90,3 +90,4 @@ supersede it with a new one.
 | [0082](0082-outlines-names-no-territories.md)         | Outlines names no territories on its start page               | Accepted                                          |
 | [0083](0083-no-http-3.md)                             | No HTTP/3 for now                                             | Accepted                                          |
 | [0085](0085-the-storm-rolls-away.md)                  | A Sunday’s storm rolls away as one great cloud                | Accepted                                          |
+| [0088](0088-a-lantern-for-the-days-in-a-row.md)       | A lantern for the days in a row                               | Accepted                                          |

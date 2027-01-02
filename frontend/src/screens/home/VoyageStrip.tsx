@@ -4,6 +4,9 @@ import type { Voyage } from '../../data/voyage';
 import { useBoxSize } from '../../ui/useBoxSize';
 import Countdown from '../voyage/Countdown';
 import '../voyage/Journey.css';
+import DaysInARow from '../voyage/lantern/DaysInARow';
+import Lantern from '../voyage/lantern/Lantern';
+import { lanternMood, lanternPictures } from '../voyage/lantern/mood';
 import { beforeOf, missedEdges, underInk } from '../voyage/missedEdges';
 import mistUrl from '../voyage/mist.webp';
 import { usePicturesReady } from '../voyage/picturesReady';
@@ -26,8 +29,8 @@ const px = (properties: Record<string, number>) => properties as CSSProperties;
 /**
  * The way into the Daily voyage (ADR 0067): a painting in a frame of its own, after the title
  * card. Before the round it ends in mist, with nothing of today's country; after it, in
- * that country, with the score and the time until the next one. All of it is one link; the
- * round is started on the voyage's own page. Null: the voyage isn't here (yet), and it is
+ * that country, with the score and the time until the next one. The lantern over it burns for the
+ * days in a row (ADR 0088). All of it is one link; the round is started on the voyage's own page. Null: the voyage isn't here (yet), and it is
  * bare paper.
  */
 function VoyageStrip({ voyage }: { voyage: Voyage | null }) {
@@ -53,20 +56,31 @@ function VoyageStrip({ voyage }: { voyage: Voyage | null }) {
               <Countdown until={arrival.nextAt} short />
             </>
           ) : (
-            <>
-              {voyage !== null && voyage.streak > 0 && (
-                <span>
-                  <b className="figure">{voyage.streak}</b> {voyage.streak === 1 ? 'day' : 'days'}
-                </span>
-              )}
-              <span className="voyage-strip-arrow" aria-hidden="true">
-                →
-              </span>
-            </>
+            <span className="voyage-strip-arrow" aria-hidden="true">
+              →
+            </span>
           )}
-        </span>
+        </span>{' '}
+        {voyage && <Streak voyage={voyage} />}
       </Link>
     </div>
+  );
+}
+
+/** The lantern on the painting's frame, and how many days in a row it has burned. */
+function Streak({ voyage }: { voyage: Voyage }) {
+  const { arrival } = voyage;
+  const mood = lanternMood(voyage, arrival !== null);
+  const ready = usePicturesReady(lanternPictures(mood));
+  return (
+    <span
+      className={`voyage-strip-streak day-colours${ready ? '' : ' voyage-strip-streak--waiting'}`}
+    >
+      <Lantern mood={mood} />{' '}
+      <span className="voyage-strip-slip">
+        <DaysInARow days={(arrival ?? voyage).streak} />
+      </span>
+    </span>
   );
 }
 

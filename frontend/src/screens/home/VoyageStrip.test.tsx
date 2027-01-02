@@ -11,7 +11,7 @@ const strip = () => screen.getByRole('link', { name: /^Daily voyage/ });
 describe('the Daily voyage on the home page (ADR 0067)', () => {
   it('leads to the voyage, and says nothing of today’s country before the round', async () => {
     const { container } = renderApp('/');
-    await waitFor(() => expect(strip()).toHaveAccessibleName(/^Daily voyage 6 days/));
+    await waitFor(() => expect(strip()).toHaveAccessibleName(/^Daily voyage 6 days in a row$/));
     expect(strip()).toHaveAttribute('href', '/voyage');
     // Nor of the ride that waits further on.
     expect(container.innerHTML).not.toMatch(/bahamas|--at: 13804/i);
@@ -23,7 +23,9 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
     await voyage.arrive('Ann');
     renderApp('/', { voyage });
     await waitFor(() =>
-      expect(strip()).toHaveAccessibleName(/^Daily voyage 8\/10 Next voyage in \d\d:\d\d$/),
+      expect(strip()).toHaveAccessibleName(
+        /^Daily voyage 8\/10 Next voyage in \d\d:\d\d 7 days in a row$/,
+      ),
     );
     // Its own page shows the result as well, and no second round.
     await userEvent.click(strip());
@@ -112,14 +114,14 @@ describe('the Daily voyage on the home page (ADR 0067)', () => {
     const asked = vi.fn(() => Promise.resolve(week));
     const getSession = vi.fn(() => Promise.reject<{ username: string }>(new Error('Down')));
     renderApp('/', { voyage: { voyage: asked }, auth: { getSession } });
-    await waitFor(() => expect(strip()).toHaveAccessibleName(/^Daily voyage 6 days/));
+    await waitFor(() => expect(strip()).toHaveAccessibleName(/^Daily voyage 6 days in a row$/));
     asked.mockRejectedValueOnce(new Error('boom'));
     getSession.mockResolvedValue({ username: 'Ann' });
     fireEvent.focus(window);
     await waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
     await logOutFromHeader(userEvent.setup());
     await waitFor(() => expect(asked).toHaveBeenCalledTimes(3));
-    await waitFor(() => expect(strip()).toHaveAccessibleName(/^Daily voyage 6 days/));
+    await waitFor(() => expect(strip()).toHaveAccessibleName(/^Daily voyage 6 days in a row$/));
   });
 
   it('comes between the title and the book', async () => {

@@ -2,7 +2,8 @@
 
 - **Status:** Accepted. Supersedes in part [ADR 0058](0058-discoveries-and-header-buttons.md)
   (the red ribbon on the home page's book) and [ADR 0040](0040-page-polish.md) (the first
-  game on a phone's first screen).
+  game on a phone's first screen). Superseded in part by [ADR 0088](0088-a-lantern-for-the-days-in-a-row.md)
+  (the days in a row).
 - **Date:** 2026-12-26
 - **Issue:** #109
 

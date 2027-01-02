@@ -55,7 +55,7 @@ describe('VoyageScreen', () => {
     expect(await screen.findByAltText('Canada, 1 Jan')).toBeInTheDocument();
     expect(screen.getByAltText('Guatemala, 6 Jan')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Your answers' })).toBeNull();
-    expect(screen.getByText(/^Day/)).toHaveTextContent('Day 6');
+    expect(screen.getByText(/in a row/)).toHaveTextContent('6 days in a row');
     expect(screen.getByText(/unknown in the mist/)).toBeInTheDocument();
     // The boat they go on with would give away that they cross the sea.
     expect(container.innerHTML).not.toMatch(/bahamas|scenes\/sea|--at: 13804/i);
@@ -109,7 +109,7 @@ describe('VoyageScreen', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('starts a player’s voyage on day 1', async () => {
+  it('starts a player’s voyage with no days in a row', async () => {
     const week = (await createTrialVoyageApi().voyage())!;
     const days = week.days.map((day) => ({ ...day, missed: true, early: true }));
     const { container } = renderApp('/voyage', {
@@ -117,7 +117,7 @@ describe('VoyageScreen', () => {
     });
 
     expect(await screen.findByRole('button', { name: 'Start your voyage' })).toBeEnabled();
-    expect(screen.getByText(/^Day/)).toHaveTextContent('Day 1');
+    expect(screen.getByText(/in a row/)).toHaveTextContent('0 days in a row');
     // They were never in yesterday's country.
     expect(container.querySelector('[data-part^="walker"]')).toBeNull();
   });
@@ -184,11 +184,11 @@ describe('VoyageScreen', () => {
     }
   });
 
-  it('is on day 1 again after missed days, without calling it their first', async () => {
+  it('has no days in a row after missed days, without calling it their first voyage', async () => {
     const week = (await createTrialVoyageApi().voyage())!;
     renderApp('/voyage', { voyage: { voyage: () => Promise.resolve({ ...week, streak: 0 }) } });
 
-    expect(await screen.findByText(/^Day/)).toHaveTextContent('Day 1');
+    expect(await screen.findByText(/in a row/)).toHaveTextContent('0 days in a row');
     expect(screen.getByRole('button', { name: 'Start today’s voyage' })).toBeEnabled();
   });
 
@@ -211,8 +211,10 @@ describe('VoyageScreen', () => {
     expect(await screen.findByAltText('Stamp: The Bahamas', undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByAltText('The Bahamas, 7 Jan')).toBeInTheDocument();
-    expect(screen.getByText(/^Day/)).toHaveTextContent('Day 7');
-    expect(screen.queryByText('Log in today to keep your stamp')).not.toBeInTheDocument();
+    expect(screen.getByText(/in a row/)).toHaveTextContent('7 days in a row');
+    expect(
+      screen.queryByText('Log in today to keep your stamp and streak'),
+    ).not.toBeInTheDocument();
     const board = screen.getByRole('region', { name: 'Daily leaderboard' });
     const answers = within(screen.getByRole('list', { name: 'Your answers' })).getAllByRole(
       'listitem',
@@ -279,12 +281,15 @@ describe('VoyageScreen', () => {
 
   it('asks a player who isn’t logged in to log in today, until the day is over', async () => {
     renderApp('/voyage');
-    expect(screen.queryByText('Log in today to keep your stamp')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Log in today to keep your stamp and streak'),
+    ).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Start today’s voyage' }));
     await user.click(await screen.findByRole('button', { name: 'Press the stamp' }, WAIT));
 
-    const note = (await screen.findByText('Log in today to keep your stamp', undefined, WAIT))
-      .parentElement!;
+    const note = (
+      await screen.findByText('Log in today to keep your stamp and streak', undefined, WAIT)
+    ).parentElement!;
     expect(within(note).getByRole('link', { name: 'Register' })).toHaveAttribute(
       'href',
       '/register',
@@ -412,7 +417,7 @@ describe('VoyageScreen', () => {
       expect(
         await within(journal).findByAltText('6 Jan, missed, saved by a day off', undefined, WAIT),
       ).toBeInTheDocument();
-      expect(screen.getByText(/^Day/)).toHaveTextContent('Day 5');
+      expect(screen.getByText(/in a row/)).toHaveTextContent('5 days in a row');
       await user.click(within(journal).getByRole('button', { name: 'Close the journal' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
@@ -421,7 +426,7 @@ describe('VoyageScreen', () => {
       window.history.replaceState(null, '', '/voyage?dayoff=2');
       renderApp('/voyage');
       await screen.findByAltText('Switzerland, 5 Jan, missed');
-      expect(screen.getByText(/^Day/)).toHaveTextContent('Day 1');
+      expect(screen.getByText(/in a row/)).toHaveTextContent('0 days in a row');
       await user.click(screen.getByRole('button', { name: 'Your journal' }));
       expect(await screen.findByRole('button', { name: 'Your day off' })).toBeInTheDocument();
       const journal = screen.getByRole('dialog', { name: 'Your journal' });

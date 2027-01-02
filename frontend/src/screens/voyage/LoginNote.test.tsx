@@ -7,7 +7,7 @@ afterEach(() => vi.useRealTimers());
 it('goes once the day is over', () => {
   vi.useFakeTimers();
   render(<LoginNote until={Date.now() + 60_000} />, { wrapper: MemoryRouter });
-  expect(screen.getByText('Log in today to keep your stamp')).toBeInTheDocument();
+  expect(screen.getByText('Log in today to keep your stamp and streak')).toBeInTheDocument();
   act(() => vi.advanceTimersByTime(60_000));
-  expect(screen.queryByText('Log in today to keep your stamp')).not.toBeInTheDocument();
+  expect(screen.queryByText('Log in today to keep your stamp and streak')).not.toBeInTheDocument();
 });

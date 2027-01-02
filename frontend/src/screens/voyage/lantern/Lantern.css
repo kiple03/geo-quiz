@@ -1,0 +1,94 @@
+/* Painted at 120 x 184; the flame stands in the glass, behind its bars. */
+.lantern {
+  position: relative;
+  flex: none;
+  display: block;
+  width: calc(var(--lantern-height) * 120 / 184);
+  height: var(--lantern-height);
+}
+
+.lantern > * {
+  position: absolute;
+}
+
+.lantern > img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* A thin light around it, where the page behind it is dark. */
+.lantern > .lantern-edge {
+  display: var(--lantern-edge, none);
+  filter: drop-shadow(0 0 0.8px #ffe9bd) drop-shadow(0 0 2.5px #ffdf9fb0);
+}
+
+.lantern-halo {
+  inset: 3.8% -37.5% -18%;
+  background: radial-gradient(closest-side, #ffcb58cc, #f9ae3c57 45%, #f9ae3c00);
+  animation: lantern-halo 2.4s ease-in-out infinite alternate;
+}
+
+.lantern-flame {
+  left: 36.7%;
+  top: 53.3%;
+  width: 28.3%;
+  height: 28.3%;
+  overflow: visible;
+  transform-origin: 47% 85%;
+  animation: lantern-flame 1.7s ease-in-out infinite alternate;
+}
+
+.lantern--low .lantern-flame {
+  scale: 0.55;
+}
+
+.lantern-ink {
+  fill: none;
+  stroke: #2e2218;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lantern-smoke {
+  left: 40%;
+  bottom: 84%;
+  width: 20%;
+  height: 45%;
+  fill: none;
+  stroke: #57503f;
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.75;
+  transform-origin: 50% 100%;
+  animation: lantern-smoke 3s ease-in-out infinite alternate;
+}
+
+@keyframes lantern-halo {
+  from {
+    opacity: 0.75;
+  }
+}
+
+@keyframes lantern-flame {
+  35% {
+    transform: scale(0.93, 1.07) skewX(2deg);
+  }
+  70% {
+    transform: scale(1.04, 0.95) skewX(-3deg);
+  }
+  100% {
+    transform: scale(0.97, 1.05);
+  }
+}
+
+@keyframes lantern-smoke {
+  from {
+    opacity: 0.35;
+    transform: scaleY(0.8) skewX(-5deg);
+  }
+  to {
+    transform: skewX(6deg);
+  }
+}

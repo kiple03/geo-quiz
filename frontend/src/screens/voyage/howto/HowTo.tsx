@@ -79,7 +79,7 @@ function Route() {
         <Stop title="Race the others" text="Most right answers first, then the fastest.">
           <div className="howto-race" />
         </Stop>
-        <Stop title="Miss a day?" text={'You start again at day\u00a01. Your journal stays.'}>
+        <Stop title="Miss a day?" text="Your lantern goes out. Your journal stays.">
           <div className="howto-missed" />
         </Stop>
         <Stop
@@ -91,7 +91,7 @@ function Route() {
         </Stop>
       </ol>
       <p className="howto-guest">
-        <b>No account?</b> Log in the same day to keep your stamp.
+        <b>No account?</b> Log in the same day to keep your stamp and streak.
       </p>
     </>
   );

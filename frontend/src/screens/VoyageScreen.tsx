@@ -22,6 +22,9 @@ import Journal from './voyage/journal/Journal';
 import { weekOf, weeksOf } from './voyage/journal/layout';
 import { journalReady } from './voyage/journal/pictures';
 import smallBookUrl from './voyage/journal/small-book.webp';
+import DaysInARow from './voyage/lantern/DaysInARow';
+import Lantern from './voyage/lantern/Lantern';
+import { lanternMood, lanternPictures } from './voyage/lantern/mood';
 import { picturesReady } from './voyage/picturesReady';
 import { ridePictures } from './voyage/rides/rides';
 import { middleOf } from './voyage/rides/trip';
@@ -53,7 +56,7 @@ const wayReady = ({ day, scene, way, board }: VoyageArrival) =>
 
 /** What only the results' CSS asks for, or it comes after the words on it. The sign is on a wide page. */
 const resultsReady = (wide: boolean) =>
-  picturesReady(wide ? [tagUrl, signUrl, signBrokenUrl] : [tagUrl]);
+  picturesReady([tagUrl, ...lanternPictures('lit'), ...(wide ? [signUrl, signBrokenUrl] : [])]);
 
 /** The journal opens on it for today's stamp. */
 const todaysPageReady = (voyage: Voyage) =>
@@ -251,8 +254,6 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
   const stamp = results?.day.stamp;
   const loginNote = results && state.status === 'anonymous' && <LoginNote until={results.nextAt} />;
   const danger = phase === 'arrived' || !painted ? null : (voyage?.danger ?? null);
-  // Before the first round of a streak it is already its first day.
-  const streak = results?.streak ?? (voyage && Math.max(1, voyage.streak));
   return (
     <div
       className={`voyage${danger && !light ? ' voyage--stormy' : ''}${results ? ' voyage--arrived' : ''}${loaded.status === 'loading' ? ' voyage--loading' : ''}`}
@@ -265,9 +266,12 @@ function VoyagePage({ username, onAgain }: VoyagePageProps) {
           <span>Daily</span> <span>voyage</span>
         </h1>
         <p className="voyage-streak">
-          {streak !== null && (
+          {voyage && (
             <>
-              Day <strong>{streak}</strong>
+              <Lantern mood={lanternMood({ ...voyage, days: behind }, results !== null)} />
+              <span>
+                <DaysInARow days={(results ?? voyage).streak} />
+              </span>
             </>
           )}
         </p>

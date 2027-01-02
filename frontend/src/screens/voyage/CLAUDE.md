@@ -15,6 +15,7 @@
   `loadVoyage` sends a finished one before it reads the voyage.
 - A guest's round is saved if they log in the same day.
 - Everyone's journal starts on the voyage's first day, missed days included.
+- The lantern (`lantern/`, ADR 0088) burns for the days in a row; they are never called a day of the voyage.
 - `howto/HowTo` tells players the rules: change it with them.
 
 ## Trying it

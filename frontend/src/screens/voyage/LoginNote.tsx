@@ -17,7 +17,7 @@ function LoginNote({ until }: { until: number }) {
   if (over) return null;
   return (
     <aside className="voyage-login day-colours">
-      <p>Log in today to keep your stamp</p>
+      <p>Log in today to keep your stamp and streak</p>
       <div>
         <Link to="/login" state={authLinkState(location)} className="voyage-login-main">
           Log in
